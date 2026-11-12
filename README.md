@@ -14,13 +14,16 @@ Binário Go único, SQLite e interface HTMX, rodando no próprio PC (Windows e L
 
 ## Estado
 
-v0.1 implementada (etapas 1–9 da spec). Release de teste:
-[v0.1-teste1](https://github.com/wkoch/TARS/releases/tag/v0.1-teste1).
+v0.1 fechada e validada (etapas 1–9 da spec). Testes: `go vet` limpo,
+suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
+release testada no Windows real contra o Expresso (leitura sem marcar
+lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
+
+Release final: v0.1 (ver Releases no GitHub).
 
 ## Testar a release no Windows
 
-1. Baixe o `tars-windows.exe` na
-   [release v0.1-teste1](https://github.com/wkoch/TARS/releases/tag/v0.1-teste1),
+1. Baixe o `tars-windows.exe` na release v0.1 (ver Releases no GitHub),
    renomeie para `tars.exe` se quiser e coloque em `C:\TARS\`.
 2. Rode `tars.exe --abrir` — abre `http://127.0.0.1:7878`. Na primeira
    execução ele cria a pasta `%APPDATA%\TARS` com `tars.db`, `backups/` e

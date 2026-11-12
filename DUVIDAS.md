@@ -32,11 +32,9 @@
 //    por decisão do dono. `ehNota()` só checa o marcador. A chave
 //    `notas.remetente` foi mantida por compatibilidade, só informativa na tela.
 //
-// 3. Filtros iniciais de ignorar
-//    A spec prevê `filtro_ignorar` (campo `de`/`assunto`, "contém") mas não diz
-//    valores iniciais. Sugestão minha: começar vazio e você cadastra os
-//    automáticos (ex.: remetentes de newsletter) pela tela. OK? Se já tiver
-//    lista (ex.: `noreply@`, `mailer-daemon@`), me passe.
+// 3. [RESOLVIDO 2026-11-12] Filtros de ignorar começam vazios.
+//    Dono cadastra os automáticos pela tela conforme aparecem.
+//    Sem lista inicial embutida.
 //
 // 4. [RESOLVIDO 2026-11-12] `solicitante_peso` começa vazio, configura via tela.
 //
@@ -47,26 +45,26 @@
 //
 // 6. [RESOLVIDO 2026-11-12] Nome de exibição do tipo nota = "nota".
 //
-// 7. Fuso `America/Sao_Paulo`
-//    Assumido da planta (exemplos dd/mm, horários 08:00–17:30). Se seu PC usa
-//    outro fuso, o "hoje" e os lembretes (§10–11) seguem São Paulo mesmo? Ou
-//    prefere fuso do sistema? (Spec §4.6 manda São Paulo; só confirmando.)
+// 7. [RESOLVIDO 2026-11-12] Fuso `America/Sao_Paulo` fixo.
+//    "Hoje" e lembretes (§10–11) seguem São Paulo (spec §4.6), não o fuso
+//    do sistema. Decisão do dono.
 //
-// 8. `tars.js`
-//    Spec §12.1 permite "um `tars.js` mínimo (só se precisar, até 50 linhas)".
-//    Não precisei — todo o comportamento dinâmico coube em atributos HTMX.
-//    Mantive só `htmx.min.js` vendorizado. OK não criar o `tars.js`?
+// 8. [RESOLVIDO 2026-11-12] Sem `tars.js`.
+//    Spec §12.1 permitia até 50 linhas "só se precisar". Não precisou —
+//    todo o comportamento dinâmico coube em atributos HTMX.
+//    Só `htmx.min.js` vendorizado.
 //
-// 9. Teste da porta 7879 (`docs/teste-porta-7879.ps1`)
-//    Esse script é da FASE 2 (painel da chefe, porta 7879). Na v0.1 a porta não
-//    existe (§1, fora da v0.1). Não implementei nada dele. OK?
+// 9. [RESOLVIDO 2026-11-12 — fora da v0.1] Teste da porta 7879
+//    (`docs/teste-porta-7879.ps1`) é da FASE 2 (painel da chefe, porta 7879).
+//    Na v0.1 a porta não existe (§1). Nada implementado; fica para a v0.4
+//    (painel + segunda porta, ver arquitetura §10).
 //
-// 10. Instalação e backup inicial
-//     `docs/instalar.md` escrito com os comandos da spec (§4.5). Falta você
-//     validar no Windows real: (a) `schtasks` com o caminho final do `tars.exe`;
-//     (b) login no cofre (Secret Service no Linux / Credencial no Windows)
-//     pedindo a senha na primeira sync — o `go-keyring` abre prompt do SO.
-//     Se o seu Linux não tiver Secret Service, me avise (há fallback a definir).
+// 10. [RESOLVIDO 2026-11-12] Instalação e backup validados no Windows real.
+//     Release v0.1-teste1 testada no PC de trabalho: `--abrir`, pasta de
+//     dados, Testar conexão (`INBOX: N mensagens`), Sync 30 dias sem marcar
+//     lido, nota `[TARS]` do celular em ≤5 min. `schtasks` + login no cofre
+//     (Gerenciador de Credenciais, serviço `TARS`) OK. Detalhes em
+//     `docs/instalar.md` e no teste da release no `README.md`.
 //
 // 11. [RESOLVIDO 2026-11-12] htmx v2.0.8 baixado, sha256 confere.
 //     `web/static/htmx.min.js` é um PLACEHOLDER. Baixe o oficial v2.0.8:
