@@ -1,0 +1,508 @@
+package itens
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"math"
+	"strings"
+	"time"
+
+	"tars/internal/dados"
+)
+
+type Item struct {
+	ID              int64
+	Tipo            string
+	Fonte           string
+	ChaveFonte      string
+	Titulo          string
+	Resumo          string
+	Solicitante     string
+	Estado          string
+	Prazo           string
+	AguardandoAte   string
+	AguardandoQuem  string
+	ProntoQuando    string
+	ProjetoID       *int64
+	Ordem           *int64
+	EntrouEm        string
+	UltimoMovimento string
+	Score           float64
+	ScoreDetalhe    string
+	Encalhado       bool
+}
+
+var transicoes = map[string]map[string]bool{
+	"novo":       {"triado": true, "aguardando": true, "descartado": true, "concluido": true},
+	"triado":     {"no_foco": true, "aguardando": true, "descartado": true, "concluido": true},
+	"no_foco":    {"triado": true, "concluido": true},
+	"aguardando": {"triado": true, "concluido": true, "descartado": true},
+	"concluido":  {"triado": true},
+	"descartado": {"triado": true},
+}
+
+var tiposValidos = map[string]bool{
+	"email": true, "chamado": true, "protocolo": true, "assinatura": true,
+	"reuniao": true, "tarefa": true, "nota": true,
+}
+
+var abertos = map[string]bool{"novo": true, "triado": true, "no_foco": true, "aguardando": true}
+
+func Aberto(estado string) bool { return abertos[estado] }
+
+type Repositorio struct {
+	db *sql.DB
+}
+
+func Novo(db *sql.DB) *Repositorio { return &Repositorio{db: db} }
+
+func (r *Repositorio) DB() *sql.DB { return r.db }
+
+func (r *Repositorio) Obter(id int64) (*Item, error) {
+	it := &Item{}
+	var prazo, ate, proj, ordem sql.NullString
+	var projID sql.NullInt64
+	var ordemI sql.NullInt64
+	var encalhado int
+	err := r.db.QueryRow(`SELECT id, tipo, fonte, chave_fonte, titulo, resumo, solicitante, estado,
+		prazo, aguardando_ate, aguardando_quem, pronto_quando, projeto_id, ordem,
+		entrou_em, ultimo_movimento, score, score_detalhe, encalhado
+		FROM item WHERE id = ?`, id).Scan(
+		&it.ID, &it.Tipo, &it.Fonte, &it.ChaveFonte, &it.Titulo, &it.Resumo, &it.Solicitante, &it.Estado,
+		&prazo, &ate, &it.AguardandoQuem, &it.ProntoQuando, &projID, &ordemI,
+		&it.EntrouEm, &it.UltimoMovimento, &it.Score, &it.ScoreDetalhe, &encalhado)
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("item não encontrado")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ler item: %w", err)
+	}
+	_ = proj
+	_ = ordem
+	if prazo.Valid {
+		it.Prazo = prazo.String
+	}
+	if ate.Valid {
+		it.AguardandoAte = ate.String
+	}
+	if projID.Valid {
+		v := projID.Int64
+		it.ProjetoID = &v
+	}
+	if ordemI.Valid {
+		v := ordemI.Int64
+		it.Ordem = &v
+	}
+	it.Encalhado = encalhado == 1
+	return it, nil
+}
+
+func MudarEstado_tx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSON string, aguardandoAte, aguardandoQuem string) error {
+	var atual, tipo string
+	var ateAtual sql.NullString
+	var quemAtual string
+	var encAtual int
+	err := tx.QueryRow(`SELECT estado, tipo, aguardando_ate, aguardando_quem, encalhado FROM item WHERE id = ?`, itemID).
+		Scan(&atual, &tipo, &ateAtual, &quemAtual, &encAtual)
+	if err == sql.ErrNoRows {
+		return fmt.Errorf("item não encontrado")
+	}
+	if err != nil {
+		return fmt.Errorf("ler item: %w", err)
+	}
+	if !transicoes[atual][novo] {
+		return fmt.Errorf("transição inválida: %s → %s", atual, novo)
+	}
+	sets := []string{"estado = ?", "ultimo_movimento = ?", "atualizado_em = ?"}
+	args := []any{novo, dados.Agora(), dados.Agora()}
+	if novo == "aguardando" {
+		if strings.TrimSpace(aguardandoAte) == "" {
+			return fmt.Errorf("informe a próxima checagem")
+		}
+		if aguardandoAte < dados.Hoje() {
+			return fmt.Errorf("próxima checagem não pode estar no passado")
+		}
+		sets = append(sets, "aguardando_ate = ?", "aguardando_quem = ?")
+		args = append(args, aguardandoAte, aguardandoQuem)
+	}
+	if atual == "aguardando" && novo != "aguardando" {
+		if dadosJSON == "" || dadosJSON == "{}" {
+			antigos := map[string]string{}
+			if ateAtual.Valid {
+				antigos["aguardando_ate"] = ateAtual.String
+			}
+			if quemAtual != "" {
+				antigos["aguardando_quem"] = quemAtual
+			}
+			if len(antigos) > 0 {
+				b, _ := json.Marshal(antigos)
+				dadosJSON = string(b)
+			}
+		}
+		sets = append(sets, "aguardando_ate = NULL", "aguardando_quem = ''")
+	}
+	if dadosJSON == "" {
+		dadosJSON = "{}"
+	}
+	q := `UPDATE item SET ` + strings.Join(sets, ", ") + ` WHERE id = ?`
+	args = append(args, itemID)
+	if _, err := tx.Exec(q, args...); err != nil {
+		return fmt.Errorf("mudar estado: %w", err)
+	}
+	var ptr *int64 = &itemID
+	if err := dados.RegistrarEvento(tx, "estado", ptr, nil, atual, novo, origem, dadosJSON); err != nil {
+		return err
+	}
+	if encAtual == 1 {
+		if _, err := tx.Exec(`UPDATE item SET encalhado = 0 WHERE id = ?`, itemID); err != nil {
+			return fmt.Errorf("desencalhar: %w", err)
+		}
+		if err := dados.RegistrarEvento(tx, "desencalhou", ptr, nil, "", "", "sistema", "{}"); err != nil {
+			return err
+		}
+	}
+	return recalcularTx(tx, db, itemID)
+}
+
+func (r *Repositorio) MudarEstado(itemID int64, novo, origem, dadosJSON, aguardandoAte, aguardandoQuem string) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return fmt.Errorf("mudar estado: %w", err)
+	}
+	if err := MudarEstado_tx(tx, r.db, itemID, novo, origem, dadosJSON, aguardandoAte, aguardandoQuem); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+type DetalheComp struct {
+	V   float64 `json:"v"`
+	Pts float64 `json:"pts"`
+	Txt string  `json:"txt"`
+}
+
+type Detalhe struct {
+	Prazo       DetalheComp `json:"prazo"`
+	Solicitante DetalheComp `json:"solicitante"`
+	Parado      DetalheComp `json:"parado"`
+	Tipo        DetalheComp `json:"tipo"`
+	SinalIA     DetalheComp `json:"sinal_ia"`
+}
+
+var nomesTipo = map[string]string{
+	"email": "e-mail", "chamado": "chamado", "protocolo": "protocolo",
+	"assinatura": "assinatura", "reuniao": "reunião", "tarefa": "tarefa", "nota": "nota",
+}
+
+func nomeTipo(tipo string) string {
+	if n, ok := nomesTipo[tipo]; ok {
+		return n
+	}
+	return tipo
+}
+
+type ConfigScore struct {
+	Pesos        map[string]float64
+	Tipos        map[string]float64
+	ParadoCheio  float64
+	Solicitantes []SolicitantePeso
+}
+
+type SolicitantePeso struct {
+	Padrao string
+	Peso   float64
+}
+
+func diasEntre(a, b string) int {
+	ta, err1 := time.Parse("2006-01-02", a)
+	tb, err2 := time.Parse("2006-01-02", b)
+	if err1 != nil || err2 != nil {
+		return 0
+	}
+	return int(tb.Sub(ta).Hours() / 24)
+}
+
+func Calcular(tipo, prazo, solicitante, ultimoMovimento string, cfg ConfigScore, hoje string) (float64, Detalhe) {
+	var d Detalhe
+
+	if prazo == "" {
+		d.Prazo = DetalheComp{V: 0, Pts: 0, Txt: ""}
+	} else {
+		dias := diasEntre(hoje, prazo)
+		var v float64
+		var txt string
+		switch {
+		case dias <= 0:
+			v = 1.0
+			if dias == 0 {
+				txt = "vence hoje"
+			} else {
+				txt = fmt.Sprintf("venceu há %d dias", -dias)
+			}
+		case dias == 1:
+			v = 0.9
+			txt = "vence amanhã"
+		case dias <= 3:
+			v = 0.7
+			txt = fmt.Sprintf("vence em %d dias", dias)
+		case dias <= 7:
+			v = 0.4
+			txt = fmt.Sprintf("vence em %d dias", dias)
+		default:
+			v = 0.1
+			txt = fmt.Sprintf("vence em %d dias", dias)
+		}
+		d.Prazo = DetalheComp{V: v, Pts: arred(cfg.Pesos["prazo"] * v), Txt: txt}
+	}
+
+	var melhor float64
+	var padraoAchado string
+	solMin := strings.ToLower(solicitante)
+	for _, sp := range cfg.Solicitantes {
+		if sp.Padrao != "" && strings.Contains(solMin, strings.ToLower(sp.Padrao)) {
+			if sp.Peso > melhor {
+				melhor = sp.Peso
+				padraoAchado = sp.Padrao
+			}
+		}
+	}
+	txt := ""
+	if melhor > 0 {
+		txt = "pedido de " + padraoAchado
+	}
+	d.Solicitante = DetalheComp{V: melhor, Pts: arred(cfg.Pesos["solicitante"] * melhor), Txt: txt}
+
+	diasParado := 0
+	if len(ultimoMovimento) >= 10 {
+		diasParado = diasEntre(ultimoMovimento[:10], hoje)
+		if diasParado < 0 {
+			diasParado = 0
+		}
+	}
+	cheio := cfg.ParadoCheio
+	if cheio <= 0 {
+		cheio = 30
+	}
+	vParado := math.Min(float64(diasParado)/cheio, 1)
+	txtParado := ""
+	if vParado > 0 {
+		if diasParado == 1 {
+			txtParado = "1 dia parado"
+		} else {
+			txtParado = fmt.Sprintf("%d dias parado", diasParado)
+		}
+	}
+	d.Parado = DetalheComp{V: vParado, Pts: arred(cfg.Pesos["parado"] * vParado), Txt: txtParado}
+
+	vTipo := cfg.Tipos[tipo]
+	txtTipo := ""
+	if vTipo > 0 {
+		txtTipo = nomeTipo(tipo)
+	}
+	d.Tipo = DetalheComp{V: vTipo, Pts: arred(cfg.Pesos["tipo"] * vTipo), Txt: txtTipo}
+
+	d.SinalIA = DetalheComp{V: 0, Pts: 0, Txt: ""}
+
+	score := d.Prazo.Pts + d.Solicitante.Pts + d.Parado.Pts + d.Tipo.Pts + d.SinalIA.Pts
+	return arred(score), d
+}
+
+func arred(v float64) float64 {
+	return math.Round(v*10) / 10
+}
+
+func carregarCfgScoreTx(tx *sql.Tx) (ConfigScore, error) {
+	cfg := map[string]string{}
+	rows, err := tx.Query(`SELECT chave, valor FROM config`)
+	if err != nil {
+		return ConfigScore{}, fmt.Errorf("ler config: %w", err)
+	}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			rows.Close()
+			return ConfigScore{}, fmt.Errorf("ler config: %w", err)
+		}
+		cfg[k] = v
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return ConfigScore{}, fmt.Errorf("ler config: %w", err)
+	}
+	return montarCfgScore(cfg, tx)
+}
+
+func montarCfgScore(cfg map[string]string, tx *sql.Tx) (ConfigScore, error) {
+	pf := func(chave string, padrao float64) float64 {
+		var v float64
+		if _, err := fmt.Sscanf(cfg[chave], "%f", &v); err != nil {
+			return padrao
+		}
+		return v
+	}
+	c := ConfigScore{
+		Pesos: map[string]float64{
+			"prazo": pf("peso.prazo", 30), "solicitante": pf("peso.solicitante", 25),
+			"parado": pf("peso.parado", 20), "tipo": pf("peso.tipo", 10), "sinal_ia": pf("peso.sinal_ia", 15),
+		},
+		Tipos:       map[string]float64{},
+		ParadoCheio: pf("parado.dias_cheio", 30),
+	}
+	for _, t := range []string{"assinatura", "reuniao", "chamado", "protocolo", "tarefa", "email", "nota"} {
+		c.Tipos[t] = pf("tipo."+t, 0)
+	}
+	rows, err := tx.Query(`SELECT padrao, peso FROM solicitante_peso`)
+	if err != nil {
+		return ConfigScore{}, fmt.Errorf("pesos de solicitante: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sp SolicitantePeso
+		if err := rows.Scan(&sp.Padrao, &sp.Peso); err != nil {
+			return ConfigScore{}, fmt.Errorf("pesos de solicitante: %w", err)
+		}
+		c.Solicitantes = append(c.Solicitantes, sp)
+	}
+	return c, rows.Err()
+}
+
+func carregarCfgScore(db *sql.DB) (ConfigScore, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return ConfigScore{}, err
+	}
+	defer tx.Rollback()
+	return carregarCfgScoreTx(tx)
+}
+
+func recalcularTx(tx *sql.Tx, db *sql.DB, itemID int64) error {
+	cfg, err := carregarCfgScoreTx(tx)
+	if err != nil {
+		return err
+	}
+	var tipo, prazoN, solicitante, mov string
+	var prazo sql.NullString
+	err = tx.QueryRow(`SELECT tipo, prazo, solicitante, ultimo_movimento FROM item WHERE id = ?`, itemID).
+		Scan(&tipo, &prazo, &solicitante, &mov)
+	if err != nil {
+		return fmt.Errorf("recalcular score: %w", err)
+	}
+	prazoN = ""
+	if prazo.Valid {
+		prazoN = prazo.String
+	}
+	score, detalhe := Calcular(tipo, prazoN, solicitante, mov, cfg, dados.Hoje())
+	b, _ := json.Marshal(detalhe)
+	if _, err := tx.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), itemID); err != nil {
+		return fmt.Errorf("recalcular score: %w", err)
+	}
+	return nil
+}
+
+func (r *Repositorio) RecalcularTodos() error {
+	cfg, err := carregarCfgScore(r.db)
+	if err != nil {
+		return err
+	}
+	rows, err := r.db.Query(`SELECT id, tipo, COALESCE(prazo,''), solicitante, ultimo_movimento FROM item WHERE estado IN ('novo','triado','no_foco','aguardando')`)
+	if err != nil {
+		return fmt.Errorf("recalcular todos: %w", err)
+	}
+	defer rows.Close()
+	type linha struct {
+		id                    int64
+		tipo, prazo, sol, mov string
+	}
+	var linhas []linha
+	for rows.Next() {
+		var l linha
+		if err := rows.Scan(&l.id, &l.tipo, &l.prazo, &l.sol, &l.mov); err != nil {
+			return fmt.Errorf("recalcular todos: %w", err)
+		}
+		linhas = append(linhas, l)
+	}
+	rows.Close()
+	hoje := dados.Hoje()
+	for _, l := range linhas {
+		score, detalhe := Calcular(l.tipo, l.prazo, l.sol, l.mov, cfg, hoje)
+		b, _ := json.Marshal(detalhe)
+		if _, err := r.db.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), l.id); err != nil {
+			return fmt.Errorf("recalcular todos: %w", err)
+		}
+	}
+	return r.atualizarEncalhados(cfg)
+}
+
+func (r *Repositorio) atualizarEncalhados(cfg ConfigScore) error {
+	limite := 90
+	rows, err := r.db.Query(`SELECT chave, valor FROM config WHERE chave = 'encalhado.dias'`)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var k, v string
+			rows.Scan(&k, &v)
+			var n int
+			if _, err := fmt.Sscanf(v, "%d", &n); err == nil && n > 0 {
+				limite = n
+			}
+		}
+	}
+	hoje := dados.Hoje()
+	filas, err := r.db.Query(`SELECT id, ultimo_movimento, encalhado, estado FROM item WHERE estado IN ('novo','triado','aguardando')`)
+	if err != nil {
+		return fmt.Errorf("encalhados: %w", err)
+	}
+	defer filas.Close()
+	type el struct {
+		id          int64
+		mov, estado string
+		enc         int
+	}
+	var els []el
+	for filas.Next() {
+		var e el
+		if err := filas.Scan(&e.id, &e.mov, &e.enc, &e.estado); err != nil {
+			return fmt.Errorf("encalhados: %w", err)
+		}
+		els = append(els, e)
+	}
+	filas.Close()
+	for _, e := range els {
+		dias := 0
+		if len(e.mov) >= 10 {
+			dias = diasEntre(e.mov[:10], hoje)
+		}
+		if dias > limite && e.enc == 0 {
+			tx, err := r.db.Begin()
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(`UPDATE item SET encalhado = 1 WHERE id = ?`, e.id); err != nil {
+				tx.Rollback()
+				return err
+			}
+			if err := dados.RegistrarEvento(tx, "encalhou", &e.id, nil, "", "", "sistema", "{}"); err != nil {
+				tx.Rollback()
+				return err
+			}
+			tx.Commit()
+		} else if dias <= limite && e.enc == 1 {
+			tx, err := r.db.Begin()
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(`UPDATE item SET encalhado = 0 WHERE id = ?`, e.id); err != nil {
+				tx.Rollback()
+				return err
+			}
+			if err := dados.RegistrarEvento(tx, "desencalhou", &e.id, nil, "", "", "sistema", "{}"); err != nil {
+				tx.Rollback()
+				return err
+			}
+			tx.Commit()
+		}
+	}
+	return nil
+}

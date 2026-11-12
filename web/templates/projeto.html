@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Projeto.Nome}} · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1><span style="color:{{.Projeto.Cor}}">●</span> {{.Projeto.Nome}}</h1>
+<p class="muted">{{.Projeto.Estado}}{{if .Projeto.Prazo}} · prazo {{.Projeto.Prazo}}{{end}}</p>
+{{if .Projeto.Descricao}}<p>{{.Projeto.Descricao}}</p>{{end}}
+<form hx-post="/projetos/{{.Projeto.ID}}" hx-swap="outerHTML">
+<input name="nome" value="{{.Projeto.Nome}}" required>
+<input name="descricao" value="{{.Projeto.Descricao}}">
+<select name="cor">{{range .Cores}}<option value="{{.}}" {{if eq . $.Projeto.Cor}}selected{{end}}>{{.}}</option>{{end}}</select>
+<select name="estado"><option value="ativo" {{if eq .Projeto.Estado "ativo"}}selected{{end}}>ativo</option><option value="pausado" {{if eq .Projeto.Estado "pausado"}}selected{{end}}>pausado</option><option value="concluido" {{if eq .Projeto.Estado "concluido"}}selected{{end}}>concluído</option></select>
+<input name="prazo" value="{{.Projeto.Prazo}}" placeholder="AAAA-MM-DD">
+<label><input type="checkbox" name="descartar" value="1"> descartar tarefas abertas ao concluir</label>
+<button class="btn" type="submit">Salvar</button>
+</form>
+<h2>Tarefas</h2>
+<div id="tarefas">
+{{range .Tarefas}}
+<div class="linha">
+<span>{{.Titulo}}</span>
+<span class="muted">{{.Estado}}{{if .Prazo}} · {{.Prazo}}{{end}}{{if .ProntoQuando}} · Pronto quando: {{.ProntoQuando}}{{end}}</span>
+<button class="btn" hx-post="/tarefas/{{.ID}}/subir" hx-target="#tarefas" hx-swap="outerHTML">subir</button>
+<button class="btn" hx-post="/tarefas/{{.ID}}/descer" hx-target="#tarefas" hx-swap="outerHTML">descer</button>
+</div>
+{{else}}
+<p class="muted">Sem tarefas.</p>
+{{end}}
+</div>
+<h3>Nova tarefa</h3>
+<form hx-post="/projetos/{{.Projeto.ID}}/tarefas" hx-swap="outerHTML">
+<input name="titulo" placeholder="Título" required>
+<input name="prazo" placeholder="AAAA-MM-DD">
+<input name="pronto_quando" placeholder="Pronto quando" maxlength="200">
+<button class="btn" type="submit">Criar tarefa</button>
+</form>
+</main>
+</body>
+</html>

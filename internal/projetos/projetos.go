@@ -1,0 +1,220 @@
+package projetos
+
+import (
+	"database/sql"
+	"fmt"
+	"strings"
+
+	"tars/internal/dados"
+)
+
+type Projeto struct {
+	ID         int64
+	Nome       string
+	Descricao  string
+	Cor        string
+	Estado     string
+	Prazo      string
+	Progresso  int
+	ProxTarefa string
+	NTarefas   int
+}
+
+var Cores = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
+
+var estadosValidos = map[string]bool{"ativo": true, "pausado": true, "concluido": true}
+
+func corValida(cor string) bool {
+	for _, c := range Cores {
+		if strings.EqualFold(c, cor) {
+			return true
+		}
+	}
+	return false
+}
+
+type Repositorio struct {
+	db *sql.DB
+}
+
+func Novo(db *sql.DB) *Repositorio {
+	return &Repositorio{db: db}
+}
+
+func (r *Repositorio) Criar(nome, descricao, cor, prazo string) (int64, error) {
+	nome = strings.TrimSpace(nome)
+	if nome == "" {
+		return 0, fmt.Errorf("nome do projeto é obrigatório")
+	}
+	if cor == "" {
+		cor = Cores[0]
+	}
+	if !corValida(cor) {
+		return 0, fmt.Errorf("cor inválida")
+	}
+	agora := dados.Agora()
+	tx, err := r.db.Begin()
+	if err != nil {
+		return 0, fmt.Errorf("criar projeto: %w", err)
+	}
+	res, err := tx.Exec(`INSERT INTO projeto(nome, descricao, cor, estado, prazo, criado_em, atualizado_em) VALUES (?, ?, ?, 'ativo', NULLIF(?, ''), ?, ?)`,
+		nome, descricao, cor, prazo, agora, agora)
+	if err != nil {
+		tx.Rollback()
+		return 0, fmt.Errorf("criar projeto: %w", err)
+	}
+	id, _ := res.LastInsertId()
+	if err := dados.RegistrarEvento(tx, "projeto_criado", nil, &id, "", nome, "usuario", "{}"); err != nil {
+		tx.Rollback()
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("criar projeto: %w", err)
+	}
+	return id, nil
+}
+
+func (r *Repositorio) Obter(id int64) (*Projeto, error) {
+	p := &Projeto{}
+	var prazo sql.NullString
+	err := r.db.QueryRow(`SELECT id, nome, descricao, cor, estado, prazo FROM projeto WHERE id = ?`, id).
+		Scan(&p.ID, &p.Nome, &p.Descricao, &p.Cor, &p.Estado, &prazo)
+	if err == sql.ErrNoRows {
+		return nil, fmt.Errorf("projeto não encontrado")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ler projeto: %w", err)
+	}
+	if prazo.Valid {
+		p.Prazo = prazo.String
+	}
+	return p, nil
+}
+
+func (r *Repositorio) Listar() ([]Projeto, error) {
+	rows, err := r.db.Query(`SELECT id, nome, descricao, cor, estado, COALESCE(prazo,'') FROM projeto ORDER BY estado, nome`)
+	if err != nil {
+		return nil, fmt.Errorf("listar projetos: %w", err)
+	}
+	defer rows.Close()
+	var lista []Projeto
+	for rows.Next() {
+		var p Projeto
+		if err := rows.Scan(&p.ID, &p.Nome, &p.Descricao, &p.Cor, &p.Estado, &p.Prazo); err != nil {
+			return nil, fmt.Errorf("listar projetos: %w", err)
+		}
+		lista = append(lista, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("listar projetos: %w", err)
+	}
+	for i := range lista {
+		prox, total, feitas, err := r.progresso(lista[i].ID)
+		if err != nil {
+			return nil, err
+		}
+		lista[i].ProxTarefa = prox
+		lista[i].NTarefas = total
+		lista[i].Progresso = progressoPct(total, feitas)
+	}
+	return lista, nil
+}
+
+func progressoPct(total, feitas int) int {
+	if total == 0 {
+		return 0
+	}
+	return feitas * 100 / total
+}
+
+func (r *Repositorio) progresso(projetoID int64) (prox string, total, feitas int, err error) {
+	err = r.db.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id = ? AND tipo = 'tarefa' AND estado != 'descartado'`, projetoID).Scan(&total)
+	if err != nil {
+		err = fmt.Errorf("progresso: %w", err)
+		return
+	}
+	err = r.db.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id = ? AND tipo = 'tarefa' AND estado = 'concluido'`, projetoID).Scan(&feitas)
+	if err != nil {
+		err = fmt.Errorf("progresso: %w", err)
+		return
+	}
+	_ = r.db.QueryRow(`SELECT titulo FROM item WHERE projeto_id = ? AND tipo = 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando') AND (SELECT estado FROM projeto WHERE id = ?) = 'ativo' ORDER BY ordem LIMIT 1`, projetoID, projetoID).Scan(&prox)
+	if err != nil && err != sql.ErrNoRows {
+		err = fmt.Errorf("progresso: %w", err)
+		return
+	}
+	err = nil
+	return prox, total, feitas, nil
+}
+
+func (r *Repositorio) Atualizar(id int64, nome, descricao, cor, estado, prazo string) error {
+	p, err := r.Obter(id)
+	if err != nil {
+		return err
+	}
+	nome = strings.TrimSpace(nome)
+	if nome == "" {
+		return fmt.Errorf("nome do projeto é obrigatório")
+	}
+	if !estadosValidos[estado] {
+		return fmt.Errorf("estado inválido")
+	}
+	if !corValida(cor) {
+		return fmt.Errorf("cor inválida")
+	}
+	tx, err := r.db.Begin()
+	if err != nil {
+		return fmt.Errorf("atualizar projeto: %w", err)
+	}
+	if _, err := tx.Exec(`UPDATE projeto SET nome = ?, descricao = ?, cor = ?, estado = ?, prazo = NULLIF(?, ''), atualizado_em = ? WHERE id = ?`,
+		nome, descricao, cor, estado, prazo, dados.Agora(), id); err != nil {
+		tx.Rollback()
+		return fmt.Errorf("atualizar projeto: %w", err)
+	}
+	if p.Estado != estado {
+		if err := dados.RegistrarEvento(tx, "projeto_estado", nil, &id, p.Estado, estado, "usuario", "{}"); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (r *Repositorio) ConcluirComDescarte(id int64, descartar bool) error {
+	p, err := r.Obter(id)
+	if err != nil {
+		return err
+	}
+	if p.Estado == "concluido" {
+		return nil
+	}
+	tx, err := r.db.Begin()
+	if err != nil {
+		return fmt.Errorf("concluir projeto: %w", err)
+	}
+	if descartar {
+		if _, err := tx.Exec(`UPDATE item SET estado = 'descartado', atualizado_em = ? WHERE projeto_id = ? AND tipo = 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`, dados.Agora(), id); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("descartar tarefas: %w", err)
+		}
+	} else {
+		var abertas int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id = ? AND tipo = 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`, id).Scan(&abertas); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("concluir projeto: %w", err)
+		}
+		if abertas > 0 {
+			tx.Rollback()
+			return fmt.Errorf("há %d tarefas abertas; descarte ou cancele", abertas)
+		}
+	}
+	if _, err := tx.Exec(`UPDATE projeto SET estado = 'concluido', atualizado_em = ? WHERE id = ?`, dados.Agora(), id); err != nil {
+		tx.Rollback()
+		return fmt.Errorf("concluir projeto: %w", err)
+	}
+	if err := dados.RegistrarEvento(tx, "projeto_estado", nil, &id, p.Estado, "concluido", "usuario", "{}"); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}

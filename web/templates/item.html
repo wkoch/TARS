@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Titulo}} · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1>{{.Item.Titulo}}</h1>
+<p class="muted">{{.Item.Tipo}} · {{.Item.Estado}} · score {{printf "%.1f" .Item.Score}}</p>
+{{if .Item.Solicitante}}<p>De: {{.Item.Solicitante}}</p>{{end}}
+{{if .Item.Prazo}}<p>Prazo: {{.Item.Prazo}}</p>{{end}}
+{{if .Item.AguardandoAte}}<p>Aguardando quem: {{.Item.AguardandoQuem}} · Próxima checagem: {{.Item.AguardandoAte}}</p>{{end}}
+<h2>Por quê</h2>
+<ul class="porque">
+{{if .Detalhe.prazo.Txt}}<li>Prazo: {{.Detalhe.prazo.Txt}} ({{.Detalhe.prazo.Pts}})</li>{{end}}
+{{if .Detalhe.solicitante.Txt}}<li>Solicitante: {{.Detalhe.solicitante.Txt}} ({{.Detalhe.solicitante.Pts}})</li>{{end}}
+{{if .Detalhe.parado.Txt}}<li>Parado: {{.Detalhe.parado.Txt}} ({{.Detalhe.parado.Pts}})</li>{{end}}
+{{if .Detalhe.tipo.Txt}}<li>Tipo: {{.Detalhe.tipo.Txt}} ({{.Detalhe.tipo.Pts}})</li>{{end}}
+</ul>
+<h2>Pronto quando</h2>
+<form hx-post="/item/{{.Item.ID}}/pronto" hx-swap="outerHTML">
+<input name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200" size="60">
+<button class="btn" type="submit">Salvar</button>
+</form>
+{{if .Resumo}}<h2>Resumo</h2><p>{{.Resumo}}</p>{{end}}
+{{if .Emails}}
+<h2>E-mails da conversa</h2>
+{{range .Emails}}
+<h3>{{.Assunto}}</h3>
+<p class="muted">{{.De}} · {{.Data}}</p>
+<pre class="corpo">{{.Corpo}}</pre>
+{{end}}
+{{end}}
+<h2>Histórico</h2>
+<ul>
+{{range .Historico}}<li>{{.Em}} · {{.Tipo}} · {{.De}} → {{.Para}} ({{.Origem}})</li>{{end}}
+</ul>
+</main>
+</body>
+</html>

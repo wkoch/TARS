@@ -1,0 +1,34 @@
+:root{
+--bg:#f6f7f9; --surface:#ffffff; --fg:#1b2230; --muted:#5b6577; --line:#d9dee7;
+--accent:#2a55b8; --accent-soft:#e6ecfa; --warn:#8f4d08; --warn-soft:#fbefdf; --bad:#a3221b; --bad-soft:#fbe5e3; --ok:#22643e; --ok-soft:#e3f3e9;
+--wire:#8b95a7;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+--bg:#12161d; --surface:#1a2029; --fg:#e4e8ef; --muted:#9aa4b5; --line:#2c3441;
+--accent:#86a8f2; --accent-soft:#1e2a44; --warn:#e9a55a; --warn-soft:#3a2a17; --bad:#f08a82; --bad-soft:#3d1f1d; --ok:#7cc79a; --ok-soft:#1b3326;
+--wire:#6f7a8d; color-scheme:dark}}
+:root[data-theme="dark"]{
+--bg:#12161d; --surface:#1a2029; --fg:#e4e8ef; --muted:#9aa4b5; --line:#2c3441;
+--accent:#86a8f2; --accent-soft:#1e2a44; --warn:#e9a55a; --warn-soft:#3a2a17; --bad:#f08a82; --bad-soft:#3d1f1d; --ok:#7cc79a; --ok-soft:#1b3326;
+--wire:#6f7a8d; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
+.topo{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;background:var(--surface);border-bottom:1px solid var(--line)}
+.topo nav a{margin-right:1rem;color:var(--fg);text-decoration:none}
+.topo nav a:hover{color:var(--accent)}
+.frescor{color:var(--muted);font-size:.9rem}
+.frescor.ok{color:var(--ok)}
+.frescor.aviso{color:var(--warn)}
+.frescor.erro{color:var(--bad)}
+main{max-width:60rem;margin:0 auto;padding:1rem}
+table{width:100%;border-collapse:collapse;background:var(--surface)}
+th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+.muted{color:var(--muted)}
+pre.corpo{white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);padding:.8rem;overflow:auto}
+.btn{display:inline-block;padding:.35rem .8rem;border:1px solid var(--accent);border-radius:.3rem;background:var(--accent-soft);color:var(--fg);cursor:pointer;text-decoration:none}
+.btn.perigo{border-color:var(--bad);background:var(--bad-soft)}
+.abas a{margin-right:.6rem}
+.linha-amanha td{background:var(--warn-soft)}
+.porque{font-size:.85rem;color:var(--muted)}
+form.inline{display:inline}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:.3rem;padding:.3rem .5rem}

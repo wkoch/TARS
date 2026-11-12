@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuração · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1>Configuração</h1>
+<h2>E-mail (IMAP)</h2>
+<div id="imap-result">{{if .ImapOK}}<p>{{.ImapOK}}</p>{{end}}</div>
+<form hx-post="/config/imap" hx-target="#imap-result" hx-swap="innerHTML">
+<label>Servidor <input name="host" value="{{.Cfg.imap_host}}" size="30"></label>
+<label>Porta <input name="porta" value="{{.Cfg.imap_porta}}" size="6"></label>
+<label>TLS <select name="tls"><option value="implicito" {{if eq .Cfg.imap_tls "implicito"}}selected{{end}}>implícito (993)</option><option value="starttls" {{if eq .Cfg.imap_tls "starttls"}}selected{{end}}>starttls (143)</option></select></label><br>
+<label>Usuário <input name="usuario" value="{{.Cfg.imap_usuario}}" size="30"></label>
+<label>Senha <input type="password" name="senha" placeholder="{{.SenhaEstado}}"></label><br>
+<label>Pastas <input name="pastas" value="{{.Cfg.imap_pastas}}" size="30"></label>
+<label>Dias iniciais <input name="dias" value="{{.Cfg.imap_dias_iniciais}}" size="4"></label>
+<label>Intervalo (min) <input name="intervalo" value="{{.Cfg.imap_intervalo_min}}" size="4"></label><br>
+<label><input type="checkbox" name="respondido" value="true" {{if eq .Cfg.imap_respondido_conclui "true"}}checked{{end}}> Respondido conclui</label>
+<label><input type="checkbox" name="removido" value="true" {{if eq .Cfg.imap_removido_conclui "true"}}checked{{end}}> Saiu da caixa conclui</label><br>
+<button class="btn" type="submit">Salvar e-mail</button>
+<button class="btn" type="button" hx-post="/config/imap/testar" hx-target="#imap-result" hx-swap="innerHTML">Testar conexão</button>
+</form>
+<h2>Notas por e-mail</h2>
+<form hx-post="/config/notas" hx-swap="outerHTML">
+<label>Seu endereço <input name="remetente" value="{{.Cfg.notas_remetente}}" size="30"></label>
+<label>Marcador <input name="marcador" value="{{.Cfg.notas_marcador}}" size="10"></label>
+<button class="btn" type="submit">Salvar</button>
+</form>
+<h2>Pesos do score (soma: {{.SomaPesos}})</h2>
+<form hx-post="/config/pesos" hx-swap="outerHTML">
+{{range .Pesos}}<label>{{.Nome}} <input name="{{.Chave}}" value="{{.Valor}}" size="5"></label>{{end}}
+<button class="btn" type="submit">Salvar pesos</button>
+</form>
+<h2>Solicitantes</h2>
+<div id="solicitantes">
+{{range .Solicitantes}}<div>{{.Padrao}} · {{.Peso}} <button class="btn" hx-post="/config/solicitantes" hx-vals='{"acao":"remover","id":"{{.ID}}"}' hx-target="#solicitantes" hx-swap="outerHTML">Remover</button></div>{{end}}
+<form hx-post="/config/solicitantes" hx-target="#solicitantes" hx-swap="outerHTML">
+<input type="hidden" name="acao" value="adicionar">
+<input name="padrao" placeholder="padrão (contém)" required>
+<input name="peso" placeholder="0–1" size="5" required>
+<button class="btn" type="submit">Adicionar</button>
+</form>
+</div>
+<h2>Filtros de ignorar</h2>
+<div id="filtros">
+{{range .Filtros}}<div>{{.Campo}} contém {{.Padrao}} <button class="btn" hx-post="/config/ignorar" hx-vals='{"acao":"remover","id":"{{.ID}}"}' hx-target="#filtros" hx-swap="outerHTML">Remover</button></div>{{end}}
+<form hx-post="/config/ignorar" hx-target="#filtros" hx-swap="outerHTML">
+<input type="hidden" name="acao" value="adicionar">
+<select name="campo"><option value="de">de</option><option value="assunto">assunto</option></select>
+<input name="padrao" placeholder="padrão (contém)" required>
+<button class="btn" type="submit">Adicionar</button>
+</form>
+</div>
+<h2>Foco e silêncio</h2>
+<form hx-post="/config/foco" hx-swap="outerHTML">
+<label>Lembrete abrir <input name="abrir" value="{{.Cfg.foco_lembrete_abrir}}" size="5"></label>
+<label>Lembrete fechar <input name="fechar" value="{{.Cfg.foco_lembrete_fechar}}" size="5"></label>
+<button class="btn" type="submit">Salvar</button>
+</form>
+<form hx-post="/config/silencio" hx-swap="outerHTML">
+<label>Início <input name="inicio" value="{{.Cfg.silencio_inicio}}" size="5"></label>
+<label>Fim <input name="fim" value="{{.Cfg.silencio_fim}}" size="5"></label>
+<label>Manter backups <input name="manter" value="{{.Cfg.backup_manter}}" size="4"></label>
+<button class="btn" type="submit">Salvar</button>
+</form>
+<h2>Categorias de justificativa</h2>
+<div id="categorias">
+{{range .Categorias}}<div>{{.Nome}}{{if .Sistema}} (sistema){{end}} {{if not .Ativa}}(inativa){{end}}</div>{{end}}
+<form hx-post="/config/categorias" hx-target="#categorias" hx-swap="outerHTML">
+<input type="hidden" name="acao" value="adicionar">
+<input name="nome" placeholder="Nova categoria" required>
+<button class="btn" type="submit">Adicionar</button>
+</form>
+</div>
+</main>
+</body>
+</html>

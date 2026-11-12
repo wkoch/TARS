@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projetos · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1>Projetos</h1>
+{{range .Projetos}}
+<div>
+<span style="color:{{.Cor}}">●</span>
+<a href="/projetos/{{.ID}}">{{.Nome}}</a>
+<span class="muted">{{.Estado}} · {{.Progresso}}% · {{.NTarefas}} tarefas</span>
+{{if .ProxTarefa}}<span>Próxima: {{.ProxTarefa}}</span>{{end}}
+</div>
+{{else}}
+<p class="muted">Nenhum projeto. Crie o primeiro abaixo.</p>
+{{end}}
+<h2>Novo projeto</h2>
+<form action="/projetos" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<input name="nome" placeholder="Nome" required>
+<input name="descricao" placeholder="Descrição">
+<button class="btn" type="submit">Criar projeto</button>
+</form>
+</main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fechamento · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1>Fechamento · {{.Data}}</h1>
+{{range .Pendencias}}
+<div class="linha" id="fech-{{.EscolhaID}}">
+<strong>{{.Titulo}}</strong> <span class="muted">{{.Tipo}}</span>
+<button class="btn" hx-post="/fechamento/{{.EscolhaID}}" hx-vals='{"resultado":"feito"}' hx-target="#fech-{{.EscolhaID}}" hx-swap="outerHTML">Feito</button>
+<form class="inline" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#fech-{{.EscolhaID}}" hx-swap="outerHTML">
+<input type="hidden" name="resultado" value="nao_feito">
+<select name="categoria_id">{{range $.Categorias}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}</select>
+<input name="justificativa" placeholder="por quê (opcional)" maxlength="500">
+<button class="btn" type="submit">Não feito</button>
+</form>
+</div>
+{{else}}
+<p class="muted">Nada pendente.</p>
+{{end}}
+<form action="/dia/fechar" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<button class="btn" type="submit">Fechar o dia</button>
+</form>
+</main>
+</body>
+</html>

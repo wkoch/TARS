@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triagem · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1>Triagem</h1>
+<div class="abas">
+<a href="/triagem?aba=novos">Novos ({{.Novos}})</a>
+<a href="/triagem?aba=fila">Fila ({{.Fila}})</a>
+<a href="/triagem?aba=aguardando">Aguardando ({{.Aguardando}})</a>
+<a href="/triagem?aba=encalhados">Encalhados ({{.Encalhados}})</a>
+</div>
+<div id="lista">
+{{range .Itens}}
+<div class="linha" id="item-{{.ID}}">
+<span class="tipo">{{.Tipo}}</span>
+<a href="/item/{{.ID}}">{{.Titulo}}</a>
+{{if eq $.Aba "aguardando"}}
+{{if .AguardandoQuem}}<span>{{.AguardandoQuem}}</span>{{end}}
+{{if .AguardandoAte}}<span>{{.AguardandoAte}}</span>{{end}}
+{{else}}
+{{if .Solicitante}}<span class="muted">{{.Solicitante}}</span>{{end}}
+{{if .Prazo}}<span>{{.Prazo}}</span>{{end}}
+{{end}}
+<span title="{{.Detalhe.Prazo.Txt}} {{.Detalhe.Solicitante.Txt}} {{.Detalhe.Parado.Txt}} {{.Detalhe.Tipo.Txt}}">{{printf "%.1f" .Score}}</span>
+{{if eq .Estado "novo"}}<button class="btn" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"triado"}' hx-target="#item-{{.ID}}" hx-swap="outerHTML">Triar</button>{{end}}
+</div>
+{{else}}
+<p class="muted">Nada aqui.</p>
+{{end}}
+</div>
+<h2>Colar nota</h2>
+<form hx-post="/nota" hx-swap="outerHTML">
+<textarea name="texto" rows="3" cols="60" placeholder="Cole ou digite a nota"></textarea><br>
+<button class="btn" type="submit">Guardar nota</button>
+</form>
+<h2>Novo item</h2>
+<form action="/item/novo" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<select name="tipo">
+<option value="reuniao">reunião</option>
+<option value="assinatura">assinatura</option>
+<option value="chamado">chamado</option>
+<option value="protocolo">protocolo</option>
+</select>
+<input name="titulo" placeholder="Título" size="50" required>
+<button class="btn" type="submit">Criar</button>
+</form>
+</main>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Titulo}} · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1>Hoje{{if .Data}} · {{.Data}}{{end}}</h1>
+<div class="contadores">
+<span><a href="/triagem?aba=novos">novos: {{.Novos}}</a></span>
+<span><a href="/triagem?aba=fila">fila: {{.Fila}}</a></span>
+<span><a href="/triagem?aba=aguardando">aguardando: {{.Aguardando}}</a></span>
+<span><a href="/triagem?aba=encalhados">encalhados: {{.Encalhados}}</a></span>
+</div>
+{{if .AvisoAbrir}}<p>{{.AvisoAbrir}}</p>{{end}}
+{{if .AvisoFechar}}<p>{{.AvisoFechar}}</p>{{end}}
+<div id="escolhas">
+{{range .Escolhas}}
+<div class="linha" id="escolha-{{.ID}}">
+<span>{{.Tipo}}</span>
+<strong>{{.Titulo}}</strong>
+<span>{{printf "%.1f" .Score}}{{if .Motivo}} · {{.Motivo}}{{end}}</span>
+{{if .ProntoQuando}}<div class="porque">Pronto quando: {{.ProntoQuando}}</div>{{end}}
+{{if eq .Resultado ""}}
+<button class="btn" hx-post="/escolha/{{.ID}}/feito" hx-target="#escolhas" hx-swap="outerHTML">Feito</button>
+<form class="inline" hx-post="/escolha/{{.ID}}/trocar" hx-target="#escolhas" hx-swap="outerHTML">
+<input name="item_id" placeholder="id urgente" size="6">
+<button class="btn" type="submit">Trocar por urgente</button>
+</form>
+{{else}}
+<span class="muted">{{.Resultado}}</span>
+{{end}}
+</div>
+{{end}}
+</div>
+<p><a class="btn" href="/fechamento">Fechar o dia</a></p>
+</main>
+</body>
+</html>

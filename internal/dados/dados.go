@@ -1,0 +1,243 @@
+package dados
+
+import (
+	"database/sql"
+	"embed"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+//go:embed migracoes/*.sql
+var migracoesFS embed.FS
+
+const localFuso = "America/Sao_Paulo"
+
+func Local() *time.Location {
+	loc, err := time.LoadLocation(localFuso)
+	if err != nil {
+		return time.Local
+	}
+	return loc
+}
+
+func Hoje() string {
+	return time.Now().In(Local()).Format("2006-01-02")
+}
+
+func Agora() string {
+	return time.Now().UTC().Format(time.RFC3339)
+}
+
+func Abrir(caminho string) (*sql.DB, error) {
+	dsn := "file:" + caminho + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("abrir banco: %w", err)
+	}
+	db.SetMaxOpenConns(1)
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("abrir banco: %w", err)
+	}
+	if err := migrar(db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err := garantirConfig(db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
+}
+
+func migrar(db *sql.DB) error {
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migracao(versao INTEGER PRIMARY KEY, aplicada_em TEXT NOT NULL)`); err != nil {
+		return fmt.Errorf("criar controle de migração: %w", err)
+	}
+	aplicadas := map[int]bool{}
+	rows, err := db.Query(`SELECT versao FROM schema_migracao`)
+	if err != nil {
+		return fmt.Errorf("ler migrações aplicadas: %w", err)
+	}
+	for rows.Next() {
+		var v int
+		if err := rows.Scan(&v); err != nil {
+			rows.Close()
+			return fmt.Errorf("ler migrações aplicadas: %w", err)
+		}
+		aplicadas[v] = true
+	}
+	rows.Close()
+
+	arquivos, err := migracoesFS.ReadDir("migracoes")
+	if err != nil {
+		return fmt.Errorf("listar migrações: %w", err)
+	}
+	nomes := make([]string, 0, len(arquivos))
+	for _, a := range arquivos {
+		if strings.HasSuffix(a.Name(), ".sql") {
+			nomes = append(nomes, a.Name())
+		}
+	}
+	sort.Strings(nomes)
+	for _, nome := range nomes {
+		var versao int
+		if _, err := fmt.Sscanf(nome, "%4d_", &versao); err != nil {
+			return fmt.Errorf("nome de migração inválido %q: %w", nome, err)
+		}
+		if aplicadas[versao] {
+			continue
+		}
+		sqlBytes, err := migracoesFS.ReadFile("migracoes/" + nome)
+		if err != nil {
+			return fmt.Errorf("ler migração %s: %w", nome, err)
+		}
+		tx, err := db.Begin()
+		if err != nil {
+			return fmt.Errorf("migração %s: %w", nome, err)
+		}
+		for _, stmt := range fatiar(string(sqlBytes)) {
+			if _, err := tx.Exec(stmt); err != nil {
+				tx.Rollback()
+				return fmt.Errorf("aplicar migração %s: %w", nome, err)
+			}
+		}
+		if _, err := tx.Exec(`INSERT INTO schema_migracao(versao, aplicada_em) VALUES (?, ?)`, versao, Agora()); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("registrar migração %s: %w", nome, err)
+		}
+		if err := tx.Commit(); err != nil {
+			return fmt.Errorf("confirmar migração %s: %w", nome, err)
+		}
+	}
+	return nil
+}
+
+var configPadrao = [][2]string{
+	{"imap.host", ""},
+	{"imap.porta", "993"},
+	{"imap.tls", "implicito"},
+	{"imap.usuario", ""},
+	{"imap.pastas", "INBOX"},
+	{"imap.dias_iniciais", "30"},
+	{"imap.intervalo_min", "5"},
+	{"imap.respondido_conclui", "true"},
+	{"imap.removido_conclui", "true"},
+	{"notas.remetente", ""},
+	{"notas.marcador", "[TARS]"},
+	{"peso.prazo", "30"},
+	{"peso.solicitante", "25"},
+	{"peso.parado", "20"},
+	{"peso.tipo", "10"},
+	{"peso.sinal_ia", "15"},
+	{"tipo.assinatura", "1.0"},
+	{"tipo.reuniao", "0.8"},
+	{"tipo.chamado", "0.7"},
+	{"tipo.protocolo", "0.6"},
+	{"tipo.tarefa", "0.6"},
+	{"tipo.email", "0.4"},
+	{"tipo.nota", "0.3"},
+	{"parado.dias_cheio", "30"},
+	{"encalhado.dias", "90"},
+	{"foco.lembrete_abrir", "09:30"},
+	{"foco.lembrete_fechar", "17:00"},
+	{"backup.manter", "14"},
+	{"silencio.inicio", "22:00"},
+	{"silencio.fim", "07:00"},
+}
+
+func fatiar(sql string) []string {
+	var out []string
+	var atual strings.Builder
+	for _, linha := range strings.Split(sql, "\n") {
+		t := strings.TrimSpace(linha)
+		if t == "" || strings.HasPrefix(t, "--") {
+			continue
+		}
+		atual.WriteString(linha + "\n")
+		if strings.HasSuffix(t, ";") {
+			out = append(out, atual.String())
+			atual.Reset()
+		}
+	}
+	if resto := strings.TrimSpace(atual.String()); resto != "" {
+		out = append(out, resto)
+	}
+	return out
+}
+
+func garantirConfig(db *sql.DB) error {
+	for _, kv := range configPadrao {
+		if _, err := db.Exec(`INSERT INTO config(chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO NOTHING`, kv[0], kv[1]); err != nil {
+			return fmt.Errorf("config padrão %s: %w", kv[0], err)
+		}
+	}
+	return nil
+}
+
+func ObterConfig(db *sql.DB) (map[string]string, error) {
+	cfg := map[string]string{}
+	rows, err := db.Query(`SELECT chave, valor FROM config`)
+	if err != nil {
+		return nil, fmt.Errorf("ler config: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, fmt.Errorf("ler config: %w", err)
+		}
+		cfg[k] = v
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("ler config: %w", err)
+	}
+	return cfg, nil
+}
+
+func GravarConfig(db *sql.DB, valores map[string]string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("salvar config: %w", err)
+	}
+	for k, v := range valores {
+		if _, err := tx.Exec(`INSERT INTO config(chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor`, k, v); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("salvar config %s: %w", k, err)
+		}
+	}
+	return tx.Commit()
+}
+
+func RegistrarEvento(tx *sql.Tx, tipo string, itemID, projetoID *int64, de, para, origem, dados string) error {
+	if tx == nil {
+		return fmt.Errorf("evento %s: transação obrigatória", tipo)
+	}
+	var item, proj any
+	if itemID != nil {
+		item = *itemID
+	}
+	if projetoID != nil {
+		proj = *projetoID
+	}
+	var deV, paraV any
+	if de != "" {
+		deV = de
+	}
+	if para != "" {
+		paraV = para
+	}
+	if dados == "" {
+		dados = "{}"
+	}
+	_, err := tx.Exec(`INSERT INTO evento(em, tipo, item_id, projeto_id, de, para, origem, dados) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		Agora(), tipo, item, proj, deV, paraV, origem, dados)
+	if err != nil {
+		return fmt.Errorf("registrar evento %s: %w", tipo, err)
+	}
+	return nil
+}

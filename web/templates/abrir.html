@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrir o dia · TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<header class="topo">
+<nav>
+<a href="/">Hoje</a>
+<a href="/triagem">Triagem</a>
+<a href="/projetos">Projetos</a>
+<a href="/config">Configuração</a>
+</nav>
+<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+</header>
+<main>
+<h1>Abrir o dia · {{.Data}}</h1>
+<p class="muted">Marque de 1 a 6 itens e confirme. Mais de 6: o botão não confirma (escolha no máximo 6).</p>
+<form action="/dia/abrir" method="post">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+{{range .Sugestao}}
+<div class="linha">
+<label><input type="checkbox" name="id" value="{{.ID}}"> <strong>{{.Titulo}}</strong></label>
+<span class="muted">{{.Tipo}} · {{.Solicitante}}</span>
+<span>{{printf "%.1f" .Score}}</span>
+</div>
+{{end}}
+<h2>Buscar outro</h2>
+<input id="busca" name="q" placeholder="buscar por título" hx-get="/busca" hx-trigger="keyup changed delay:300ms" hx-target="#resultado-busca">
+<div id="resultado-busca"></div>
+<button class="btn" type="submit">Abrir o dia</button>
+</form>
+</main>
+</body>
+</html>
