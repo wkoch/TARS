@@ -36,16 +36,12 @@
 //
 // 4. [RESOLVIDO 2026-11-12] `solicitante_peso` começa vazio, configura via tela.
 //
-// 5. Cores de projeto
-//    §8 diz "6 opções fixas na tela" mas não lista quais. Adotei provisoriamente:
-//    `#2a55b8` (azul, padrão), `#22643e` (verde), `#8f4d08` (âmbar),
-//    `#a3221b` (vermelho), `#6d28a8` (roxo), `#0e7482` (teal).
-//    Quer trocar alguma?
+// 5. [RESOLVIDO 2026-11-12] Paleta aceita: `#2a55b8` (azul, padrão),
+//    `#22643e` (verde), `#8f4d08` (âmbar), `#a3221b` (vermelho),
+//    `#6d28a8` (roxo), `#0e7482` (teal). Troca por projeto já funciona na
+//    tela (select fechado; fora da lista o backend rejeita).
 //
-// 6. Nome do item tipo nota na fila
-//    §9.3 dá `txt` = "nome do tipo" e §5.3 dá `tipo.nota = 0.3`, mas a tabela de
-//    tipos em §9.1 não cita `nota` (só assinatura/reuniao/chamado/protocolo/
-//    tarefa/email). Assumi nome "nota". OK?
+// 6. [RESOLVIDO 2026-11-12] Nome de exibição do tipo nota = "nota".
 //
 // 7. Fuso `America/Sao_Paulo`
 //    Assumido da planta (exemplos dd/mm, horários 08:00–17:30). Se seu PC usa
