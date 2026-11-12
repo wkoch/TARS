@@ -1,0 +1,20 @@
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# binários
+/tars
+/tars.exe
+/dist/
+
+# dados locais e capturas (podem conter dados pessoais ou cookies)
+*.db
+*.db-wal
+*.db-shm
+*.har
+*.log
+.env
+
+# sistema
+.directory
+.DS_Store
+Thumbs.db
