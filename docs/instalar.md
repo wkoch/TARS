@@ -43,8 +43,9 @@ Na primeira execução o TARS cria a pasta, `tars.db`, `backups/` e `tars.log`.
 ## 4. Configurar o e-mail
 
 1. Abra `http://127.0.0.1:7878/config`.
-2. Preencha servidor IMAP do Expresso, porta (993) e TLS (`implicito`),
-   usuário e pastas (`INBOX`).
+2. O servidor já vem fixo: `expresso.pr.gov.br:993`, TLS implícito
+   (decisão do dono, `DUVIDAS.md` item 1). Preencha **usuário**
+   (login do Expresso) e pastas (`INBOX`).
 3. Informe a senha e salve — ela vai para o cofre do sistema
    (Gerenciador de Credenciais no Windows, Secret Service no Linux) com o
    serviço `TARS`, nunca para o banco.

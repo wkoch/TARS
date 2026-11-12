@@ -14,4 +14,28 @@ Binário Go único, SQLite e interface HTMX, rodando no próprio PC (Windows e L
 
 ## Estado
 
-Planejamento concluído. Desenvolvimento da v0.1 a partir da etapa 1 da especificação.
+v0.1 implementada (etapas 1–9 da spec). Release de teste:
+[v0.1-teste1](https://github.com/wkoch/TARS/releases/tag/v0.1-teste1).
+
+## Testar a release no Windows
+
+1. Baixe o `tars-windows.exe` na
+   [release v0.1-teste1](https://github.com/wkoch/TARS/releases/tag/v0.1-teste1),
+   renomeie para `tars.exe` se quiser e coloque em `C:\TARS\`.
+2. Rode `tars.exe --abrir` — abre `http://127.0.0.1:7878`. Na primeira
+   execução ele cria a pasta `%APPDATA%\TARS` com `tars.db`, `backups/` e
+   `tars.log`.
+3. Em **Configuração → E-mail**, preencha **Usuário** (login do Expresso) e
+   **Senha** (vai para o Gerenciador de Credenciais do Windows, serviço
+   `TARS` — nunca para o banco). Servidor já vem fixo:
+   `expresso.pr.gov.br:993`, TLS implícito.
+4. Clique **Testar conexão**: deve responder `INBOX: N mensagens`.
+   Depois clique **Sincronizar agora** (ou aguarde o ciclo de 5 min).
+5. Valide os critérios do teste (§16 da spec):
+   - nenhum e-mail aparece como lido no Expresso por causa do TARS;
+   - e-mails dos últimos 30 dias aparecem em Novos ou anexados a conversas;
+   - nota com `[TARS]` no assunto enviada do celular aparece em Novos em
+     até 5 minutos.
+
+Detalhes de instalação, dados, backup e início com o login:
+[docs/instalar.md](docs/instalar.md).
