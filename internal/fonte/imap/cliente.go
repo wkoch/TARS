@@ -1,9 +1,11 @@
 package imap
 
 import (
+	"crypto/tls"
 	"fmt"
 	"io"
 	"mime"
+	"net"
 	"strconv"
 	"strings"
 	"time"
@@ -19,27 +21,59 @@ func lerSenha(usuario string) (string, error) {
 	return segredo.LerImap(usuario)
 }
 
+// Servidor fixo do Expresso (validado contra o real via correio-mcp,
+// 2026-09-12). O usuário só preenche imap.usuario + senha no cofre.
+const (
+	HostExpresso  = "expresso.pr.gov.br"
+	PortaExpresso = "993"
+)
+
 type clienteReal struct {
 	c *imapclient.Client
 }
 
 func discar(cfg map[string]string, senha string) (*clienteReal, error) {
+	host := HostExpresso
 	dec := &mime.WordDecoder{CharsetReader: charset.Reader}
-	opcoes := &imapclient.Options{WordDecoder: dec}
-	endereco := cfg["imap.host"] + ":" + cfg["imap.porta"]
-	var c *imapclient.Client
-	var err error
-	if cfg["imap.tls"] == "starttls" {
-		c, err = imapclient.DialStartTLS(endereco, opcoes)
-	} else {
-		c, err = imapclient.DialTLS(endereco, opcoes)
+	opcoes := &imapclient.Options{
+		WordDecoder: dec,
+		Dialer:      &net.Dialer{Timeout: 30 * time.Second},
+		TLSConfig:   &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12},
 	}
+	endereco := net.JoinHostPort(host, PortaExpresso)
+	c, err := imapclient.DialTLS(endereco, opcoes)
 	if err != nil {
 		return nil, fmt.Errorf("conectar: %w", err)
 	}
+	fechar := func() { c.Close() }
+	if err := c.WaitGreeting(); err != nil {
+		fechar()
+		return nil, fmt.Errorf("greeting: %w", err)
+	}
+	if c.State() != gimap.ConnStateNotAuthenticated {
+		fechar()
+		return nil, fmt.Errorf("estado inesperado antes do login")
+	}
+	caps, err := c.Capability().Wait()
+	if err != nil {
+		fechar()
+		return nil, fmt.Errorf("capabilities: %w", err)
+	}
+	if !caps.Has(gimap.CapIMAP4rev1) && !caps.Has(gimap.CapIMAP4rev2) {
+		fechar()
+		return nil, fmt.Errorf("servidor sem IMAP4rev1/IMAP4rev2")
+	}
+	if caps.Has(gimap.CapLoginDisabled) {
+		fechar()
+		return nil, fmt.Errorf("servidor recusou login (LOGINDISABLED)")
+	}
 	if err := c.Login(cfg["imap.usuario"], senha).Wait(); err != nil {
-		c.Close()
+		fechar()
 		return nil, fmt.Errorf("login: %w", err)
+	}
+	if _, err := c.Capability().Wait(); err != nil {
+		fechar()
+		return nil, fmt.Errorf("capabilities: %w", err)
 	}
 	return &clienteReal{c: c}, nil
 }

@@ -40,8 +40,8 @@ func TestFormMalformado(t *testing.T) {
 func TestConfigImapSenhaSemUsuario(t *testing.T) {
 	s := servidorFluxo(t)
 	w := chama(t, s, "POST", "/config/imap", url.Values{
-		"host": {"h"}, "porta": {"993"}, "tls": {"implicito"}, "usuario": {""},
-		"senha": {"segredo"}, "pastas": {"INBOX"}, "dias": {"30"}, "intervalo": {"5"},
+		"usuario": {""},
+		"senha":   {"segredo"}, "pastas": {"INBOX"}, "dias": {"30"}, "intervalo": {"5"},
 	}, false)
 	if w.Code != 400 {
 		t.Fatalf("senha sem usuário = %d", w.Code)

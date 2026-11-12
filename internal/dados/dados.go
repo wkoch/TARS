@@ -118,7 +118,7 @@ func migrar(db *sql.DB) error {
 }
 
 var configPadrao = [][2]string{
-	{"imap.host", ""},
+	{"imap.host", "expresso.pr.gov.br"},
 	{"imap.porta", "993"},
 	{"imap.tls", "implicito"},
 	{"imap.usuario", ""},

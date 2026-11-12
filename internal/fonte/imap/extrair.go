@@ -7,6 +7,7 @@ import (
 	"mime"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/emersion/go-message/charset"
 	"github.com/emersion/go-message/mail"
@@ -189,7 +190,12 @@ func extrairCorpos(mr *mail.Reader) (texto, html string) {
 			io.Copy(io.Discard, p.Body)
 			continue
 		}
-		ct := strings.ToLower(h.Get("Content-Type"))
+		if ehAnexo(h) {
+			io.Copy(io.Discard, p.Body)
+			continue
+		}
+		ct, _, _ := h.ContentType()
+		ct = strings.ToLower(ct)
 		b, err := io.ReadAll(p.Body)
 		if err != nil {
 			continue
@@ -206,6 +212,27 @@ func extrairCorpos(mr *mail.Reader) (texto, html string) {
 			texto = string(b)
 		}
 	}
+}
+
+func ehAnexo(h *mail.InlineHeader) bool {
+	if disp, params, _ := h.ContentDisposition(); disp != "" || len(params) > 0 {
+		if strings.EqualFold(strings.TrimSpace(disp), "attachment") {
+			return true
+		}
+		if fn := strings.TrimSpace(params["filename"]); fn != "" {
+			return true
+		}
+	}
+	if ct, params, _ := h.ContentType(); ct != "" {
+		ct = strings.ToLower(strings.TrimSpace(ct))
+		if ct != "text/plain" && ct != "text/html" {
+			return true
+		}
+		if fn := strings.TrimSpace(params["name"]); fn != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func htmlParaTexto(s string) string {
@@ -240,5 +267,16 @@ func cortar(s string, max int) string {
 	if len(s) <= max {
 		return s
 	}
-	return s[:max]
+	i := 0
+	for i < len(s) && i < max {
+		_, tam := utf8.DecodeRuneInString(s[i:])
+		if i+tam > max {
+			break
+		}
+		i += tam
+	}
+	if i == 0 {
+		return ""
+	}
+	return s[:i]
 }

@@ -22,13 +22,10 @@ func TestSincronizarAgoraSemConfig(t *testing.T) {
 	db := bancoMemoria(t)
 	s := Novo(db, nil)
 	if err := s.SincronizarAgora(); err == nil {
-		t.Fatal("sem host deveria falhar")
+		t.Fatal("sem usuário deveria falhar")
 	}
 	if err := s.SincronizarAgora(); !strings.Contains(err.Error(), "configure o e-mail") {
 		t.Fatalf("erro = %v", err)
-	}
-	if _, err := db.Exec(`UPDATE config SET valor = 'h' WHERE chave = 'imap.host'`); err != nil {
-		t.Fatal(err)
 	}
 	if _, err := db.Exec(`UPDATE config SET valor = 'u' WHERE chave = 'imap.usuario'`); err != nil {
 		t.Fatal(err)
@@ -46,11 +43,10 @@ func TestMilhar(t *testing.T) {
 
 func TestTestarConexaoInvalida(t *testing.T) {
 	cfg := map[string]string{
-		"imap.host": "invalid.invalid", "imap.porta": "1", "imap.tls": "implicito",
 		"imap.usuario": "u", "imap.pastas": "INBOX",
 	}
 	if _, err := Testar(cfg, "x"); err == nil {
-		t.Fatal("host inválido deveria falhar")
+		t.Fatal("senha errada no Expresso deveria falhar")
 	}
 }
 

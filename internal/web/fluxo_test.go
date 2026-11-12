@@ -250,8 +250,8 @@ func TestFluxoConfig(t *testing.T) {
 		t.Fatalf("categoria = %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/config/imap", url.Values{
-		"host": {"imap.x"}, "porta": {"993"}, "tls": {"implicito"}, "usuario": {"u"},
-		"pastas": {"INBOX"}, "dias": {"30"}, "intervalo": {"5"},
+		"usuario": {"u"},
+		"pastas":  {"INBOX"}, "dias": {"30"}, "intervalo": {"5"},
 	}, false)
 	if w.Code != 200 {
 		t.Fatalf("imap cfg = %d (%s)", w.Code, w.Body.String())

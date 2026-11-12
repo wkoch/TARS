@@ -53,14 +53,13 @@ func TestSincronizarSemHost(t *testing.T) {
 	defer db.Close()
 	a := Novo(db, nil, dir)
 	ultimaSync = time.Time{}
-	a.sincronizarSeDevido(map[string]string{"imap.host": ""})
+	a.sincronizarSeDevido(map[string]string{"imap.usuario": ""})
 	_ = a.SincronizarAgora()
 	a.sincronizarSeDevido(map[string]string{
-		"imap.host": "invalido", "imap.porta": "1", "imap.tls": "implicito",
 		"imap.usuario": "u", "imap.intervalo_min": "5",
 	})
 	ultimaSync = time.Now()
-	a.sincronizarSeDevido(map[string]string{"imap.host": "x"})
+	a.sincronizarSeDevido(map[string]string{"imap.usuario": "u"})
 }
 
 func TestSilencioBordas(t *testing.T) {

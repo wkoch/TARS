@@ -119,7 +119,7 @@ func (a *Agendador) sincronizarSeDevido(cfg map[string]string) {
 		return
 	}
 	ultimaSync = time.Now()
-	if strings.TrimSpace(cfg["imap.host"]) == "" {
+	if strings.TrimSpace(cfg["imap.usuario"]) == "" {
 		return
 	}
 	if err := a.sync.SincronizarAgora(); err != nil {

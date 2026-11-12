@@ -38,8 +38,8 @@ func (s *Sincronizador) SincronizarAgora() error {
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(cfg["imap.host"]) == "" {
-		return s.falhar("configure o e-mail", fmt.Errorf("sem host"))
+	if strings.TrimSpace(cfg["imap.usuario"]) == "" {
+		return s.falhar("configure o e-mail", fmt.Errorf("sem usuário"))
 	}
 	usuario := cfg["imap.usuario"]
 	senha, err := lerSenha(usuario)
@@ -292,10 +292,7 @@ func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32,
 	if strings.TrimSpace(titulo) == "" {
 		titulo = "(sem assunto)"
 	}
-	resumo := campos.Corpo
-	if len(resumo) > 300 {
-		resumo = resumo[:300]
-	}
+	resumo := cortar(campos.Corpo, 300)
 	res2, err := tx.Exec(`INSERT INTO item(tipo, fonte, chave_fonte, titulo, resumo, solicitante, estado, entrou_em, ultimo_movimento, criado_em, atualizado_em)
 		VALUES ('email', 'imap', ?, ?, ?, ?, 'novo', ?, ?, ?, ?)`,
 		chave, titulo, resumo, campos.De, campos.Data.Format(time.RFC3339), dados.Agora(), dados.Agora(), dados.Agora())
@@ -347,10 +344,7 @@ func criarItemNota(tx *sql.Tx, db *sql.DB, emailID int64, c Campos) error {
 			titulo = "(nota)"
 		}
 	}
-	resumo := c.Corpo
-	if len(resumo) > 2000 {
-		resumo = resumo[:2000]
-	}
+	resumo := cortar(c.Corpo, 2000)
 	var chave string
 	if c.MessageID != "" {
 		chave = "email:" + c.MessageID

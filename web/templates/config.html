@@ -22,9 +22,7 @@
 <h2>E-mail (IMAP)</h2>
 <div id="imap-result">{{if .ImapOK}}<p>{{.ImapOK}}</p>{{end}}</div>
 <form hx-post="/config/imap" hx-target="#imap-result" hx-swap="innerHTML">
-<label>Servidor <input name="host" value="{{.Cfg.imap_host}}" size="30"></label>
-<label>Porta <input name="porta" value="{{.Cfg.imap_porta}}" size="6"></label>
-<label>TLS <select name="tls"><option value="implicito" {{if eq .Cfg.imap_tls "implicito"}}selected{{end}}>implícito (993)</option><option value="starttls" {{if eq .Cfg.imap_tls "starttls"}}selected{{end}}>starttls (143)</option></select></label><br>
+<p>Servidor: <strong>expresso.pr.gov.br:993</strong> (TLS implícito)</p>
 <label>Usuário <input name="usuario" value="{{.Cfg.imap_usuario}}" size="30"></label>
 <label>Senha <input type="password" name="senha" placeholder="{{.SenhaEstado}}"></label><br>
 <label>Pastas <input name="pastas" value="{{.Cfg.imap_pastas}}" size="30"></label>

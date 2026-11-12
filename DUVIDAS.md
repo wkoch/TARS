@@ -15,13 +15,17 @@
 // risco estão marcados com [RISCO] abaixo.
 
 //
-// 1. IMAP — host/porta do Expresso
-//    A spec (§5.3) deixa `imap.host` vazio para você preencher. Preciso saber:
-//    a) qual o host IMAP do seu Expresso (ex.: `imap.expresso.ufsc.br`?) e porta/TLS
-//       (`implicito` 993 ou `starttls` 143?);
-//    b) o login usa o endereço de e-mail completo ou só o usuário?
-//    Sem isso o teste real (§16.1–16.2) não anda. O código aceita qualquer valor
-//    via Configuração — só falta o valor certo do seu ambiente.
+// 1. [RESOLVIDO 2026-11-12] IMAP — Expresso hardcoded no código.
+//    `internal/fonte/imap/cliente.go`: `HostExpresso=expresso.pr.gov.br`,
+//    `PortaExpresso=993`, TLS implícito (validado contra o real via
+//    correio-mcp, 2026-09-12: `account check` connected=true, TLS 1.3,
+//    19 pastas, leitura com flags preservadas — ver `docs/acceptance.md`
+//    daquele repo; os `README.md`/`imap.md` estão desatualizados).
+//    A tela Config só pede usuário + senha (cofre `TARS`/`imap:<usuario>`).
+//    Divergência intencional da spec §5.3 (host vazio) e §12.2 (campos
+//    host/porta/tls no form): migração `0002_expresso_fixo.sql` fixa bancos
+//    antigos; `discar()` ignora `cfg["imap.host/porta/tls"]`.
+//    Dono roda o teste real (§16.1–16.2) no PC de trabalho.
 //
 // 2. [RESOLVIDO 2026-11-12] Qualquer remetente com [TARS] vira nota.
 //    Divergência intencional da spec §7.4 (que exigia remetente == notas.remetente),

@@ -64,3 +64,24 @@ func TestExtrairSemDataUsaInternal(t *testing.T) {
 		t.Fatalf("data = %v, queria %v", c.Data, interno)
 	}
 }
+
+func TestExtrairIgnoraAnexoTexto(t *testing.T) {
+	bruto := "From: a@exemplo.com\r\nSubject: a\r\nDate: Mon, 10 Nov 2026 10:00:00 -0300\r\nMessage-ID: <ax@e>\r\nContent-Type: multipart/mixed; boundary=\"B\"\r\n\r\n--B\r\nContent-Type: text/plain\r\n\r\ncorpo principal\r\n--B\r\nContent-Type: text/plain; name=\"notas.txt\"\r\nContent-Disposition: attachment; filename=\"notas.txt\"\r\n\r\nNAO DEVERIA APARECER\r\n--B--\r\n"
+	c := Extrair([]byte(bruto), int64(len(bruto)), time.Now())
+	if !strings.Contains(c.Corpo, "corpo principal") {
+		t.Fatalf("corpo principal perdido: %q", c.Corpo)
+	}
+	if strings.Contains(c.Corpo, "NAO DEVERIA") {
+		t.Fatalf("anexo vazou para o corpo: %q", c.Corpo)
+	}
+}
+
+func TestCortarNaoQuebraRuna(t *testing.T) {
+	got := cortar("áéíóú", 4)
+	if got != "áé" {
+		t.Fatalf("cortar = %q, queria %q", got, "áé")
+	}
+	if !strings.Contains("áé", got) {
+		t.Fatalf("corte inválido: %q", got)
+	}
+}

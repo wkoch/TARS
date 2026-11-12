@@ -119,26 +119,16 @@ func (s *Servidor) configImap(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "formulário inválido", http.StatusBadRequest)
 		return
 	}
-	host := strings.TrimSpace(r.FormValue("host"))
-	porta := strings.TrimSpace(r.FormValue("porta"))
-	tls := strings.TrimSpace(r.FormValue("tls"))
 	usuario := strings.TrimSpace(r.FormValue("usuario"))
 	pastas := strings.TrimSpace(r.FormValue("pastas"))
 	dias := strings.TrimSpace(r.FormValue("dias"))
 	intervalo := strings.TrimSpace(r.FormValue("intervalo"))
-	if tls != "implicito" && tls != "starttls" {
-		http.Error(w, "tls deve ser implicito ou starttls", http.StatusBadRequest)
-		return
-	}
-	if _, err := strconv.Atoi(porta); err != nil || porta == "" {
-		http.Error(w, "porta inválida", http.StatusBadRequest)
-		return
-	}
 	resp := r.FormValue("respondido") == "true"
 	rem := r.FormValue("removido") == "true"
 	valores := map[string]string{
-		"imap.host": host, "imap.porta": porta, "imap.tls": tls, "imap.usuario": usuario,
-		"imap.pastas": pastas, "imap.dias_iniciais": dias, "imap.intervalo_min": intervalo,
+		"imap.host": imap.HostExpresso, "imap.porta": imap.PortaExpresso, "imap.tls": "implicito",
+		"imap.usuario": usuario,
+		"imap.pastas":  pastas, "imap.dias_iniciais": dias, "imap.intervalo_min": intervalo,
 		"imap.respondido_conclui": strconv.FormatBool(resp), "imap.removido_conclui": strconv.FormatBool(rem),
 	}
 	if err := dados.GravarConfig(s.db, valores); err != nil {
