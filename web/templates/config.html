@@ -37,7 +37,7 @@
 </form>
 <h2>Notas por e-mail</h2>
 <form hx-post="/config/notas" hx-swap="outerHTML">
-<label>Seu endereço <input name="remetente" value="{{.Cfg.notas_remetente}}" size="30"></label>
+<label>Seu endereço (informativo) <input name="remetente" value="{{.Cfg.notas_remetente}}" size="30"></label>
 <label>Marcador <input name="marcador" value="{{.Cfg.notas_marcador}}" size="10"></label>
 <button class="btn" type="submit">Salvar</button>
 </form>

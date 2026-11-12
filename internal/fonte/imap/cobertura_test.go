@@ -126,7 +126,7 @@ func TestProcessarRamos(t *testing.T) {
 		t.Fatalf("corpo grande = %d chars", len(corpo))
 	}
 
-	if ehNota(Campos{Assunto: "[TARS] x", DeEndereco: "outro@e"}, cfg) {
-		t.Fatal("outro remetente não é nota")
+	if !ehNota(Campos{Assunto: "[TARS] x", DeEndereco: "outro@e"}, cfg) {
+		t.Fatal("qualquer remetente com marcador vira nota")
 	}
 }

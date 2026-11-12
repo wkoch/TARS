@@ -330,11 +330,7 @@ func ehNota(c Campos, cfg map[string]string) bool {
 	if marcador == "" {
 		marcador = "[TARS]"
 	}
-	remetente := strings.ToLower(strings.TrimSpace(cfg["notas.remetente"]))
-	if remetente == "" {
-		return false
-	}
-	return strings.Contains(strings.ToLower(c.Assunto), strings.ToLower(marcador)) && strings.ToLower(c.DeEndereco) == remetente
+	return strings.Contains(strings.ToLower(c.Assunto), strings.ToLower(marcador))
 }
 
 func criarItemNota(tx *sql.Tx, db *sql.DB, emailID int64, c Campos) error {

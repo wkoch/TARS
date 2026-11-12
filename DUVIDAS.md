@@ -23,9 +23,10 @@
 //    Sem isso o teste real (§16.1–16.2) não anda. O código aceita qualquer valor
 //    via Configuração — só falta o valor certo do seu ambiente.
 //
-// 2. Notas por e-mail — `notas.remetente`
-//    Qual endereço você vai usar para se mandar notas com `[TARS]`? É o seu
-//    próprio endereço do Expresso? Confirmar para preencher o padrão.
+// 2. [RESOLVIDO 2026-11-12] Qualquer remetente com [TARS] vira nota.
+//    Divergência intencional da spec §7.4 (que exigia remetente == notas.remetente),
+//    por decisão do dono. `ehNota()` só checa o marcador. A chave
+//    `notas.remetente` foi mantida por compatibilidade, só informativa na tela.
 //
 // 3. Filtros iniciais de ignorar
 //    A spec prevê `filtro_ignorar` (campo `de`/`assunto`, "contém") mas não diz
@@ -33,10 +34,7 @@
 //    automáticos (ex.: remetentes de newsletter) pela tela. OK? Se já tiver
 //    lista (ex.: `noreply@`, `mailer-daemon@`), me passe.
 //
-// 4. Pesos de solicitante iniciais
-//    `solicitante_peso` começa vazio (spec não dá padrão, ao contrário dos
-//    pesos de score em §5.3). Sugestão: eu deixo vazio e você cadastra
-//    (`chefe`, `diretoria` etc.) pela tela; o score funciona zerado até lá. OK?
+// 4. [RESOLVIDO 2026-11-12] `solicitante_peso` começa vazio, configura via tela.
 //
 // 5. Cores de projeto
 //    §8 diz "6 opções fixas na tela" mas não lista quais. Adotei provisoriamente:

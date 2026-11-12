@@ -15,8 +15,12 @@ func TestEhNota(t *testing.T) {
 		t.Fatal("marcador minúsculo deveria funcionar")
 	}
 	outro := Campos{Assunto: "[TARS] ideia", DeEndereco: "outro@exemplo.com"}
-	if ehNota(outro, cfg) {
-		t.Fatal("outro remetente deveria virar e-mail")
+	if !ehNota(outro, cfg) {
+		t.Fatal("qualquer remetente com marcador vira nota (decisão do dono)")
+	}
+	vazio := Campos{Assunto: "[TARS] ideia", DeEndereco: ""}
+	if !ehNota(vazio, map[string]string{}) {
+		t.Fatal("sem remetente configurado também vira nota")
 	}
 	semMarcador := Campos{Assunto: "ideia", DeEndereco: "eu@exemplo.com"}
 	if ehNota(semMarcador, cfg) {
