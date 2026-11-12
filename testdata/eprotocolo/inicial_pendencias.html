@@ -1,0 +1,140 @@
+<!-- AMOSTRA SINTÉTICA: dados inventados, marcação igual à tela inicial do eProtocolo (aba Minhas Pendências) -->
+<html lang="pt-br"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>Sistema Protocolo Integrado</title></head><body>
+<span class="header-user-info">Usuário Teste
+</span>
+<div class="conteudo tab-pane fade active show" id="div_pendencias" role="tabpanel">
+<div class="btn-group" role="group" aria-label="Situação do Processo">
+<input type="radio" value="T" name="indProcesso" checked="checked" id="indProcessoTodos" class="btn-check"><label class="btn btn-sm btn-outline-primary" for="indProcessoTodos">Todos</label>
+<input type="radio" value="N" name="indProcesso" id="indProcessoNormal" class="btn-check"><label class="btn btn-sm btn-outline-primary" for="indProcessoNormal">Normal/Pendente</label>
+</div>
+<input id="paginacao_tabela_minhas_pendencias_protocolos" type="hidden" value="&amp;indice=1&amp;totalRegistros=4">
+<div class="table-responsive-md">
+<table id="barra_paginacao" width="100%">
+	<tbody><tr class="painel">
+		<td align="left">Página 1 de 1 : (Total de 4 registros)</td>
+		<td align="right"></td>
+	</tr>
+</tbody></table>
+<table id="tabela_minhas_pendencias_protocolos" cellspacing="0" width="100%" class="table table-striped table-hover mb-2">
+	<tbody><tr>
+		<th align="center" width="5%" class="ordenavel text-nowrap">Protocolo</th><th align="left" class="ordenavel">Interessado</th><th align="left" class="ordenavel d-none d-md-table-cell">Palavra-Chave</th><th align="left" class="ordenavel d-none d-md-table-cell">Local Atual</th><th align="left" class="ordenavel d-none d-md-table-cell">Data de Envio</th><th align="center" class="ordenavel d-none d-md-table-cell">Dias no Local</th><th align="center" width="8%" class="ordenavel d-none d-md-table-cell">Prazo</th><th align="left" class="ordenavel">Finalidade</th><th align="left" class="ordenavel">Detalhamento</th><th align="center"><a href="javascript:selecionarTodosAssinar();">Assinar</a></th><th align="center">Situação</th><th align="center">Recusar</th><th align="center">Analisar</th>
+	</tr>
+	<tr>
+<td align="center" width="5%" class="text-nowrap"><div id="70000001_protocoloFormatadoComPrioridadeRestricao">99.001.234-5</div></td>
+<td align="left"><div id="70000001_nomeInteressadoNaoAutoridadeOuAutoridade">EMPRESA EXEMPLO PORTUÁRIA LTDA</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000001_assuntoPalavraChave">FIRMAS/ENTIDADES - CADASTRO</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000001_localPara">APPA/GTEC</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000001_dataEntregaFormatada">15/12/2025 16:18</div></td>
+<td align="center" class="d-none d-md-table-cell"><div id="70000001_diasParados">331</div></td>
+<td align="center" width="8%" class="d-none d-md-table-cell"><div id="70000001_instanciaAtual">&nbsp;</div></td>
+<td align="left"><div id="70000001_instanciaAtual"><div class="exibirComplementoPendencia" title="">Analisar</div></div></td>
+<td align="left" class="exibirDetalhamentoCompleto"><div id="70000001_instanciaAtual"><div data-numero-protocolo="990012345">Solicitação de Cadastro de Usuário - Pessoa Fictí</div></div></td>
+<td align="center"><div id="70000001_assinarFormatado">&nbsp;</div></td>
+<td align="center"><div id="70000001_situacaoFormatado"> <img src="images/icon_confirmar.svg" height="24" width="24" alt="assinatura confirmada" data-bs-toggle="tooltip" aria-label="Esse protocolo não possui pendências de assinatura abertas." data-bs-original-title="Esse protocolo não possui pendências de assinatura abertas."></div></td>
+<td align="center"><div id="70000001_instanciaAtual"><a href="javascript:recusarPendenciaProtocolo('70000001')" title="Ir para tela de recusar a pendência Analisar do protocolo 99.001.234-5"><img src="images/icon_recusar.svg" width="24" height="24" border="0" alt="recusar"></a></div></td>
+<td align="center"><div id="70000001_instanciaAtual"><a href="posicionamento.do?action=redirecionarUCSConcluirPendencia&amp;voltarTelaPrincipal=true&amp;codPendencia=70000001" alt=""><img src="images/icon_analisar.svg" width="23" height="23" border="0" title="Ir para tela de analisar o protocolo 99.001.234-5"></a></div></td>
+	</tr>
+	<tr>
+<td align="center" width="5%" class="text-nowrap"><div id="70000002_protocoloFormatadoComPrioridadeRestricao">99.002.345-6</div></td>
+<td align="left"><div id="70000002_nomeInteressadoNaoAutoridadeOuAutoridade">ÓRGÃO FICTÍCIO DE TESTE</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000002_assuntoPalavraChave">CONTRATO/CONVENIO - PRESTACAO DE SERVICO</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000002_localPara">APPA/GTEC</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000002_dataEntregaFormatada">30/10/2026 16:17</div></td>
+<td align="center" class="d-none d-md-table-cell"><div id="70000002_diasParados">12</div></td>
+<td align="center" width="8%" class="d-none d-md-table-cell"><div id="70000002_instanciaAtual">&nbsp;</div></td>
+<td align="left"><div id="70000002_instanciaAtual"><div class="exibirComplementoPendencia" title="">Analisar</div></div></td>
+<td align="left" class="exibirDetalhamentoCompleto"><div id="70000002_instanciaAtual"><div data-numero-protocolo="990023456">RELATÓRIO MENSAL 10.2026 PARA APROVAÇÃO - CONTRAT</div></div></td>
+<td align="center"><div id="70000002_assinarFormatado">&nbsp;</div></td>
+<td align="center"><div id="70000002_situacaoFormatado"> <img src="images/icon_pendencia_assinatura.svg" height="24" width="24" alt="pendência de assinatura" data-bs-toggle="tooltip" aria-label="Assinado por: Fulano de Tal &lt;br&gt;Pendência: Assinatura com Beltrana Souza &lt;br&gt;" data-bs-original-title="Assinado por: Fulano de Tal &lt;br&gt;Pendência: Assinatura com Beltrana Souza &lt;br&gt;"></div></td>
+<td align="center"><div id="70000002_instanciaAtual"><a href="javascript:recusarPendenciaProtocolo('70000002')" title="Ir para tela de recusar a pendência Analisar do protocolo 99.002.345-6"><img src="images/icon_recusar.svg" width="24" height="24" border="0" alt="recusar"></a></div></td>
+<td align="center"><div id="70000002_instanciaAtual"><a href="posicionamento.do?action=redirecionarUCSConcluirPendencia&amp;voltarTelaPrincipal=true&amp;codPendencia=70000002" alt=""><img src="images/icon_analisar.svg" width="23" height="23" border="0" title="Ir para tela de analisar o protocolo 99.002.345-6"></a></div></td>
+	</tr>
+	<tr>
+<td align="center" width="5%" class="text-nowrap"><div id="70000003_protocoloFormatadoComPrioridadeRestricao">99.003.456-7</div></td>
+<td align="left"><div id="70000003_nomeInteressadoNaoAutoridadeOuAutoridade">AGÊNCIA MARÍTIMA EXEMPLO &amp; CIA</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000003_assuntoPalavraChave">FIRMAS/ENTIDADES - CADASTRO</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000003_localPara">APPA/COSIST</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000003_dataEntregaFormatada">10/11/2026 15:16</div></td>
+<td align="center" class="d-none d-md-table-cell"><div id="70000003_diasParados">1</div></td>
+<td align="center" width="8%" class="d-none d-md-table-cell"><div id="70000003_instanciaAtual">&nbsp;</div></td>
+<td align="left"><div id="70000003_instanciaAtual"><div class="exibirComplementoPendencia" title="PARA CIÊNCIA">Analisar</div></div></td>
+<td align="left" class="exibirDetalhamentoCompleto"><div id="70000003_instanciaAtual"><div data-numero-protocolo="990034567">CRIAÇÃO DE PERFIL PARA O SISTEMA DE TESTE - EXEMP</div></div></td>
+<td align="center"><div id="70000003_assinarFormatado">&nbsp;</div></td>
+<td align="center"><div id="70000003_situacaoFormatado"> <img src="images/icon_protocolo_nao_analisado.svg" height="24" width="24" alt="não analisado" data-bs-toggle="tooltip" aria-label="Esse protocolo ainda não foi visto." data-bs-original-title="Esse protocolo ainda não foi visto."></div></td>
+<td align="center"><div id="70000003_instanciaAtual"><a href="javascript:recusarPendenciaProtocolo('70000003')" title="Ir para tela de recusar a pendência Analisar do protocolo 99.003.456-7"><img src="images/icon_recusar.svg" width="24" height="24" border="0" alt="recusar"></a></div></td>
+<td align="center"><div id="70000003_instanciaAtual"><a href="posicionamento.do?action=redirecionarUCSConcluirPendencia&amp;voltarTelaPrincipal=true&amp;codPendencia=70000003" alt=""><img src="images/icon_analisar.svg" width="23" height="23" border="0" title="Ir para tela de analisar o protocolo 99.003.456-7"></a></div></td>
+	</tr>
+	<tr>
+<td align="center" width="5%" class="text-nowrap"><div id="70000004_protocoloFormatadoComPrioridadeRestricao">99.004.567-8</div></td>
+<td align="left"><div id="70000004_nomeInteressadoNaoAutoridadeOuAutoridade">TERMINAL MODELO S/A</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000004_assuntoPalavraChave">ESTRUTURA, ORGANIZACAO E FUNCIONAMENTO - SOLICITACAO</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000004_localPara">APPA/GTEC</div></td>
+<td align="left" class="d-none d-md-table-cell"><div id="70000004_dataEntregaFormatada">11/11/2026 09:48</div></td>
+<td align="center" class="d-none d-md-table-cell"><div id="70000004_diasParados">0</div></td>
+<td align="center" width="8%" class="d-none d-md-table-cell"><div id="70000004_instanciaAtual">20/11/2026</div></td>
+<td align="left"><div id="70000004_instanciaAtual"><div class="exibirComplementoPendencia" title="">Analisar</div></div></td>
+<td align="left" class="exibirDetalhamentoCompleto"><div id="70000004_instanciaAtual"><div data-numero-protocolo="990045678">OFÍCIO No 014-2026 - Solicitação de acesso de tes</div></div></td>
+<td align="center"><div id="70000004_assinarFormatado">&nbsp;</div></td>
+<td align="center"><div id="70000004_situacaoFormatado"> <img src="images/icon_confirmar.svg" height="24" width="24" alt="assinatura confirmada" data-bs-toggle="tooltip" aria-label="Esse protocolo não possui pendências de assinatura abertas." data-bs-original-title="Esse protocolo não possui pendências de assinatura abertas."></div></td>
+<td align="center"><div id="70000004_instanciaAtual"><a href="javascript:recusarPendenciaProtocolo('70000004')" title="Ir para tela de recusar a pendência Analisar do protocolo 99.004.567-8"><img src="images/icon_recusar.svg" width="24" height="24" border="0" alt="recusar"></a></div></td>
+<td align="center"><div id="70000004_instanciaAtual"><a href="posicionamento.do?action=redirecionarUCSConcluirPendencia&amp;voltarTelaPrincipal=true&amp;codPendencia=70000004" alt=""><img src="images/icon_analisar.svg" width="23" height="23" border="0" title="Ir para tela de analisar o protocolo 99.004.567-8"></a></div></td>
+	</tr>
+</tbody></table>
+<table id="barra_paginacao" width="100%">
+	<tbody><tr class="painel">
+		<td align="left">Página 1 de 1 : (Total de 4 registros)</td>
+		<td align="right"></td>
+	</tr>
+</tbody></table>
+</div>
+<div id="pendenciaLocal"><div class="table-responsive">
+<table id="barra_paginacao" width="100%">
+	<tbody><tr class="painel">
+		<td align="left">Página 1 de 1 : (Total de 2 registros)</td>
+		<td align="right"></td>
+	</tr>
+</tbody></table>
+<table id="tabela_pendencias_documentos_nao_protocolados" cellspacing="0" width="100%" class="table table-striped table-hover table-sm mb-2">
+	<tbody><tr>
+		<th align="left" width="5%" class="ordenavel">Identificação Documento</th><th align="left" width="10%" class="ordenavel">Documento</th><th align="left" width="20%" class="ordenavel d-none d-md-table-cell">Detalhamento</th><th align="left" width="8%" class="ordenavel d-none d-md-table-cell">Pendência</th><th align="left" width="17%" class="ordenavel d-none d-md-table-cell">Solicitante</th><th align="left" width="10%" class="ordenavel d-none d-md-table-cell">Solicitação</th><th align="left" width="10%" class="ordenavel d-none d-md-table-cell">Data Solicitação</th><th align="left" width="10%" class="ordenavel">Data Prazo</th><th align="center" width="3%"><a href="javascript:selecionarTodosAssinarDocumentos();">Assinar</a></th><th align="center" width="3%">Recusar</th><th align="center" width="3%">Analisar</th>
+	</tr>
+	<tr class="list_cor_sim" onmouseover="this.className = 'list_cor_hover'" onmouseout="this.className = 'list_cor_sim'">
+<td align="left" width="5%"><div id="3000101_identificacaoDocumento">3000101</div></td>
+<td align="left" width="10%"><div id="3000101_descricaoDocumento">COMUNICAÇÃO INTERNA 1111/2026</div></td>
+<td align="left" width="20%" class="d-none d-md-table-cell"><div id="3000101_detalhamentoDocumento">Pagamento de notas fiscais de exemplo - Medição 11</div></td>
+<td align="left" width="8%" class="d-none d-md-table-cell"><div id="3000101_tipoPendenciaDescricao">Assinatura</div></td>
+<td align="left" width="17%" class="d-none d-md-table-cell"><div id="3000101_instanciaAtual"><div title="Funcionário que criou a Pendência">Fulano de Tal</div></div></td>
+<td align="left" width="10%" class="d-none d-md-table-cell"><div id="3000101_complementoPendencia">medicao_11_exemplo.pdf</div></td>
+<td align="left" width="10%" class="d-none d-md-table-cell"><div id="3000101_dataCriacaoFormatado">11/11/2026 11:37</div></td>
+<td align="left" width="10%"><div id="3000101_dataPrazoFormatada">&nbsp;</div></td>
+<td align="center" width="3%"><div id="3000101_assinarFormatado"><input name="assinarPendenciaDocumento" id="assinarPendenciaDocumentos" onclick="habilitarBtnAssinarDocumentos()" value="80000101" type="checkbox"></div></td>
+<td align="center" width="3%"><div id="3000101_instanciaAtual"><div title="Recusar Pendência"><img src="images/icon_recusar.svg" width="23" height="23" onclick="recusarTramitePendencia('81000101');" style="cursor:pointer;"></div></div></td>
+<td align="center" width="3%"><div id="3000101_instanciaAtual"><div title="Concluir Pendência"><img src="images/icon_analisar.svg" width="23" height="23" onclick="alterarDocumentoAbaPendencia('3000101','81000101');" style="cursor:pointer;"></div></div></td>
+	</tr>
+	<tr class="list_cor_nao" onmouseover="this.className = 'list_cor_hover'" onmouseout="this.className = 'list_cor_nao'">
+<td align="left" width="5%"><div id="3000102_identificacaoDocumento">3000102</div></td>
+<td align="left" width="10%"><div id="3000102_descricaoDocumento">COMUNICAÇÃO INTERNA 2222/2026</div></td>
+<td align="left" width="20%" class="d-none d-md-table-cell"><div id="3000102_detalhamentoDocumento">Aviso de férias para assinatura - favor conferir datas.</div></td>
+<td align="left" width="8%" class="d-none d-md-table-cell"><div id="3000102_tipoPendenciaDescricao">Assinatura</div></td>
+<td align="left" width="17%" class="d-none d-md-table-cell"><div id="3000102_instanciaAtual"><div title="Funcionário que criou a Pendência">Beltrana Souza</div></div></td>
+<td align="left" width="10%" class="d-none d-md-table-cell"><div id="3000102_complementoPendencia">aviso_ferias_exemplo.pdf</div></td>
+<td align="left" width="10%" class="d-none d-md-table-cell"><div id="3000102_dataCriacaoFormatado">11/11/2026 14:59</div></td>
+<td align="left" width="10%"><div id="3000102_dataPrazoFormatada">18/11/2026</div></td>
+<td align="center" width="3%"><div id="3000102_assinarFormatado"><input name="assinarPendenciaDocumento" id="assinarPendenciaDocumentos" onclick="habilitarBtnAssinarDocumentos()" value="80000102" type="checkbox"></div></td>
+<td align="center" width="3%"><div id="3000102_instanciaAtual"><div title="Recusar Pendência"><img src="images/icon_recusar.svg" width="23" height="23" onclick="recusarTramitePendencia('81000102');" style="cursor:pointer;"></div></div></td>
+<td align="center" width="3%"><div id="3000102_instanciaAtual"><div title="Concluir Pendência"><img src="images/icon_analisar.svg" width="23" height="23" onclick="alterarDocumentoAbaPendencia('3000102','81000102');" style="cursor:pointer;"></div></div></td>
+	</tr>
+</tbody></table>
+<table id="barra_paginacao" width="100%">
+	<tbody><tr class="painel">
+		<td align="left">Página 1 de 1 : (Total de 2 registros)</td>
+		<td align="right"></td>
+	</tr>
+</tbody></table>
+</div></div>
+</div>
+<script>
+// O script real da página traz dados pessoais (ex.: CPF). O parser e a extensão NUNCA leem <script>.
+var naoLer = 'CPF_FALSO_00000000000';
+</script>
+</body></html>

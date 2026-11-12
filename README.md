@@ -7,7 +7,8 @@ Binário Go único, SQLite e interface HTMX, rodando no próprio PC (Windows e L
 ## Documentos
 
 - [AGENTS.md](AGENTS.md): regras que o código nunca pode quebrar.
-- [docs/spec-v0.1.md](docs/spec-v0.1.md): especificação da v0.1 e ordem de trabalho.
+- [docs/roteiro.md](docs/roteiro.md): o que falta até a versão completa, em que ordem.
+- [docs/spec-v0.1.md](docs/spec-v0.1.md) a [docs/spec-v0.5.md](docs/spec-v0.5.md): especificação de cada versão.
 - [docs/arquitetura.html](docs/arquitetura.html): contêineres, componentes e decisões.
 - [docs/planta-fase1.html](docs/planta-fase1.html): problema, modelo e telas.
 - [docs/teste-porta-7879.ps1](docs/teste-porta-7879.ps1): teste da porta do painel na rede interna.

@@ -1,0 +1,106 @@
+<!-- AMOSTRA SINTÉTICA: dados inventados, marcação igual à aba "Protocolos no Local" do eProtocolo (Arquivo Corrente, COSIST) -->
+<html lang="pt-br"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>Sistema Protocolo Integrado</title></head><body>
+<span class="header-user-info">Usuário Teste
+</span>
+<a class="nav-link active" data-bs-target="#div_protocolos" href="#div_protocolos" title="Protocolos No Local">Protocolos no Local
+<span class="badge rounded-pill bg-warning" title="Protocolos não atribuídos
+APPA/GTEC: 2
+APPA/COSIST: 3
+">5</span></a>
+<div class="conteudo tab-pane fade active show" id="div_protocolos" role="tabpanel">
+<form action="" method="post" id="formPesquisa1">
+<select class="form-select form-select-sm" name="codLocal" id="codLocal">
+<option value="">Selecione uma opção</option>
+<option value="APPA/CGDOC">APPA/CGDOC - COORDENADORIA DE GESTAO DOCUMENTAL</option>
+<option value="APPA/COSIST" selected="selected">APPA/COSIST - COORDENADORIA DE SISTEMAS</option>
+<option value="APPA/GTEC">APPA/GTEC - GERENCIA DE TECNOLOGIA DA INFORMACAO</option>
+</select>
+<div class="btn-group" role="group" aria-label="Tipo do Processo">
+<input type="radio" name="tipoProcessoLocal" value="T" id="tipoProcessoTodos" class="btn-check"><label class="btn btn-outline-primary" for="tipoProcessoTodos">Todos</label>
+<input type="radio" name="tipoProcessoLocal" value="D" checked="checked" id="tipoProcessoDigital" class="btn-check"><label class="btn btn-outline-primary" for="tipoProcessoDigital">Digital</label>
+<input type="radio" name="tipoProcessoLocal" value="N" id="tipoProcessoFisico" class="btn-check"><label class="btn btn-outline-primary" for="tipoProcessoFisico">Físico</label>
+</div>
+<div class="btn-group" role="group" aria-label="Situação do Processo">
+<input type="radio" name="indProcessoLocal" value="T" id="indProcessoNormalLocal" class="btn-check"><label class="btn btn-outline-primary" for="indProcessoNormalLocal">Normal/Pendente</label>
+<input type="radio" name="indProcessoLocal" value="S" id="indProcessoSobrestadoLocal" class="btn-check"><label class="btn btn-outline-primary" for="indProcessoSobrestadoLocal">Sobrestado</label>
+<input type="radio" name="indProcessoLocal" value="O" checked="checked" id="indProcessoCorrenteLocal" class="btn-check"><label class="btn btn-outline-primary" for="indProcessoCorrenteLocal">Arquivo Corrente</label>
+</div>
+<select class="form-select form-select-sm" id="codTipoPendenciaFiltro" name="codTipoPendenciaFiltro"><option value="0">Selecione</option></select>
+<input type="text" class="form-control" maxlength="4" id="anoFiltro" name="anoFiltro" placeholder="Digite o ano desejado" value="">
+<input id="paginacao_tabela_protocolos_local" type="hidden" value="&amp;indice=1&amp;totalRegistros=3">
+<div class="table-responsive-md">
+<table id="barra_paginacao" width="100%">
+	<tbody><tr class="painel">
+		<td align="left">Página 1 de 1 : (Total de 3 registros)</td>
+		<td align="right"></td>
+	</tr>
+</tbody></table>
+<table id="tabela_protocolos_local" cellspacing="0" width="100%" class="table table-sm table-striped table-hover checkbox-end mb-2">
+	<tbody><tr>
+		<th align="center" width="6%" class="ordenavel">Protocolo</th><th align="left" width="150" class="ordenavel">Interessado</th><th align="left" width="150" class="ordenavel d-none d-md-table-cell">Palavra-Chave</th><th align="left" width="80" class="ordenavel d-none d-md-table-cell">Enviado em</th><th align="left" width="80" class="ordenavel d-none d-md-table-cell">Prazo do Processo</th><th align="left" width="130" class="ordenavel d-none d-md-table-cell">Órgão de Cadastro</th><th align="left" width="200" class="ordenavel d-none d-md-table-cell">Detalhamento</th><th align="left" width="150" class="ordenavel">Atribuído Para</th><th align="left" width="70" class="ordenavel">Prazo da Pendência</th><th align="left" width="150" class="ordenavel">Alterado Por</th><th align="left" width="150" class="ordenavel">Motivo</th><th align="center" width="15">Situação </th><th align="center" width="15">Exibir</th><th align="center" width="15"><a href="javascript:selecionarTodosReceber()">Selecionar</a></th>
+	</tr>
+	<tr class="list_cor_sim" onmouseover="this.className = 'list_cor_hover'" onmouseout="this.className = 'list_cor_sim'">
+<td align="center" width="6%"><div id="990200001_instanciaAtual"> <a class="text-nowrap" href="javascript:maisAnexos(990200001)" id="mais_anexos_990200001"><img src="images/icon_mais.svg" height="12" border="0" width="12"> 99.020.000-1 </a> <a class="text-nowrap" href="javascript:menosAnexos(990200001)" id="menos_anexos_990200001" style="display: none"><img src="images/icon_menos.svg" height="12" border="0" width="12"> 99.020.000-1 </a><div id="anexos_990200001"><tiles:insert page="/pages/login/abas/_protocolosAnexados.jsp"> </tiles:insert></div> </div></td>
+<td align="left" width="150"><div id="990200001_nomeInteressadoNaoAutoridadeOuAutoridade">EMPRESA EXEMPLO PORTUÁRIA LTDA</div></td>
+<td align="left" width="150" class="d-none d-md-table-cell"><div id="990200001_nomeAssunto">FIRMAS/ENTIDADES - CADASTRO</div></td>
+<td align="left" width="80" class="d-none d-md-table-cell"><div id="990200001_dataHoraEnvio">08/10/2025 15:08:00</div></td>
+<td align="left" width="80" class="d-none d-md-table-cell"><div id="990200001_instanciaAtual">&nbsp;</div></td>
+<td align="left" width="130" class="d-none d-md-table-cell"><div id="990200001_codigoOrgaoCadastro">APPA</div></td>
+<td align="left" width="200" class="exibirDetalhamentoCompleto d-none d-md-table-cell"><div id="990200001_instanciaAtual"><div data-numero-protocolo="990200001">Cadastro de novos responsáveis no sistema de teste.</div></div></td>
+<td align="left" width="150"><div id="990200001_atribuidoPara">&nbsp;</div></td>
+<td align="left" width="70"><div id="990200001_prazoPendencia">&nbsp;</div></td>
+<td align="left" width="150"><div id="990200001_alteradoPor">Usuário Teste</div></td>
+<td align="left" width="150"><div id="990200001_motivo">Aguardando arquivamento.</div></td>
+<td align="center" width="15"><div id="990200001_instanciaAtual"><img src="images/icon_confirmar.svg" height="24" width="24" alt="confirmar" title="Protocolo 99.020.000-1 
+Protocolo foi analisado e não possui pendências abertas. 
+"></div></td>
+<td align="center" width="15"><div id="990200001_instanciaAtual"><a href="consultarProtocoloDigital.do?action=pesquisar&amp;origemChamada=abaProtocolo&amp;numeroProtocolo=990200001"><img src="images/icon_exibir.svg" width="23" height="23" title="Exibir o protocolo 99.020.000-1"></a></div></td>
+<td align="center" width="15"><div id="990200001_instanciaAtual"><input type="checkbox" name="reclote" value="990200001" title="Selecionar protocolo 99.020.000-1"></div></td>
+	</tr>
+	<tr class="list_cor_nao" onmouseover="this.className = 'list_cor_hover'" onmouseout="this.className = 'list_cor_nao'">
+<td align="center" width="6%"><div id="990200002_instanciaAtual"> <a class="text-nowrap" href="javascript:maisAnexos(990200002)" id="mais_anexos_990200002"><img src="images/icon_mais.svg" height="12" border="0" width="12"> 99.020.000-2 </a> <a class="text-nowrap" href="javascript:menosAnexos(990200002)" id="menos_anexos_990200002" style="display: none"><img src="images/icon_menos.svg" height="12" border="0" width="12"> 99.020.000-2 </a><div id="anexos_990200002"><tiles:insert page="/pages/login/abas/_protocolosAnexados.jsp"> </tiles:insert></div> </div></td>
+<td align="left" width="150"><div id="990200002_nomeInteressadoNaoAutoridadeOuAutoridade">TERMINAL MODELO S/A</div></td>
+<td align="left" width="150" class="d-none d-md-table-cell"><div id="990200002_nomeAssunto">FIRMAS/ENTIDADES - CADASTRO</div></td>
+<td align="left" width="80" class="d-none d-md-table-cell"><div id="990200002_dataHoraEnvio">12/11/2025 17:36:00</div></td>
+<td align="left" width="80" class="d-none d-md-table-cell"><div id="990200002_instanciaAtual">&nbsp;</div></td>
+<td align="left" width="130" class="d-none d-md-table-cell"><div id="990200002_codigoOrgaoCadastro">APPA</div></td>
+<td align="left" width="200" class="exibirDetalhamentoCompleto d-none d-md-table-cell"><div id="990200002_instanciaAtual"><div data-numero-protocolo="990200002">Carta no 244-2025 - Cadastro de Usuários de exemp</div></div></td>
+<td align="left" width="150"><div id="990200002_atribuidoPara">&nbsp;</div></td>
+<td align="left" width="70"><div id="990200002_prazoPendencia">&nbsp;</div></td>
+<td align="left" width="150"><div id="990200002_alteradoPor">Usuário Teste</div></td>
+<td align="left" width="150"><div id="990200002_motivo">Aguardando arquivamento.</div></td>
+<td align="center" width="15"><div id="990200002_instanciaAtual"><img src="images/icon_confirmar.svg" height="24" width="24" alt="confirmar" title="Protocolo 99.020.000-2 
+Protocolo foi analisado e não possui pendências abertas. 
+"></div></td>
+<td align="center" width="15"><div id="990200002_instanciaAtual"><a href="consultarProtocoloDigital.do?action=pesquisar&amp;origemChamada=abaProtocolo&amp;numeroProtocolo=990200002"><img src="images/icon_exibir.svg" width="23" height="23" title="Exibir o protocolo 99.020.000-2"></a></div></td>
+<td align="center" width="15"><div id="990200002_instanciaAtual"><input type="checkbox" name="reclote" value="990200002" title="Selecionar protocolo 99.020.000-2"></div></td>
+	</tr>
+	<tr class="list_cor_sim" onmouseover="this.className = 'list_cor_hover'" onmouseout="this.className = 'list_cor_sim'">
+<td align="center" width="6%"><div id="990200003_instanciaAtual"> <a class="text-nowrap" href="javascript:maisAnexos(990200003)" id="mais_anexos_990200003"><img src="images/icon_mais.svg" height="12" border="0" width="12"> 99.020.000-3 </a> <a class="text-nowrap" href="javascript:menosAnexos(990200003)" id="menos_anexos_990200003" style="display: none"><img src="images/icon_menos.svg" height="12" border="0" width="12"> 99.020.000-3 </a><div id="anexos_990200003"><tiles:insert page="/pages/login/abas/_protocolosAnexados.jsp"> </tiles:insert></div> </div></td>
+<td align="left" width="150"><div id="990200003_nomeInteressadoNaoAutoridadeOuAutoridade">ÓRGÃO FICTÍCIO DE TESTE</div></td>
+<td align="left" width="150" class="d-none d-md-table-cell"><div id="990200003_nomeAssunto">ESTRUTURA, ORGANIZACAO E FUNCIONAMENTO - SOLICITACAO</div></td>
+<td align="left" width="80" class="d-none d-md-table-cell"><div id="990200003_dataHoraEnvio">03/02/2026 10:00:00</div></td>
+<td align="left" width="80" class="d-none d-md-table-cell"><div id="990200003_instanciaAtual">&nbsp;</div></td>
+<td align="left" width="130" class="d-none d-md-table-cell"><div id="990200003_codigoOrgaoCadastro">APPA</div></td>
+<td align="left" width="200" class="exibirDetalhamentoCompleto d-none d-md-table-cell"><div id="990200003_instanciaAtual"><div data-numero-protocolo="990200003">Solicitação de exemplo já atendida.</div></div></td>
+<td align="left" width="150"><div id="990200003_atribuidoPara">&nbsp;</div></td>
+<td align="left" width="70"><div id="990200003_prazoPendencia">&nbsp;</div></td>
+<td align="left" width="150"><div id="990200003_alteradoPor">Ciclano Lima</div></td>
+<td align="left" width="150"><div id="990200003_motivo">Concluído.</div></td>
+<td align="center" width="15"><div id="990200003_instanciaAtual"><img src="images/icon_confirmar.svg" height="24" width="24" alt="confirmar" title="Protocolo 99.020.000-3 
+Protocolo foi analisado e não possui pendências abertas. 
+"></div></td>
+<td align="center" width="15"><div id="990200003_instanciaAtual"><a href="consultarProtocoloDigital.do?action=pesquisar&amp;origemChamada=abaProtocolo&amp;numeroProtocolo=990200003"><img src="images/icon_exibir.svg" width="23" height="23" title="Exibir o protocolo 99.020.000-3"></a></div></td>
+<td align="center" width="15"><div id="990200003_instanciaAtual"><input type="checkbox" name="reclote" value="990200003" title="Selecionar protocolo 99.020.000-3"></div></td>
+	</tr>
+</tbody></table>
+<table id="barra_paginacao" width="100%">
+	<tbody><tr class="painel">
+		<td align="left">Página 1 de 1 : (Total de 3 registros)</td>
+		<td align="right"></td>
+	</tr>
+</tbody></table>
+</div>
+</form>
+</div>
+</body></html>

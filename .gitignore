@@ -21,3 +21,6 @@ Thumbs.db
 
 # configurações locais do Claude Code
 .claude/settings.local.json
+
+# capturas reais para conferir parsers (nunca versionar)
+testdata/local/

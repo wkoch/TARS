@@ -4,7 +4,8 @@ TARS é um assistente pessoal de trabalho: um binário Go único, SQLite e inter
 
 ## Antes de começar
 
-- A ordem de serviço atual é `docs/spec-v0.1.md`. Siga a ordem de trabalho da seção 15, uma etapa por vez.
+- O roteiro está em `docs/roteiro.md`: ele diz qual versão vem agora (v0.1.1, depois v0.2 a v0.5). Cada versão tem a sua `docs/spec-v0.N.md`. Siga a ordem de trabalho da spec, uma etapa por vez.
+- A v0.1 já está pronta; a `docs/spec-v0.1.md` continua valendo como base das convenções.
 - Contexto: `docs/planta-fase1.html` (produto) e `docs/arquitetura.html` (peças).
 - Quando a especificação não responder uma dúvida, **pare e pergunte**. Não invente regra de produto, campo, tela ou dependência.
 
