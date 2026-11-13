@@ -13,7 +13,7 @@
    </label></li>{{end}}</ul>
   <p class="limite" id="limite" aria-live="polite"></p>
   <h2>Buscar outro</h2>
-  <input id="busca" name="q" placeholder="buscar por título" hx-get="/busca" hx-trigger="keyup changed delay:300ms" hx-target="#resultado-busca">
+  <input id="busca" name="q" placeholder="buscar por título" hx-get="/busca?para=abrir" hx-trigger="keyup changed delay:300ms" hx-target="#resultado-busca">
   <div id="resultado-busca"></div>
   <div><button class="btn tinta" type="submit">Abrir o dia</button></div>
  </form>

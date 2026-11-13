@@ -16,7 +16,9 @@ import (
 	"time"
 
 	"tars/internal/agendador"
+	"tars/internal/atualizacao"
 	"tars/internal/dados"
+	"tars/internal/painel"
 	"tars/internal/web"
 
 	_ "time/tzdata"
@@ -34,9 +36,15 @@ func executar(args []string) error {
 	dirDados := fs.String("dados", padraoDados(), "pasta de dados")
 	porta := fs.Int("porta", 7878, "porta local")
 	abrir := fs.Bool("abrir", false, "abrir o navegador após subir")
+	versao := fs.Bool("versao", false, "mostrar a versão e sair")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if *versao {
+		fmt.Println("TARS", atualizacao.Versao)
+		return nil
+	}
+	atualizacao.LimparAntigo()
 
 	if err := os.MkdirAll(*dirDados, 0o755); err != nil {
 		return fmt.Errorf("criar pasta de dados: %w", err)
@@ -66,6 +74,27 @@ func executar(args []string) error {
 		return fmt.Errorf("preparar interface: %w", err)
 	}
 	srvWeb.Agendar(ag.SincronizarAgora)
+
+	// Painel da chefe: servidor próprio, só leitura, com uma conexão de leitura ao banco.
+	dbPainel, err := painel.Abrir(filepath.Join(*dirDados, "tars.db"))
+	if err != nil {
+		return err
+	}
+	defer dbPainel.Close()
+	pn, err := painel.Novo(dbPainel, log)
+	if err != nil {
+		return fmt.Errorf("preparar painel: %w", err)
+	}
+	pn.Aplicar()
+	defer pn.Parar()
+	srvWeb.UsarPainel(pn)
+
+	// Atualização: confere releases novas no GitHub e instala se o dono deixou.
+	ctxAtual, cancelarAtual := context.WithCancel(context.Background())
+	defer cancelarAtual()
+	at := atualizacao.Novo(db, log, atualizacao.Versao, atualizacao.Repositorio)
+	at.Iniciar(ctxAtual)
+	srvWeb.UsarAtualizador(at)
 
 	endereco := fmt.Sprintf("127.0.0.1:%d", *porta)
 	servidor := &http.Server{

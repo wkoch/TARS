@@ -17,8 +17,22 @@ function sel(el) {
   s.addRange(r);
 }
 document.addEventListener("htmx:responseError", function (ev) {
+  var msg = ev.detail.xhr.responseText || "Não foi possível completar a ação.";
+  var origem = ev.detail.elt, alvo = null;
+  if (origem && origem.closest) {
+    var f = origem.closest("form") || origem.parentElement;
+    if (f && f.querySelector) alvo = f.querySelector(".status");
+  }
+  if (alvo) {
+    alvo.textContent = msg;
+    alvo.className = "status erro";
+    return;
+  }
   var a = document.getElementById("erro-acao");
-  if (a) a.textContent = ev.detail.xhr.responseText || "Não foi possível completar a ação.";
+  if (a) a.textContent = msg;
+});
+document.addEventListener("htmx:afterRequest", function (ev) {
+  if (ev.detail.xhr && ev.detail.xhr.status === 401) window.location = "/entrar";
 });
 document.addEventListener("change", function (ev) {
   if (ev.target.matches && ev.target.matches("#f-abrir input[type=checkbox]")) espelhar();

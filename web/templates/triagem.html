@@ -1,7 +1,21 @@
 {{template "inicio" .}}
 <div class="cabeca">
- <div><h1>Triagem</h1><p>Itens novos esperam você dizer que viu. Triar não muda nada na fonte.</p></div>
+ <div><h1>Triagem</h1><p>A caixa de entrada de tudo o que o TARS recolheu. Triar muda só o estado aqui dentro; nada muda na fonte.</p></div>
 </div>
+<details class="ajuda">
+ <summary>Para que serve a Triagem?</summary>
+ <div class="ajuda-corpo">
+  <p>Tudo o que chega (e-mails, protocolos, chamados, assinaturas, notas e itens que você cria) cai em <b>Novos</b>. A Triagem é onde você olha essa entrada e decide o destino de cada coisa, sem sair daqui:</p>
+  <ul>
+   <li><b>Novos</b>: chegaram e você ainda não viu. O botão <b>Triar</b> quer dizer “vi, é real, entra na fila”. Ele só muda o estado dentro do TARS.</li>
+   <li><b>Fila</b>: o que está triado, na ordem do score (prazo, solicitante, tempo parado e tipo). De lá você escolhe o que vai para o dia, na tela Hoje.</li>
+   <li><b>Aguardando</b>: depende de outra pessoa; você marca de quem e até quando checar.</li>
+   <li><b>Encalhados</b>: parados além do limite; hora de resolver ou descartar.</li>
+   <li><b>Saíram</b>: sumiram da lista do sistema de origem (provavelmente resolvidos lá). Concluir tira da sua fila.</li>
+  </ul>
+  <p>Só a Triagem mostra tudo. O dia de trabalho usa só os 6 que você escolher.</p>
+ </div>
+</details>
 <div class="abas" id="abas" role="tablist">{{template "abas" .}}</div>
 <div class="filtros">
  <div class="seg" role="group" aria-label="De quem">
@@ -9,18 +23,35 @@
   <a href="/triagem?aba={{.Aba}}&amp;dono=meus" {{if eq .Dono "meus"}}aria-current="true"{{end}}>Meus</a>
   <a href="/triagem?aba={{.Aba}}&amp;dono=setor" {{if eq .Dono "setor"}}aria-current="true"{{end}}>Do setor</a>
  </div>
- <span class="mudo">{{.Resumo}}</span>
+ <form class="filtro-busca" action="/triagem" method="get" role="search">
+  <input type="hidden" name="aba" value="{{.Aba}}"><input type="hidden" name="dono" value="{{.Dono}}">
+  <label class="sr" for="f-tipo">Tipo</label>
+  <select id="f-tipo" name="tipo"><option value="">Todos os tipos</option>{{range .Tipos}}<option value="{{.Chave}}" {{if .Ativo}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
+  <label class="sr" for="f-q">Buscar</label>
+  <input id="f-q" name="q" value="{{.Busca}}" placeholder="Buscar título, número ou pessoa" maxlength="80">
+  <button class="btn" type="submit">Filtrar</button>
+  {{if .Filtrando}}<a class="btn leve" href="/triagem?aba={{.Aba}}&amp;dono={{.Dono}}">Limpar</a>{{end}}
+ </form>
 </div>
-{{if and (eq .Aba "sairam") .Itens}}
-<form hx-post="/itens/estado" hx-swap="outerHTML">
-<input type="hidden" name="estado" value="concluido">
-{{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
-<button class="btn" type="submit">Concluir todos</button>
-</form>
+<div class="filtros"><span class="mudo">{{.Resumo}}</span>
+{{if and .Itens (eq .Aba "novos")}}
+ <form action="/itens/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+  <input type="hidden" name="estado" value="triado"><input type="hidden" name="volta" value="{{.VoltaURL}}">
+  {{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
+  <button class="btn" type="submit">Triar estes {{len .Itens}}</button>
+ </form>
 {{end}}
-<ul class="lista" id="lista-tri">{{template "tri-linhas" .}}</ul>
+{{if and .Itens (eq .Aba "sairam")}}
+ <form action="/itens/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+  <input type="hidden" name="estado" value="concluido"><input type="hidden" name="volta" value="{{.VoltaURL}}">
+  {{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
+  <button class="btn" type="submit">Concluir estes {{len .Itens}}</button>
+ </form>
+{{end}}
+</div>
+<ul class="lista" id="lista-tri">{{template "tri-pagina" .}}</ul>
 <div class="gaveta">
- <form class="cartao" hx-post="/nota" hx-swap="outerHTML">
+ <form class="cartao" action="/nota" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
   <h2>Colar nota</h2>
   <label class="campo"><span class="sr">Texto da nota</span><textarea name="texto" placeholder="Cole ou digite. Vira um item novo na triagem."></textarea></label>
   <div class="form-linha"><button class="btn tinta" type="submit">Guardar nota</button></div>
@@ -53,5 +84,7 @@
 {{else if eq .Estado "novo"}}<button class="btn peq" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"triado"}' hx-target="closest li" hx-swap="outerHTML swap:200ms">Triar</button>{{end}}
 </div></div></div></li>
 {{else}}
-<li class="vazio"><strong>{{vazioTitulo $.Aba}}</strong>{{vazioTexto $.Aba}}</li>
+{{if $.Filtrando}}<li class="vazio"><strong>Nada casa com o filtro</strong>Tente outro tipo ou outra busca, ou limpe o filtro.</li>{{else}}<li class="vazio"><strong>{{vazioTitulo $.Aba}}</strong>{{vazioTexto $.Aba}}</li>{{end}}
 {{end}}{{end}}
+{{define "tri-pagina"}}{{template "tri-linhas" .}}{{template "tri-mais" .}}{{end}}
+{{define "tri-mais"}}{{if gt .Restam 0}}<li class="mais"><button class="btn" type="button" hx-get="{{.MaisURL}}" hx-target="closest li" hx-swap="outerHTML">Mostrar mais {{.Proximo}}</button><span class="mudo">restam {{.Restam}}</span></li>{{end}}{{end}}

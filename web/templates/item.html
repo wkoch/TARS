@@ -20,6 +20,7 @@
  <div>
   {{if .Resumo}}<div class="secao"><h2>Resumo</h2><p>{{.Resumo}}</p></div>{{end}}
   {{if .Emails}}<div class="secao"><h2>E-mails da conversa</h2>
+  {{if gt .EmailsOcultos 0}}<p class="mudo">Mostrando os {{len .Emails}} mais recentes de {{.EmailsTotal}}. Os {{.EmailsOcultos}} mais antigos ficam guardados e não aparecem aqui.</p>{{end}}
   {{range .Emails}}<div class="email">
    <h3>{{.Assunto}}</h3>
    <p class="de">{{.De}} · {{.Data}}</p>
@@ -28,6 +29,25 @@
   </div>{{end}}
  </div>
  <aside>
+  <div class="secao" id="estado">
+   <h2>Estado: {{.Item.Estado}}</h2>
+   {{if or .Acoes .PodeAguardar}}
+   <div class="acoes-item">
+    {{range .Acoes}}<form action="/item/{{$.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="{{.Estado}}"><button class="btn{{if .Principal}} tinta{{end}}" type="submit">{{.Rotulo}}</button></form>{{end}}
+   </div>
+   {{if .PodeAguardar}}
+   <details class="nao-feito"><summary class="btn">Aguardando alguém</summary>
+    <form class="campos" action="/item/{{.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+     <input type="hidden" name="estado" value="aguardando">
+     <label class="campo">De quem<input name="aguardando_quem" maxlength="80" placeholder="Pessoa ou setor"></label>
+     <label class="campo">Checar de novo em<input type="date" name="aguardando_ate" min="{{.Hoje}}" required></label>
+     <div><button class="btn tinta" type="submit">Marcar como aguardando</button></div>
+    </form>
+   </details>
+   {{end}}
+   {{else}}<p class="mudo">Nenhuma mudança de estado disponível.</p>{{end}}
+   {{if eq .Item.Estado "aguardando"}}<p class="mudo">Esperando {{if .Item.AguardandoQuem}}{{.Item.AguardandoQuem}}{{else}}retorno{{end}}{{if .Item.AguardandoAte}} · checar em {{.Item.AguardandoAte}}{{end}}</p>{{end}}
+  </div>
   <div class="secao">
    <h2>Por que está aqui</h2>
    <dl class="fatores">
@@ -35,6 +55,18 @@
    </dl>
    <div class="total"><span class="mudo">Score</span><b>{{score .Item.Score}}</b></div>
   </div>
+  {{if .Aberto}}
+  <form class="secao" action="/item/{{.Item.ID}}/prazo" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+   <h2>Prazo</h2>
+   <input type="date" name="prazo" value="{{.PrazoValor}}">
+   <div class="form-linha"><button class="btn" type="submit">Salvar prazo</button><span class="mudo">Vazio tira o prazo.</span></div>
+  </form>
+  <form class="secao" action="/item/{{.Item.ID}}/projeto" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+   <h2>Projeto</h2>
+   <select name="projeto_id"><option value="">Sem projeto</option>{{range .Projetos}}<option value="{{.ID}}" {{if .Atual}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
+   <div class="form-linha"><button class="btn" type="submit">Salvar projeto</button></div>
+  </form>
+  {{end}}
   <form class="secao" hx-post="/item/{{.Item.ID}}/pronto" hx-target="this" hx-swap="outerHTML">
    <h2>Pronto quando</h2>
    <input class="largo" name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200">

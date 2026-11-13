@@ -77,6 +77,7 @@ var (
 	// recusarTramitePendencia('N') num atributo on*.
 	reTramiteNum = regexp.MustCompile(`recusarTramitePendencia\((?:'|&#39;)(\d+)(?:'|&#39;)\)`)
 )
+
 // Linha é uma linha lida de uma lista: chave + JSON dos campos (8.x).
 type Linha struct {
 	Chave string

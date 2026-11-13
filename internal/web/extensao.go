@@ -17,8 +17,8 @@ func (s *Servidor) configExtensao(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	valores := map[string]string{}
-	if nome := strings.TrimSpace(r.FormValue("nome")); true {
-		valores["usuario.nome"] = nome
+	if r.Form.Has("nome") {
+		valores["usuario.nome"] = strings.TrimSpace(r.FormValue("nome"))
 	}
 	for _, k := range []string{"frescor.verde_h", "frescor.ambar_h", "workflow.detalhe_ativo",
 		"faxina.chamado_dias", "faxina.email_dias",
@@ -30,8 +30,7 @@ func (s *Servidor) configExtensao(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<p>Extensão salva.</p>"))
+	s.status(w, "ok", "Salvo.")
 }
 
 // configExtensaoToken gera 32 bytes aleatórios em hex, grava no cofre e
@@ -50,7 +49,7 @@ func (s *Servidor) configExtensaoToken(w http.ResponseWriter, r *http.Request) {
 	s.tokenExt.trocar(hexToken)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write([]byte("<p>Copie agora (só aparece uma vez): <code id=\"token-novo\">" + hexToken + "</code> " +
-		"<button class=\"btn\" type=\"button\" onclick=\"copiarToken()\">Copiar</button></p>"))
+		"<button class=\"btn\" type=\"button\" data-copiar=\"token-novo\">Copiar</button></p>"))
 }
 
 type capturaHistorico struct {

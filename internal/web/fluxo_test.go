@@ -24,6 +24,7 @@ func servidorFluxo(t *testing.T) *Servidor {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.exigirLogin = false // estes testes não são sobre o login (ver login_test.go)
 	return s
 }
 
@@ -61,10 +62,17 @@ func TestFluxoProjetosTarefas(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("GET /projetos = %d", w.Code)
 	}
+	// Formulário comum do navegador: vai para a página do projeto novo.
 	w = chama(t, s, "POST", "/projetos", url.Values{"nome": {"Web"}, "descricao": {"d"}}, false)
-	if w.Code != 204 {
-		t.Fatalf("criar projeto = %d (%s)", w.Code, w.Body.String())
+	if w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/projetos/") {
+		t.Fatalf("criar projeto = %d, Location %q", w.Code, w.Header().Get("Location"))
 	}
+	// Pelo htmx: sem conteúdo, com HX-Redirect.
+	w = chama(t, s, "POST", "/projetos", url.Values{"nome": {"Web2"}}, true)
+	if w.Code != 204 || w.Header().Get("HX-Redirect") == "" {
+		t.Fatalf("criar projeto (htmx) = %d", w.Code)
+	}
+	_, _ = s.db.Exec(`DELETE FROM projeto WHERE nome = 'Web2'`)
 	var pid int64
 	_ = s.db.QueryRow(`SELECT id FROM projeto`).Scan(&pid)
 	alvo := fmt.Sprintf("/projetos/%d", pid)
@@ -77,7 +85,7 @@ func TestFluxoProjetosTarefas(t *testing.T) {
 		t.Fatalf("detalhe projeto = %d", w2.Code)
 	}
 	w = chama(t, s, "POST", alvo+"/tarefas", url.Values{"titulo": {"T1"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("criar tarefa = %d (%s)", w.Code, w.Body.String())
 	}
 	var tid int64
@@ -89,7 +97,7 @@ func TestFluxoProjetosTarefas(t *testing.T) {
 		t.Fatalf("descer tarefa = %d", w.Code)
 	}
 	w = chama(t, s, "POST", alvo, url.Values{"nome": {"Web2"}, "estado": {"ativo"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("editar projeto = %d (%s)", w.Code, w.Body.String())
 	}
 }
@@ -97,7 +105,7 @@ func TestFluxoProjetosTarefas(t *testing.T) {
 func TestFluxoItensTriagem(t *testing.T) {
 	s := servidorFluxo(t)
 	w := chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"Reunião X"}}, false)
-	if w.Code != 204 {
+	if w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/item/") {
 		t.Fatalf("item novo = %d (%s)", w.Code, w.Body.String())
 	}
 	var id int64
@@ -116,15 +124,15 @@ func TestFluxoItensTriagem(t *testing.T) {
 		t.Fatalf("estado inválido deveria dar 400, veio %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/item/"+sid+"/estado", url.Values{"estado": {"triado"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("triar = %d (%s)", w.Code, w.Body.String())
 	}
 	w = chama(t, s, "POST", "/item/"+sid+"/prazo", url.Values{"prazo": {"2026-12-01"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("prazo = %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/item/"+sid+"/projeto", url.Values{}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("projeto = %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/item/"+sid+"/pronto", url.Values{"pronto_quando": {"ok"}}, false)
@@ -136,7 +144,7 @@ func TestFluxoItensTriagem(t *testing.T) {
 		t.Fatalf("detalhe item = %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/nota", url.Values{"texto": {"Linha um\nresto"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("nota = %d (%s)", w.Code, w.Body.String())
 	}
 	w = chama(t, s, "GET", "/busca?q=Reuni%C3%A3o", nil, false)
@@ -144,7 +152,7 @@ func TestFluxoItensTriagem(t *testing.T) {
 		t.Fatalf("busca = %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/itens/estado", url.Values{"id": {sid}, "estado": {"descartado"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("lote = %d", w.Code)
 	}
 }
@@ -171,7 +179,7 @@ func TestFluxoFoco(t *testing.T) {
 		forma.Add("id", id)
 	}
 	w = chama(t, s, "POST", "/dia/abrir", forma, false)
-	if w.Code != 204 {
+	if w.Code != 303 {
 		t.Fatalf("abrir dia = %d (%s)", w.Code, w.Body.String())
 	}
 	w = chama(t, s, "GET", "/", nil, false)
@@ -204,7 +212,7 @@ func TestFluxoFoco(t *testing.T) {
 		}
 	}
 	w = chama(t, s, "POST", "/dia/fechar", nil, false)
-	if w.Code != 204 {
+	if w.Code != 303 {
 		t.Fatalf("fechar = %d (%s)", w.Code, w.Body.String())
 	}
 }

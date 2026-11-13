@@ -20,26 +20,33 @@ import (
 func TestSemEstiloInline(t *testing.T) {
 	raiz := ".."
 	dir := filepath.Join(raiz, "..", "web", "templates")
-	ents, err := os.ReadDir(dir)
+	var arquivos []string
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			arquivos = append(arquivos, p)
+		}
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, e := range ents {
-		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+	for _, caminho := range arquivos {
+		nome := filepath.Base(caminho)
+		b, err := os.ReadFile(caminho)
 		if err != nil {
 			t.Fatal(err)
 		}
 		c := string(b)
 		if strings.Contains(c, "style=") {
-			t.Errorf("%s contém style=", e.Name())
+			t.Errorf("%s contém style=", nome)
 		}
 		if strings.Contains(c, "onclick=") {
-			t.Errorf("%s contém onclick=", e.Name())
+			t.Errorf("%s contém onclick=", nome)
 		}
 		for _, linha := range strings.Split(c, "\n") {
 			l := strings.TrimSpace(linha)
 			if strings.HasPrefix(l, "<script") && !strings.Contains(l, "src=") {
-				t.Errorf("%s contém <script> sem src: %s", e.Name(), l)
+				t.Errorf("%s contém <script> sem src: %s", nome, l)
 			}
 		}
 	}
@@ -61,7 +68,6 @@ func TestMolduraNav(t *testing.T) {
 		{"/faxina", ">Faxina</a>"},
 		{"/projetos", ">Projetos</a>"},
 		{"/config", ">Configuração</a>"},
-		{"/fechamento", ">Hoje</a>"},
 	}
 	for _, c := range casos {
 		w := chama(t, s, "GET", c.alvo, nil, false)
@@ -166,7 +172,7 @@ func TestFragmentoFolha(t *testing.T) {
 	var id int64
 	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
 	w := chama(t, s, "POST", "/dia/abrir", url.Values{"id": {fmt.Sprint(id)}}, false)
-	if w.Code != 204 {
+	if w.Code != 303 {
 		t.Fatalf("abrir = %d", w.Code)
 	}
 	var esc int64

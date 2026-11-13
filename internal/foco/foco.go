@@ -187,7 +187,7 @@ func mudarTx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSON strin
 func (r *Repositorio) EscolhasDoDia(hoje string) ([]Escolha, error) {
 	rows, err := r.db.Query(`SELECT e.id, e.posicao, e.item_id, i.titulo, i.tipo, i.score, i.score_detalhe, i.pronto_quando,
 		COALESCE(e.resultado,''), e.categoria_id, e.justificativa
-		FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.data = ? ORDER BY e.posicao`, hoje)
+		FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.data = ? AND COALESCE(e.resultado,'') <> 'trocado' ORDER BY e.posicao`, hoje)
 	if err != nil {
 		return nil, fmt.Errorf("escolhas: %w", err)
 	}

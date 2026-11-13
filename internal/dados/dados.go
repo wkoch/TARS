@@ -159,6 +159,11 @@ var configPadrao = [][2]string{
 	{"backup.manter", "14"},
 	{"silencio.inicio", "22:00"},
 	{"silencio.fim", "07:00"},
+	{"painel.ativo", "true"},
+	{"painel.endereco", "0.0.0.0"},
+	{"painel.porta", "7879"},
+	{"painel.mostrar_titulos", "false"},
+	{"atualizacao.modo", "automatico"},
 }
 
 func fatiar(sql string) []string {

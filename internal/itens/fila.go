@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 func Escanear(rows *sql.Rows) (LinhaFila, error) {
@@ -64,45 +65,92 @@ func (r *Repositorio) ListarAba(aba string) ([]LinhaFila, error) {
 // ListarAbaDono lista como ListarAba e filtra por dono quando dono != "":
 // "meus" = do_setor=0, "setor" = do_setor=1.
 func (r *Repositorio) ListarAbaDono(aba, dono string) ([]LinhaFila, error) {
-	donoFiltro := ""
-	switch dono {
-	case "meus":
-		donoFiltro = ` AND COALESCE(do_setor,0) = 0`
-	case "setor":
-		donoFiltro = ` AND COALESCE(do_setor,0) = 1`
-	case "", "todos":
-	default:
-		return nil, fmt.Errorf("filtro inválido")
-	}
-	var q string
+	lista, _, err := r.ListarFiltrado(Filtro{Aba: aba, Dono: dono})
+	return lista, err
+}
+
+// Filtro descreve uma página da triagem. Limite 0 = sem limite.
+type Filtro struct {
+	Aba, Dono, Tipo, Busca string
+	Limite, Deslocamento   int
+}
+
+// TiposFiltraveis são os tipos aceitos em Filtro.Tipo.
+var TiposFiltraveis = []string{"email", "chamado", "protocolo", "assinatura", "reuniao", "tarefa", "nota"}
+
+func abaConsulta(aba string) (onde, ordem string, err error) {
 	switch aba {
 	case "novos":
-		q = `SELECT ` + colunas + ` FROM item WHERE estado = 'novo'` + donoFiltro + ` ORDER BY score DESC`
+		return `estado = 'novo'`, `score DESC, id DESC`, nil
 	case "fila":
-		q = `SELECT ` + colunas + ` FROM item WHERE estado IN ('novo','triado') AND encalhado = 0` + donoFiltro + ` ORDER BY score DESC`
+		return `estado IN ('novo','triado') AND encalhado = 0`, `score DESC, id DESC`, nil
 	case "aguardando":
-		q = `SELECT ` + colunas + ` FROM item WHERE estado = 'aguardando'` + donoFiltro + ` ORDER BY aguardando_ate ASC`
+		return `estado = 'aguardando'`, `aguardando_ate ASC, id DESC`, nil
 	case "encalhados":
-		q = `SELECT ` + colunas + ` FROM item WHERE estado IN ('novo','triado','aguardando') AND encalhado = 1` + donoFiltro + ` ORDER BY score DESC`
+		return `estado IN ('novo','triado','aguardando') AND encalhado = 1`, `score DESC, id DESC`, nil
 	case "sairam":
-		q = `SELECT ` + colunas + ` FROM item WHERE COALESCE(saiu_da_fonte,'') <> '' AND estado IN ('novo','triado','no_foco','aguardando')` + donoFiltro + ` ORDER BY saiu_da_fonte DESC`
-	default:
-		return nil, fmt.Errorf("aba inválida")
+		return `COALESCE(saiu_da_fonte,'') <> '' AND estado IN ('novo','triado','no_foco','aguardando')`, `saiu_da_fonte DESC, id DESC`, nil
 	}
-	rows, err := r.db.Query(q)
+	return "", "", fmt.Errorf("aba inválida")
+}
+
+// ListarFiltrado devolve uma página da aba (mais importantes primeiro) e o
+// total que casa com o filtro, para a tela poder dizer "25 de 312".
+func (r *Repositorio) ListarFiltrado(f Filtro) ([]LinhaFila, int, error) {
+	onde, ordem, err := abaConsulta(f.Aba)
 	if err != nil {
-		return nil, fmt.Errorf("listar: %w", err)
+		return nil, 0, err
+	}
+	args := []any{}
+	switch f.Dono {
+	case "meus":
+		onde += ` AND COALESCE(do_setor,0) = 0`
+	case "setor":
+		onde += ` AND COALESCE(do_setor,0) = 1`
+	case "", "todos":
+	default:
+		return nil, 0, fmt.Errorf("filtro inválido")
+	}
+	if f.Tipo != "" {
+		ok := false
+		for _, t := range TiposFiltraveis {
+			if t == f.Tipo {
+				ok = true
+			}
+		}
+		if !ok {
+			return nil, 0, fmt.Errorf("tipo inválido")
+		}
+		onde += ` AND tipo = ?`
+		args = append(args, f.Tipo)
+	}
+	if b := strings.TrimSpace(f.Busca); b != "" {
+		onde += ` AND (titulo LIKE '%' || ? || '%' COLLATE NOCASE OR COALESCE(referencia,'') LIKE '%' || ? || '%' COLLATE NOCASE OR solicitante LIKE '%' || ? || '%' COLLATE NOCASE)`
+		args = append(args, b, b, b)
+	}
+	var total int
+	if err := r.db.QueryRow(`SELECT COUNT(*) FROM item WHERE `+onde, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("contar: %w", err)
+	}
+	q := `SELECT ` + colunas + ` FROM item WHERE ` + onde + ` ORDER BY ` + ordem
+	if f.Limite > 0 {
+		q += ` LIMIT ? OFFSET ?`
+		args = append(args, f.Limite, f.Deslocamento)
+	}
+	rows, err := r.db.Query(q, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("listar: %w", err)
 	}
 	defer rows.Close()
 	var lista []LinhaFila
 	for rows.Next() {
 		l, err := escanearLinha(rows)
 		if err != nil {
-			return nil, fmt.Errorf("listar: %w", err)
+			return nil, 0, fmt.Errorf("listar: %w", err)
 		}
 		lista = append(lista, l)
 	}
-	return lista, rows.Err()
+	return lista, total, rows.Err()
 }
 
 func (r *Repositorio) ContarAbas() (novos, fila, aguardando, encalhados int) {

@@ -1,0 +1,11 @@
+{{template "inicio" .}}
+<div class="cabeca"><div><h1 class="h-tela">Frescor</h1><p>Idade da última captura de cada fonte.</p></div></div>
+<div class="cartao">
+<h2>Fontes</h2>
+{{range .Selos}}<div>{{.Rotulo}} · {{if .Idade}}há {{.Idade}}{{else}}sem captura{{end}}{{.Sufixo}}</div>{{end}}
+</div>
+<div class="cartao">
+<h2>Últimas capturas</h2>
+{{if .Capturas}}{{range .Capturas}}<div>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{.Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</div>{{end}}{{else}}<p class="mudo">Nenhuma captura registrada.</p>{{end}}
+</div>
+{{template "fim" .}}

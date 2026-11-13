@@ -134,7 +134,7 @@ func TestIdadeTextoEFrescorVazio(t *testing.T) {
 	}
 }
 
-// GET /frescor lista cada captura (title do indicador).
+// GET /frescor mostra a página de frescor com cada captura.
 // ultimasCapturas reflete divergência e erro.
 func TestFrescorDetalheEUltimas(t *testing.T) {
 	s := servidorCaptura(t, "tok")
@@ -143,7 +143,10 @@ func TestFrescorDetalheEUltimas(t *testing.T) {
 	w := httptest.NewRecorder()
 	s.Handler().ServeHTTP(w, r)
 	if w.Code != 200 {
-		t.Fatalf("detalhe vazio = %d", w.Code)
+		t.Fatalf("frescor vazio = %d", w.Code)
+	}
+	if corpo := w.Body.String(); !strings.Contains(corpo, "Frescor") {
+		t.Errorf("página de frescor sem título: %q", corpo)
 	}
 	if _, err := s.db.Exec(`INSERT INTO captura(fonte, lista, escopo, pagina, paginas, total, linhas, completa, divergente, erro, recebida_em) VALUES ('eprotocolo','minhas_pendencias','',1,1,4,2,1,1,'sessão expirou','2026-11-12T10:00:00Z')`); err != nil {
 		t.Fatal(err)

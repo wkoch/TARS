@@ -23,7 +23,24 @@
 <a class="frescor" href="/frescor" title="{{.FrescorDetalhe}}">
 {{range .Frescor}}<span class="{{.Estado}}"><i></i>{{.Rotulo}} <span class="det">{{if .Idade}}<span class="ha">há </span>{{.Idade}}{{end}}{{.Sufixo}}</span></span>{{end}}
 </a>
+<form class="sair" action="/sair" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">Sair</button></form>
 </div></header>
+{{if .AvisoAtualizacao}}<div class="aviso-versao" role="status"><span>Nova versão <b>{{.AvisoAtualizacao.Nova}}</b> disponível{{if .AvisoAtualizacao.Pronta}} e já baixada: reinicie o TARS para usar{{end}}.</span><a class="btn peq" href="/config?aba=atualizacao">Ver atualização</a></div>{{end}}
+<main><p class="limite" role="alert" id="erro-acao"></p>{{end}}
+
+{{define "inicio-simples"}}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Titulo}} · TARS</title>
+<meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+<link rel="preload" href="/static/atkinson-next.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/static/tars.css">
+<script src="/static/htmx.min.js"></script>
+<script src="/static/tars.js" defer></script>
+</head>
+<body class="{{.ClasseCorpo}}" hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
 <main><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "fim"}}</main>

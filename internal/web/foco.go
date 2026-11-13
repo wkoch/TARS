@@ -18,7 +18,7 @@ func hojeLocal() string {
 
 func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
-		http.NotFound(w, r)
+		s.naoEncontrado(w, r)
 		return
 	}
 	var troca int64
@@ -169,8 +169,12 @@ func (s *Servidor) diaAbrir(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	w.Header().Set("HX-Redirect", "/")
-	w.WriteHeader(http.StatusNoContent)
+	if HX(r) {
+		w.Header().Set("HX-Redirect", "/")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Servidor) escolhaFeito(w http.ResponseWriter, r *http.Request) {
@@ -282,6 +286,11 @@ func (s *Servidor) fechamentoTela(w http.ResponseWriter, r *http.Request) {
 	d, err := s.dadosFechamento(data)
 	if err != nil {
 		s.erro(w, err)
+		return
+	}
+	if total, _ := d["Total"].(int); total == 0 {
+		// Dia sem escolhas: não há o que fechar, e uma folha vazia só confunde.
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	s.render(w, "fechamento.html", base{Titulo: "Fechamento"}, d)
@@ -415,7 +424,7 @@ func (s *Servidor) fragmentoFechamento(w http.ResponseWriter, d map[string]any) 
 	if pend > 0 {
 		b.WriteString(`<button class="btn tinta" disabled>Fechar e destacar a folha</button>`)
 	} else {
-		b.WriteString(`<form action="/dia/fechar" method="post"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>`)
+		b.WriteString(`<form action="/dia/fechar" method="post"><input type="hidden" name="csrf" value="` + s.csrf + `"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>`)
 	}
 	b.WriteString(`<a class="btn leve" href="/">Voltar ao dia</a></div></div>`)
 	w.Write([]byte(b.String()))
@@ -431,8 +440,12 @@ func (s *Servidor) diaFechar(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	w.Header().Set("HX-Redirect", "/")
-	w.WriteHeader(http.StatusNoContent)
+	if HX(r) {
+		w.Header().Set("HX-Redirect", "/")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 var _ = sql.ErrNoRows

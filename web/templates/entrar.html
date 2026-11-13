@@ -1,0 +1,18 @@
+{{template "inicio-simples" .}}
+<section class="entrar">
+ <span class="marca">TARS</span>
+ {{if .Criar}}
+ <h1>Crie sua senha</h1>
+ <p class="mudo">É a primeira vez. Escolha uma senha para entrar no TARS neste computador. Ela fica só aqui, guardada de forma irreversível (hash).</p>
+ {{else}}
+ <h1>Entrar</h1>
+ {{end}}
+ {{if .Erro}}<p class="status erro" role="alert">{{.Erro}}</p>{{end}}
+ <form action="/entrar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+  <label class="campo">Senha<input type="password" name="senha" autocomplete="{{if .Criar}}new-password{{else}}current-password{{end}}" required autofocus minlength="{{if .Criar}}{{.Minimo}}{{end}}"></label>
+  {{if .Criar}}<label class="campo">Repita a senha<input type="password" name="confirmacao" autocomplete="new-password" required></label>
+  <p class="mudo">Mínimo de {{.Minimo}} caracteres.</p>{{end}}
+  <div class="form-linha"><button class="btn tinta" type="submit">{{if .Criar}}Criar senha e entrar{{else}}Entrar{{end}}</button></div>
+ </form>
+</section>
+{{template "fim" .}}

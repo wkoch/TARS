@@ -2,10 +2,10 @@ package web
 
 import (
 	"fmt"
-	"tars/internal/itens"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"tars/internal/itens"
 	"testing"
 	"time"
 )
@@ -84,7 +84,7 @@ func TestAguardandoViaWeb(t *testing.T) {
 		t.Fatalf("aguardar sem data = %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/item/"+sid+"/estado", url.Values{"estado": {"aguardando"}, "aguardando_ate": {"2099-01-01"}, "aguardando_quem": {"Fulano"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("aguardar = %d (%s)", w.Code, w.Body.String())
 	}
 	w = chama(t, s, "GET", "/triagem?aba=aguardando", nil, false)
@@ -96,7 +96,7 @@ func TestAguardandoViaWeb(t *testing.T) {
 		t.Fatalf("aba encalhados = %d", w.Code)
 	}
 	w = chama(t, s, "GET", "/triagem?aba=invalida", nil, false)
-	if w.Code != 500 {
+	if w.Code != 400 {
 		t.Fatalf("aba inválida = %d", w.Code)
 	}
 }
@@ -113,7 +113,7 @@ func TestProjetoConcluirDescartar(t *testing.T) {
 		t.Fatalf("concluir com abertas sem descartar = %d", w.Code)
 	}
 	w = chama(t, s, "POST", "/projetos/"+spid, url.Values{"estado": {"concluido"}, "descartar": {"1"}}, false)
-	if w.Code != 200 {
+	if w.Code != 303 {
 		t.Fatalf("concluir descartando = %d (%s)", w.Code, w.Body.String())
 	}
 }
@@ -133,7 +133,7 @@ func TestFechamentoNaoFeito(t *testing.T) {
 		t.Fatalf("nao feito = %d (%s)", w.Code, w.Body.String())
 	}
 	w = chama(t, s, "POST", "/dia/fechar", nil, false)
-	if w.Code != 204 {
+	if w.Code != 303 {
 		t.Fatalf("fechar = %d (%s)", w.Code, w.Body.String())
 	}
 	w = chama(t, s, "GET", "/", nil, false)
@@ -196,7 +196,7 @@ func TestConfigGeralEFeriados(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("feriado del = %d", w.Code)
 	}
-	w = chama(t, s, "GET", "/config", nil, false)
+	w = chama(t, s, "GET", "/config?aba=dia", nil, false)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Feriados") || !strings.Contains(w.Body.String(), "Geral") {
 		t.Fatalf("config sem abas/feriados: %d", w.Code)
 	}

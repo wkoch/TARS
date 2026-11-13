@@ -24,6 +24,7 @@ func novoTeste(t *testing.T) *Servidor {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.exigirLogin = false // estes testes não são sobre o login (ver login_test.go)
 	return s
 }
 

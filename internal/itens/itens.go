@@ -55,6 +55,9 @@ var abertos = map[string]bool{"novo": true, "triado": true, "no_foco": true, "ag
 
 func Aberto(estado string) bool { return abertos[estado] }
 
+// PodeIr diz se a máquina de estados aceita a transição de -> para.
+func PodeIr(de, para string) bool { return transicoes[de][para] }
+
 type Repositorio struct {
 	db *sql.DB
 }

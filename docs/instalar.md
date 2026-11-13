@@ -114,3 +114,43 @@ não preenche nada e não executa nada nos sistemas.
    vermelho depois; `!` quando há erro ou divergência nas últimas 24 h).
    Passe o mouse para ver cada lista com hora, linhas e
    completa/parcial/divergente.
+
+## 9. Senha de acesso
+
+Na primeira abertura o TARS mostra "Crie sua senha" (mínimo de 8 caracteres).
+Depois disso todas as telas pedem a senha. Trocar: **Configuração → Acesso e
+painel → Sua senha**. Esqueceu? Pare o TARS e apague as quatro chaves `acesso.*`
+da tabela `config` do `tars.db` (ou restaure um backup); na próxima abertura ele
+pede uma senha nova.
+
+## 10. Painel de desempenho para a chefe
+
+Uma página só de leitura, **sem senha**, para quem estiver na mesma rede. Fica
+ligada por padrão em `http://<nome do PC>:7879`; o endereço exato aparece em
+**Configuração → Acesso e painel**. A conexão é sem criptografia (HTTP), então
+use só na rede interna. Para outros PCs alcançarem a porta no Windows, rode uma
+vez no PowerShell como administrador:
+
+```
+New-NetFirewallRule -DisplayName "TARS painel" -Direction Inbound -Protocol TCP -LocalPort 7879 -Action Allow -Profile Domain,Private -RemoteAddress LocalSubnet
+```
+
+Para desligar, desmarque **Painel ligado**. Para mostrar só o PC local, troque o
+endereço de rede para `127.0.0.1`.
+
+## 11. Atualização automática
+
+O TARS consulta `api.github.com/repos/wkoch/TARS/releases/latest` a cada 6 horas
+(nada seu vai junto). Em **Configuração → Atualização** você escolhe entre
+instalar sozinho, só avisar ou não verificar. A troca só acontece se o SHA-256 do
+arquivo baixado bater com o publicado na release. O executável antigo fica como
+`tars.antigo` até a próxima abertura. Reinicie o TARS para usar a nova versão.
+
+Para publicar uma release que se atualiza:
+
+```
+CGO_ENABLED=0 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.2.2" -o tars-linux ./cmd/tars
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.2.2" -o tars-windows.exe ./cmd/tars
+```
+
+Anexe `tars-linux` e `tars-windows.exe` à release (o GitHub calcula o SHA-256).

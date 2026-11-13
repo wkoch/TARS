@@ -1,0 +1,32 @@
+{{template "pn-inicio" .}}
+<div class="cabeca"><div><h1>Foco do dia</h1><p>As 6 linhas que são escolhidas a cada dia e quantas foram feitas.</p></div>
+ <div class="seg" role="group" aria-label="Período"><a href="{{.LinkSemana}}" {{if eq .Periodo "semana"}}aria-current="true"{{end}}>Semana</a><a href="{{.LinkMes}}" {{if eq .Periodo "mes"}}aria-current="true"{{end}}>Mês</a></div>
+</div>
+<div class="pn-nav-periodo"><a class="btn" href="{{.Anterior}}">← Anterior</a><b>{{.Rotulo}}</b>{{if .Proximo}}<a class="btn" href="{{.Proximo}}">Próximo →</a>{{else}}<span></span>{{end}}</div>
+<div class="pn-cartoes">
+ <div class="pn-cartao"><span class="pn-rot">Taxa de linhas feitas</span><b class="pn-num">{{.Foco.TaxaTexto}}</b><span class="mudo">{{.Foco.Feitos}} de {{.Foco.Escolhidos}}</span></div>
+ <div class="pn-cartao"><span class="pn-rot">Não feitas</span><b class="pn-num">{{.Foco.NaoFeitos}}</b></div>
+ <div class="pn-cartao"><span class="pn-rot">Trocadas por urgência</span><b class="pn-num">{{.Foco.Trocados}}</b></div>
+</div>
+<div class="cartao">
+{{if .Foco.TemDados}}
+<svg class="pn-grafico" viewBox="0 0 {{.LarguraGrafico}} {{.AlturaGrafico}}" role="img" aria-label="Linhas escolhidas e feitas por dia">
+ {{range .Foco.Dias}}<g><rect class="barra-total" x="{{.X}}" y="{{.YTotal}}" width="18" height="{{.HTotal}}" rx="2"/><rect class="barra-feita" x="{{.X}}" y="{{.YFeitos}}" width="18" height="{{.HFeitos}}" rx="2"/><title>{{.Rotulo}}: {{.Feitos}} de {{.Escolhidos}} feitas</title></g>{{end}}
+</svg>
+<p class="mudo">Barra clara: escolhidas. Barra escura: feitas.</p>
+{{else}}<p class="mudo">Nenhum dia aberto neste período.</p>{{end}}
+</div>
+<h2>Dia a dia</h2>
+<div class="cartao">
+<table class="pn-tabela">
+<thead><tr><th scope="col">Dia</th><th scope="col" class="num-c">Escolhidas</th><th scope="col" class="num-c">Feitas</th><th scope="col" class="num-c">Não feitas</th><th scope="col" class="num-c">Trocadas</th><th scope="col">Dia fechado</th></tr></thead>
+<tbody>
+{{range .Foco.Dias}}{{if or .Escolhidos .Trocados}}<tr><th scope="row">{{.Rotulo}}</th><td class="num-c">{{.Escolhidos}}</td><td class="num-c">{{.Feitos}}</td><td class="num-c">{{.NaoFeitos}}</td><td class="num-c">{{.Trocados}}</td><td>{{if .Fechado}}sim{{else}}não{{end}}</td></tr>{{end}}{{end}}
+</tbody>
+</table>
+</div>
+{{if .Foco.Justificadas}}
+<h2>Por que não foram feitas</h2>
+<div class="cartao"><ul class="plano">{{range .Foco.Justificadas}}<li><span>{{.Nome}}</span><b>{{.N}}</b></li>{{end}}</ul></div>
+{{end}}
+{{template "pn-fim" .}}

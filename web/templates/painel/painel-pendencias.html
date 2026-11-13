@@ -1,0 +1,24 @@
+{{template "pn-inicio" .}}
+<div class="cabeca"><div><h1>Pendências</h1><p>Protocolos e chamados abertos, atrasados primeiro.</p></div></div>
+{{if not .MostraTitulo}}
+<section class="vazio-pagina"><p class="mudo">A lista de protocolos e chamados está desligada neste painel. Os totais estão na visão geral.</p><a class="btn tinta" href="/">Visão geral</a></section>
+{{else}}
+<div class="filtros">
+ <div class="seg" role="group" aria-label="Tipo">
+  <a href="/pendencias{{if .SoAtrasados}}?atrasados=1{{end}}" {{if eq .Tipo ""}}aria-current="true"{{end}}>Todos</a>
+  <a href="/pendencias?tipo=protocolo{{if .SoAtrasados}}&amp;atrasados=1{{end}}" {{if eq .Tipo "protocolo"}}aria-current="true"{{end}}>Protocolos</a>
+  <a href="/pendencias?tipo=chamado{{if .SoAtrasados}}&amp;atrasados=1{{end}}" {{if eq .Tipo "chamado"}}aria-current="true"{{end}}>Chamados</a>
+ </div>
+ {{if .SoAtrasados}}<a class="btn" href="/pendencias{{if .Tipo}}?tipo={{.Tipo}}{{end}}">Mostrar todos</a>{{else}}<a class="btn" href="/pendencias?atrasados=1{{if .Tipo}}&amp;tipo={{.Tipo}}{{end}}">Só atrasados</a>{{end}}
+</div>
+<div class="cartao">
+<table class="pn-tabela">
+<thead><tr><th scope="col">Tipo</th><th scope="col">Número</th><th scope="col">Título</th><th scope="col">Prazo</th><th scope="col" class="num-c">Dias parado</th><th scope="col"></th></tr></thead>
+<tbody>
+{{range .Pendencias}}<tr><td>{{.Tipo}}</td><td class="ref">{{.Referencia}}</td><td>{{.Titulo}}</td><td{{if .Atrasada}} class="vermelho"{{end}}>{{.Prazo}}{{if .Atrasada}} (atrasado){{end}}</td><td class="num-c">{{.DiasParado}}</td><td>{{if .DoSetor}}<span class="selo">setor</span>{{end}}</td></tr>
+{{else}}<tr><td colspan="6" class="mudo">Nenhuma pendência com esse filtro.</td></tr>{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{template "pn-fim" .}}

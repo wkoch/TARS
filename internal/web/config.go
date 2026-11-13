@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
@@ -16,7 +17,31 @@ type pesoLinha struct {
 	Nome, Chave, Valor string
 }
 
+type abaConfig struct {
+	Chave, Rotulo string
+	Ativa         bool
+}
+
+var abasConfig = [][2]string{
+	{"geral", "Geral"}, {"email", "E-mail"}, {"score", "Prioridade"}, {"dia", "Dia e feriados"},
+	{"fontes", "Fontes e extensão"}, {"acesso", "Acesso e painel"}, {"atualizacao", "Atualização"},
+}
+
 func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
+	aba := r.URL.Query().Get("aba")
+	valida := false
+	for _, a := range abasConfig {
+		if a[0] == aba {
+			valida = true
+		}
+	}
+	if !valida {
+		aba = "geral"
+	}
+	var abas []abaConfig
+	for _, a := range abasConfig {
+		abas = append(abas, abaConfig{Chave: a[0], Rotulo: a[1], Ativa: a[0] == aba})
+	}
 	cfg, err := dados.ObterConfig(s.db)
 	if err != nil {
 		s.erro(w, err)
@@ -29,6 +54,9 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 	}
 	m := map[string]string{}
 	for k, v := range cfg {
+		if strings.HasPrefix(k, "acesso.") {
+			continue // hash e segredo da sessão nunca vão para uma tela
+		}
 		m[strings.ReplaceAll(k, ".", "_")] = v
 	}
 	senhaEstado := "vazia"
@@ -42,22 +70,26 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 		pesos = append(pesos, pesoLinha{p[0], strings.ReplaceAll(p[1], ".", "_"), cfg[p[1]]})
 	}
 	for _, t := range []string{"assinatura", "reuniao", "chamado", "protocolo", "tarefa", "email", "nota"} {
-		pesos = append(pesos, pesoLinha{"Tipo " + t, "tipo_" + t, cfg["tipo."+t]})
+		pesos = append(pesos, pesoLinha{"Tipo " + nomeTipoItem(t), "tipo_" + t, cfg["tipo."+t]})
 	}
-	pesos = append(pesos, pesoLinha{"Parado dias cheio", "parado_dias_cheio", cfg["parado.dias_cheio"]})
-	pesos = append(pesos, pesoLinha{"Encalhado dias", "encalhado_dias", cfg["encalhado.dias"]})
+	pesos = append(pesos, pesoLinha{"Parado: dias para pontuar cheio", "parado_dias_cheio", cfg["parado.dias_cheio"]})
+	pesos = append(pesos, pesoLinha{"Encalhado após (dias)", "encalhado_dias", cfg["encalhado.dias"]})
 	soma := 0.0
 	for _, k := range []string{"peso.prazo", "peso.solicitante", "peso.parado", "peso.tipo", "peso.sinal_ia"} {
 		var v float64
 		fmt.Sscanf(cfg[k], "%f", &v)
 		soma += v
 	}
-	s.render(w, "config.html", base{Titulo: "Configuração"}, map[string]any{
+	d := map[string]any{
+		"Aba": aba, "AbasConfig": abas,
 		"Cfg": m, "SenhaEstado": senhaEstado, "Pesos": pesos,
 		"SomaPesos":    fmt.Sprintf("%.0f", soma),
 		"Solicitantes": s.listaSolicitantes(), "Filtros": s.listaFiltros(), "Categorias": s.listaCategorias(),
 		"Feriados": feriados, "TokenEstado": s.tokenEstado(), "Capturas": s.ultimasCapturas(),
-	})
+		"Versao": versaoAtual(s), "Atualizacao": s.estadoAtualizacao(),
+	}
+	d["PainelEstado"], d["PainelURL"] = s.estadoPainel()
+	s.render(w, "config.html", base{Titulo: "Configuração"}, d)
 }
 
 type linhaSimples struct {
@@ -164,8 +196,7 @@ func (s *Servidor) configImap(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<p>E-mail salvo.</p>"))
+	s.status(w, "ok", "E-mail salvo.")
 }
 
 func (s *Servidor) configImapTestar(w http.ResponseWriter, r *http.Request) {
@@ -181,12 +212,11 @@ func (s *Servidor) configImapTestar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resumo, err := imap.Testar(cfg, senha)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err != nil {
-		w.Write([]byte("<p>Erro: " + templateEscape(err.Error()) + "</p>"))
+		s.status(w, "erro", "Erro: "+err.Error())
 		return
 	}
-	w.Write([]byte("<p>" + templateEscape(resumo) + "</p>"))
+	s.status(w, "ok", resumo)
 }
 
 func (s *Servidor) configNotas(w http.ResponseWriter, r *http.Request) {
@@ -201,8 +231,7 @@ func (s *Servidor) configNotas(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<p>Notas salvas.</p>"))
+	s.status(w, "ok", "Notas salvas.")
 }
 
 func (s *Servidor) configPesos(w http.ResponseWriter, r *http.Request) {
@@ -221,8 +250,7 @@ func (s *Servidor) configPesos(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<p>Pesos salvos. Os scores serão recalculados no próximo ciclo.</p>"))
+	s.status(w, "ok", "Pesos salvos. Os scores serão recalculados no próximo ciclo.")
 }
 
 func (s *Servidor) configGeral(w http.ResponseWriter, r *http.Request) {
@@ -236,8 +264,7 @@ func (s *Servidor) configGeral(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<p>Dados gerais salvos.</p>"))
+	s.status(w, "ok", "Salvo.")
 }
 
 type linhaFeriado struct {
@@ -277,7 +304,7 @@ func (s *Servidor) configFeriado(w http.ResponseWriter, r *http.Request) {
 	} else {
 		data := strings.TrimSpace(r.FormValue("data"))
 		nome := strings.TrimSpace(r.FormValue("nome"))
-		if len(data) != 10 || nome == "" {
+		if _, err := time.Parse("2006-01-02", data); err != nil || nome == "" {
 			http.Error(w, "data e nome são obrigatórios (AAAA-MM-DD)", http.StatusBadRequest)
 			return
 		}
@@ -286,17 +313,12 @@ func (s *Servidor) configFeriado(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	feriados, err := s.listaFeriados()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	var b strings.Builder
-	for _, f := range feriados {
-		b.WriteString("<div>" + templateEscape(f.Data) + " · " + templateEscape(f.Nome) + "</div>")
-	}
-	w.Write([]byte(b.String()))
+	s.parcial(w, "cfg-feriados", map[string]any{"Feriados": feriados})
 }
 
 func (s *Servidor) configFoco(w http.ResponseWriter, r *http.Request) {
@@ -311,8 +333,7 @@ func (s *Servidor) configFoco(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<p>Foco salvo.</p>"))
+	s.status(w, "ok", "Lembretes salvos.")
 }
 
 func (s *Servidor) configSilencio(w http.ResponseWriter, r *http.Request) {
@@ -328,8 +349,7 @@ func (s *Servidor) configSilencio(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<p>Silêncio salvo.</p>"))
+	s.status(w, "ok", "Salvo.")
 }
 
 func (s *Servidor) configSolicitantes(w http.ResponseWriter, r *http.Request) {
@@ -360,10 +380,7 @@ func (s *Servidor) configSolicitantes(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	for _, l := range s.listaSolicitantes() {
-		w.Write([]byte("<div>" + templateEscape(l.Padrao) + " · " + l.Peso + "</div>"))
-	}
+	s.parcial(w, "cfg-solicitantes", map[string]any{"Solicitantes": s.listaSolicitantes()})
 }
 
 func (s *Servidor) configIgnorar(w http.ResponseWriter, r *http.Request) {
@@ -394,10 +411,7 @@ func (s *Servidor) configIgnorar(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	for _, l := range s.listaFiltros() {
-		w.Write([]byte("<div>" + templateEscape(l.Campo) + " contém " + templateEscape(l.Padrao) + "</div>"))
-	}
+	s.parcial(w, "cfg-filtros", map[string]any{"Filtros": s.listaFiltros()})
 }
 
 func (s *Servidor) configCategorias(w http.ResponseWriter, r *http.Request) {
@@ -416,10 +430,15 @@ func (s *Servidor) configCategorias(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	for _, l := range s.listaCategorias() {
-		w.Write([]byte("<div>" + templateEscape(l.Nome) + "</div>"))
-	}
+	s.parcial(w, "cfg-categorias", map[string]any{"Categorias": s.listaCategorias()})
 }
 
 var _ = sql.ErrNoRows
+
+// parcial responde um pedaço de tela (uma lista da configuração) já renderizado.
+func (s *Servidor) parcial(w http.ResponseWriter, nome string, d map[string]any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.tpls.ExecuteTemplate(w, nome, d); err != nil {
+		s.erro(w, err)
+	}
+}

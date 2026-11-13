@@ -33,6 +33,7 @@ func servidorCaptura(t *testing.T, token string) *Servidor {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.exigirLogin = false // estes testes não são sobre o login (ver login_test.go)
 	if token != "" {
 		s.tokenExt.trocar(token)
 	}

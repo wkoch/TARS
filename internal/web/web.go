@@ -11,8 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"tars/internal/acesso"
+	"tars/internal/atualizacao"
 	"tars/internal/dados"
 	"tars/internal/itens"
+	"tars/internal/painel"
 	webfs "tars/web"
 )
 
@@ -25,11 +28,22 @@ type Servidor struct {
 	tpls     *template.Template
 	sync     func() error
 	tokenExt *tokenExtensao
+	acesso   *acesso.Guarda
+	// exigirLogin é sempre true em produção; só os testes antigos o desligam.
+	exigirLogin bool
+	atualizador *atualizacao.Atualizador
+	painel      *painel.Painel
 }
 
 func (s *Servidor) Agendar(fn func() error) {
 	s.sync = fn
 }
+
+// UsarPainel liga o painel público da chefe ao controle em Configuração.
+func (s *Servidor) UsarPainel(p *painel.Painel) { s.painel = p }
+
+// UsarAtualizador liga a verificação de versão nova ao aviso e à Configuração.
+func (s *Servidor) UsarAtualizador(a *atualizacao.Atualizador) { s.atualizador = a }
 
 func (s *Servidor) syncAgora(w http.ResponseWriter, r *http.Request) {
 	if s.sync == nil {
@@ -96,6 +110,9 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		db:       db,
 		tpls:     tpls,
 		tokenExt: &tokenExtensao{hex: carregarTokenExtensao()},
+		acesso:   acesso.Novo(db),
+		// Sempre ligado em produção; só os testes que não tratam de login o desligam.
+		exigirLogin: true,
 	}
 	s.rotas()
 	return s, nil
@@ -105,7 +122,7 @@ func (s *Servidor) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.cabecalhos(w.Header())
 		if r.URL.Path == "/captura" || r.URL.Path == "/captura/pendentes" {
-			// Fora do CSRF: a extensão autentica com X-TARS-Token (5.1).
+			// Fora do CSRF e do login: a extensão autentica com X-TARS-Token (5.1).
 			s.Mux.ServeHTTP(w, r)
 			return
 		}
@@ -119,8 +136,40 @@ func (s *Servidor) Handler() http.Handler {
 				return
 			}
 		}
+		if s.exigirLogin && !rotaLivre(r.URL.Path) && !s.logado(r) {
+			s.negarSemLogin(w, r)
+			return
+		}
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			if _, padrao := s.Mux.Handler(r); padrao == "" {
+				s.naoEncontrado(w, r)
+				return
+			}
+		}
 		s.Mux.ServeHTTP(w, r)
 	})
+}
+
+// status responde um recado curto para o lugar ao lado do formulário.
+func (s *Servidor) status(w http.ResponseWriter, tipo, msg string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Write([]byte(`<span class="status ` + tipo + `" role="status">` + templateEscape(msg) + `</span>`))
+}
+
+// naoEncontrado mostra uma página de verdade, com o menu, em vez de texto solto.
+func (s *Servidor) naoEncontrado(w http.ResponseWriter, r *http.Request) {
+	s.paginaErro(w, http.StatusNotFound, "Página não encontrada",
+		"Esse endereço não existe no TARS, ou o item foi apagado.")
+}
+
+func (s *Servidor) paginaErro(w http.ResponseWriter, status int, titulo, texto string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	d := s.dadosBase("nao-encontrado.html", titulo)
+	d["Mensagem"] = texto
+	if err := s.tpls.ExecuteTemplate(w, "nao-encontrado.html", d); err != nil {
+		s.log.Error("renderizar erro", "erro", err)
+	}
 }
 
 func (s *Servidor) cabecalhos(h http.Header) {
@@ -137,6 +186,10 @@ func (s *Servidor) checarHost(r *http.Request) bool {
 
 func (s *Servidor) checarCSRF(r *http.Request) bool {
 	if r.Header.Get("X-CSRF-Token") == s.csrf && s.csrf != "" {
+		return true
+	}
+	// Formulário comum do navegador: o campo escondido "csrf" carrega o token.
+	if s.csrf != "" && r.PostFormValue("csrf") == s.csrf {
 		return true
 	}
 	if r.Header.Get("Sec-Fetch-Site") == "same-origin" && origemLocal(r, s.Porta) {
@@ -208,20 +261,31 @@ type base struct {
 	FrescorTexto string
 }
 
-func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra map[string]any) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+func (s *Servidor) dadosBase(pagina, titulo string) map[string]any {
 	novos, _, _, _ := itens.Novo(s.db).ContarAbas()
 	d := map[string]any{
 		"CSRF":           s.csrf,
-		"Titulo":         base.Titulo,
+		"Titulo":         titulo,
 		"FrescorTexto":   s.frescor(),
 		"FrescorDetalhe": s.detalheFrescor(),
 		"Nav":            navDe(pagina),
 		"Frescor":        s.selosFrescor(),
+		"ClasseCorpo":    "",
 	}
 	if novos > 0 {
 		d["NovosNav"] = novos
 	}
+	if s.atualizador != nil {
+		if e := s.atualizador.Estado(); e.Nova != "" {
+			d["AvisoAtualizacao"] = e
+		}
+	}
+	return d
+}
+
+func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra map[string]any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	d := s.dadosBase(pagina, base.Titulo)
 	for k, v := range extra {
 		d[k] = v
 	}

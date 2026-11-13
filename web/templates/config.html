@@ -1,141 +1,251 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Configuração</h1></div></div>
+<div class="cabeca"><div><h1>Configuração</h1><p>Cada aba cuida de um assunto. Salvar mostra o recado ao lado do botão.</p></div></div>
 <nav class="abas" aria-label="Seções da configuração">
-<a href="#geral">Geral</a><a href="#email">E-mail</a><a href="#score">Score</a><a href="#foco">Foco</a><a href="#silencio">Silêncio</a><a href="#feriados">Feriados</a>
+{{range .AbasConfig}}<a href="/config?aba={{.Chave}}" {{if .Ativa}}aria-current="true"{{end}}>{{.Rotulo}}</a>{{end}}
 </nav>
-<div class="cartao" id="geral">
-<h2>Geral</h2>
-<form hx-post="/config/geral" hx-swap="outerHTML">
-<label class="campo">Seu nome<input name="nome" value="{{.Cfg.usuario_nome}}" size="40"></label>
-<div class="form-linha"><button class="btn tinta" type="submit">Salvar</button></div>
-</form>
-</div>
-<div class="cartao" id="email">
-<h2>E-mail (IMAP)</h2>
-<div id="imap-result">{{if .ImapOK}}<p>{{.ImapOK}}</p>{{end}}</div>
-<form hx-post="/config/imap" hx-target="#imap-result" hx-swap="innerHTML">
-<p>Servidor: <strong>expresso.pr.gov.br:993</strong> (TLS implícito)</p>
-<label class="campo">Usuário<input name="usuario" value="{{.Cfg.imap_usuario}}" size="30"></label>
-<label class="campo">Senha<input type="password" name="senha" placeholder="{{.SenhaEstado}}"></label>
-<label class="campo">Pastas<input name="pastas" value="{{.Cfg.imap_pastas}}" size="30"></label>
-<label class="campo">Dias iniciais<input name="dias" value="{{.Cfg.imap_dias_iniciais}}" size="4"></label>
-<label class="campo">Intervalo (min)<input name="intervalo" value="{{.Cfg.imap_intervalo_min}}" size="4"></label>
-<label class="campo"><input type="checkbox" name="respondido" value="true" {{if eq .Cfg.imap_respondido_conclui "true"}}checked{{end}}> Respondido conclui</label>
-<label class="campo"><input type="checkbox" name="removido" value="true" {{if eq .Cfg.imap_removido_conclui "true"}}checked{{end}}> Saiu da caixa conclui</label>
-<div class="form-linha"><button class="btn tinta" type="submit">Salvar e-mail</button>
-<button class="btn" type="button" hx-post="/config/imap/testar" hx-target="#imap-result" hx-swap="innerHTML">Testar conexão</button></div>
-</form>
-</div>
-<div class="cartao">
-<h2>Notas por e-mail</h2>
-<form hx-post="/config/notas" hx-swap="outerHTML">
-<label class="campo">Seu endereço (informativo)<input name="remetente" value="{{.Cfg.notas_remetente}}" size="30"></label>
-<label class="campo">Marcador<input name="marcador" value="{{.Cfg.notas_marcador}}" size="10"></label>
-<div class="form-linha"><button class="btn tinta" type="submit">Salvar</button></div>
-</form>
-</div>
-<div class="cartao" id="score">
-<h2>Pesos do score (soma: {{.SomaPesos}})</h2>
-<form hx-post="/config/pesos" hx-swap="outerHTML">
-{{range .Pesos}}<label class="campo">{{.Nome}}<input name="{{.Chave}}" value="{{.Valor}}" size="5"></label>{{end}}
-<div class="form-linha"><button class="btn tinta" type="submit">Salvar pesos</button></div>
-</form>
-</div>
-<div class="cartao">
-<h2>Solicitantes</h2>
-<div id="solicitantes">
-{{range .Solicitantes}}<div>{{.Padrao}} · {{.Peso}} <button class="btn peq" hx-post="/config/solicitantes" hx-vals='{"acao":"remover","id":"{{.ID}}"}' hx-target="#solicitantes" hx-swap="outerHTML">Remover</button></div>{{end}}
-<form hx-post="/config/solicitantes" hx-target="#solicitantes" hx-swap="outerHTML">
-<div class="form-linha">
-<input type="hidden" name="acao" value="adicionar">
-<input name="padrao" placeholder="padrão (contém)" required>
-<input name="peso" placeholder="0–1" size="5" required>
-<button class="btn tinta" type="submit">Adicionar</button>
-</div>
-</form>
-</div>
-</div>
-<div class="cartao">
-<h2>Filtros de ignorar</h2>
-<div id="filtros">
-{{range .Filtros}}<div>{{.Campo}} contém {{.Padrao}} <button class="btn peq" hx-post="/config/ignorar" hx-vals='{"acao":"remover","id":"{{.ID}}"}' hx-target="#filtros" hx-swap="outerHTML">Remover</button></div>{{end}}
-<form hx-post="/config/ignorar" hx-target="#filtros" hx-swap="outerHTML">
-<div class="form-linha">
-<input type="hidden" name="acao" value="adicionar">
-<select name="campo"><option value="de">de</option><option value="assunto">assunto</option></select>
-<input name="padrao" placeholder="padrão (contém)" required>
-<button class="btn tinta" type="submit">Adicionar</button>
-</div>
-</form>
-</div>
-</div>
-<div class="cartao" id="foco">
-<h2>Foco</h2>
-<form hx-post="/config/foco" hx-swap="outerHTML">
-<label class="campo">Lembrete abrir<input name="abrir" value="{{.Cfg.foco_lembrete_abrir}}" size="5"></label>
-<label class="campo">Lembrete fechar<input name="fechar" value="{{.Cfg.foco_lembrete_fechar}}" size="5"></label>
-<div class="form-linha"><button class="btn tinta" type="submit">Salvar</button></div>
-</form>
-</div>
-<div class="cartao" id="silencio">
-<h2>Silêncio e backup</h2>
-<form hx-post="/config/silencio" hx-swap="outerHTML">
-<label class="campo">Início<input name="inicio" value="{{.Cfg.silencio_inicio}}" size="5"></label>
-<label class="campo">Fim<input name="fim" value="{{.Cfg.silencio_fim}}" size="5"></label>
-<label class="campo">Manter backups<input name="manter" value="{{.Cfg.backup_manter}}" size="4"></label>
-<div class="form-linha"><button class="btn tinta" type="submit">Salvar</button></div>
-</form>
-</div>
-<div class="cartao">
-<h2>Categorias de justificativa</h2>
-<div id="categorias">
-{{range .Categorias}}<div>{{.Nome}}{{if .Sistema}} (sistema){{end}} {{if not .Ativa}}(inativa){{end}}</div>{{end}}
-<form hx-post="/config/categorias" hx-target="#categorias" hx-swap="outerHTML">
-<div class="form-linha">
-<input type="hidden" name="acao" value="adicionar">
-<input name="nome" placeholder="Nova categoria" required>
-<button class="btn tinta" type="submit">Adicionar</button>
-</div>
-</form>
-</div>
-</div>
-<div class="cartao" id="extensao">
-<h2>Extensão</h2>
-<div id="token-estado">Token: {{.TokenEstado}}</div>
-<div id="token-resultado"></div>
-<button class="btn" type="button" hx-post="/config/extensao/token" hx-target="#token-resultado" hx-swap="innerHTML">Gerar token</button>
-<form hx-post="/config/extensao" hx-swap="outerHTML">
-<label class="campo">Seu nome nos sistemas (exatamente como aparece em "Atribuído Para" no eProtocolo e "Atribuído a" no Workflow)<input name="nome" value="{{.Cfg.usuario_nome}}" size="40"></label>
-<label class="campo">Frescor verde (h)<input name="frescor_verde_h" value="{{.Cfg.frescor_verde_h}}" size="4"></label>
-<label class="campo">Frescor âmbar (h)<input name="frescor_ambar_h" value="{{.Cfg.frescor_ambar_h}}" size="4"></label>
-<label class="campo">Detalhe ativo<input name="workflow_detalhe_ativo" value="{{.Cfg.workflow_detalhe_ativo}}" size="5"></label>
-<label class="campo">SLA urgência<input name="sla_urgencia" value="{{.Cfg.sla_urgencia}}" size="3"></label>
-<label class="campo">SLA alta<input name="sla_alta" value="{{.Cfg.sla_alta}}" size="3"></label>
-<label class="campo">SLA média<input name="sla_media" value="{{.Cfg.sla_media}}" size="3"></label>
-<label class="campo">SLA baixa<input name="sla_baixa" value="{{.Cfg.sla_baixa}}" size="3"></label>
-<label class="campo">SLA emergência<input name="sla_emergencia" value="{{.Cfg.sla_emergencia}}" size="3"></label>
-<label class="campo">Faxina chamado (dias)<input name="faxina_chamado_dias" value="{{.Cfg.faxina_chamado_dias}}" size="4"></label>
-<label class="campo">Faxina e-mail (dias)<input name="faxina_email_dias" value="{{.Cfg.faxina_email_dias}}" size="4"></label>
-<div class="form-linha"><button class="btn tinta" type="submit">Salvar</button></div>
-</form>
-<p>Instalar a extensão: abra <code>extensao/</code> no modo desenvolvedor do Chrome/Edge, clique em "Carregar sem compactação", abra as abas do eProtocolo e do Workflow e cole o token na página de opções da extensão.</p>
-<h3>Últimas capturas</h3>
-<div id="capturas">
-{{range .Capturas}}<div>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{.Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</div>{{end}}
-</div>
-</div>
-<div class="cartao" id="feriados">
-<h2>Feriados</h2>
-<div id="feriados-lista">
-{{range .Feriados}}<div>{{.Data}} · {{.Nome}} <button class="btn peq" hx-post="/config/feriados" hx-vals='{"acao":"remover","data":"{{.Data}}"}' hx-target="#feriados-lista" hx-swap="outerHTML">Remover</button></div>{{end}}
-<form hx-post="/config/feriados" hx-target="#feriados-lista" hx-swap="outerHTML">
-<div class="form-linha">
-<input type="hidden" name="acao" value="adicionar">
-<input name="data" placeholder="AAAA-MM-DD" size="10" required>
-<input name="nome" placeholder="Nome do feriado" size="30" required>
-<button class="btn tinta" type="submit">Adicionar</button>
-</div>
-</form>
-</div>
+<div class="config-grade">
+
+{{if eq .Aba "geral"}}
+<section class="cartao" id="geral">
+ <h2>Você</h2>
+ <p class="mudo">O nome é usado para reconhecer o que é seu nos sistemas. Escreva exatamente como aparece em “Atribuído Para” no eProtocolo e “Atribuído a” no Workflow.</p>
+ <form hx-post="/config/geral" hx-target="find .status" hx-swap="outerHTML">
+  <label class="campo">Seu nome<input name="nome" value="{{.Cfg.usuario_nome}}" size="40" autocomplete="name"></label>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+{{end}}
+
+{{if eq .Aba "email"}}
+<section class="cartao" id="email">
+ <h2>Caixa de e-mail</h2>
+ <p class="mudo">Servidor fixo: <b>expresso.pr.gov.br:993</b> (TLS). O TARS só lê; nunca marca, move nem apaga. A senha vai para o cofre do sistema, não para o banco.</p>
+ <form hx-post="/config/imap" hx-target="find .status" hx-swap="outerHTML">
+  <div class="grade-campos">
+   <label class="campo">Usuário<input name="usuario" value="{{.Cfg.imap_usuario}}" size="30" autocomplete="username"></label>
+   <label class="campo">Senha<input type="password" name="senha" placeholder="{{.SenhaEstado}}" autocomplete="current-password"></label>
+   <label class="campo">Pastas (separadas por vírgula)<input name="pastas" value="{{.Cfg.imap_pastas}}" size="30"></label>
+   <label class="campo">Dias iniciais<input name="dias" value="{{.Cfg.imap_dias_iniciais}}" size="4" inputmode="numeric"></label>
+   <label class="campo">Conferir a cada (min)<input name="intervalo" value="{{.Cfg.imap_intervalo_min}}" size="4" inputmode="numeric"></label>
+  </div>
+  <label class="marca-linha"><input type="checkbox" name="respondido" value="true" {{if eq .Cfg.imap_respondido_conclui "true"}}checked{{end}}> Conversa respondida conclui o item</label>
+  <label class="marca-linha"><input type="checkbox" name="removido" value="true" {{if eq .Cfg.imap_removido_conclui "true"}}checked{{end}}> E-mail que saiu da caixa conclui o item</label>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar e-mail</button>
+  <button class="btn" type="button" hx-post="/config/imap/testar" hx-target="next .status" hx-swap="outerHTML">Testar conexão</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao">
+ <h2>Notas por e-mail</h2>
+ <p class="mudo">Um e-mail seu com o marcador no assunto vira uma nota na Triagem.</p>
+ <form hx-post="/config/notas" hx-target="find .status" hx-swap="outerHTML">
+  <div class="grade-campos">
+   <label class="campo">Seu endereço (informativo)<input name="remetente" value="{{.Cfg.notas_remetente}}" size="30" type="email"></label>
+   <label class="campo">Marcador<input name="marcador" value="{{.Cfg.notas_marcador}}" size="10"></label>
+  </div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao">
+ <h2>E-mails para ignorar</h2>
+ <p class="mudo">E-mails que casam com um filtro não entram na Triagem.</p>
+ {{template "cfg-filtros" .}}
+</section>
+{{end}}
+
+{{if eq .Aba "score"}}
+<section class="cartao" id="score">
+ <h2>Pesos do score <span class="mudo">(soma dos cinco primeiros: {{.SomaPesos}})</span></h2>
+ <p class="mudo">O score ordena a fila. Os pesos dizem o quanto cada fator conta. Salvar recalcula os scores no próximo ciclo.</p>
+ <form hx-post="/config/pesos" hx-target="find .status" hx-swap="outerHTML">
+  <div class="grade-campos">{{range .Pesos}}<label class="campo">{{.Nome}}<input name="{{.Chave}}" value="{{.Valor}}" size="5" inputmode="decimal"></label>{{end}}</div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar pesos</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao">
+ <h2>Pessoas que pesam mais</h2>
+ <p class="mudo">Se o solicitante contém o padrão, o item ganha o peso (0 a 1) no fator solicitante.</p>
+ {{template "cfg-solicitantes" .}}
+</section>
+{{end}}
+
+{{if eq .Aba "dia"}}
+<section class="cartao" id="foco">
+ <h2>Lembretes do dia</h2>
+ <form hx-post="/config/foco" hx-target="find .status" hx-swap="outerHTML">
+  <div class="grade-campos">
+   <label class="campo">Lembrar de abrir o dia às<input name="abrir" value="{{.Cfg.foco_lembrete_abrir}}" size="5" placeholder="09:30"></label>
+   <label class="campo">Lembrar de fechar o dia às<input name="fechar" value="{{.Cfg.foco_lembrete_fechar}}" size="5" placeholder="17:00"></label>
+  </div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao" id="silencio">
+ <h2>Silêncio e backup</h2>
+ <p class="mudo">Fora do horário de silêncio o TARS não confere fontes. O backup diário guarda as últimas cópias.</p>
+ <form hx-post="/config/silencio" hx-target="find .status" hx-swap="outerHTML">
+  <div class="grade-campos">
+   <label class="campo">Silêncio começa às<input name="inicio" value="{{.Cfg.silencio_inicio}}" size="5" placeholder="22:00"></label>
+   <label class="campo">Silêncio termina às<input name="fim" value="{{.Cfg.silencio_fim}}" size="5" placeholder="07:00"></label>
+   <label class="campo">Cópias de backup a manter<input name="manter" value="{{.Cfg.backup_manter}}" size="4" inputmode="numeric"></label>
+  </div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao">
+ <h2>Motivos de “não feito”</h2>
+ <p class="mudo">Ao fechar o dia, cada linha não feita leva um motivo. A chefe vê só a categoria, nunca o texto.</p>
+ {{template "cfg-categorias" .}}
+</section>
+<section class="cartao" id="feriados">
+ <h2>Feriados</h2>
+ <p class="mudo">Contam como dia sem expediente nos prazos. Acrescente os estaduais e municipais.</p>
+ {{template "cfg-feriados" .}}
+</section>
+{{end}}
+
+{{if eq .Aba "fontes"}}
+<section class="cartao" id="extensao">
+ <h2>Extensão do navegador</h2>
+ <p class="mudo">A extensão lê as telas do eProtocolo e do Workflow e manda para o TARS. Ela também só lê. Instalar: abra <code>extensao/</code> no modo desenvolvedor do Chrome/Edge, “Carregar sem compactação”, e cole o token nas opções dela.</p>
+ <div id="token-estado">Token: <b>{{.TokenEstado}}</b></div>
+ <div class="form-linha"><button class="btn" type="button" hx-post="/config/extensao/token" hx-target="#token-resultado" hx-swap="innerHTML">Gerar novo token</button></div>
+ <div id="token-resultado" role="status"></div>
+</section>
+<section class="cartao">
+ <h2>Frescor, prazos e faxina</h2>
+ <form hx-post="/config/extensao" hx-target="find .status" hx-swap="outerHTML">
+  <div class="grade-campos">
+   <label class="campo">Frescor verde até (h)<input name="frescor_verde_h" value="{{.Cfg.frescor_verde_h}}" size="4" inputmode="numeric"></label>
+   <label class="campo">Frescor âmbar até (h)<input name="frescor_ambar_h" value="{{.Cfg.frescor_ambar_h}}" size="4" inputmode="numeric"></label>
+   <label class="campo">Ler detalhe do chamado<select name="workflow_detalhe_ativo"><option value="true" {{if eq .Cfg.workflow_detalhe_ativo "true"}}selected{{end}}>Sim</option><option value="false" {{if ne .Cfg.workflow_detalhe_ativo "true"}}selected{{end}}>Não</option></select></label>
+   <label class="campo">Faxina de chamado (dias)<input name="faxina_chamado_dias" value="{{.Cfg.faxina_chamado_dias}}" size="4" inputmode="numeric"></label>
+   <label class="campo">Faxina de e-mail (dias)<input name="faxina_email_dias" value="{{.Cfg.faxina_email_dias}}" size="4" inputmode="numeric"></label>
+  </div>
+  <h3>Prazo dos chamados por prioridade (dias úteis)</h3>
+  <div class="grade-campos">
+   <label class="campo">Urgência<input name="sla_urgencia" value="{{.Cfg.sla_urgencia}}" size="3" inputmode="numeric"></label>
+   <label class="campo">Alta<input name="sla_alta" value="{{.Cfg.sla_alta}}" size="3" inputmode="numeric"></label>
+   <label class="campo">Média<input name="sla_media" value="{{.Cfg.sla_media}}" size="3" inputmode="numeric"></label>
+   <label class="campo">Baixa<input name="sla_baixa" value="{{.Cfg.sla_baixa}}" size="3" inputmode="numeric"></label>
+   <label class="campo">Emergência<input name="sla_emergencia" value="{{.Cfg.sla_emergencia}}" size="3" inputmode="numeric"></label>
+  </div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao">
+ <h2>Últimas capturas</h2>
+ {{if .Capturas}}<ul class="rolagem plano">{{range .Capturas}}<li>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{.Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</li>{{end}}</ul>{{else}}<p class="mudo">Nenhuma captura ainda. Abra o eProtocolo ou o Workflow com a extensão instalada.</p>{{end}}
+</section>
+{{end}}
+
+{{if eq .Aba "acesso"}}
+<section class="cartao" id="senha">
+ <h2>Sua senha</h2>
+ <p class="mudo">Protege todas as telas do TARS neste computador. Ao trocar, as outras sessões abertas saem.</p>
+ <form hx-post="/config/senha" hx-target="find .status" hx-swap="outerHTML">
+  <div class="grade-campos">
+   <label class="campo">Senha atual<input type="password" name="atual" autocomplete="current-password" required></label>
+   <label class="campo">Senha nova<input type="password" name="nova" autocomplete="new-password" minlength="8" required></label>
+   <label class="campo">Repita a senha nova<input type="password" name="confirmacao" autocomplete="new-password" required></label>
+  </div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Trocar senha</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao" id="painel">
+ <h2>Painel de desempenho (para a chefe)</h2>
+ <p class="mudo">Uma página só de leitura, <b>aberta na rede sem senha</b>, com números de projetos, tarefas, atrasos e foco do dia. Nunca mostra e-mails, solicitantes nem o texto das justificativas.</p>
+ <p>Estado: <b>{{.PainelEstado}}</b></p>
+ {{if .PainelURL}}<div class="form-linha"><code id="painel-url">{{.PainelURL}}</code><button class="btn" type="button" data-copiar="painel-url">Copiar endereço</button><a class="btn leve" href="{{.PainelURL}}" target="_blank" rel="noopener">Abrir</a></div>{{end}}
+ <form hx-post="/config/painel" hx-target="find .status" hx-swap="outerHTML">
+  <label class="marca-linha"><input type="checkbox" name="ativo" value="true" {{if eq .Cfg.painel_ativo "true"}}checked{{end}}> Painel ligado</label>
+  <label class="marca-linha"><input type="checkbox" name="mostrar_titulos" value="true" {{if eq .Cfg.painel_mostrar_titulos "true"}}checked{{end}}> Mostrar o título de protocolos e chamados (padrão: só números)</label>
+  <div class="grade-campos">
+   <label class="campo">Endereço de rede<input name="endereco" value="{{.Cfg.painel_endereco}}" size="16" placeholder="0.0.0.0"></label>
+   <label class="campo">Porta<input name="porta" value="{{.Cfg.painel_porta}}" size="6" inputmode="numeric" placeholder="7879"></label>
+  </div>
+  <p class="mudo">Quem estiver na mesma rede e souber o endereço abre a página. Para outros PCs alcançarem a porta, o firewall do Windows pode pedir liberação (veja <code>docs/instalar.md</code>).</p>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar e aplicar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+{{end}}
+
+{{if eq .Aba "atualizacao"}}
+<section class="cartao" id="atualizacao">
+ <h2>Atualização do TARS</h2>
+ <p>Versão instalada: <b>{{.Versao}}</b></p>
+ <div id="atualizacao-estado">{{template "cfg-atualizacao-estado" .}}</div>
+ <form hx-post="/config/atualizacao" hx-target="find .status" hx-swap="outerHTML">
+  <label class="campo">Quando houver versão nova
+   <select name="modo">
+    <option value="automatico" {{if eq .Cfg.atualizacao_modo "automatico"}}selected{{end}}>Baixar, conferir e instalar sozinho</option>
+    <option value="avisar" {{if eq .Cfg.atualizacao_modo "avisar"}}selected{{end}}>Só avisar; eu clico em atualizar</option>
+    <option value="desligado" {{if eq .Cfg.atualizacao_modo "desligado"}}selected{{end}}>Não verificar</option>
+   </select></label>
+  <p class="mudo">A verificação consulta o GitHub (releases do projeto) a cada 6 horas e não envia nenhum dado seu. O arquivo baixado só é instalado se o hash SHA-256 conferir com o publicado.</p>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+{{end}}
+
 </div>
 {{template "fim" .}}
+
+{{define "cfg-atualizacao-estado"}}
+{{if .Atualizacao.Erro}}<p class="status erro" role="alert">{{.Atualizacao.Erro}}</p>{{end}}
+{{if .Atualizacao.Nova}}
+ <p><b>Versão {{.Atualizacao.Nova}} disponível.</b>{{if .Atualizacao.Notas}} <a href="{{.Atualizacao.Notas}}" target="_blank" rel="noopener">Notas da versão</a>{{end}}</p>
+ {{if .Atualizacao.Pronta}}<p class="status ok">Já instalada. <b>Reinicie o TARS</b> para usar a nova versão.</p>
+ {{else if .Atualizacao.PodeInstalar}}<button class="btn tinta" type="button" hx-post="/config/atualizacao/instalar" hx-target="#atualizacao-estado" hx-swap="innerHTML">Atualizar agora</button>
+ {{else}}<p class="mudo">Esta versão não pode ser instalada sozinha ({{.Atualizacao.Motivo}}). Baixe na página de releases.</p>{{end}}
+{{else}}
+ <p class="mudo">{{if .Atualizacao.VerificadoEm}}Você está na versão mais recente (conferido {{.Atualizacao.VerificadoEm}}).{{else}}Ainda não verificado.{{end}}</p>
+{{end}}
+<button class="btn" type="button" hx-post="/config/atualizacao/verificar" hx-target="#atualizacao-estado" hx-swap="innerHTML">Verificar agora</button>
+{{end}}
+
+{{define "cfg-filtros"}}
+<div id="filtros">
+ {{if .Filtros}}<ul class="plano">{{range .Filtros}}<li><span>{{.Campo}} contém <b>{{.Padrao}}</b></span><button class="btn peq leve" type="button" hx-post="/config/ignorar" hx-vals='{"acao":"remover","id":"{{.ID}}"}' hx-target="#filtros" hx-swap="outerHTML" aria-label="Remover filtro {{.Padrao}}">Remover</button></li>{{end}}</ul>{{else}}<p class="mudo">Nenhum filtro.</p>{{end}}
+ <form hx-post="/config/ignorar" hx-target="#filtros" hx-swap="outerHTML">
+  <div class="form-linha"><input type="hidden" name="acao" value="adicionar">
+  <select name="campo" aria-label="Campo"><option value="de">remetente</option><option value="assunto">assunto</option></select>
+  <input name="padrao" placeholder="contém…" required aria-label="Padrão">
+  <button class="btn tinta" type="submit">Adicionar filtro</button></div>
+ </form>
+</div>
+{{end}}
+
+{{define "cfg-solicitantes"}}
+<div id="solicitantes">
+ {{if .Solicitantes}}<ul class="plano">{{range .Solicitantes}}<li><span>{{.Padrao}} · peso <b>{{.Peso}}</b></span><button class="btn peq leve" type="button" hx-post="/config/solicitantes" hx-vals='{"acao":"remover","id":"{{.ID}}"}' hx-target="#solicitantes" hx-swap="outerHTML" aria-label="Remover {{.Padrao}}">Remover</button></li>{{end}}</ul>{{else}}<p class="mudo">Ninguém cadastrado.</p>{{end}}
+ <form hx-post="/config/solicitantes" hx-target="#solicitantes" hx-swap="outerHTML">
+  <div class="form-linha"><input type="hidden" name="acao" value="adicionar">
+  <input name="padrao" placeholder="nome contém…" required aria-label="Padrão">
+  <input name="peso" placeholder="0 a 1" size="5" required aria-label="Peso" inputmode="decimal">
+  <button class="btn tinta" type="submit">Adicionar</button></div>
+ </form>
+</div>
+{{end}}
+
+{{define "cfg-categorias"}}
+<div id="categorias">
+ <ul class="plano">{{range .Categorias}}<li><span>{{.Nome}}{{if .Sistema}} <span class="selo">do sistema</span>{{end}}{{if not .Ativa}} <span class="selo">inativa</span>{{end}}</span></li>{{end}}</ul>
+ <form hx-post="/config/categorias" hx-target="#categorias" hx-swap="outerHTML">
+  <div class="form-linha"><input type="hidden" name="acao" value="adicionar">
+  <input name="nome" placeholder="Nova categoria" required aria-label="Nome da categoria" maxlength="60">
+  <button class="btn tinta" type="submit">Adicionar</button></div>
+ </form>
+</div>
+{{end}}
+
+{{define "cfg-feriados"}}
+<div id="feriados-lista">
+ <ul class="plano rolagem">{{range .Feriados}}<li><span><span class="ref">{{.Data}}</span> · {{.Nome}}</span><button class="btn peq leve" type="button" hx-post="/config/feriados" hx-vals='{"acao":"remover","data":"{{.Data}}"}' hx-target="#feriados-lista" hx-swap="outerHTML" aria-label="Remover {{.Nome}}">Remover</button></li>{{else}}<li class="mudo">Nenhum feriado.</li>{{end}}</ul>
+ <form hx-post="/config/feriados" hx-target="#feriados-lista" hx-swap="outerHTML">
+  <div class="form-linha"><input type="hidden" name="acao" value="adicionar">
+  <input type="date" name="data" required aria-label="Data">
+  <input name="nome" placeholder="Nome do feriado" size="24" required aria-label="Nome">
+  <button class="btn tinta" type="submit">Adicionar</button></div>
+ </form>
+</div>
+{{end}}

@@ -2,7 +2,7 @@
 <div class="cabeca"><div><h1><span class="cor cor-{{corClasse .Projeto.Cor}}"></span> {{.Projeto.Nome}}</h1><p class="mudo">{{.Projeto.Estado}}{{if .Projeto.Prazo}} · prazo {{.Projeto.Prazo}}{{end}}</p></div></div>
 {{if .Projeto.Descricao}}<p>{{.Projeto.Descricao}}</p>{{end}}
 <div class="cartao">
-<form hx-post="/projetos/{{.Projeto.ID}}" hx-swap="outerHTML">
+<form action="/projetos/{{.Projeto.ID}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <div class="form-linha">
 <input name="nome" value="{{.Projeto.Nome}}" required>
 <input name="descricao" value="{{.Projeto.Descricao}}">
@@ -18,11 +18,14 @@
 <ul class="lista" id="tarefas">
 {{range .Tarefas}}
 <li class="item"><div class="in"><div class="linha">
-<span class="t">{{.Titulo}}</span>
+<span class="t"><a href="/item/{{.ID}}">{{.Titulo}}</a></span>
 <div class="sob"><span class="mudo">{{.Estado}}{{if .Prazo}} · {{.Prazo}}{{end}}{{if .ProntoQuando}} · Pronto quando: {{.ProntoQuando}}{{end}}</span></div>
 <div class="lado">
-<button class="btn peq" hx-post="/tarefas/{{.ID}}/subir" hx-target="#tarefas" hx-swap="outerHTML">subir</button>
-<button class="btn peq" hx-post="/tarefas/{{.ID}}/descer" hx-target="#tarefas" hx-swap="outerHTML">descer</button>
+{{if or (eq .Estado "novo") (eq .Estado "triado") (eq .Estado "no_foco") (eq .Estado "aguardando")}}
+<form action="/item/{{.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="concluido"><input type="hidden" name="volta" value="/projetos/{{$.Projeto.ID}}"><button class="btn peq" type="submit">Concluir</button></form>
+<form action="/tarefas/{{.ID}}/subir" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Subir {{.Titulo}}">subir</button></form>
+<form action="/tarefas/{{.ID}}/descer" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Descer {{.Titulo}}">descer</button></form>
+{{end}}
 </div>
 </div></div></li>
 {{else}}
@@ -31,7 +34,7 @@
 </ul>
 <div class="cartao">
 <h3>Nova tarefa</h3>
-<form hx-post="/projetos/{{.Projeto.ID}}/tarefas" hx-swap="outerHTML">
+<form action="/projetos/{{.Projeto.ID}}/tarefas" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
 <div class="form-linha">
 <input name="titulo" placeholder="Título" required>
 <input name="prazo" placeholder="AAAA-MM-DD">

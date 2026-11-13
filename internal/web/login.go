@@ -1,0 +1,138 @@
+package web
+
+import (
+	"net/http"
+	"strings"
+	"time"
+
+	"tars/internal/acesso"
+)
+
+const cookieSessao = "tars_sessao"
+
+// rotaLivre: o que abre sem sessão (a tela de entrar e o que ela precisa).
+func rotaLivre(caminho string) bool {
+	return caminho == "/entrar" || caminho == "/sair" || strings.HasPrefix(caminho, "/static/")
+}
+
+func (s *Servidor) logado(r *http.Request) bool {
+	c, err := r.Cookie(cookieSessao)
+	if err != nil {
+		return false
+	}
+	return s.acesso.SessaoValida(c.Value)
+}
+
+func (s *Servidor) negarSemLogin(w http.ResponseWriter, r *http.Request) {
+	if HX(r) {
+		w.Header().Set("HX-Redirect", "/entrar")
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		return
+	}
+	http.Error(w, "entre no TARS primeiro", http.StatusUnauthorized)
+}
+
+func (s *Servidor) darSessao(w http.ResponseWriter) bool {
+	v, err := s.acesso.NovaSessao()
+	if err != nil {
+		return false
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name: cookieSessao, Value: v, Path: "/", HttpOnly: true,
+		SameSite: http.SameSiteStrictMode, Expires: time.Now().Add(acesso.Validade),
+	})
+	return true
+}
+
+type dadosEntrar struct {
+	Criar bool
+	Erro  string
+}
+
+func (s *Servidor) telaEntrar(w http.ResponseWriter, status int, d dadosEntrar) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := s.tpls.ExecuteTemplate(w, "entrar.html", map[string]any{
+		"Titulo": "Entrar", "Criar": d.Criar, "Erro": d.Erro, "Minimo": acesso.SenhaMinima,
+		"CSRF": s.csrf, "ClasseCorpo": "entrar-pagina",
+	}); err != nil {
+		s.log.Error("renderizar entrar", "erro", err)
+	}
+}
+
+func (s *Servidor) entrarTela(w http.ResponseWriter, r *http.Request) {
+	temSenha := s.acesso.TemSenha()
+	if temSenha && s.logado(r) {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	s.telaEntrar(w, http.StatusOK, dadosEntrar{Criar: !temSenha})
+}
+
+func (s *Servidor) entrarEnviar(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	senha := r.FormValue("senha")
+	if !s.acesso.TemSenha() {
+		if senha != r.FormValue("confirmacao") {
+			s.telaEntrar(w, http.StatusBadRequest, dadosEntrar{Criar: true, Erro: "As duas senhas não são iguais."})
+			return
+		}
+		if err := s.acesso.Definir(senha); err != nil {
+			s.telaEntrar(w, http.StatusBadRequest, dadosEntrar{Criar: true, Erro: err.Error() + "."})
+			return
+		}
+	} else {
+		if d := s.acesso.Bloqueio(); d > 0 {
+			s.telaEntrar(w, http.StatusTooManyRequests, dadosEntrar{Erro: "Muitas tentativas. Tente de novo em " + acesso.Minutos(d) + "."})
+			return
+		}
+		if !s.acesso.Verificar(senha) {
+			s.acesso.RegistrarFalha()
+			s.telaEntrar(w, http.StatusUnauthorized, dadosEntrar{Erro: "Senha incorreta."})
+			return
+		}
+		s.acesso.LimparFalhas()
+	}
+	if !s.darSessao(w) {
+		http.Error(w, "não foi possível abrir a sessão", http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (s *Servidor) sair(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{Name: cookieSessao, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+}
+
+// configSenha troca a senha do dono (Configuração → Acesso).
+func (s *Servidor) configSenha(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	if !s.acesso.Verificar(r.FormValue("atual")) {
+		s.acesso.RegistrarFalha()
+		s.status(w, "erro", "A senha atual não confere.")
+		return
+	}
+	nova := r.FormValue("nova")
+	if nova != r.FormValue("confirmacao") {
+		s.status(w, "erro", "As duas senhas novas não são iguais.")
+		return
+	}
+	if err := s.acesso.Definir(nova); err != nil {
+		s.status(w, "erro", err.Error()+".")
+		return
+	}
+	s.darSessao(w) // o segredo mudou: renova só esta sessão
+	s.status(w, "ok", "Senha trocada.")
+}

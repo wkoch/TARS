@@ -40,7 +40,7 @@ func TestErros400(t *testing.T) {
 		{"escolha trocar sem item", "POST", "/escolha/1/trocar", url.Values{}, 400},
 		{"dia adicionar sem item", "POST", "/dia/adicionar", url.Values{}, 400},
 		{"fech resolver texto", "POST", "/fechamento/x", url.Values{"resultado": {"feito"}}, 400},
-		{"fechar sem dia", "POST", "/dia/fechar", nil, 204},
+		{"fechar sem dia", "POST", "/dia/fechar", nil, 303},
 		{"imap senha sem usuario", "POST", "/config/imap", url.Values{"usuario": {""}, "senha": {"x"}}, 400},
 		{"solicitante peso ruim", "POST", "/config/solicitantes", url.Values{"acao": {"adicionar"}, "padrao": {"p"}, "peso": {"2"}}, 400},
 		{"solicitante sem padrao", "POST", "/config/solicitantes", url.Values{"acao": {"adicionar"}, "peso": {"0.5"}}, 400},
@@ -100,7 +100,7 @@ func TestTrocarEAdicionar(t *testing.T) {
 	for _, id := range ids {
 		forma.Add("id", fmt.Sprint(id))
 	}
-	if w := chama(t, s, "POST", "/dia/abrir", forma, false); w.Code != 204 {
+	if w := chama(t, s, "POST", "/dia/abrir", forma, false); w.Code != 303 {
 		t.Fatal("abrir dia")
 	}
 	var esc int64

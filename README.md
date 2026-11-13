@@ -77,6 +77,25 @@ Depois do item 2 validado: eu atualizo este README, gero `tars` e `tars.exe`
 
 Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 
+## Acesso, painel da chefe, modo trabalho e atualização
+
+- **Senha.** Na primeira abertura o TARS pede para criar uma senha; daí em
+  diante todas as telas exigem login (cookie assinado, 30 dias). Trocar em
+  **Configuração → Acesso e painel**. O banco guarda só o hash (PBKDF2).
+- **Painel de desempenho.** Página só de leitura, **aberta na rede sem senha**,
+  em `http://<nome do PC>:7879` (liga e desliga em Configuração → Acesso e
+  painel). Mostra números de projetos, tarefas, atrasos e foco do dia; nunca
+  e-mails, solicitantes nem o texto das justificativas.
+- **Modo trabalho** (`/trabalho`, botão na folha do dia): só as linhas que você
+  escolheu para hoje, sem menu, fila nem frescor.
+- **Triagem** agora mostra os 25 mais importantes por vez, com filtro por tipo,
+  busca e "Mostrar mais".
+- **Atualização.** A cada 6 horas o TARS consulta a última release no GitHub;
+  se houver versão mais nova, baixa, confere o SHA-256 e troca o executável
+  (ou só avisa, à sua escolha). Reinicie para usar a nova versão. Ao publicar
+  uma release, compile com `-ldflags "-X tars/internal/atualizacao.Versao=vX.Y.Z"`
+  e publique os arquivos `tars-linux` e `tars-windows.exe`.
+
 ## Testar a release no Windows
 
 1. Baixe o `tars-windows.exe` na release v0.1 (ver Releases no GitHub),

@@ -3,6 +3,7 @@ package invariantes_test
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -268,5 +269,77 @@ func TestExtensaoDetalheAtivo(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// ---- Verificações acrescentadas para o painel público da chefe e a atualização ----
+// (só somam; as de cima não mudaram.)
+
+func emPainel(arq string) bool {
+	return strings.Contains(filepath.ToSlash(arq), "internal/painel/")
+}
+
+// codigoSemComentarios devolve o código sem as linhas de comentário.
+func codigoSemComentarios(c string) string {
+	var b strings.Builder
+	for _, l := range strings.Split(c, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(l), "//") {
+			continue
+		}
+		b.WriteString(l + "\n")
+	}
+	return b.String()
+}
+
+// O painel da chefe é o único código que escuta na rede e abre sem senha. Por isso
+// é só leitura: nenhuma escrita no banco, nenhuma rota que não seja GET e nenhum
+// acesso ao que é sigiloso (e-mail, solicitante, resumo, extra, texto de justificativa).
+func TestPainelSoLeitura(t *testing.T) {
+	achou := false
+	for _, arq := range listarGo(t) {
+		if !emPainel(arq) {
+			continue
+		}
+		achou = true
+		c := codigoSemComentarios(conteudo(t, arq))
+		for _, proibido := range []string{
+			".Exec(", "ExecContext(", ".Begin(", "BeginTx(", "Prepare(",
+			`HandleFunc("POST`, `HandleFunc("PUT`, `HandleFunc("DELETE`, `HandleFunc("PATCH`,
+			`"tars/internal/dados"`, `"tars/internal/itens"`, `"tars/internal/web"`, "net/smtp", "go-keyring",
+		} {
+			if strings.Contains(c, proibido) {
+				t.Errorf("%s: o painel não pode usar %s", arq, proibido)
+			}
+		}
+		for _, sigiloso := range []string{
+			`FROM email`, `JOIN email`, `item_email`, `corpo_texto`, `resumo`, `solicitante`,
+			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`,
+		} {
+			if regexp.MustCompile(`\b` + sigiloso + `\b`).MatchString(c) {
+				t.Errorf("%s: o painel não pode ler %q", arq, sigiloso)
+			}
+		}
+		if strings.Contains(c, "sql.Open(") && !strings.Contains(c, "mode=ro") {
+			t.Errorf("%s: o banco do painel tem de abrir com mode=ro", arq)
+		}
+	}
+	if !achou {
+		t.Fatal("pacote internal/painel não encontrado")
+	}
+}
+
+// Fora do atualizador e das fontes, nada faz requisição de saída; e ninguém envia dados com POST.
+func TestSaidasParaARede(t *testing.T) {
+	for _, arq := range listarGo(t) {
+		c := codigoSemComentarios(conteudo(t, arq))
+		if strings.Contains(c, "http.Post(") || strings.Contains(c, "http.PostForm(") {
+			t.Errorf("%s: o TARS não envia nada para fora", arq)
+		}
+		if strings.Contains(c, "http.NewRequest") && !strings.Contains(arq, "atualizacao") && !strings.Contains(arq, "fonte") {
+			t.Errorf("%s: requisição HTTP de saída fora do atualizador", arq)
+		}
+		if strings.Contains(arq, "atualizacao") && strings.Contains(c, "http.MethodPost") {
+			t.Errorf("%s: o atualizador só faz GET", arq)
+		}
 	}
 }

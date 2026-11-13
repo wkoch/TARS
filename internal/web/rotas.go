@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +45,16 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /tarefas/{id}/descer", s.tarefaDescer)
 	s.Mux.HandleFunc("GET /config", s.configTela)
 	s.Mux.HandleFunc("GET /fechamento", s.fechamentoTela)
+	s.Mux.HandleFunc("GET /trabalho", s.trabalhoTela)
+	s.Mux.HandleFunc("POST /trabalho/{id}/feito", s.trabalhoFeito)
+	s.Mux.HandleFunc("GET /entrar", s.entrarTela)
+	s.Mux.HandleFunc("POST /entrar", s.entrarEnviar)
+	s.Mux.HandleFunc("POST /sair", s.sair)
+	s.Mux.HandleFunc("POST /config/senha", s.configSenha)
+	s.Mux.HandleFunc("POST /config/painel", s.configPainel)
+	s.Mux.HandleFunc("POST /config/atualizacao", s.configAtualizacao)
+	s.Mux.HandleFunc("POST /config/atualizacao/verificar", s.atualizacaoVerificar)
+	s.Mux.HandleFunc("POST /config/atualizacao/instalar", s.atualizacaoInstalar)
 
 	s.Mux.HandleFunc("POST /dia/abrir", s.diaAbrir)
 	s.Mux.HandleFunc("POST /escolha/{id}/feito", s.escolhaFeito)
@@ -65,41 +76,104 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /sync", s.syncAgora)
 }
 
+// paginaTriagem é quantos itens a Triagem mostra por vez: os mais importantes
+// primeiro, o resto sob demanda. Sem isso, centenas de e-mails viram uma lista sem fim.
+const paginaTriagem = 25
+
+func triagemURL(aba, dono, tipo, busca string, de int) string {
+	v := url.Values{}
+	v.Set("aba", aba)
+	v.Set("dono", dono)
+	if tipo != "" {
+		v.Set("tipo", tipo)
+	}
+	if busca != "" {
+		v.Set("q", busca)
+	}
+	if de > 0 {
+		v.Set("de", strconv.Itoa(de))
+	}
+	return "/triagem?" + v.Encode()
+}
+
 func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
-	aba := r.URL.Query().Get("aba")
+	q := r.URL.Query()
+	aba := q.Get("aba")
 	if aba == "" {
 		aba = "fila"
 	}
-	dono := r.URL.Query().Get("dono")
+	dono := q.Get("dono")
 	if dono == "" {
 		dono = "todos"
 	}
+	tipo := q.Get("tipo")
+	busca := strings.TrimSpace(q.Get("q"))
+	if len(busca) > 80 {
+		busca = busca[:80]
+	}
+	de, _ := strconv.Atoi(q.Get("de"))
+	if de < 0 {
+		de = 0
+	}
 	rep := itens.Novo(s.db)
-	lista, err := rep.ListarAbaDono(aba, dono)
+	lista, total, err := rep.ListarFiltrado(itens.Filtro{Aba: aba, Dono: dono, Tipo: tipo, Busca: busca, Limite: paginaTriagem, Deslocamento: de})
 	if err != nil {
-		s.erro(w, err)
+		s.paginaErro(w, http.StatusBadRequest, "Filtro inválido", "Essa aba ou esse filtro não existe na Triagem.")
 		return
 	}
 	novos, fila, aguardando, encalhados := rep.ContarAbas()
 	sairam := rep.ContarSairam()
-	abasVisao := abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono)
-	extra := map[string]any{
-		"Aba": aba, "Dono": dono, "Itens": visaoLinhas(s.db, lista),
-		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
-		"Sairam": sairam, "CSRF": s.csrf, "Abas": abasVisao,
-		"Resumo": resumoAba(aba, len(lista)),
+	restam := total - (de + len(lista))
+	if restam < 0 {
+		restam = 0
 	}
-	if HX(r) {
+	proximo := restam
+	if proximo > paginaTriagem {
+		proximo = paginaTriagem
+	}
+	var tipos []tipoOpcao
+	for _, t := range itens.TiposFiltraveis {
+		tipos = append(tipos, tipoOpcao{Chave: t, Nome: nomeTipoItem(t), Ativo: t == tipo})
+	}
+	extra := map[string]any{
+		"Aba": aba, "Dono": dono, "Tipo": tipo, "Busca": busca, "Tipos": tipos,
+		"Itens": visaoLinhas(s.db, lista),
+		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
+		"Sairam": sairam, "CSRF": s.csrf,
+		"Abas":   abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono),
+		"Resumo": resumoTriagem(len(lista), de, total),
+		"Total":  total, "Restam": restam, "Proximo": proximo,
+		"MaisURL":   triagemURL(aba, dono, tipo, busca, de+len(lista)),
+		"VoltaURL":  triagemURL(aba, dono, tipo, busca, 0),
+		"Filtrando": tipo != "" || busca != "",
+	}
+	if HX(r) && q.Get("de") != "" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(`<div class="abas" id="abas" hx-swap-oob="outerHTML">`))
-		if err := s.tpls.ExecuteTemplate(w, "abas", extra); err != nil {
+		if err := s.tpls.ExecuteTemplate(w, "tri-pagina", extra); err != nil {
 			s.erro(w, err)
-			return
 		}
-		w.Write([]byte(`</div>`))
 		return
 	}
 	s.render(w, "triagem.html", base{Titulo: "Triagem"}, extra)
+}
+
+type tipoOpcao struct {
+	Chave, Nome string
+	Ativo       bool
+}
+
+func resumoTriagem(mostrados, de, total int) string {
+	if total == 0 {
+		return ""
+	}
+	if de+mostrados >= total && de == 0 {
+		un := "itens"
+		if total == 1 {
+			un = "item"
+		}
+		return itoa(total) + " " + un + " · mais importantes primeiro"
+	}
+	return "Mostrando " + itoa(de+mostrados) + " de " + itoa(total) + " · mais importantes primeiro"
 }
 
 // abaLinha é uma aba com contagem para o template.
@@ -132,10 +206,13 @@ func resumoAba(aba string, n int) string {
 	return itoa(n) + " " + un + " · ordem por score"
 }
 
-// frescorDetalhe devolve o detalhe por lista (para o title do indicador).
+// frescorDetalhe mostra as últimas capturas por fonte e lista.
+// O indicador no topo continua usando o resumo no title.
 func (s *Servidor) frescorDetalhe(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Write([]byte(s.detalheFrescor()))
+	s.render(w, "frescor.html", base{Titulo: "Frescor"}, map[string]any{
+		"Selos":    s.selosFrescor(),
+		"Capturas": s.ultimasCapturas(),
+	})
 }
 
 func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
@@ -153,6 +230,10 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 	ate := r.FormValue("aguardando_ate")
 	quem := r.FormValue("aguardando_quem")
 	if err := rep.MudarEstado(id, estado, "usuario", "{}", ate, quem); err != nil {
+		if !HX(r) {
+			s.paginaErro(w, http.StatusBadRequest, "Não deu para mudar o estado", err.Error()+".")
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -177,8 +258,17 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`</div>`))
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<div>Estado atualizado.</div>"))
+	http.Redirect(w, r, voltaSegura(r, "/item/"+itoa(int(id))), http.StatusSeeOther)
+}
+
+// voltaSegura devolve o campo "volta" do formulário se for um caminho local
+// (começa com uma barra só); senão, o padrão. Evita redirecionar para fora.
+func voltaSegura(r *http.Request, padrao string) string {
+	v := r.FormValue("volta")
+	if strings.HasPrefix(v, "/") && !strings.HasPrefix(v, "//") && !strings.ContainsAny(v, "\\\r\n") {
+		return v
+	}
+	return padrao
 }
 
 func (s *Servidor) itensEstadoLote(w http.ResponseWriter, r *http.Request) {
@@ -199,6 +289,14 @@ func (s *Servidor) itensEstadoLote(w http.ResponseWriter, r *http.Request) {
 			falhas++
 		}
 	}
+	if !HX(r) {
+		volta := r.FormValue("volta")
+		if !strings.HasPrefix(volta, "/triagem") {
+			volta = "/triagem"
+		}
+		http.Redirect(w, r, volta, http.StatusSeeOther)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if falhas > 0 {
 		w.Write([]byte("Alguns itens não mudaram (" + itoa(falhas) + "). Recarregue a página."))
@@ -218,8 +316,19 @@ func (s *Servidor) itemPrazo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rep := itens.Novo(s.db)
-	if err := rep.EditarPrazo(id, strings.TrimSpace(r.FormValue("prazo"))); err != nil {
+	prazo := strings.TrimSpace(r.FormValue("prazo"))
+	if prazo != "" {
+		if _, err := time.Parse("2006-01-02", prazo); err != nil {
+			s.paginaErro(w, http.StatusBadRequest, "Prazo inválido", "Use a data no formato AAAA-MM-DD, ou deixe vazio para tirar o prazo.")
+			return
+		}
+	}
+	if err := rep.EditarPrazo(id, prazo); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !HX(r) {
+		http.Redirect(w, r, "/item/"+itoa(int(id)), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -249,6 +358,10 @@ func (s *Servidor) itemProjeto(w http.ResponseWriter, r *http.Request) {
 	rep := itens.Novo(s.db)
 	if err := rep.EditarProjeto(id, pid); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !HX(r) {
+		http.Redirect(w, r, "/item/"+itoa(int(id)), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -282,17 +395,17 @@ func (s *Servidor) itemPronto(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		s.paginaErro(w, http.StatusBadRequest, "Endereço inválido", "O número do item não é válido.")
 		return
 	}
 	rep := itens.Novo(s.db)
 	it, err := rep.Obter(id)
 	if err != nil {
-		http.NotFound(w, r)
+		s.naoEncontrado(w, r)
 		return
 	}
 	hist := s.historico(id)
-	emails := s.emailsDoItem(id)
+	emails, emailsTotal := s.emailsDoItem(id)
 	feriados, _ := dados.CarregarFeriados(s.db)
 	prazoTexto, prazoClasse := prazoFolha(it.Prazo, dados.Hoje(), feriados)
 	fatores := fatoresDe(it.ScoreDetalhe)
@@ -311,8 +424,60 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 		"SaiuEm":  saiuEm(it.SaiuDaFonte),
 		"Fatores": fatores, "MaxPts": maxPts,
 		"PrazoTexto": prazoTexto, "PrazoClasse": prazoClasse, "NaFolha": naFolha,
-		"TipoNome": nomeTipoItem(it.Tipo),
+		"TipoNome": nomeTipoItem(it.Tipo), "CSRF": s.csrf,
+		"Acoes": acoesEstado(it.Estado), "PodeAguardar": itens.PodeIr(it.Estado, "aguardando"),
+		"Projetos": s.opcoesProjeto(it.ProjetoID), "PrazoValor": it.Prazo,
+		"EmailsOcultos": emailsTotal - len(emails), "EmailsTotal": emailsTotal,
+		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(),
 	})
+}
+
+type acaoEstado struct {
+	Estado, Rotulo string
+	Principal      bool
+}
+
+// acoesEstado lista os botões de estado que a máquina de estados aceita agora.
+// "no_foco" fica de fora: quem põe e tira do foco é a folha do dia.
+func acoesEstado(estado string) []acaoEstado {
+	var out []acaoEstado
+	rotulos := []acaoEstado{
+		{"triado", "Triar", true}, {"concluido", "Concluir", true}, {"descartado", "Descartar", false},
+	}
+	for _, a := range rotulos {
+		if !itens.PodeIr(estado, a.Estado) {
+			continue
+		}
+		if a.Estado == "triado" && estado != "novo" {
+			a.Rotulo, a.Principal = "Reabrir na fila", false
+			if estado == "aguardando" {
+				a.Rotulo = "Voltar para a fila"
+			}
+			if estado == "no_foco" {
+				continue
+			}
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+type opcaoProjeto struct {
+	ID    int64
+	Nome  string
+	Atual bool
+}
+
+func (s *Servidor) opcoesProjeto(atual *int64) []opcaoProjeto {
+	lista, err := projetos.Novo(s.db).Listar()
+	if err != nil {
+		return nil
+	}
+	var out []opcaoProjeto
+	for _, p := range lista {
+		out = append(out, opcaoProjeto{ID: p.ID, Nome: p.Nome, Atual: atual != nil && *atual == p.ID})
+	}
+	return out
 }
 
 // fatorLinha é um fator do score para a tela do item.
@@ -482,8 +647,17 @@ func (s *Servidor) itemNovo(w http.ResponseWriter, r *http.Request) {
 	if tipo == "" {
 		tipo = "reuniao"
 	}
-	if _, err := rep.CriarManual(tipo, r.FormValue("titulo"), nil); err != nil {
+	id, err := rep.CriarManual(tipo, r.FormValue("titulo"), nil)
+	if err != nil {
+		if !HX(r) {
+			s.paginaErro(w, http.StatusBadRequest, "Não deu para criar o item", err.Error()+".")
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !HX(r) {
+		http.Redirect(w, r, "/item/"+itoa(int(id)), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("HX-Redirect", "/triagem")
@@ -498,7 +672,15 @@ func (s *Servidor) notaColada(w http.ResponseWriter, r *http.Request) {
 	rep := itens.Novo(s.db)
 	id, err := rep.ColarNota(r.FormValue("texto"))
 	if err != nil {
+		if !HX(r) {
+			s.paginaErro(w, http.StatusBadRequest, "Não deu para guardar a nota", err.Error()+".")
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !HX(r) {
+		http.Redirect(w, r, "/item/"+itoa(int(id)), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -506,16 +688,35 @@ func (s *Servidor) notaColada(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Servidor) busca(w http.ResponseWriter, r *http.Request) {
+	termo := strings.TrimSpace(r.URL.Query().Get("q"))
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if termo == "" {
+		return
+	}
 	rep := itens.Novo(s.db)
-	lista, err := rep.Buscar(r.URL.Query().Get("q"), 20)
+	lista, err := rep.Buscar(termo, 20)
 	if err != nil {
 		s.erro(w, err)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	for _, it := range lista {
-		w.Write([]byte("<div><a href=\"/item/" + itoa(int(it.ID)) + "\">" + templateEscape(it.Titulo) + "</a></div>"))
+	if len(lista) == 0 {
+		w.Write([]byte(`<p class="mudo">Nenhum item aberto com “` + templateEscape(termo) + `”.</p>`))
+		return
 	}
+	abrir := r.URL.Query().Get("para") == "abrir"
+	var b strings.Builder
+	b.WriteString(`<ul class="lista sug">`)
+	for _, it := range lista {
+		id := itoa(int(it.ID))
+		if abrir {
+			// Na tela de abrir o dia o resultado é uma linha marcável como as sugestões.
+			b.WriteString(`<li class="item"><label class="linha"><input type="checkbox" name="id" value="` + id + `" data-titulo="` + templateEscape(it.Titulo) + `" data-tipo="` + templateEscape(nomeTipoItem(it.Tipo)) + `"><span class="mag m0"></span><span class="t">` + templateEscape(it.Titulo) + `</span><div class="sob"><span class="tipo">` + templateEscape(nomeTipoItem(it.Tipo)) + `</span></div></label></li>`)
+			continue
+		}
+		b.WriteString(`<li class="item"><div class="in"><div class="linha"><span></span><span class="t"><a href="/item/` + id + `">` + templateEscape(it.Titulo) + `</a></span><div class="sob"><span class="tipo">` + templateEscape(nomeTipoItem(it.Tipo)) + `</span></div></div></div></li>`)
+	}
+	b.WriteString(`</ul>`)
+	w.Write([]byte(b.String()))
 }
 
 func (s *Servidor) historico(itemID int64) []eventoLinha {
@@ -541,11 +742,18 @@ type emailLinha struct {
 	Assunto, De, Data, Corpo string
 }
 
-func (s *Servidor) emailsDoItem(itemID int64) []emailLinha {
+// emailsRecentes é quantos e-mails de uma conversa a tela do item mostra.
+const emailsRecentes = 5
+
+// emailsDoItem devolve os e-mails mais recentes da conversa (em ordem de data)
+// e o total, para a tela avisar quando esconde os mais antigos.
+func (s *Servidor) emailsDoItem(itemID int64) ([]emailLinha, int) {
+	var total int
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM item_email WHERE item_id = ?`, itemID).Scan(&total)
 	rows, err := s.db.Query(`SELECT e.assunto, e.de, e.data, e.corpo_texto FROM email e
-		JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = ? ORDER BY e.data`, itemID)
+		JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = ? ORDER BY e.data DESC LIMIT ?`, itemID, emailsRecentes)
 	if err != nil {
-		return nil
+		return nil, 0
 	}
 	defer rows.Close()
 	var out []emailLinha
@@ -554,7 +762,10 @@ func (s *Servidor) emailsDoItem(itemID int64) []emailLinha {
 		rows.Scan(&e.Assunto, &e.De, &e.Data, &e.Corpo)
 		out = append(out, e)
 	}
-	return out
+	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
+		out[i], out[j] = out[j], out[i]
+	}
+	return out, total
 }
 
 func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
@@ -577,7 +788,15 @@ func (s *Servidor) projetoCriar(w http.ResponseWriter, r *http.Request) {
 	rep := projetos.Novo(s.db)
 	id, err := rep.Criar(r.FormValue("nome"), r.FormValue("descricao"), "", "")
 	if err != nil {
+		if !HX(r) {
+			s.paginaErro(w, http.StatusBadRequest, "Não deu para criar o projeto", err.Error()+".")
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !HX(r) {
+		http.Redirect(w, r, "/projetos/"+itoa(int(id)), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("HX-Redirect", "/projetos/"+itoa(int(id)))
@@ -587,13 +806,13 @@ func (s *Servidor) projetoCriar(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) projetoDetalhe(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "projeto inválido", http.StatusBadRequest)
+		s.paginaErro(w, http.StatusBadRequest, "Endereço inválido", "O número do projeto não é válido.")
 		return
 	}
 	rep := projetos.Novo(s.db)
 	p, err := rep.Obter(id)
 	if err != nil {
-		http.NotFound(w, r)
+		s.naoEncontrado(w, r)
 		return
 	}
 	tarefas := s.tarefasDoProjeto(id)
@@ -632,7 +851,7 @@ func (s *Servidor) projetoEditar(w http.ResponseWriter, r *http.Request) {
 	rep := projetos.Novo(s.db)
 	p, err := rep.Obter(id)
 	if err != nil {
-		http.NotFound(w, r)
+		s.naoEncontrado(w, r)
 		return
 	}
 	nome := r.FormValue("nome")
@@ -657,19 +876,17 @@ func (s *Servidor) projetoEditar(w http.ResponseWriter, r *http.Request) {
 	}
 	if estado == "concluido" && p.Estado != "concluido" {
 		if err := rep.ConcluirComDescarte(id, r.FormValue("descartar") == "1"); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			s.paginaErro(w, http.StatusBadRequest, "Não deu para concluir o projeto", err.Error()+".")
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte("<span>Projeto concluído.</span>"))
+		http.Redirect(w, r, "/projetos/"+itoa(int(id)), http.StatusSeeOther)
 		return
 	}
 	if err := rep.Atualizar(id, nome, desc, cor, estado, prazo); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		s.paginaErro(w, http.StatusBadRequest, "Não deu para salvar o projeto", err.Error()+".")
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<span>Projeto atualizado.</span>"))
+	http.Redirect(w, r, "/projetos/"+itoa(int(id)), http.StatusSeeOther)
 }
 
 func (s *Servidor) tarefaCriar(w http.ResponseWriter, r *http.Request) {
@@ -684,7 +901,15 @@ func (s *Servidor) tarefaCriar(w http.ResponseWriter, r *http.Request) {
 	}
 	rep := itens.Novo(s.db)
 	if _, err := rep.CriarTarefa(projetoID, r.FormValue("titulo"), r.FormValue("prazo"), r.FormValue("pronto_quando")); err != nil {
+		if !HX(r) {
+			s.paginaErro(w, http.StatusBadRequest, "Não deu para criar a tarefa", err.Error()+".")
+			return
+		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !HX(r) {
+		http.Redirect(w, r, "/projetos/"+itoa(int(projetoID)), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -710,8 +935,13 @@ func (s *Servidor) tarefaMover(w http.ResponseWriter, r *http.Request, dir int) 
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<span>Ordem atualizada.</span>"))
+	var pid int64
+	_ = s.db.QueryRow(`SELECT COALESCE(projeto_id,0) FROM item WHERE id = ?`, id).Scan(&pid)
+	if pid > 0 {
+		http.Redirect(w, r, "/projetos/"+itoa(int(pid)), http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/projetos", http.StatusSeeOther)
 }
 
 func templateEscape(s string) string {

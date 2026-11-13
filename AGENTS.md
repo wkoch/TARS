@@ -11,10 +11,10 @@ TARS é um assistente pessoal de trabalho: um binário Go único, SQLite e inter
 
 ## Regras que nunca podem ser quebradas
 
-1. **O TARS nunca contata ninguém.** Proibido qualquer código que envie e-mail, mensagem ou notificação para fora do PC. Nada de `net/smtp`.
+1. **O TARS nunca contata ninguém.** Proibido qualquer código que envie e-mail, mensagem ou notificação para fora do PC. Nada de `net/smtp`. A única saída para a rede é o atualizador (`internal/atualizacao`): um GET público às releases do projeto no GitHub, sem dados do usuário, e só instala se o SHA-256 conferir.
 2. **IMAP só leitura.** Caixas abertas com `Select(..., ReadOnly: true)` (EXAMINE). Corpo sempre com `BODY.PEEK`. Proibidos `Store`, `Copy`, `Move`, `Expunge`, `Append`, `Create`, `Delete`, `Rename`, `Subscribe`.
-3. **Só escuta em `127.0.0.1`** na v0.1.
-4. **Senhas e chaves só no cofre do sistema** (`go-keyring`). Nunca no banco, em arquivo de configuração, em log ou na tela.
+3. **Só escuta em `127.0.0.1`**, com uma exceção: o painel da chefe (`internal/painel`) escuta no endereço e porta configurados (padrão `0.0.0.0:7879`), aberto na rede sem senha por decisão do dono. Ele só tem rotas GET, usa uma conexão ao banco aberta com `mode=ro` e nunca lê e-mail, solicitante, resumo, extra nem o texto das justificativas. `TestPainelSoLeitura` confere.
+4. **Senhas e chaves só no cofre do sistema** (`go-keyring`). Nunca no banco, em arquivo de configuração, em log ou na tela. Exceção: o hash PBKDF2 com sal da senha do dono (`acesso.*`) fica no banco; isso não é a senha e nunca aparece na tela.
 5. **Conteúdo de e-mail é texto não confiável.** Sempre escapado pelo `html/template`; nunca `template.HTML` com ele; corpo exibido em `<pre>`.
 6. **Eventos só de acréscimo.** A tabela `evento` nunca recebe UPDATE nem DELETE.
 7. **Nenhuma dependência nova** além das listadas na seção 2 da especificação (na v0.2, inclui `goquery` + `cascadia` + `x/net/html` para os leitores).

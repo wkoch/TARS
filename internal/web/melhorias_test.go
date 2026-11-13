@@ -1,0 +1,283 @@
+package web
+
+import (
+	"fmt"
+	"net/url"
+	"strings"
+	"testing"
+)
+
+func criarItens(t *testing.T, s *Servidor, n int, tipo string) []string {
+	t.Helper()
+	var ids []string
+	for i := 0; i < n; i++ {
+		chama(t, s, "POST", "/item/novo", url.Values{"tipo": {tipo}, "titulo": {fmt.Sprintf("Item %s %03d", tipo, i)}}, false)
+	}
+	rows, err := s.db.Query(`SELECT id FROM item WHERE tipo = ? ORDER BY id`, tipo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		rows.Scan(&id)
+		ids = append(ids, fmt.Sprint(id))
+	}
+	return ids
+}
+
+func TestModoTrabalhoMostraSoAsLinhasDoDia(t *testing.T) {
+	s := servidorFluxo(t)
+	if w := chama(t, s, "GET", "/trabalho", nil, false); w.Code != 303 || w.Header().Get("Location") != "/" {
+		t.Fatalf("sem dia aberto o modo trabalho devia voltar para /: %d", w.Code)
+	}
+	ids := criarItens(t, s, 8, "chamado")
+	chama(t, s, "POST", "/dia/abrir", url.Values{"id": ids[:3]}, false)
+	w := chama(t, s, "GET", "/trabalho", nil, false)
+	corpo := w.Body.String()
+	if w.Code != 200 {
+		t.Fatalf("GET /trabalho = %d", w.Code)
+	}
+	for _, i := range []int{0, 1, 2} {
+		if !strings.Contains(corpo, fmt.Sprintf("Item chamado %03d", i)) {
+			t.Errorf("faltou a linha %d do dia", i)
+		}
+	}
+	// As outras cinco ficam de fora, e nada de menu, fila ou frescor.
+	for _, fora := range []string{"Item chamado 003", "Item chamado 007", `href="/triagem"`, `href="/config"`, "Fila", "frescor", `class="nav"`} {
+		if strings.Contains(corpo, fora) {
+			t.Errorf("o modo trabalho não devia mostrar %q", fora)
+		}
+	}
+	if !strings.Contains(corpo, "Sair do modo trabalho") || !strings.Contains(corpo, "0</b> de 3") {
+		t.Errorf("faltou a saída ou o progresso")
+	}
+
+	var esc int64
+	_ = s.db.QueryRow(`SELECT id FROM escolha ORDER BY posicao LIMIT 1`).Scan(&esc)
+	w = chama(t, s, "POST", fmt.Sprintf("/trabalho/%d/feito", esc), nil, true)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "1</b> de 3") || strings.Contains(w.Body.String(), "<html") {
+		t.Fatalf("marcar feito devia devolver só a lista: %d %s", w.Code, w.Body.String())
+	}
+	var resultado string
+	_ = s.db.QueryRow(`SELECT resultado FROM escolha WHERE id = ?`, esc).Scan(&resultado)
+	if resultado != "feito" {
+		t.Fatalf("resultado = %q", resultado)
+	}
+	// Quando tudo está resolvido, aparece o caminho para fechar o dia.
+	rows, _ := s.db.Query(`SELECT id FROM escolha WHERE resultado IS NULL`)
+	var resto []int64
+	for rows.Next() {
+		var id int64
+		rows.Scan(&id)
+		resto = append(resto, id)
+	}
+	rows.Close()
+	var ultimo *string
+	for _, id := range resto {
+		w = chama(t, s, "POST", fmt.Sprintf("/trabalho/%d/feito", id), nil, true)
+		b := w.Body.String()
+		ultimo = &b
+	}
+	if ultimo == nil || !strings.Contains(*ultimo, "Fechar o dia") {
+		t.Fatalf("com tudo feito devia oferecer fechar o dia")
+	}
+}
+
+func TestTrocaNaoDeixaLinhaFantasmaNaFolha(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := criarItens(t, s, 4, "chamado")
+	chama(t, s, "POST", "/dia/abrir", url.Values{"id": ids[:2]}, false)
+	var esc int64
+	_ = s.db.QueryRow(`SELECT id FROM escolha ORDER BY posicao LIMIT 1`).Scan(&esc)
+	w := chama(t, s, "POST", fmt.Sprintf("/escolha/%d/trocar", esc), url.Values{"item_id": {ids[3]}}, false)
+	if w.Code != 200 {
+		t.Fatalf("trocar = %d (%s)", w.Code, w.Body.String())
+	}
+	corpo := chama(t, s, "GET", "/trabalho", nil, false).Body.String()
+	if strings.Contains(corpo, "Item chamado 000") || !strings.Contains(corpo, "Item chamado 003") {
+		t.Fatalf("a linha trocada não pode aparecer e a nova tem de aparecer")
+	}
+	if !strings.Contains(corpo, "0</b> de 2") {
+		t.Fatalf("o total devia ser 2, não contar a linha trocada")
+	}
+}
+
+func TestTriagemLimitaEPagina(t *testing.T) {
+	s := servidorFluxo(t)
+	criarItens(t, s, 60, "email")
+	criarItens(t, s, 3, "chamado")
+	w := chama(t, s, "GET", "/triagem", nil, false)
+	corpo := w.Body.String()
+	if n := strings.Count(corpo, `<li class="item">`); n != paginaTriagem {
+		t.Fatalf("a primeira página devia ter %d itens, tem %d", paginaTriagem, n)
+	}
+	if !strings.Contains(corpo, "Mostrando 25 de 63") || !strings.Contains(corpo, "Mostrar mais 25") {
+		t.Fatalf("faltou o resumo ou o botão de mostrar mais")
+	}
+	w = chama(t, s, "GET", "/triagem?aba=fila&dono=todos&de=25", nil, true)
+	corpo = w.Body.String()
+	if strings.Contains(corpo, "<html") || strings.Count(corpo, `<li class="item">`) != 25 || !strings.Contains(corpo, "Mostrar mais 13") {
+		t.Fatalf("segunda página: %d itens, %s", strings.Count(corpo, `<li class="item">`), corpo[:min(200, len(corpo))])
+	}
+	w = chama(t, s, "GET", "/triagem?aba=fila&dono=todos&de=50", nil, true)
+	corpo = w.Body.String()
+	if strings.Count(corpo, `<li class="item">`) != 13 || strings.Contains(corpo, "Mostrar mais") {
+		t.Fatalf("última página: %d itens", strings.Count(corpo, `<li class="item">`))
+	}
+	corpo = chama(t, s, "GET", "/triagem?tipo=chamado", nil, false).Body.String()
+	if strings.Count(corpo, `<li class="item">`) != 3 || strings.Contains(corpo, "Mostrar mais") {
+		t.Fatalf("filtro por tipo: %d itens", strings.Count(corpo, `<li class="item">`))
+	}
+	corpo = chama(t, s, "GET", "/triagem?q=email+007", nil, false).Body.String()
+	if strings.Count(corpo, `<li class="item">`) != 1 || !strings.Contains(corpo, "Item email 007") {
+		t.Fatalf("busca: %d itens", strings.Count(corpo, `<li class="item">`))
+	}
+	corpo = chama(t, s, "GET", "/triagem?q=nada+disso", nil, false).Body.String()
+	if !strings.Contains(corpo, "Nada casa com o filtro") {
+		t.Fatalf("sem resultado devia dizer isso")
+	}
+	if w := chama(t, s, "GET", "/triagem?tipo=bobagem", nil, false); w.Code != 400 {
+		t.Fatalf("tipo inválido = %d", w.Code)
+	}
+	if !strings.Contains(chama(t, s, "GET", "/triagem", nil, false).Body.String(), "Para que serve a Triagem?") {
+		t.Fatalf("a Triagem devia explicar para que serve")
+	}
+}
+
+func TestTriarTodosDaPagina(t *testing.T) {
+	s := servidorFluxo(t)
+	criarItens(t, s, 3, "email")
+	// Itens manuais já entram triados; volta os três para "novo" para testar o lote.
+	_, _ = s.db.Exec(`UPDATE item SET estado = 'novo'`)
+	corpo := chama(t, s, "GET", "/triagem?aba=novos", nil, false).Body.String()
+	if !strings.Contains(corpo, "Triar estes 3") {
+		t.Fatalf("faltou o botão de triar em lote")
+	}
+	ids := url.Values{"estado": {"triado"}, "volta": {"/triagem?aba=novos"}}
+	rows, _ := s.db.Query(`SELECT id FROM item`)
+	for rows.Next() {
+		var id int64
+		rows.Scan(&id)
+		ids.Add("id", fmt.Sprint(id))
+	}
+	rows.Close()
+	w := chama(t, s, "POST", "/itens/estado", ids, false)
+	if w.Code != 303 || w.Header().Get("Location") != "/triagem?aba=novos" {
+		t.Fatalf("lote = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	var n int
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM item WHERE estado = 'novo'`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("ainda há %d novos", n)
+	}
+	// "volta" de fora do site é ignorada.
+	ids.Set("volta", "https://evil.example/")
+	if w := chama(t, s, "POST", "/itens/estado", ids, false); w.Header().Get("Location") != "/triagem" {
+		t.Fatalf("volta externa devia virar /triagem: %q", w.Header().Get("Location"))
+	}
+}
+
+func TestPaginasInexistentesTemTelaDeVerdade(t *testing.T) {
+	s := servidorFluxo(t)
+	for _, alvo := range []string{"/nao-existe", "/item/99999", "/projetos/99999", "/item/abc"} {
+		w := chama(t, s, "GET", alvo, nil, false)
+		corpo := w.Body.String()
+		if w.Code != 404 && w.Code != 400 {
+			t.Errorf("GET %s = %d", alvo, w.Code)
+		}
+		if !strings.Contains(corpo, `class="nav"`) || !strings.Contains(corpo, "Voltar para Hoje") {
+			t.Errorf("GET %s devia mostrar uma página com menu e saída, veio %q", alvo, corpo)
+		}
+	}
+}
+
+func TestFechamentoSemDiaVoltaParaHoje(t *testing.T) {
+	s := servidorFluxo(t)
+	if w := chama(t, s, "GET", "/fechamento", nil, false); w.Code != 303 || w.Header().Get("Location") != "/" {
+		t.Fatalf("fechamento sem dia = %d", w.Code)
+	}
+	ids := criarItens(t, s, 2, "chamado")
+	chama(t, s, "POST", "/dia/abrir", url.Values{"id": ids}, false)
+	w := chama(t, s, "GET", "/fechamento", nil, false)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Fechar o dia") {
+		t.Fatalf("fechamento com dia aberto = %d", w.Code)
+	}
+}
+
+func TestItemTemAcoesDeEstadoPrazoEProjeto(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/projetos", url.Values{"nome": {"Portal"}}, false)
+	ids := criarItens(t, s, 1, "chamado")
+	corpo := chama(t, s, "GET", "/item/"+ids[0], nil, false).Body.String()
+	for _, quer := range []string{"Concluir", "Descartar", "Aguardando alguém", `action="/item/` + ids[0] + `/prazo"`, `<option value="1"`, "Portal"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("a tela do item devia ter %q", quer)
+		}
+	}
+	w := chama(t, s, "POST", "/item/"+ids[0]+"/prazo", url.Values{"prazo": {"31/12"}}, false)
+	if w.Code != 400 || !strings.Contains(w.Body.String(), "Prazo inválido") {
+		t.Fatalf("prazo inválido = %d", w.Code)
+	}
+	w = chama(t, s, "POST", "/item/"+ids[0]+"/estado", url.Values{"estado": {"concluido"}}, false)
+	if w.Code != 303 || w.Header().Get("Location") != "/item/"+ids[0] {
+		t.Fatalf("concluir = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	corpo = chama(t, s, "GET", "/item/"+ids[0], nil, false).Body.String()
+	if !strings.Contains(corpo, "Reabrir na fila") {
+		t.Errorf("item concluído devia poder reabrir")
+	}
+	// "não pode" vira página com explicação, não texto solto.
+	w = chama(t, s, "POST", "/item/"+ids[0]+"/estado", url.Values{"estado": {"aguardando"}}, false)
+	if w.Code != 400 || !strings.Contains(w.Body.String(), "Voltar para Hoje") {
+		t.Fatalf("transição inválida = %d", w.Code)
+	}
+}
+
+func TestBuscaDoAbrirDiaDevolveCaixasMarcaveis(t *testing.T) {
+	s := servidorFluxo(t)
+	criarItens(t, s, 2, "protocolo")
+	corpo := chama(t, s, "GET", "/busca?q=protocolo&para=abrir", nil, true).Body.String()
+	if strings.Count(corpo, `type="checkbox" name="id"`) != 2 {
+		t.Fatalf("a busca do abrir devia devolver checkboxes: %s", corpo)
+	}
+	corpo = chama(t, s, "GET", "/busca?q=zzz", nil, true).Body.String()
+	if !strings.Contains(corpo, "Nenhum item aberto") {
+		t.Fatalf("busca vazia devia avisar: %q", corpo)
+	}
+}
+
+func TestConfigEmAbasMantemOsFormulariosDepoisDeSalvar(t *testing.T) {
+	s := servidorFluxo(t)
+	corpo := chama(t, s, "GET", "/config", nil, false).Body.String()
+	if !strings.Contains(corpo, `href="/config?aba=acesso"`) || !strings.Contains(corpo, "Seu nome") {
+		t.Fatalf("a Configuração devia ter abas e abrir em Geral")
+	}
+	if strings.Contains(corpo, "Feriados") && strings.Contains(corpo, `id="feriados-lista"`) {
+		t.Fatalf("feriados só na aba Dia")
+	}
+	w := chama(t, s, "POST", "/config/feriados", url.Values{"acao": {"adicionar"}, "data": {"2026-05-02"}, "nome": {"Teste"}}, true)
+	b := w.Body.String()
+	if !strings.Contains(b, `id="feriados-lista"`) || !strings.Contains(b, `name="data"`) || !strings.Contains(b, `hx-vals='{"acao":"remover","data":"2026-05-02"}'`) {
+		t.Fatalf("depois de adicionar, a lista deve voltar inteira com formulário e botão remover: %s", b)
+	}
+	w = chama(t, s, "POST", "/config/geral", url.Values{"nome": {"Fulana"}}, true)
+	if !strings.Contains(w.Body.String(), `class="status ok"`) {
+		t.Fatalf("salvar devia devolver um recado: %s", w.Body.String())
+	}
+	w = chama(t, s, "POST", "/config/painel", url.Values{"porta": {"80"}}, true)
+	if w.Code != 400 {
+		t.Fatalf("porta baixa = %d", w.Code)
+	}
+	w = chama(t, s, "POST", "/config/painel", url.Values{"porta": {"7878"}}, true)
+	if w.Code != 400 {
+		t.Fatalf("porta igual à do TARS = %d", w.Code)
+	}
+	w = chama(t, s, "POST", "/config/atualizacao", url.Values{"modo": {"avisar"}}, true)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Salvo") {
+		t.Fatalf("modo de atualização = %d", w.Code)
+	}
+	if w := chama(t, s, "POST", "/config/atualizacao", url.Values{"modo": {"x"}}, true); w.Code != 400 {
+		t.Fatalf("modo inválido = %d", w.Code)
+	}
+}

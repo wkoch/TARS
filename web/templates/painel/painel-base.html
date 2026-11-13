@@ -1,0 +1,26 @@
+{{define "pn-inicio"}}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="300">
+<title>{{.Titulo}} · Painel TARS</title>
+<link rel="stylesheet" href="/static/tars.css">
+</head>
+<body class="painel">
+<header class="topo"><div class="topo-in">
+<span class="marca">TARS</span><span class="pn-quem">painel{{if .Nome}} de {{.Nome}}{{end}}</span>
+<nav class="nav" aria-label="Painel">
+<a href="/" {{if eq .Nav "geral"}}aria-current="page"{{end}}>Visão geral</a>
+<a href="/projetos" {{if eq .Nav "projetos"}}aria-current="page"{{end}}>Projetos</a>
+<a href="/foco" {{if eq .Nav "foco"}}aria-current="page"{{end}}>Foco</a>
+{{if .MostraTitulo}}<a href="/pendencias" {{if eq .Nav "pendencias"}}aria-current="page"{{end}}>Pendências</a>{{end}}
+</nav>
+</div></header>
+<main>{{end}}
+{{define "pn-fim"}}</main>
+<footer class="pn-rodape"><span>Atualizado em {{.Agora}} · a página se atualiza sozinha a cada 5 minutos</span>
+<span>Dados de {{range $i, $f := .Frescor}}{{if $i}} · {{end}}{{$f.Rotulo}}: {{$f.Quando}}{{end}}</span>
+<span>Painel só de leitura. Não mostra e-mails, solicitantes nem justificativas.</span></footer>
+</body>
+</html>{{end}}
