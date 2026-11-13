@@ -22,13 +22,60 @@ lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
 Release final: v0.1 (ver Releases no GitHub).
 
-## Estado da v0.2 (em trabalho)
+## Estado da v0.2 (código pronto, faltam 3 ações suas)
 
-Extensão do navegador, leitura do eProtocolo e do Workflow, tela Faxina e
-indicador de frescor por fonte.Pré-requisito: etapa 0 da spec (amostra real
-do detalhe do chamado, `docs/spec-v0.2.md` §3) ainda pendente do dono.
-Testes: `go vet` limpo, `go test ./...` verde, builds Linux + Windows do
-mesmo código. Instalar a extensão: [docs/instalar.md](docs/instalar.md) §8.
+O código está pronto (`go vet` limpo, `go test ./...` verde, builds Linux +
+Windows, cobertura 80%). A v0.2 só fecha com estas 3 ações, que só você pode
+fazer no PC do trabalho. Faça nesta ordem:
+
+### 1. Amostra real do detalhe do chamado (etapa 0, ~10 min)
+
+Sem isso o leitor do detalhe (`Protocolo`, `Área`, `Sistemas`, `Prioridade`)
+continua validado contra marcação reconstruída, não a real.
+
+1. No Workflow do Expresso, abra a caixa de chamados e clique num chamado
+   pela coluna **Processo** (abre o quadro de detalhe, `activity_id=984`).
+2. Clique com o botão direito **dentro do quadro que expandiu** →
+   **Inspecionar**. No DevTools, suba até o `<html>` do quadro, clique com o
+   botão direito nele → **Copy → Copy element**.
+3. Cole o conteúdo em `testdata/local/workflow_detalhe_real.html`
+   (pasta ignorada pelo git; pode conter dados reais, nunca é commitada).
+4. Me chame: eu gero `testdata/workflow/detalhe_984.html` com a **mesma
+   marcação** e todos os valores trocados por inventados (nomes, e-mail,
+   telefone, número, área, descrição), sem nenhum `<script>`, apago o
+   `detalhe_984_aproximado.html`, e confiro com `grep` que nenhum dado real
+   ficou antes do commit.
+
+### 2. Validar no PC do trabalho (~15 min + 1 min de espera)
+
+1. Compile e rode o TARS no PC do trabalho. Em **Configuração → Extensão**,
+   preencha **Seu nome nos sistemas** exatamente como aparece em
+   "Atribuído Para" (eProtocolo) e "Atribuído a" (Workflow). Clique em
+   **Gerar token** e copie o token (aparece uma única vez).
+2. No Chrome ou Edge, abra `chrome://extensions` (ou `edge://extensions`),
+   ative o **modo do desenvolvedor** e clique em **Carregar sem
+   compactação**, escolhendo a pasta `extensao/` deste repositório.
+3. Clique no ícone da extensão (ou abra a página de opções), cole o token,
+   clique em **Salvar** e depois em **Testar** (deve responder `ok`).
+4. Abra a tela inicial do eProtocolo e a caixa do Workflow. Em até 1 minuto:
+   - suas pendências, assinaturas e chamados aparecem em **Novos**;
+   - o indicador de frescor no topo fica verde (passe o mouse: mostra cada
+     lista com hora, linhas e completa/parcial/divergente);
+   - a contagem do TARS bate com a da tela em cada lista (ou o TARS avisa
+     a divergência);
+   - um chamado aberto ganha o prazo pela prioridade sem você abrir o
+     detalhe à mão;
+   - a **Faxina** mostra os lotes de arquivar e encaminhar de cada local,
+     com os números prontos para copiar;
+   - **nada muda nos sistemas**: nada recebido, capturado, encaminhado,
+     assinado ou executado (confira no eProtocolo/Workflow).
+
+### 3. Release v0.2
+
+Depois do item 2 validado: eu atualizo este README, gero `tars` e `tars.exe`
+(`CGO_ENABLED=0`, sem `tars.db` junto) e publico a release v0.2 no GitHub.
+
+Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 
 ## Testar a release no Windows
 
