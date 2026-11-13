@@ -1,62 +1,57 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Titulo}} · TARS</title>
-<link rel="stylesheet" href="/static/tars.css">
-<script src="/static/htmx.min.js"></script>
-</head>
-<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
-<header class="topo">
-<nav>
-<a href="/">Hoje</a>
-<a href="/triagem">Triagem</a>
-<a href="/faxina">Faxina</a>
-<a href="/projetos">Projetos</a>
-<a href="/config">Configuração</a>
-</nav>
-<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
-</header>
-<main>
-<h1>{{.Item.Titulo}}</h1>
-<p class="muted">{{.Item.Tipo}} · {{.Item.Estado}} · score {{printf "%.1f" .Item.Score}}</p>
-{{if .Item.Solicitante}}<p>De: {{.Item.Solicitante}}</p>{{end}}
-{{if .Item.Prazo}}<p>Prazo: {{.Item.Prazo}}</p>{{end}}
-{{if .Item.AguardandoAte}}<p>Aguardando quem: {{.Item.AguardandoQuem}} · Próxima checagem: {{.Item.AguardandoAte}}</p>{{end}}
-{{if .SaiuEm}}<p class="saiu">saiu da lista em {{.SaiuEm}}</p>{{end}}
-{{if .AbrirSistema}}<p><a class="btn" href="{{.AbrirSistema}}" target="_blank" rel="noopener">Abrir no sistema</a></p>{{end}}
-{{if .NaFonte}}
-<h2>Na fonte</h2>
-<table>
-{{range .NaFonte}}<tr><th>{{.Rotulo}}</th><td>{{.Valor}}</td></tr>{{end}}
-</table>
-{{end}}
-<h2>Por quê</h2>
-<ul class="porque">
-{{if .Detalhe.prazo.Txt}}<li>Prazo: {{.Detalhe.prazo.Txt}} ({{.Detalhe.prazo.Pts}})</li>{{end}}
-{{if .Detalhe.solicitante.Txt}}<li>Solicitante: {{.Detalhe.solicitante.Txt}} ({{.Detalhe.solicitante.Pts}})</li>{{end}}
-{{if .Detalhe.parado.Txt}}<li>Parado: {{.Detalhe.parado.Txt}} ({{.Detalhe.parado.Pts}})</li>{{end}}
-{{if .Detalhe.tipo.Txt}}<li>Tipo: {{.Detalhe.tipo.Txt}} ({{.Detalhe.tipo.Pts}})</li>{{end}}
-</ul>
-<h2>Pronto quando</h2>
-<form hx-post="/item/{{.Item.ID}}/pronto" hx-swap="outerHTML">
-<input name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200" size="60">
-<button class="btn" type="submit">Salvar</button>
-</form>
-{{if .Resumo}}<h2>Resumo</h2><p>{{.Resumo}}</p>{{end}}
-{{if .Emails}}
-<h2>E-mails da conversa</h2>
-{{range .Emails}}
-<h3>{{.Assunto}}</h3>
-<p class="muted">{{.De}} · {{.Data}}</p>
-<pre class="corpo">{{.Corpo}}</pre>
-{{end}}
-{{end}}
-<h2>Histórico</h2>
-<ul>
-{{range .Historico}}<li>{{.Em}} · {{.Tipo}} · {{.De}} → {{.Para}} ({{.Origem}})</li>{{end}}
-</ul>
-</main>
-</body>
-</html>
+{{template "inicio" .}}
+<a class="voltar" href="/triagem"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>Triagem</a>
+<div class="item-cab">
+ <div>
+  <h1>{{.Item.Titulo}}</h1>
+  <div class="sob">
+   <span class="tipo">{{.TipoNome}}</span>
+   {{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}
+   <span class="selo">{{.Item.Estado}}</span>
+   {{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}
+   {{if .SaiuEm}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>{{end}}
+  </div>
+ </div>
+ <div class="acoes-item">
+  {{if .AbrirSistema}}<a class="btn" href="{{.AbrirSistema}}" target="_blank" rel="noopener"><svg class="ic"><use href="/static/icones.svg#fora"/></svg>Abrir no sistema</a>{{end}}
+  {{if .NaFolha}}<span class="selo">na folha</span>{{else}}<form hx-post="/dia/adicionar" hx-swap="outerHTML" hx-target="this"><input type="hidden" name="item_id" value="{{.Item.ID}}"><input type="hidden" name="origem" value="item"><button class="btn" type="submit">Pôr no dia</button></form>{{end}}
+ </div>
+</div>
+<div class="item-grade">
+ <div>
+  {{if .Resumo}}<div class="secao"><h2>Resumo</h2><p>{{.Resumo}}</p></div>{{end}}
+  {{if .Emails}}<div class="secao"><h2>E-mails da conversa</h2>
+  {{range .Emails}}<div class="email">
+   <h3>{{.Assunto}}</h3>
+   <p class="de">{{.De}} · {{.Data}}</p>
+   <pre class="corpo">{{.Corpo}}</pre>
+  </div>{{end}}
+  </div>{{end}}
+ </div>
+ <aside>
+  <div class="secao">
+   <h2>Por que está aqui</h2>
+   <dl class="fatores">
+    {{range .Fatores}}<div class="fator"><dt>{{.Rotulo}}</dt><dd><meter min="0" max="{{$.MaxPts}}" value="{{.Pts}}"></meter></dd><dd class="pts">+{{pts .Pts}}</dd><small>{{.Txt}}</small></div>{{end}}
+   </dl>
+   <div class="total"><span class="mudo">Score</span><b>{{score .Item.Score}}</b></div>
+  </div>
+  <form class="secao" hx-post="/item/{{.Item.ID}}/pronto" hx-target="this" hx-swap="outerHTML">
+   <h2>Pronto quando</h2>
+   <input class="largo" name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200">
+   <div class="form-linha"><button class="btn" type="submit">Salvar</button></div>
+  </form>
+  {{if .NaFonte}}<div class="secao">
+   <h2>Na fonte</h2>
+   <table class="fonte">
+    {{range .NaFonte}}<tr><th>{{.Rotulo}}</th><td>{{.Valor}}</td></tr>{{end}}
+   </table>
+  </div>{{end}}
+  <div class="secao">
+   <h2>Histórico</h2>
+   <ol class="hist">
+    {{range .Historico}}<li><time>{{.Em}}</time><span>{{.Tipo}} {{.De}} → {{.Para}} ({{.Origem}})</span></li>{{end}}
+   </ol>
+  </div>
+ </aside>
+</div>
+{{template "fim" .}}

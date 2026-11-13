@@ -1,85 +1,57 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triagem · TARS</title>
-<link rel="stylesheet" href="/static/tars.css">
-<script src="/static/htmx.min.js"></script>
-</head>
-<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
-<header class="topo">
-<nav>
-<a href="/">Hoje</a>
-<a href="/triagem">Triagem</a>
-<a href="/faxina">Faxina</a>
-<a href="/projetos">Projetos</a>
-<a href="/config">Configuração</a>
-</nav>
-<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
-</header>
-<main>
-<h1>Triagem</h1>
-<div class="abas">
-<a href="/triagem?aba=novos">Novos ({{.Novos}})</a>
-<a href="/triagem?aba=fila">Fila ({{.Fila}})</a>
-<a href="/triagem?aba=aguardando">Aguardando ({{.Aguardando}})</a>
-<a href="/triagem?aba=encalhados">Encalhados ({{.Encalhados}})</a>
-<a href="/triagem?aba=sairam">Saíram ({{.Sairam}})</a>
+{{template "inicio" .}}
+<div class="cabeca">
+ <div><h1>Triagem</h1><p>Itens novos esperam você dizer que viu. Triar não muda nada na fonte.</p></div>
 </div>
-<div class="filtro-dono">
-<a href="/triagem?aba={{.Aba}}&dono=todos">Todos</a>
-<a href="/triagem?aba={{.Aba}}&dono=meus">Meus</a>
-<a href="/triagem?aba={{.Aba}}&dono=setor">Do setor</a>
+<div class="abas" id="abas" role="tablist">{{template "abas" .}}</div>
+<div class="filtros">
+ <div class="seg" role="group" aria-label="De quem">
+  <a href="/triagem?aba={{.Aba}}&amp;dono=todos" {{if eq .Dono "todos"}}aria-current="true"{{end}}>Todos</a>
+  <a href="/triagem?aba={{.Aba}}&amp;dono=meus" {{if eq .Dono "meus"}}aria-current="true"{{end}}>Meus</a>
+  <a href="/triagem?aba={{.Aba}}&amp;dono=setor" {{if eq .Dono "setor"}}aria-current="true"{{end}}>Do setor</a>
+ </div>
+ <span class="mudo">{{.Resumo}}</span>
 </div>
-{{if eq .Aba "sairam"}}
+{{if and (eq .Aba "sairam") .Itens}}
 <form hx-post="/itens/estado" hx-swap="outerHTML">
 <input type="hidden" name="estado" value="concluido">
 {{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
 <button class="btn" type="submit">Concluir todos</button>
 </form>
 {{end}}
-<div id="lista">
-{{range .Itens}}
-<div class="linha" id="item-{{.ID}}">
-{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}
-{{if .DoSetor}}<span class="setor">setor</span>{{end}}
-<span class="tipo">{{.Tipo}}</span>
-<a href="/item/{{.ID}}">{{.Titulo}}</a>
-{{if .SaiuDaFonte}}<span class="saiu">saiu da lista em {{.SaiuEm}}</span>
-{{if or (eq .Estado "novo") (eq .Estado "triado") (eq .Estado "aguardando")}}<button class="btn" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"concluido"}' hx-target="#item-{{.ID}}" hx-swap="outerHTML">Concluir</button>{{end}}
-{{end}}
+<ul class="lista" id="lista-tri">{{template "tri-linhas" .}}</ul>
+<div class="gaveta">
+ <form class="cartao" hx-post="/nota" hx-swap="outerHTML">
+  <h2>Colar nota</h2>
+  <label class="campo"><span class="sr">Texto da nota</span><textarea name="texto" placeholder="Cole ou digite. Vira um item novo na triagem."></textarea></label>
+  <div class="form-linha"><button class="btn tinta" type="submit">Guardar nota</button></div>
+ </form>
+ <form class="cartao" action="/item/novo" method="post">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <h2>Novo item</h2>
+  <div class="form-linha">
+   <select name="tipo" aria-label="Tipo"><option value="reuniao">reunião</option><option value="assinatura">assinatura</option><option value="chamado">chamado</option><option value="protocolo">protocolo</option></select>
+   <input name="titulo" placeholder="Título" required aria-label="Título">
+  </div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Criar item</button></div>
+ </form>
+</div>
+{{template "fim" .}}
+{{define "abas"}}{{range .Abas}}<a role="tab" aria-selected="{{.Ativa}}" href="/triagem?aba={{.Chave}}&amp;dono={{.Dono}}">{{.Rotulo}}<span class="n">{{.Contagem}}</span></a>{{end}}{{end}}
+{{define "tri-linhas"}}{{range .Itens}}
+<li class="item"><div class="in"><div class="linha">
+<span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span>
+<span class="t"><a href="/item/{{.ID}}">{{.Titulo}}</a></span>
 {{if eq $.Aba "aguardando"}}
-{{if .AguardandoQuem}}<span>{{.AguardandoQuem}}</span>{{end}}
-{{if .AguardandoAte}}<span>{{.AguardandoAte}}</span>{{end}}
+<div class="sob">{{if .AguardandoQuem}}<span>{{.AguardandoQuem}}</span>{{end}}{{if .AguardandoAte}}<span>{{.AguardandoAte}}</span>{{end}}</div>
 {{else}}
-{{if .Solicitante}}<span class="muted">{{.Solicitante}}</span>{{end}}
-{{if .Prazo}}<span>{{.Prazo}}</span>{{end}}
+<div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .DoSetor}}<span class="selo">setor</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
 {{end}}
-<span title="{{.Detalhe.Prazo.Txt}} {{.Detalhe.Solicitante.Txt}} {{.Detalhe.Parado.Txt}} {{.Detalhe.Tipo.Txt}}">{{printf "%.1f" .Score}}</span>
-{{if eq .Estado "novo"}}<button class="btn" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"triado"}' hx-target="#item-{{.ID}}" hx-swap="outerHTML">Triar</button>{{end}}
-</div>
+<div class="porque">{{.PorqueTexto}}</div>
+<div class="lado"><span class="score">{{score .Score}}</span>
+{{if .SaiuDaFonte}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>
+{{if or (eq .Estado "novo") (eq .Estado "triado") (eq .Estado "aguardando")}}<button class="btn peq" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"concluido"}' hx-target="closest li" hx-swap="outerHTML swap:200ms">Concluir</button>{{end}}
+{{else if eq .Estado "novo"}}<button class="btn peq" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"triado"}' hx-target="closest li" hx-swap="outerHTML swap:200ms">Triar</button>{{end}}
+</div></div></div></li>
 {{else}}
-<p class="muted">Nada aqui.</p>
-{{end}}
-</div>
-<h2>Colar nota</h2>
-<form hx-post="/nota" hx-swap="outerHTML">
-<textarea name="texto" rows="3" cols="60" placeholder="Cole ou digite a nota"></textarea><br>
-<button class="btn" type="submit">Guardar nota</button>
-</form>
-<h2>Novo item</h2>
-<form action="/item/novo" method="post">
-<input type="hidden" name="csrf" value="{{.CSRF}}">
-<select name="tipo">
-<option value="reuniao">reunião</option>
-<option value="assinatura">assinatura</option>
-<option value="chamado">chamado</option>
-<option value="protocolo">protocolo</option>
-</select>
-<input name="titulo" placeholder="Título" size="50" required>
-<button class="btn" type="submit">Criar</button>
-</form>
-</main>
-</body>
-</html>
+<li class="vazio"><strong>{{vazioTitulo $.Aba}}</strong>{{vazioTexto $.Aba}}</li>
+{{end}}{{end}}

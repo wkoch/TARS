@@ -120,6 +120,18 @@ func (s *Servidor) listaCategorias() []linhaSimples {
 	return out
 }
 
+// listaCategoriasAtivas devolve só as ativas (para o fechamento).
+func (s *Servidor) listaCategoriasAtivas() []linhaSimples {
+	var todas = s.listaCategorias()
+	var out []linhaSimples
+	for _, c := range todas {
+		if c.Ativa {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func (s *Servidor) configImap(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "formulário inválido", http.StatusBadRequest)

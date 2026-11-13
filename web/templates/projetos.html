@@ -1,42 +1,25 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Projetos · TARS</title>
-<link rel="stylesheet" href="/static/tars.css">
-<script src="/static/htmx.min.js"></script>
-</head>
-<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
-<header class="topo">
-<nav>
-<a href="/">Hoje</a>
-<a href="/triagem">Triagem</a>
-<a href="/faxina">Faxina</a>
-<a href="/projetos">Projetos</a>
-<a href="/config">Configuração</a>
-</nav>
-<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
-</header>
-<main>
-<h1>Projetos</h1>
+{{template "inicio" .}}
+<div class="cabeca"><div><h1>Projetos</h1><p>Projetos e as próximas tarefas de cada um.</p></div></div>
+<ul class="lista">
 {{range .Projetos}}
-<div>
-<span style="color:{{.Cor}}">●</span>
-<a href="/projetos/{{.ID}}">{{.Nome}}</a>
-<span class="muted">{{.Estado}} · {{.Progresso}}% · {{.NTarefas}} tarefas</span>
-{{if .ProxTarefa}}<span>Próxima: {{.ProxTarefa}}</span>{{end}}
-</div>
+<li class="item"><div class="in"><div class="linha">
+<span class="cor cor-{{corClasse .Cor}}"></span>
+<span class="t"><a href="/projetos/{{.ID}}">{{.Nome}}</a></span>
+<div class="sob"><span class="mudo">{{.Estado}} · {{.Progresso}}% · {{.NTarefas}} tarefas</span>{{if .ProxTarefa}}<span>Próxima: {{.ProxTarefa}}</span>{{end}}</div>
+</div></div></li>
 {{else}}
-<p class="muted">Nenhum projeto. Crie o primeiro abaixo.</p>
+<li class="vazio"><strong>Nenhum projeto.</strong>Crie o primeiro abaixo.</li>
 {{end}}
+</ul>
+<div class="cartao">
 <h2>Novo projeto</h2>
 <form action="/projetos" method="post">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="form-linha">
 <input name="nome" placeholder="Nome" required>
 <input name="descricao" placeholder="Descrição">
-<button class="btn" type="submit">Criar projeto</button>
+<button class="btn tinta" type="submit">Criar projeto</button>
+</div>
 </form>
-</main>
-</body>
-</html>
+</div>
+{{template "fim" .}}

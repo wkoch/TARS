@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"tars/internal/dados"
 	"tars/internal/itens"
 	"tars/internal/projetos"
 )
@@ -81,19 +82,54 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 	}
 	novos, fila, aguardando, encalhados := rep.ContarAbas()
 	sairam := rep.ContarSairam()
+	abasVisao := abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono)
 	extra := map[string]any{
-		"Aba": aba, "Dono": dono, "Itens": lista,
+		"Aba": aba, "Dono": dono, "Itens": visaoLinhas(s.db, lista),
 		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
-		"Sairam": sairam, "CSRF": s.csrf,
+		"Sairam": sairam, "CSRF": s.csrf, "Abas": abasVisao,
+		"Resumo": resumoAba(aba, len(lista)),
 	}
-	if r.Header.Get("HX-Request") == "true" {
+	if HX(r) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		for _, it := range lista {
-			w.Write([]byte("<div>" + templateEscape(it.Titulo) + "</div>"))
+		w.Write([]byte(`<div class="abas" id="abas" hx-swap-oob="outerHTML">`))
+		if err := s.tpls.ExecuteTemplate(w, "abas", extra); err != nil {
+			s.erro(w, err)
+			return
 		}
+		w.Write([]byte(`</div>`))
 		return
 	}
 	s.render(w, "triagem.html", base{Titulo: "Triagem"}, extra)
+}
+
+// abaLinha é uma aba com contagem para o template.
+type abaLinha struct {
+	Chave, Rotulo string
+	Contagem      int
+	Ativa         bool
+	Dono          string
+}
+
+func abasContagem(novos, fila, aguardando, encalhados, sairam int, aba, dono string) []abaLinha {
+	cont := map[string]int{"novos": novos, "fila": fila, "aguardando": aguardando, "encalhados": encalhados, "sairam": sairam}
+	nomes := [][2]string{{"novos", "Novos"}, {"fila", "Fila"}, {"aguardando", "Aguardando"}, {"encalhados", "Encalhados"}, {"sairam", "Saíram"}}
+	out := make([]abaLinha, 0, len(nomes))
+	for _, n := range nomes {
+		out = append(out, abaLinha{Chave: n[0], Rotulo: n[1], Contagem: cont[n[0]], Ativa: n[0] == aba, Dono: dono})
+	}
+	return out
+}
+
+func resumoAba(aba string, n int) string {
+	if n == 0 {
+		return ""
+	}
+	un := "itens"
+	if n == 1 {
+		un = "item"
+	}
+	_ = aba
+	return itoa(n) + " " + un + " · ordem por score"
 }
 
 // frescorDetalhe devolve o detalhe por lista (para o title do indicador).
@@ -118,6 +154,27 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 	quem := r.FormValue("aguardando_quem")
 	if err := rep.MudarEstado(id, estado, "usuario", "{}", ate, quem); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if HX(r) {
+		aba := r.URL.Query().Get("aba")
+		dono := r.URL.Query().Get("dono")
+		if aba == "" {
+			aba = "fila"
+		}
+		if dono == "" {
+			dono = "todos"
+		}
+		novos, fila, aguardando, encalhados := rep.ContarAbas()
+		sairam := rep.ContarSairam()
+		extra := map[string]any{"Abas": abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono)}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write([]byte(`<div class="abas" id="abas" hx-swap-oob="outerHTML">`))
+		if err := s.tpls.ExecuteTemplate(w, "abas", extra); err != nil {
+			s.erro(w, err)
+			return
+		}
+		w.Write([]byte(`</div>`))
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -213,6 +270,11 @@ func (s *Servidor) itemPronto(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if HX(r) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write([]byte(`<form class="secao" hx-post="/item/` + itoa(int(id)) + `/pronto" hx-target="this" hx-swap="outerHTML"><h2>Pronto quando</h2><input class="largo" name="pronto_quando" value="` + templateEscape(strings.TrimSpace(r.FormValue("pronto_quando"))) + `" maxlength="200"><div class="form-linha"><button class="btn" type="submit">Salvar</button><span class="confirma mostra">Salvo.</span></div></form>`))
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write([]byte("<span>Salvo.</span>"))
 }
@@ -231,12 +293,55 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 	}
 	hist := s.historico(id)
 	emails := s.emailsDoItem(id)
+	feriados, _ := dados.CarregarFeriados(s.db)
+	prazoTexto, prazoClasse := prazoFolha(it.Prazo, dados.Hoje(), feriados)
+	fatores := fatoresDe(it.ScoreDetalhe)
+	maxPts := 1.0
+	for _, f := range fatores {
+		if f.Pts > maxPts {
+			maxPts = f.Pts
+		}
+	}
+	var naFolha bool
+	_ = s.db.QueryRow(`SELECT COUNT(*) > 0 FROM escolha WHERE item_id = ? AND data = ? AND resultado IS NULL`, id, dados.Hoje()).Scan(&naFolha)
 	s.render(w, "item.html", base{Titulo: it.Titulo}, map[string]any{
 		"Item": it, "Historico": hist, "Emails": emails,
 		"Detalhe": detalheDe(it.ScoreDetalhe), "Resumo": it.Resumo,
 		"NaFonte": rotulosExtra(it.Extra), "AbrirSistema": linkSistema(it),
-		"SaiuEm": saiuEm(it.SaiuDaFonte),
+		"SaiuEm":  saiuEm(it.SaiuDaFonte),
+		"Fatores": fatores, "MaxPts": maxPts,
+		"PrazoTexto": prazoTexto, "PrazoClasse": prazoClasse, "NaFolha": naFolha,
+		"TipoNome": nomeTipoItem(it.Tipo),
 	})
+}
+
+// fatorLinha é um fator do score para a tela do item.
+type fatorLinha struct {
+	Rotulo string
+	Pts    float64
+	Txt    string
+}
+
+// fatoresDe extrai prazo, solicitante, parado e tipo do detalhe, só com Txt.
+func fatoresDe(raw string) []fatorLinha {
+	var d itens.Detalhe
+	if raw != "" {
+		_ = jsonUnmarshal(raw, &d)
+	}
+	comps := []struct {
+		rotulo string
+		c      itens.DetalheComp
+	}{
+		{"Prazo", d.Prazo}, {"Solicitante", d.Solicitante}, {"Parado", d.Parado}, {"Tipo", d.Tipo},
+	}
+	var out []fatorLinha
+	for _, c := range comps {
+		if c.c.Txt == "" {
+			continue
+		}
+		out = append(out, fatorLinha{Rotulo: c.rotulo, Pts: c.c.Pts, Txt: c.c.Txt})
+	}
+	return out
 }
 
 // rotulosExtra traduz as chaves do extra (10.x) para rótulos em português,

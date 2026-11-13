@@ -20,7 +20,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release final: v0.1 (ver Releases no GitHub).
+Release final: v0.2 (ver Releases no GitHub), com a interface "Folhinha".
 
 ## Estado da v0.2 (código pronto, faltam 3 ações suas)
 

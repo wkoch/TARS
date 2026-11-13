@@ -1,28 +1,64 @@
-// tars.js: utilidades próprias da interface (seção 11). Até 50 linhas.
-function copiarNumeros(id) {
-  var el = document.getElementById(id);
+// tars.js: utilidades próprias da interface.
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest("[data-copiar]");
+  if (!b) return;
+  var el = document.getElementById(b.getAttribute("data-copiar"));
   if (!el) return;
-  var texto = el.innerText || el.textContent || "";
+  var t = el.innerText || el.textContent || "";
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(texto).catch(function () { selecionarTexto(el); });
-    return;
-  }
-  selecionarTexto(el);
-}
-function selecionarTexto(el) {
+    navigator.clipboard.writeText(t).catch(function () { sel(el); });
+  } else { sel(el); }
+});
+function sel(el) {
   var r = document.createRange();
   r.selectNodeContents(el);
   var s = window.getSelection();
   s.removeAllRanges();
   s.addRange(r);
 }
-function copiarToken() {
-  var el = document.getElementById("token-novo");
-  if (!el) return;
-  var texto = el.innerText || el.textContent || "";
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(texto).catch(function () { selecionarTexto(el); });
-  } else {
-    selecionarTexto(el);
-  }
+document.addEventListener("htmx:responseError", function (ev) {
+  var a = document.getElementById("erro-acao");
+  if (a) a.textContent = ev.detail.xhr.responseText || "Não foi possível completar a ação.";
+});
+document.addEventListener("change", function (ev) {
+  if (ev.target.matches && ev.target.matches("#f-abrir input[type=checkbox]")) espelhar();
+});
+function espelhar() {
+  var f = document.getElementById("f-abrir"), folha = document.getElementById("folha");
+  if (!f || !folha) return;
+  var chk = Array.prototype.slice.call(f.querySelectorAll("input:checked")), vagas = folha.querySelectorAll(".slot.vazia,.slot.chegou");
+  var conta = folha.querySelector("[data-conta]");
+  if (conta) conta.textContent = chk.length;
+  var pinta = function () {
+    for (var i = 0; i < vagas.length; i++) { mostra(vagas[i], chk[i]); }
+    var livres = f.querySelectorAll("input:not(:checked)"), lim = document.getElementById("limite"), cheia = chk.length >= 6;
+    for (var j = 0; j < livres.length; j++) livres[j].disabled = cheia;
+    if (lim) lim.textContent = cheia ? "A folha tem seis linhas. Desmarque um para trocar." : "";
+  };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(pinta);
+  else pinta();
+}
+function mostra(slot, item) {
+  slot.innerHTML = "";
+  slot.classList.remove("vazia", "chegou");
+  var m = document.createElement("span");
+  m.className = "marcar";
+  m.setAttribute("aria-hidden", "true");
+  slot.appendChild(m);
+  var t = document.createElement("span");
+  t.className = "t";
+  var x = document.createElement("span");
+  x.className = "txt";
+  x.textContent = item ? item.getAttribute("data-titulo") || "" : "Linha livre";
+  t.appendChild(x);
+  slot.appendChild(t);
+  if (!item) { slot.classList.add("vazia"); return; }
+  slot.classList.add("chegou");
+  var meta = document.createElement("div");
+  meta.className = "meta";
+  var tipo = document.createElement("span");
+  tipo.className = "tipo";
+  tipo.textContent = item.getAttribute("data-tipo") || "";
+  meta.appendChild(tipo);
+  slot.appendChild(meta);
 }

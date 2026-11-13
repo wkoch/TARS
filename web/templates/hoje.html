@@ -1,54 +1,13 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Titulo}} · TARS</title>
-<link rel="stylesheet" href="/static/tars.css">
-<script src="/static/htmx.min.js"></script>
-</head>
-<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
-<header class="topo">
-<nav>
-<a href="/">Hoje</a>
-<a href="/triagem">Triagem</a>
-<a href="/faxina">Faxina</a>
-<a href="/projetos">Projetos</a>
-<a href="/config">Configuração</a>
-</nav>
-<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
-</header>
-<main>
-<h1>Hoje{{if .Data}} · {{.Data}}{{end}}</h1>
-<div class="contadores">
-<span><a href="/triagem?aba=novos">novos: {{.Novos}}</a></span>
-<span><a href="/triagem?aba=fila">fila: {{.Fila}}</a></span>
-<span><a href="/triagem?aba=aguardando">aguardando: {{.Aguardando}}</a></span>
-<span><a href="/triagem?aba=encalhados">encalhados: {{.Encalhados}}</a></span>
-{{if .Sairam}}<span><a href="/triagem?aba=sairam">saíram da lista: {{.Sairam}}</a></span>{{end}}
+{{template "inicio" .}}
+<h1 class="sr">Hoje</h1>
+{{if .AvisoAbrir}}<div class="cartao aviso-modo"><p>{{.AvisoAbrir}}</p></div>{{end}}{{if .AvisoFechar}}<div class="cartao aviso-modo"><p>{{.AvisoFechar}}</p></div>{{end}}
+<div class="dia">
+ <div class="bloco"><div class="pilha">{{template "folha" .}}</div></div>
+ <div class="fila-wrap{{if .Troca}} trocando{{end}}" id="fila">
+  {{if .Troca}}<div class="aviso-troca" role="status"><span>Escolha na fila o item que entra no lugar de <b>{{.TrocaTitulo}}</b>.</span><a class="btn peq leve" href="/">Cancelar</a></div>{{end}}
+  <div class="cabeca"><div><h2>Fila</h2><p>Ordem por score. O ponto mostra o peso; o porquê vem embaixo.</p></div><a class="btn peq leve" href="/triagem?aba=fila">Triagem completa</a></div>
+  <nav class="abas" aria-label="Abas da triagem"><a href="/triagem?aba=novos">Novos<span class="n">{{.Novos}}</span></a><a href="/triagem?aba=fila" aria-current="page">Fila<span class="n">{{.ContFila}}</span></a><a href="/triagem?aba=aguardando">Aguardando<span class="n">{{.Aguardando}}</span></a><a href="/triagem?aba=encalhados">Encalhados<span class="n">{{.Encalhados}}</span></a></nav>
+  <ul class="lista" id="fila-hoje">{{if .Fila}}{{template "fila-linhas" .}}{{if gt .FilaMais 0}}<li class="mais"><a href="/triagem?aba=fila">Mais {{.FilaMais}} na fila</a><span class="mudo">mostrando os 8 de maior score</span></li>{{end}}{{else}}<li class="vazio"><strong>Fila vazia</strong>Tudo o que chegou já está na folha ou resolvido.</li>{{end}}</ul>
+ </div>
 </div>
-{{if .AvisoAbrir}}<p>{{.AvisoAbrir}}</p>{{end}}
-{{if .AvisoFechar}}<p>{{.AvisoFechar}}</p>{{end}}
-<div id="escolhas">
-{{range .Escolhas}}
-<div class="linha" id="escolha-{{.ID}}">
-<span>{{.Tipo}}</span>
-<strong>{{.Titulo}}</strong>
-<span>{{printf "%.1f" .Score}}{{if .Motivo}} · {{.Motivo}}{{end}}</span>
-{{if .ProntoQuando}}<div class="porque">Pronto quando: {{.ProntoQuando}}</div>{{end}}
-{{if eq .Resultado ""}}
-<button class="btn" hx-post="/escolha/{{.ID}}/feito" hx-target="#escolhas" hx-swap="outerHTML">Feito</button>
-<form class="inline" hx-post="/escolha/{{.ID}}/trocar" hx-target="#escolhas" hx-swap="outerHTML">
-<input name="item_id" placeholder="id urgente" size="6">
-<button class="btn" type="submit">Trocar por urgente</button>
-</form>
-{{else}}
-<span class="muted">{{.Resultado}}</span>
-{{end}}
-</div>
-{{end}}
-</div>
-<p><a class="btn" href="/fechamento">Fechar o dia</a></p>
-</main>
-</body>
-</html>
+{{template "fim" .}}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"tars/internal/dados"
+	"tars/internal/itens"
 	webfs "tars/web"
 )
 
@@ -48,7 +49,42 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	if _, err := rand.Read(b[:]); err != nil {
 		return nil, err
 	}
-	tpls, err := template.ParseFS(webfs.Templates, "templates/*.html")
+	tpls, err := template.New("tars").Funcs(template.FuncMap{
+		"score": func(f float64) string { return formatarPts(f) },
+		"pts":   func(f float64) string { return formatarPts(f) },
+		"corClasse": func(cor string) string {
+			cor = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(cor)), "#")
+			return cor
+		},
+		"vazioTitulo": func(aba string) string {
+			switch aba {
+			case "novos":
+				return "Nada novo"
+			case "fila":
+				return "Fila vazia"
+			case "aguardando":
+				return "Ninguém devendo resposta"
+			case "encalhados":
+				return "Nada encalhado"
+			default:
+				return "Nada saiu das fontes"
+			}
+		},
+		"vazioTexto": func(aba string) string {
+			switch aba {
+			case "novos":
+				return "Tudo o que chegou já foi triado. O próximo e-mail ou captura aparece aqui."
+			case "fila":
+				return "Nada triado esperando."
+			case "aguardando":
+				return "Itens que você marcar como aguardando aparecem aqui."
+			case "encalhados":
+				return "Nenhum item parado além do limite."
+			default:
+				return "Quando um protocolo ou chamado sumir da lista do sistema, ele aparece aqui."
+			}
+		},
+	}).ParseFS(webfs.Templates, "templates/*.html")
 	if err != nil {
 		return nil, err
 	}
@@ -156,6 +192,12 @@ func (s *Servidor) servirEstatico(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 	case strings.HasSuffix(nome, ".css"):
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	case strings.HasSuffix(nome, ".svg"):
+		w.Header().Set("Content-Type", "image/svg+xml")
+	case strings.HasSuffix(nome, ".ttf"):
+		w.Header().Set("Content-Type", "font/ttf")
+	case strings.HasSuffix(nome, ".txt"):
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	}
 	w.Write(b)
 }
@@ -168,11 +210,17 @@ type base struct {
 
 func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra map[string]any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	novos, _, _, _ := itens.Novo(s.db).ContarAbas()
 	d := map[string]any{
 		"CSRF":           s.csrf,
 		"Titulo":         base.Titulo,
 		"FrescorTexto":   s.frescor(),
 		"FrescorDetalhe": s.detalheFrescor(),
+		"Nav":            navDe(pagina),
+		"Frescor":        s.selosFrescor(),
+	}
+	if novos > 0 {
+		d["NovosNav"] = novos
 	}
 	for k, v := range extra {
 		d[k] = v
@@ -183,46 +231,89 @@ func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra
 	}
 }
 
+// navDe deriva a aba da navegação a partir do nome do template.
+func navDe(pagina string) string {
+	switch pagina {
+	case "hoje.html", "abrir.html", "fechamento.html":
+		return "hoje"
+	case "triagem.html", "item.html":
+		return "triagem"
+	case "faxina.html":
+		return "faxina"
+	case "projetos.html", "projeto.html":
+		return "projetos"
+	case "config.html":
+		return "config"
+	}
+	return ""
+}
+
 func (s *Servidor) erro(w http.ResponseWriter, err error) {
 	s.log.Error("handler", "erro", err)
 	http.Error(w, "erro interno", http.StatusInternalServerError)
 }
 
-func (s *Servidor) frescor() string {
+type SeloFrescor struct {
+	Rotulo string // "e-mail", "eProtocolo", "Workflow"
+	Idade  string // "4 min", "3 h"; vazio quando sem captura
+	Sufixo string // " (parcial)", " (divergente)", " (!)" ou "sem captura"
+	Estado string // "ok" | "aviso" | "erro" | "sem"
+}
+
+// selosFrescor resume a captura mais recente de cada fonte com estado
+// para a moldura. Mesma lógica de frescor(): verde → ok, âmbar → aviso,
+// vermelho e vermelho! → erro, sem captura → sem.
+func (s *Servidor) selosFrescor() []SeloFrescor {
 	cfg, _ := dados.ObterConfig(s.db)
 	verde, ambar := numeroCfg(cfg, "frescor.verde_h", 4), numeroCfg(cfg, "frescor.ambar_h", 24)
-	selos := []string{}
+	selos := []SeloFrescor{}
 	for _, f := range []struct {
 		nome, rotulo string
 	}{{"imap", "e-mail"}, {"eprotocolo", "eProtocolo"}, {"workflow", "Workflow"}} {
 		idade, completa, divergente, erro, tem := seloFonte(s.db, f.nome)
 		if !tem {
-			selos = append(selos, f.rotulo+" sem captura")
+			selos = append(selos, SeloFrescor{Rotulo: f.rotulo, Sufixo: "sem captura", Estado: "sem"})
 			continue
 		}
-		cor := "verde"
+		estado := "ok"
 		switch {
 		case erro || divergente:
-			cor = "vermelho!"
+			estado = "erro"
 		case idade > float64(ambar):
-			cor = "vermelho"
+			estado = "erro"
 		case idade > float64(verde):
-			cor = "âmbar"
+			estado = "aviso"
 		}
-		texto := f.rotulo + " há " + idadeTexto(idade)
+		sufixo := ""
 		if !completa {
-			texto += " (parcial)"
+			sufixo += " (parcial)"
 		}
 		if divergente {
-			texto += " (divergente)"
+			sufixo += " (divergente)"
 		}
 		if erro {
-			texto += " (!)"
+			sufixo += " (!)"
 		}
-		texto += " [" + cor + "]"
-		selos = append(selos, texto)
+		selos = append(selos, SeloFrescor{Rotulo: f.rotulo, Idade: idadeTexto(idade), Sufixo: sufixo, Estado: estado})
 	}
-	return strings.Join(selos, " · ")
+	return selos
+}
+
+func (s *Servidor) frescor() string {
+	cor := map[string]string{"ok": "verde", "aviso": "âmbar", "erro": "vermelho", "sem": ""}
+	partes := []string{}
+	for _, selo := range s.selosFrescor() {
+		texto := selo.Rotulo
+		if selo.Estado != "sem" {
+			texto += " há " + selo.Idade
+		}
+		texto += selo.Sufixo
+		if c := cor[selo.Estado]; c != "" {
+			texto += " [" + c + "]"
+		}
+		partes = append(partes, texto)
+	}
+	return strings.Join(partes, " · ")
 }
 
 // seloFonte resume a captura mais recente de uma fonte: idade em horas,

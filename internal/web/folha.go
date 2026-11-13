@@ -1,0 +1,248 @@
+package web
+
+// Folha do dia: dados para o componente _folha.html (spec seção 5).
+
+import (
+	"database/sql"
+	"fmt"
+	"strings"
+	"time"
+
+	"tars/internal/dados"
+	"tars/internal/foco"
+	"tars/internal/itens"
+)
+
+type Folha struct {
+	Numero   string // "13" (sem zero à esquerda)
+	Semana   string // "sexta-feira"
+	MesAno   string // "Novembro de 2026"
+	Nota     string // vazio quando não há feriado próximo
+	Vermelha bool   // sábado, domingo ou feriado cadastrado
+}
+
+type LinhaFolha struct {
+	EscolhaID    int64
+	ItemID       int64
+	Titulo       string
+	Tipo         string
+	Referencia   string
+	Prazo        string // já formatado "dd/mm" ou "vence hoje" ou "venceu dd/mm"
+	PrazoClasse  string // "hoje" | "vencido" | "perto" (até 2 dias úteis) | ""
+	ProntoQuando string
+	Feito        bool // Resultado == "feito"
+	Resultado    string
+}
+
+var diasSemana = map[time.Weekday]string{
+	time.Sunday: "domingo", time.Monday: "segunda-feira", time.Tuesday: "terça-feira",
+	time.Wednesday: "quarta-feira", time.Thursday: "quinta-feira", time.Friday: "sexta-feira",
+	time.Saturday: "sábado",
+}
+
+var diasSemanaMaiusc = map[time.Weekday]string{
+	time.Sunday: "Domingo", time.Monday: "Segunda-feira", time.Tuesday: "Terça-feira",
+	time.Wednesday: "Quarta-feira", time.Thursday: "Quinta-feira", time.Friday: "Sexta-feira",
+	time.Saturday: "Sábado",
+}
+
+var meses = map[time.Month]string{
+	time.January: "Janeiro", time.February: "Fevereiro", time.March: "Março",
+	time.April: "Abril", time.May: "Maio", time.June: "Junho",
+	time.July: "Julho", time.August: "Agosto", time.September: "Setembro",
+	time.October: "Outubro", time.November: "Novembro", time.December: "Dezembro",
+}
+
+// montarFolha monta o cabeçalho da folha para data "2006-01-02".
+func montarFolha(db *sql.DB, data string) Folha {
+	t, err := time.Parse("2006-01-02", data)
+	if err != nil {
+		return Folha{Numero: data}
+	}
+	f := Folha{
+		Numero: fmt.Sprint(t.Day()),
+		Semana: diasSemana[t.Weekday()],
+		MesAno: meses[t.Month()] + " de " + fmt.Sprint(t.Year()),
+	}
+	feriados, _ := dados.CarregarFeriados(db)
+	f.Vermelha = t.Weekday() == time.Saturday || t.Weekday() == time.Sunday || feriados[data]
+	limite := t.AddDate(0, 0, 7).Format("2006-01-02")
+	var fdata, fnome string
+	if err := db.QueryRow(`SELECT data, nome FROM feriado WHERE data > ? AND data <= ? ORDER BY data LIMIT 1`, data, limite).Scan(&fdata, &fnome); err == nil {
+		ft, _ := time.Parse("2006-01-02", fdata)
+		f.Nota = diasSemanaMaiusc[ft.Weekday()] + ", " + fmt.Sprint(ft.Day()) + ": " + fnome
+	}
+	return f
+}
+
+// notaPartes divide Nota em antes/dia/depois para o template escapar cada parte.
+func (f Folha) NotaAntes() string {
+	i := strings.Index(f.Nota, ", ")
+	if i < 0 {
+		return f.Nota
+	}
+	return f.Nota[:i+2]
+}
+
+func (f Folha) NotaDia() string {
+	i := strings.Index(f.Nota, ", ")
+	if i < 0 {
+		return ""
+	}
+	resto := f.Nota[i+2:]
+	if j := strings.Index(resto, ":"); j >= 0 {
+		return resto[:j]
+	}
+	return resto
+}
+
+func (f Folha) NotaDepois() string {
+	i := strings.Index(f.Nota, ", ")
+	if i < 0 {
+		return ""
+	}
+	resto := f.Nota[i+2:]
+	if j := strings.Index(resto, ":"); j >= 0 {
+		return resto[j:]
+	}
+	return ""
+}
+
+// linhasFolha converte as escolhas do dia em linhas da folha.
+func linhasFolha(db *sql.DB, escolhas []foco.Escolha) []LinhaFolha {
+	rep := itens.Novo(db)
+	feriados, _ := dados.CarregarFeriados(db)
+	hoje := dados.Hoje()
+	var out []LinhaFolha
+	for _, e := range escolhas {
+		l := LinhaFolha{
+			EscolhaID: e.ID, ItemID: e.ItemID, Titulo: e.Titulo,
+			Tipo: nomeTipoItem(e.Tipo), ProntoQuando: e.ProntoQuando,
+			Feito: e.Resultado == "feito", Resultado: e.Resultado,
+		}
+		if it, err := rep.Obter(e.ItemID); err == nil {
+			l.Referencia = it.Referencia
+			l.Prazo, l.PrazoClasse = prazoFolha(it.Prazo, hoje, feriados)
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+func nomeTipoItem(tipo string) string {
+	nomes := map[string]string{
+		"email": "e-mail", "chamado": "chamado", "protocolo": "protocolo",
+		"assinatura": "assinatura", "reuniao": "reunião", "tarefa": "tarefa", "nota": "nota",
+	}
+	if n, ok := nomes[tipo]; ok {
+		return n
+	}
+	return tipo
+}
+
+// prazoFolha formata o prazo e classifica para a folha.
+func prazoFolha(prazo, hoje string, feriados map[string]bool) (texto, classe string) {
+	prazo = strings.TrimSpace(prazo)
+	if prazo == "" {
+		return "", ""
+	}
+	if len(prazo) >= 10 {
+		prazo = prazo[:10]
+	}
+	if prazo == hoje {
+		return "vence hoje", "hoje"
+	}
+	if prazo < hoje {
+		t, err := time.Parse("2006-01-02", prazo)
+		if err != nil {
+			return prazo, "vencido"
+		}
+		return "venceu " + t.Format("02/01"), "vencido"
+	}
+	if dados.SomarDiasUteis(hoje, 2, feriados) >= prazo {
+		t, err := time.Parse("2006-01-02", prazo)
+		if err != nil {
+			return prazo, "perto"
+		}
+		return t.Format("02/01"), "perto"
+	}
+	t, err := time.Parse("2006-01-02", prazo)
+	if err != nil {
+		return prazo, ""
+	}
+	return t.Format("02/01"), ""
+}
+
+func vazias(n int) []int {
+	if n <= 0 {
+		return nil
+	}
+	out := make([]int, n)
+	for i := range out {
+		out[i] = i
+	}
+	return out
+}
+
+// magnitude converte o score em 4 tamanhos fixos.
+func magnitude(score float64) int {
+	switch {
+	case score >= 8:
+		return 4
+	case score >= 5:
+		return 3
+	case score >= 3:
+		return 2
+	}
+	return 1
+}
+
+// porqueTexto monta o motivo da posição: fatores com Txt, na ordem
+// prazo, solicitante, parado, tipo, no formato "<Txt> +<pts>".
+func porqueTexto(det itens.Detalhe) string {
+	ordem := []itens.DetalheComp{det.Prazo, det.Solicitante, det.Parado, det.Tipo}
+	partes := []string{}
+	for _, c := range ordem {
+		if c.Txt == "" {
+			continue
+		}
+		partes = append(partes, c.Txt+" +"+formatarPts(c.Pts))
+	}
+	return strings.Join(partes, " · ")
+}
+
+func formatarPts(v float64) string {
+	s := fmt.Sprintf("%.1f", v)
+	return strings.Replace(s, ".", ",", 1)
+}
+
+// linhaFilaVisao embute LinhaFila e acrescenta os campos calculados da tela.
+type linhaFilaVisao struct {
+	itens.LinhaFila
+	Magnitude   int
+	PorqueTexto string
+	PrazoTexto  string
+	PrazoClasse string
+	TipoNome    string
+}
+
+func visaoLinha(db *sql.DB, l itens.LinhaFila) linhaFilaVisao {
+	feriados, _ := dados.CarregarFeriados(db)
+	prazo, classe := prazoFolha(l.Prazo, dados.Hoje(), feriados)
+	if l.Estado == "aguardando" {
+		prazo, classe = "", ""
+	}
+	return linhaFilaVisao{
+		LinhaFila: l, Magnitude: magnitude(l.Score),
+		PorqueTexto: porqueTexto(l.Detalhe), PrazoTexto: prazo, PrazoClasse: classe,
+		TipoNome: nomeTipoItem(l.Tipo),
+	}
+}
+
+func visaoLinhas(db *sql.DB, lista []itens.LinhaFila) []linhaFilaVisao {
+	out := make([]linhaFilaVisao, 0, len(lista))
+	for _, l := range lista {
+		out = append(out, visaoLinha(db, l))
+	}
+	return out
+}

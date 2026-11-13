@@ -1,39 +1,18 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Faxina · TARS</title>
-<link rel="stylesheet" href="/static/tars.css">
-<script src="/static/htmx.min.js"></script>
-<script src="/static/tars.js"></script>
-</head>
-<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
-<header class="topo">
-<nav>
-<a href="/">Hoje</a>
-<a href="/triagem">Triagem</a>
-<a href="/faxina">Faxina</a>
-<a href="/projetos">Projetos</a>
-<a href="/config">Configuração</a>
-</nav>
-<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
-</header>
-<main>
-<h1>Faxina</h1>
+{{template "inicio" .}}
+<div class="cabeca"><div><h1>Faxina</h1><p>Lotes para resolver de uma vez no sistema de origem.</p></div></div>
 {{range .Lotes}}
-<div class="lote" id="lote-{{.ID}}">
+<div class="cartao" id="lote-{{.ID}}">
 <h2>{{.Titulo}}</h2>
 <p>{{.Contagem}} itens{{if .Antigo}} · mais antigo: {{.Antigo}}{{end}}</p>
-<pre id="nums-{{.ID}}">{{range .Numeros}}{{.}}
+<pre class="corpo ref" id="nums-{{.ID}}">{{range .Numeros}}{{.}}
 {{end}}</pre>
-<button class="btn" type="button" onclick="copiarNumeros('nums-{{.ID}}')">Copiar números</button>
+<div class="acoes-item">
+<button class="btn" type="button" data-copiar="nums-{{.ID}}">Copiar números</button>
 <button class="btn" type="button" hx-post="/faxina/foco" hx-vals='{"lote":"{{.ID}}"}' hx-swap="outerHTML">Pôr no foco</button>
 {{if .Descartar}}<button class="btn" type="button" hx-post="/faxina/descartar" hx-swap="outerHTML">Descartar todos</button>{{end}}
+</div>
 </div>
 {{else}}
 <p>Nenhum lote. A Faxina aparece quando houver protocolos para arquivar ou encaminhar, chamados ou e-mails antigos.</p>
 {{end}}
-</main>
-</body>
-</html>
+{{template "fim" .}}

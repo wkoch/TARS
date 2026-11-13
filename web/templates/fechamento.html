@@ -1,43 +1,45 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fechamento · TARS</title>
-<link rel="stylesheet" href="/static/tars.css">
-<script src="/static/htmx.min.js"></script>
-</head>
-<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
-<header class="topo">
-<nav>
-<a href="/">Hoje</a>
-<a href="/triagem">Triagem</a>
-<a href="/faxina">Faxina</a>
-<a href="/projetos">Projetos</a>
-<a href="/config">Configuração</a>
-</nav>
-<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
-</header>
-<main>
-<h1>Fechamento · {{.Data}}</h1>
-{{range .Pendencias}}
-<div class="linha" id="fech-{{.EscolhaID}}">
-<strong>{{.Titulo}}</strong> <span class="muted">{{.Tipo}}</span>
-<button class="btn" hx-post="/fechamento/{{.EscolhaID}}" hx-vals='{"resultado":"feito"}' hx-target="#fech-{{.EscolhaID}}" hx-swap="outerHTML">Feito</button>
-<form class="inline" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#fech-{{.EscolhaID}}" hx-swap="outerHTML">
-<input type="hidden" name="resultado" value="nao_feito">
-<select name="categoria_id">{{range $.Categorias}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}</select>
-<input name="justificativa" placeholder="por quê (opcional)" maxlength="500">
-<button class="btn" type="submit">Não feito</button>
-</form>
+{{template "inicio" .}}
+<div class="dia">
+ <div class="bloco"><div class="pilha">{{template "folha-fech" .}}</div></div>
+ <div>
+  <div class="cabeca"><div>
+   <h1 class="h-tela">Fechar o dia</h1>
+   <p>Diga o que ficou e por quê. Só você vê a justificativa; a chefe vê só a categoria.</p>
+  </div></div>
+  <div class="cartao" id="fech-resumo">
+   <h2>Como foi</h2>
+   <p class="mudo" id="fech-texto">{{.ResumoTexto}}</p>
+   <div class="form-linha">{{if gt .Pendentes 0}}<button class="btn tinta" type="button" disabled>Fechar e destacar a folha</button>{{else}}<form action="/dia/fechar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>{{end}}<a class="btn leve" href="/">Voltar ao dia</a></div>
+  </div>
+ </div>
 </div>
-{{else}}
-<p class="muted">Nada pendente.</p>
+{{template "fim" .}}
+{{define "folha-fech"}}
+<article class="folha{{if .Folha.Vermelha}} vermelha{{end}}{{if .FolhaExtra}} {{.FolhaExtra}}{{end}}" id="folha" aria-label="Folha do dia {{.Folha.Numero}}">
+<div class="picote">{{.Folha.MesAno}}</div>
+<header class="cab"><span class="num">{{.Folha.Numero}}</span><span class="semana">{{.Folha.Semana}}</span>{{if .Folha.Nota}}<span class="nota-dia">{{.Folha.NotaAntes}}<b>{{.Folha.NotaDia}}</b>{{.Folha.NotaDepois}}</span>{{end}}</header>
+<ol class="linhas">
+{{range .Linhas}}
+<li class="slot{{if .Feito}} feito{{end}}{{if .ResolvidaNao}} resolvido-nao{{end}}" id="fech-{{.EscolhaID}}">
+<span class="marcar" aria-hidden="true"></span><span class="t"><span class="txt">{{.Titulo}}</span></span><div class="meta"><span class="tipo">{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}</div>
+{{if .ResolvidaNao}}<span class="resumo-dia">Não feito · {{.CategoriaNome}}</span>{{end}}
+{{if eq .Resultado ""}}
+<div class="decide">
+ <button class="btn peq" hx-post="/fechamento/{{.EscolhaID}}" hx-vals='{"resultado":"feito"}' hx-target="#folha" hx-swap="outerHTML">Feito</button>
+ <details class="nao-feito">
+  <summary class="btn peq">Não feito</summary>
+  <form class="campos" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#folha" hx-swap="outerHTML">
+   <input type="hidden" name="resultado" value="nao_feito">
+   <label class="campo">Categoria<select name="categoria_id">{{range $.Categorias}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}</select></label>
+   <label class="campo">Por quê (opcional, só você vê)<input name="justificativa" maxlength="500" placeholder="Ex.: aguardando retorno da rede"></label>
+   <div><button class="btn peq tinta" type="submit">Registrar</button></div>
+  </form>
+ </details>
+</div>
 {{end}}
-<form action="/dia/fechar" method="post">
-<input type="hidden" name="csrf" value="{{.CSRF}}">
-<button class="btn" type="submit">Fechar o dia</button>
-</form>
-</main>
-</body>
-</html>
+</li>
+{{end}}
+</ol>
+<footer class="pe"><span class="conta"><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}</span></footer>
+</article>
+{{end}}

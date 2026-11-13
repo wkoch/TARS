@@ -1,0 +1,255 @@
+package web
+
+// Testes da spec-interface (Folhinha), etapas 1–10.
+
+import (
+	"fmt"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"tars/internal/dados"
+	"tars/internal/itens"
+)
+
+// 1. Sem estilo inline: nenhum template com style=, onclick= ou <script> com conteúdo.
+func TestSemEstiloInline(t *testing.T) {
+	raiz := ".."
+	dir := filepath.Join(raiz, "..", "web", "templates")
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range ents {
+		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := string(b)
+		if strings.Contains(c, "style=") {
+			t.Errorf("%s contém style=", e.Name())
+		}
+		if strings.Contains(c, "onclick=") {
+			t.Errorf("%s contém onclick=", e.Name())
+		}
+		for _, linha := range strings.Split(c, "\n") {
+			l := strings.TrimSpace(linha)
+			if strings.HasPrefix(l, "<script") && !strings.Contains(l, "src=") {
+				t.Errorf("%s contém <script> sem src: %s", e.Name(), l)
+			}
+		}
+	}
+}
+
+// 2. Moldura: exatamente um link de navegação com aria-current=page, e o certo.
+func TestMolduraNav(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"N"}}, false)
+	var id int64
+	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
+	casos := []struct {
+		alvo     string
+		esperado string
+	}{
+		{"/", ">Hoje</a>"},
+		{"/triagem", ">Triagem"},
+		{"/item/" + fmt.Sprint(id), ">Triagem"},
+		{"/faxina", ">Faxina</a>"},
+		{"/projetos", ">Projetos</a>"},
+		{"/config", ">Configuração</a>"},
+		{"/fechamento", ">Hoje</a>"},
+	}
+	for _, c := range casos {
+		w := chama(t, s, "GET", c.alvo, nil, false)
+		if w.Code != 200 {
+			t.Errorf("GET %s = %d", c.alvo, w.Code)
+			continue
+		}
+		corpo := w.Body.String()
+		if n := strings.Count(corpo, `aria-current="page"`); n != 1 {
+			t.Errorf("GET %s: %d aria-current, queria 1", c.alvo, n)
+		}
+		if !strings.Contains(corpo, c.esperado) {
+			t.Errorf("GET %s sem %q", c.alvo, c.esperado)
+		}
+	}
+}
+
+// 3. Selos de frescor.
+func TestSelosFrescor(t *testing.T) {
+	s := servidorFluxo(t)
+	selos := s.selosFrescor()
+	if len(selos) != 3 {
+		t.Fatalf("selos = %d, queria 3", len(selos))
+	}
+	for _, selo := range selos {
+		if selo.Estado != "sem" || selo.Sufixo != "sem captura" {
+			t.Fatalf("sem captura: %+v", selo)
+		}
+	}
+	agora := time.Now().UTC()
+	recente := agora.Add(-30 * time.Minute).Format(time.RFC3339)
+	_, _ = s.db.Exec(`INSERT INTO captura(fonte, lista, escopo, linhas, completa, recebida_em) VALUES ('imap','INBOX','x',1,1,?)`, recente)
+	selos = s.selosFrescor()
+	if selos[0].Estado != "ok" || selos[0].Idade == "" {
+		t.Errorf("recente devia ser ok: %+v", selos[0])
+	}
+	velha := agora.Add(-6 * time.Hour).Format(time.RFC3339)
+	_, _ = s.db.Exec(`INSERT INTO captura(fonte, lista, escopo, linhas, completa, recebida_em) VALUES ('eprotocolo','lista','x',1,1,?)`, velha)
+	selos = s.selosFrescor()
+	if selos[1].Estado != "aviso" {
+		t.Errorf("6h devia ser aviso: %+v", selos[1])
+	}
+	muitoVelha := agora.Add(-30 * time.Hour).Format(time.RFC3339)
+	_, _ = s.db.Exec(`INSERT INTO captura(fonte, lista, escopo, linhas, completa, recebida_em) VALUES ('workflow','lista','x',1,1,?)`, muitoVelha)
+	selos = s.selosFrescor()
+	if selos[2].Estado != "erro" {
+		t.Errorf("30h devia ser erro: %+v", selos[2])
+	}
+}
+
+// 4. montarFolha.
+func TestMontarFolha(t *testing.T) {
+	s := servidorFluxo(t)
+	f := montarFolha(s.db, "2026-11-13")
+	if f.Numero != "13" || f.Semana != "sexta-feira" || f.MesAno != "Novembro de 2026" {
+		t.Fatalf("folha = %+v", f)
+	}
+	if !strings.Contains(f.Nota, "15") || !strings.Contains(f.Nota, "República") {
+		t.Errorf("nota devia citar o feriado de 15/11: %q", f.Nota)
+	}
+	if f.Vermelha {
+		t.Error("13/11 (sexta) não é vermelha")
+	}
+	if f2 := montarFolha(s.db, "2026-11-15"); !f2.Vermelha {
+		t.Errorf("15/11 (domingo) devia ser vermelha: %+v", f2)
+	}
+	if f3 := montarFolha(s.db, "2026-11-16"); !strings.Contains(f3.Nota, "20") {
+		t.Errorf("16/11 devia notar 20/11: %q", f3.Nota)
+	}
+}
+
+// 5. magnitude e porqueTexto.
+func TestMagnitudeEPorque(t *testing.T) {
+	for _, c := range []struct {
+		score float64
+		mag   int
+	}{
+		{2.9, 1}, {3, 2}, {4.9, 2}, {5, 3}, {7.9, 3}, {8, 4},
+	} {
+		if got := magnitude(c.score); got != c.mag {
+			t.Errorf("magnitude(%v) = %d, queria %d", c.score, got, c.mag)
+		}
+	}
+	det := itens.Detalhe{
+		Prazo:       itens.DetalheComp{Pts: 4, Txt: "vence hoje"},
+		Solicitante: itens.DetalheComp{Pts: 3, Txt: "chefia"},
+		Parado:      itens.DetalheComp{Pts: 1.1, Txt: "2 dias parado"},
+		Tipo:        itens.DetalheComp{},
+	}
+	if got := porqueTexto(det); got != "vence hoje +4,0 · chefia +3,0 · 2 dias parado +1,1" {
+		t.Errorf("porquê = %q", got)
+	}
+	if got := formatarPts(9.1); got != "9,1" {
+		t.Errorf("score = %q", got)
+	}
+}
+
+// 6. Fragmento da folha.
+func TestFragmentoFolha(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"A"}}, false)
+	var id int64
+	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
+	w := chama(t, s, "POST", "/dia/abrir", url.Values{"id": {fmt.Sprint(id)}}, false)
+	if w.Code != 204 {
+		t.Fatalf("abrir = %d", w.Code)
+	}
+	var esc int64
+	_ = s.db.QueryRow(`SELECT id FROM escolha`).Scan(&esc)
+	w = chama(t, s, "POST", "/escolha/"+fmt.Sprint(esc)+"/feito", nil, true)
+	if w.Code != 200 {
+		t.Fatalf("feito = %d", w.Code)
+	}
+	if corpo := w.Body.String(); !strings.Contains(corpo, `<article class="folha`) || !strings.Contains(corpo, "feito") {
+		t.Errorf("folha sem linha feita: %s", corpo)
+	}
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"B"}}, false)
+	var id2 int64
+	_ = s.db.QueryRow(`SELECT id FROM item WHERE titulo = 'B'`).Scan(&id2)
+	w = chama(t, s, "POST", "/dia/adicionar", url.Values{"item_id": {fmt.Sprint(id2)}}, true)
+	if w.Code != 200 {
+		t.Fatalf("adicionar = %d", w.Code)
+	}
+	if corpo := w.Body.String(); !strings.Contains(corpo, `<article class="folha`) || !strings.Contains(corpo, "hx-swap-oob") {
+		t.Errorf("adicionar devia trazer folha + oob: %s", corpo)
+	}
+}
+
+// 7. Triar devolve abas com oob.
+func TestTriarDevolveAbas(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"T"}}, false)
+	var id int64
+	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
+	w := chama(t, s, "POST", "/item/"+fmt.Sprint(id)+"/estado", url.Values{"estado": {"triado"}}, true)
+	if w.Code != 200 {
+		t.Fatalf("triar = %d", w.Code)
+	}
+	if corpo := w.Body.String(); !strings.Contains(corpo, `id="abas"`) || !strings.Contains(corpo, "hx-swap-oob") {
+		t.Errorf("triar devia trazer abas com oob: %s", corpo)
+	}
+}
+
+// 8. Fontes servidas do próprio binário.
+func TestEstaticoFontes(t *testing.T) {
+	s := servidorFluxo(t)
+	for alvo, ct := range map[string]string{
+		"/static/atkinson-next.ttf": "font/ttf",
+		"/static/icones.svg":        "image/svg+xml",
+	} {
+		r := httptest.NewRequest("GET", alvo, nil)
+		r.Host = "127.0.0.1:7878"
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		if w.Code != 200 || w.Header().Get("Content-Type") != ct {
+			t.Errorf("%s = %d %q, queria 200 %q", alvo, w.Code, w.Header().Get("Content-Type"), ct)
+		}
+	}
+	_ = dados.Agora
+}
+
+// O CSS precisa ter chaves balanceadas: uma chave solta (resto de um bloco
+// removido) faz o navegador descartar regras seguintes, como o layout .dia.
+func TestCSSBalanceado(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "web", "static", "tars.css"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prof := 0
+	for i, l := range strings.Split(string(b), "\n") {
+		prof += strings.Count(l, "{") - strings.Count(l, "}")
+		if prof < 0 {
+			t.Fatalf("tars.css linha %d: chave fechada sem abrir", i+1)
+		}
+	}
+	if prof != 0 {
+		t.Fatalf("tars.css termina com %d chave(s) aberta(s)", prof)
+	}
+}
+
+// O botão "Pôr no dia" da tela do item precisa trocar o formulário pelo
+// botão "Na folha" devolvido pelo servidor.
+func TestItemPorNoDiaTrocaFormulario(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "web", "templates", "item.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `hx-post="/dia/adicionar" hx-swap="outerHTML" hx-target="this"`) {
+		t.Fatal("o formulário Pôr no dia do item deve usar hx-swap=outerHTML em si mesmo")
+	}
+}

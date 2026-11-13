@@ -21,6 +21,12 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	var troca int64
+	if t := r.URL.Query().Get("trocar"); t != "" {
+		if id, err := strconv.ParseInt(t, 10, 64); err == nil {
+			troca = id
+		}
+	}
 	rep := foco.Novo(s.db)
 	hoje := hojeLocal()
 	if pend := rep.FechamentoPendente(); pend != "" && pend != hoje {
@@ -31,28 +37,99 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 		s.abrirTela(w, r, hoje)
 		return
 	}
-	escolhas, err := rep.EscolhasDoDia(hoje)
+	d, err := s.dadosHoje(hoje, troca, r.URL.Query().Get("escolher") == "1")
 	if err != nil {
 		s.erro(w, err)
 		return
 	}
-	novos, fila, aguardando, encalhados := itens.Novo(s.db).ContarAbas()
+	if HX(r) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := s.tpls.ExecuteTemplate(w, "folha", d); err != nil {
+			s.erro(w, err)
+		}
+		return
+	}
+	s.render(w, "hoje.html", base{Titulo: "Hoje"}, d)
+}
+
+// HX diz se a requisição veio do HTMX.
+func HX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
+
+// dadosHoje monta os dados da Hoje (tela cheia e fragmentos).
+func (s *Servidor) dadosHoje(hoje string, troca int64, escolhendo bool) (map[string]any, error) {
+	rep := foco.Novo(s.db)
+	escolhas, err := rep.EscolhasDoDia(hoje)
+	if err != nil {
+		return nil, err
+	}
+	emFolha := map[int64]bool{}
+	for _, e := range escolhas {
+		emFolha[e.ItemID] = true
+	}
+	todas, err := itens.Novo(s.db).ListarAba("fila")
+	if err != nil {
+		return nil, err
+	}
+	var fila []itens.LinhaFila
+	for _, l := range todas {
+		if emFolha[l.ID] {
+			continue
+		}
+		fila = append(fila, l)
+	}
+	mostradas := fila
+	if len(mostradas) > 8 {
+		mostradas = mostradas[:8]
+	}
+	filaMais := len(todas) - len(mostradas) - len(emFolha)
+	linhas := linhasFolha(s.db, escolhas)
+	feitos := 0
+	for _, l := range linhas {
+		if l.Feito {
+			feitos++
+		}
+	}
+	novos, contFila, aguardando, encalhados := itens.Novo(s.db).ContarAbas()
 	sairam := itens.Novo(s.db).ContarSairam()
-	avisoAbrir, avisoFechar := "", ""
-	cfg, _ := dados.ObterConfig(s.db)
-	agoraHM := time.Now().In(dados.Local()).Format("15:04")
-	if la := cfg["foco.lembrete_abrir"]; la != "" && agoraHM >= la && len(escolhas) == 0 {
-		avisoAbrir = "abra o dia"
+	d := map[string]any{
+		"Data": hoje, "Folha": montarFolha(s.db, hoje), "FolhaExtra": "folha-entra",
+		"Modo": "hoje", "Linhas": linhas, "Vazias": vazias(6 - len(linhas)),
+		"Feitos": feitos, "Total": len(linhas),
+		"Fila": visaoLinhas(s.db, mostradas), "FilaMais": filaMais,
+		"Livre":      len(escolhas) < 6,
+		"Novos":      novos,
+		"Encalhados": encalhados, "Sairam": sairam,
+		"Aguardando": aguardando, "ContFila": contFila,
+		"Escolhendo": escolhendo,
 	}
-	if lf := cfg["foco.lembrete_fechar"]; lf != "" && agoraHM >= lf {
-		avisoFechar = "feche o dia"
+	if troca > 0 {
+		var titulo string
+		for _, e := range escolhas {
+			if e.ID == troca && e.Resultado == "" {
+				titulo = e.Titulo
+			}
+		}
+		if titulo != "" {
+			d["Troca"] = troca
+			d["TrocaTitulo"] = titulo
+		}
 	}
-	s.render(w, "hoje.html", base{Titulo: "Hoje"}, map[string]any{
-		"Data": hoje, "Escolhas": escolhas,
-		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
-		"Sairam":     sairam,
-		"AvisoAbrir": avisoAbrir, "AvisoFechar": avisoFechar,
-	})
+	if lf := cfgFocoLembrete(s.db, "foco.lembrete_abrir"); lf != "" && agoraHM() >= lf && len(escolhas) == 0 {
+		d["AvisoAbrir"] = "Já passou da hora de abrir o dia."
+	}
+	if lf := cfgFocoLembrete(s.db, "foco.lembrete_fechar"); lf != "" && agoraHM() >= lf {
+		d["AvisoFechar"] = "Já passou da hora de fechar o dia."
+	}
+	return d, nil
+}
+
+func agoraHM() string {
+	return time.Now().In(dados.Local()).Format("15:04")
+}
+
+func cfgFocoLembrete(db *sql.DB, chave string) string {
+	cfg, _ := dados.ObterConfig(db)
+	return cfg[chave]
 }
 
 func (s *Servidor) abrirTela(w http.ResponseWriter, r *http.Request, hoje string) {
@@ -63,7 +140,9 @@ func (s *Servidor) abrirTela(w http.ResponseWriter, r *http.Request, hoje string
 		return
 	}
 	s.render(w, "abrir.html", base{Titulo: "Abrir o dia"}, map[string]any{
-		"Data": hoje, "Sugestao": sug, "CSRF": s.csrf,
+		"Data": hoje, "Folha": montarFolha(s.db, hoje), "FolhaExtra": "folha-entra",
+		"Modo": "abrir", "Vazias": vazias(6),
+		"Sugestao": visaoLinhas(s.db, sug), "CSRF": s.csrf,
 	})
 }
 
@@ -105,7 +184,19 @@ func (s *Servidor) escolhaFeito(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	s.fragmentoEscolhas(w, hojeLocal())
+	d, err := s.dadosHoje(hojeLocal(), 0, false)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	s.fragmentoFolha(w, d)
+}
+
+func (s *Servidor) fragmentoFolha(w http.ResponseWriter, d map[string]any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.tpls.ExecuteTemplate(w, "folha", d); err != nil {
+		s.erro(w, err)
+	}
 }
 
 func (s *Servidor) escolhaTrocar(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +219,12 @@ func (s *Servidor) escolhaTrocar(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	s.fragmentoEscolhas(w, hojeLocal())
+	d, err := s.dadosHoje(hojeLocal(), 0, false)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	s.render(w, "hoje.html", base{Titulo: "Hoje"}, d)
 }
 
 func (s *Servidor) diaAdicionar(w http.ResponseWriter, r *http.Request) {
@@ -146,23 +242,36 @@ func (s *Servidor) diaAdicionar(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	s.fragmentoEscolhas(w, hojeLocal())
-}
-
-func (s *Servidor) fragmentoEscolhas(w http.ResponseWriter, hoje string) {
-	rep := foco.Novo(s.db)
-	escolhas, err := rep.EscolhasDoDia(hoje)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if r.FormValue("origem") == "item" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write([]byte(`<button class="btn" disabled>Na folha</button>`))
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	for _, e := range escolhas {
-		if e.Resultado != "" {
-			continue
-		}
-		w.Write([]byte("<div id=\"escolha-" + itoa(int(e.ID)) + "\">" + templateEscape(e.Titulo) + "</div>"))
+	d, err := s.dadosHoje(hojeLocal(), 0, false)
+	if err != nil {
+		s.erro(w, err)
+		return
 	}
+	s.fragmentoFolhaMaisFila(w, d)
+}
+
+// fragmentoFolhaMaisFila responde a folha mais a lista da fila atualizada (oob).
+func (s *Servidor) fragmentoFolhaMaisFila(w http.ResponseWriter, d map[string]any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.tpls.ExecuteTemplate(w, "folha", d); err != nil {
+		s.erro(w, err)
+		return
+	}
+	var b strings.Builder
+	b.WriteString(`<ul class="lista" id="fila-hoje" hx-swap-oob="outerHTML">`)
+	troca, _ := d["Troca"].(int64)
+	dLinha := map[string]any{"Fila": d["Fila"], "Livre": d["Livre"], "Troca": troca}
+	if err := s.tpls.ExecuteTemplate(&b, "fila-linhas", dLinha); err != nil {
+		s.erro(w, err)
+		return
+	}
+	b.WriteString(`</ul>`)
+	w.Write([]byte(b.String()))
 }
 
 func (s *Servidor) fechamentoTela(w http.ResponseWriter, r *http.Request) {
@@ -170,15 +279,81 @@ func (s *Servidor) fechamentoTela(w http.ResponseWriter, r *http.Request) {
 	if data == "" {
 		data = hojeLocal()
 	}
-	rep := foco.Novo(s.db)
-	pend, err := rep.Pendencias(data)
+	d, err := s.dadosFechamento(data)
 	if err != nil {
 		s.erro(w, err)
 		return
 	}
-	s.render(w, "fechamento.html", base{Titulo: "Fechamento"}, map[string]any{
-		"Data": data, "Pendencias": pend, "Categorias": s.listaCategorias(), "CSRF": s.csrf,
-	})
+	s.render(w, "fechamento.html", base{Titulo: "Fechamento"}, d)
+}
+
+// linhaFech é uma linha da folha no modo fechamento.
+type linhaFech struct {
+	LinhaFolha
+	CategoriaNome string
+	ResolvidaNao  bool
+}
+
+// dadosFechamento monta os dados da tela de fechamento.
+func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
+	rep := foco.Novo(s.db)
+	escolhas, err := rep.EscolhasDoDia(data)
+	if err != nil {
+		return nil, err
+	}
+	categorias := s.listaCategoriasAtivas()
+	catNome := map[int64]string{}
+	for _, c := range categorias {
+		catNome[c.ID] = c.Nome
+	}
+	linhas := linhasFolha(s.db, escolhas)
+	fech := make([]linhaFech, 0, len(linhas))
+	feitos, justif := 0, 0
+	for i, l := range linhas {
+		f := linhaFech{LinhaFolha: l}
+		e := escolhas[i]
+		switch e.Resultado {
+		case "feito":
+			feitos++
+		case "nao_feito":
+			justif++
+			f.ResolvidaNao = true
+			if e.CategoriaID != nil {
+				f.CategoriaNome = catNome[*e.CategoriaID]
+			}
+		}
+		fech = append(fech, f)
+	}
+	pend := 0
+	for _, e := range escolhas {
+		if e.Resultado == "" {
+			pend++
+		}
+	}
+	return map[string]any{
+		"Data": data, "Folha": montarFolha(s.db, data), "FolhaExtra": "folha-sai",
+		"Modo": "fech", "Linhas": fech, "Feitos": feitos, "Total": len(fech),
+		"Pendentes": pend, "Justificados": justif,
+		"ResumoTexto": textoFechResumo(feitos, justif, pend),
+		"Categorias":  categorias,
+	}, nil
+}
+
+func textoFechResumo(feitos, justif, pend int) string {
+	un := func(n int, um, varios string) string {
+		if n == 1 {
+			return "1 " + um
+		}
+		return itoa(n) + " " + varios
+	}
+	if pend > 0 {
+		s := un(feitos, "feito", "feitos") + ". "
+		if pend == 1 {
+			return s + "Falta 1 para decidir na folha ao lado."
+		}
+		return s + "Faltam " + itoa(pend) + " para decidir na folha ao lado."
+	}
+	return un(feitos, "feito", "feitos") + ", " + un(justif, "justificado", "justificados") + ". Pode fechar."
 }
 
 func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
@@ -206,8 +381,44 @@ func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	data := hojeLocal()
+	if p := rep.FechamentoPendente(); p != "" {
+		data = p
+	} else {
+		var d string
+		_ = s.db.QueryRow(`SELECT data FROM escolha WHERE id = ?`, id).Scan(&d)
+		if d != "" {
+			data = d
+		}
+	}
+	_ = id
+	d, err := s.dadosFechamento(data)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	s.fragmentoFechamento(w, d)
+}
+
+// fragmentoFechamento responde a folha em modo fech mais o cartão "Como foi" (oob).
+func (s *Servidor) fragmentoFechamento(w http.ResponseWriter, d map[string]any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<span>Resolvido.</span>"))
+	if err := s.tpls.ExecuteTemplate(w, "folha-fech", d); err != nil {
+		s.erro(w, err)
+		return
+	}
+	var b strings.Builder
+	b.WriteString(`<div class="cartao" id="fech-resumo" hx-swap-oob="outerHTML">`)
+	b.WriteString(`<h2>Como foi</h2><p class="mudo">` + templateEscape(d["ResumoTexto"].(string)) + `</p>`)
+	b.WriteString(`<div class="form-linha">`)
+	pend, _ := d["Pendentes"].(int)
+	if pend > 0 {
+		b.WriteString(`<button class="btn tinta" disabled>Fechar e destacar a folha</button>`)
+	} else {
+		b.WriteString(`<form action="/dia/fechar" method="post"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>`)
+	}
+	b.WriteString(`<a class="btn leve" href="/">Voltar ao dia</a></div></div>`)
+	w.Write([]byte(b.String()))
 }
 
 func (s *Servidor) diaFechar(w http.ResponseWriter, r *http.Request) {
