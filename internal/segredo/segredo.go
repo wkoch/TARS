@@ -45,3 +45,26 @@ func ApagarImap(usuario string) error {
 	}
 	return nil
 }
+
+// GuardarExtensao grava o token da extensão no cofre (serviço TARS, usuário "extensao").
+func GuardarExtensao(token string) error {
+	if token == "" {
+		return fmt.Errorf("token vazio")
+	}
+	if err := keyring.Set(Servico, "extensao", token); err != nil {
+		return fmt.Errorf("guardar token no cofre: %w", err)
+	}
+	return nil
+}
+
+// LerExtensao lê o token da extensão do cofre. Vazio = nunca gerado.
+func LerExtensao() (string, error) {
+	token, err := keyring.Get(Servico, "extensao")
+	if err == keyring.ErrNotFound {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("ler token do cofre: %w", err)
+	}
+	return token, nil
+}

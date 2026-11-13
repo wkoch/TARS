@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>TARS leitor — opções</title>
+<style>
+body { font-family: sans-serif; max-width: 640px; margin: 2em auto; padding: 0 1em; }
+label { display: block; margin: 1em 0 0.3em; font-weight: bold; }
+input { width: 100%; box-sizing: border-box; }
+.botoes { margin-top: 0.6em; }
+table { border-collapse: collapse; width: 100%; margin-top: 1em; }
+th, td { border: 1px solid #999; padding: 0.3em 0.6em; text-align: left; }
+#estado { min-height: 1.4em; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>TARS leitor</h1>
+<p>Endereço do TARS: <code>http://127.0.0.1:7878</code></p>
+<label for="token">Token</label>
+<input id="token" type="password" autocomplete="off">
+<div class="botoes">
+<button id="salvar" type="button">Salvar</button>
+<button id="testar" type="button">Testar</button>
+</div>
+<p id="estado"></p>
+<h2>Último resultado por lista</h2>
+<table>
+<thead><tr><th>Lista</th><th>Quando</th><th>Linhas</th><th>Erro</th></tr></thead>
+<tbody id="ultimos"></tbody>
+</table>
+<p id="statusDetalhe"></p>
+<script src="opcoes.js"></script>
+</body>
+</html>

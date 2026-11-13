@@ -104,3 +104,169 @@ func TestSomenteLocalhost(t *testing.T) {
 		}
 	}
 }
+
+func raizRepo(t *testing.T) string {
+	t.Helper()
+	abs, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return abs
+}
+
+func lerExtensao(t *testing.T, nome string) string {
+	t.Helper()
+	return conteudo(t, filepath.Join(raizRepo(t), "extensao", nome))
+}
+
+func TestExtensaoManifest(t *testing.T) {
+	c := lerExtensao(t, "manifest.json")
+	for _, esperado := range []string{
+		`"name": "TARS leitor"`,
+		`"version": "0.2.0"`,
+		`"description": "Lê as listas do eProtocolo e do Workflow que você abre e manda para o TARS no seu PC."`,
+		`"service_worker": "servico.js"`,
+		`"options_page": "opcoes.html"`,
+		`"128": "icone-128.png"`,
+		`"https://www.eprotocolo.pr.gov.br/spiweb/*"`,
+		`"https://expresso.pr.gov.br/*"`,
+		`"http://127.0.0.1:7878/*"`,
+		`"all_frames": true`,
+		`"run_at": "document_idle"`,
+		`"js": ["conteudo.js"]`,
+	} {
+		if !strings.Contains(c, esperado) {
+			t.Errorf("manifest.json sem %s", esperado)
+		}
+	}
+	proibidas := []string{`"cookies"`, `"scripting"`, `"tabs"`, `"webRequest"`, `"debugger"`, `"<all_urls>"`}
+	for _, p := range proibidas {
+		if strings.Contains(c, p) {
+			t.Errorf("manifest.json com permissão proibida %s", p)
+		}
+	}
+}
+
+func TestExtensaoManifestPermissoes(t *testing.T) {
+	c := lerExtensao(t, "manifest.json")
+	inicio := strings.Index(c, `"permissions"`)
+	if inicio < 0 {
+		t.Fatal("manifest.json sem permissions")
+	}
+	bloco := c[inicio : inicio+60]
+	_ = bloco
+	// permissions exatamente ["storage","alarms"]
+	permIdx := strings.Index(c, `"permissions"`)
+	abre := strings.Index(c[permIdx:], "[")
+	fecha := strings.Index(c[permIdx+abre:], "]")
+	lista := c[permIdx+abre+1 : permIdx+abre+fecha]
+	partes := strings.Split(lista, ",")
+	var limpas []string
+	for _, p := range partes {
+		p = strings.TrimSpace(p)
+		p = strings.Trim(p, `"`)
+		if p != "" {
+			limpas = append(limpas, p)
+		}
+	}
+	if len(limpas) != 2 || limpas[0] != "storage" || limpas[1] != "alarms" {
+		t.Errorf("permissions deve ser exatamente [storage alarms], achado %v", limpas)
+	}
+	hpIdx := strings.Index(c, `"host_permissions"`)
+	if hpIdx < 0 {
+		t.Fatal("manifest.json sem host_permissions")
+	}
+	ah := strings.Index(c[hpIdx:], "[")
+	fh := strings.Index(c[hpIdx+ah:], "]")
+	lh := c[hpIdx+ah+1 : hpIdx+ah+fh]
+	var hosts []string
+	for _, p := range strings.Split(lh, ",") {
+		p = strings.TrimSpace(p)
+		p = strings.Trim(p, `"`)
+		if p != "" {
+			hosts = append(hosts, p)
+		}
+	}
+	esperados := []string{
+		"https://www.eprotocolo.pr.gov.br/spiweb/*",
+		"https://expresso.pr.gov.br/*",
+		"http://127.0.0.1:7878/*",
+	}
+	if len(hosts) != len(esperados) {
+		t.Fatalf("host_permissions deve ter 3 itens, achado %v", hosts)
+	}
+	for i, e := range esperados {
+		if hosts[i] != e {
+			t.Errorf("host_permissions[%d] = %q, esperado %q", i, hosts[i], e)
+		}
+	}
+}
+
+func TestExtensaoSemAcao(t *testing.T) {
+	proibidos := []string{".click(", "dispatchEvent(", ".submit(", "requestSubmit(", "document.cookie", "chrome.cookies", "eval(", "new Function"}
+	for _, arq := range []string{"conteudo.js", "servico.js"} {
+		c := lerExtensao(t, arq)
+		for _, p := range proibidos {
+			if strings.Contains(c, p) {
+				t.Errorf("extensao/%s contém %q (proibido, spec 6.3/6.4)", arq, p)
+			}
+		}
+	}
+}
+
+func TestExtensaoFetch(t *testing.T) {
+	conteudoJS := lerExtensao(t, "conteudo.js")
+	if strings.Contains(conteudoJS, "fetch(") {
+		t.Errorf("conteudo.js não pode conter fetch(")
+	}
+	servico := lerExtensao(t, "servico.js")
+	n := strings.Count(servico, "fetch(")
+	if n != 2 {
+		t.Errorf("servico.js deve conter fetch( exatamente 2x, achado %d", n)
+	}
+	for _, fn := range []string{"enviarAoTars", "buscarDetalheChamado"} {
+		if !strings.Contains(servico, fn) {
+			t.Errorf("servico.js sem função %s", fn)
+		}
+	}
+}
+
+func TestExtensaoDetalheAtivo(t *testing.T) {
+	servico := lerExtensao(t, "servico.js")
+	if !strings.Contains(servico, `URL_DETALHE = /^https:\/\/expresso\.pr\.gov\.br\/index\.php\?menuaction=workflow\.run_activity\.go&iid=\d+&activity_id=984$/`) {
+		t.Errorf("servico.js sem a constante URL_DETALHE literal de 6.5")
+	}
+	// activity_id=974 não pode aparecer em .js nem .go fora deste teste
+	raiz := raizRepo(t)
+	err := filepath.Walk(raiz, func(caminho string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			nome := info.Name()
+			if nome == ".git" || nome == ".trail" || nome == "testdata" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		seJS := strings.HasSuffix(caminho, ".js")
+		seGo := strings.HasSuffix(caminho, ".go")
+		if !seJS && !seGo {
+			return nil
+		}
+		if strings.HasSuffix(caminho, "invariantes_test.go") {
+			return nil
+		}
+		b, err := os.ReadFile(caminho)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(b), "activity_id=974") {
+			t.Errorf("%s contém activity_id=974 (proibido, spec 6.5)", caminho)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

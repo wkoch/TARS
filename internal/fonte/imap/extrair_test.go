@@ -85,3 +85,22 @@ func TestCortarNaoQuebraRuna(t *testing.T) {
 		t.Fatalf("corte inválido: %q", got)
 	}
 }
+
+// ehAnexo decide o que é anexo: attachment, filename, tipo não-texto ou name=.
+// Exercitado via Extrair com multipart: cada parte testa um ramo.
+func TestEhAnexoRamos(t *testing.T) {
+	corpo := "--B\r\nContent-Type: text/plain\r\n\r\nprincipal\r\n" +
+		"--B\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment\r\n\r\nPDF\r\n" +
+		"--B\r\nContent-Type: text/plain; name=\"a.txt\"\r\n\r\nNAME\r\n" +
+		"--B--\r\n"
+	bruto := "From: a@exemplo.com\r\nSubject: a\r\nDate: Mon, 10 Nov 2026 10:00:00 -0300\r\nMessage-ID: <ax@e>\r\nContent-Type: multipart/mixed; boundary=\"B\"\r\n\r\n" + corpo
+	c := Extrair([]byte(bruto), int64(len(bruto)), time.Now())
+	if !strings.Contains(c.Corpo, "principal") {
+		t.Fatalf("corpo perdido: %q", c.Corpo)
+	}
+	for _, vazou := range []string{"PDF", "NAME"} {
+		if strings.Contains(c.Corpo, vazou) {
+			t.Fatalf("anexo %q vazou: %q", vazou, c.Corpo)
+		}
+	}
+}

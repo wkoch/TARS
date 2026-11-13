@@ -2,7 +2,6 @@ package imap
 
 import (
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -269,7 +268,7 @@ func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32,
 				return rollback(err)
 			}
 		} else {
-			if err := recalcular(tx, s.db, itemID); err != nil {
+			if err := recalcular(tx, itemID); err != nil {
 				return rollback(err)
 			}
 		}
@@ -316,7 +315,7 @@ func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32,
 	if err := dados.RegistrarEvento(tx, "item_criado", &itemID, nil, "", titulo, "imap", "{}"); err != nil {
 		return rollback(err)
 	}
-	if err := recalcular(tx, s.db, itemID); err != nil {
+	if err := recalcular(tx, itemID); err != nil {
 		return rollback(err)
 	}
 	return tx.Commit()
@@ -367,7 +366,7 @@ func criarItemNota(tx *sql.Tx, db *sql.DB, emailID int64, c Campos) error {
 	if err := dados.RegistrarEvento(tx, "item_criado", &itemID, nil, "", titulo, "imap", "{}"); err != nil {
 		return err
 	}
-	return recalcular(tx, db, itemID)
+	return recalcular(tx, itemID)
 }
 
 func buscarItemConversa(tx *sql.Tx, ids []string) int64 {
@@ -404,65 +403,8 @@ func casaFiltro(tx *sql.Tx, campo, valor string) bool {
 	return false
 }
 
-func carregarCfg(tx *sql.Tx) (map[string]string, error) {
-	cfg := map[string]string{}
-	rows, err := tx.Query(`SELECT chave, valor FROM config`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var k, v string
-		rows.Scan(&k, &v)
-		cfg[k] = v
-	}
-	return cfg, rows.Err()
-}
-
-func paraCfg(cfg map[string]string) itens.ConfigScore {
-	pf := func(chave string, padrao float64) float64 {
-		var v float64
-		if _, err := fmt.Sscanf(cfg[chave], "%f", &v); err != nil {
-			return padrao
-		}
-		return v
-	}
-	return itens.ConfigScore{
-		Pesos: map[string]float64{
-			"prazo": pf("peso.prazo", 30), "solicitante": pf("peso.solicitante", 25),
-			"parado": pf("peso.parado", 20), "tipo": pf("peso.tipo", 10), "sinal_ia": pf("peso.sinal_ia", 15),
-		},
-		Tipos: map[string]float64{
-			"assinatura": pf("tipo.assinatura", 1.0), "reuniao": pf("tipo.reuniao", 0.8),
-			"chamado": pf("tipo.chamado", 0.7), "protocolo": pf("tipo.protocolo", 0.6),
-			"tarefa": pf("tipo.tarefa", 0.6), "email": pf("tipo.email", 0.4), "nota": pf("tipo.nota", 0.3),
-		},
-		ParadoCheio: pf("parado.dias_cheio", 30),
-	}
-}
-
-func recalcular(tx *sql.Tx, db *sql.DB, itemID int64) error {
-	cfg, err := carregarCfg(tx)
-	if err != nil {
-		return err
-	}
-	var tipo, prazoN, solicitante, mov string
-	var prazo sql.NullString
-	err = tx.QueryRow(`SELECT tipo, prazo, solicitante, ultimo_movimento FROM item WHERE id = ?`, itemID).
-		Scan(&tipo, &prazo, &solicitante, &mov)
-	if err != nil {
-		return fmt.Errorf("recalcular score: %w", err)
-	}
-	prazoN = ""
-	if prazo.Valid {
-		prazoN = prazo.String
-	}
-	score, detalhe := itens.Calcular(tipo, prazoN, solicitante, mov, paraCfg(cfg), dados.Hoje())
-	b, _ := json.Marshal(detalhe)
-	if _, err := tx.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), itemID); err != nil {
-		return fmt.Errorf("recalcular score: %w", err)
-	}
-	return nil
+func recalcular(tx *sql.Tx, itemID int64) error {
+	return itens.RecalcularTx(tx, itemID)
 }
 func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta string, uidValidity uint32) {
 	if cfg["imap.respondido_conclui"] != "true" {

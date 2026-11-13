@@ -2,10 +2,12 @@ package web
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"tars/internal/itens"
 	"tars/internal/projetos"
@@ -13,7 +15,15 @@ import (
 
 func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("GET /static/", s.servirEstatico)
+	s.Mux.HandleFunc("POST /captura", s.capturaReceber)
+	s.Mux.HandleFunc("GET /captura/pendentes", s.capturaPendentes)
+	s.Mux.HandleFunc("GET /faxina", s.faxinaTela)
+	s.Mux.HandleFunc("POST /faxina/foco", s.faxinaFoco)
+	s.Mux.HandleFunc("POST /faxina/descartar", s.faxinaDescartar)
+	s.Mux.HandleFunc("POST /config/extensao", s.configExtensao)
+	s.Mux.HandleFunc("POST /config/extensao/token", s.configExtensaoToken)
 	s.Mux.HandleFunc("GET /", s.hoje)
+	s.Mux.HandleFunc("GET /frescor", s.frescorDetalhe)
 	s.Mux.HandleFunc("GET /triagem", s.triagem)
 	s.Mux.HandleFunc("POST /item/{id}/estado", s.itemEstado)
 	s.Mux.HandleFunc("POST /itens/estado", s.itensEstadoLote)
@@ -43,6 +53,8 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /config/imap", s.configImap)
 	s.Mux.HandleFunc("POST /config/imap/testar", s.configImapTestar)
 	s.Mux.HandleFunc("POST /config/notas", s.configNotas)
+	s.Mux.HandleFunc("POST /config/geral", s.configGeral)
+	s.Mux.HandleFunc("POST /config/feriados", s.configFeriado)
 	s.Mux.HandleFunc("POST /config/pesos", s.configPesos)
 	s.Mux.HandleFunc("POST /config/foco", s.configFoco)
 	s.Mux.HandleFunc("POST /config/silencio", s.configSilencio)
@@ -57,17 +69,22 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 	if aba == "" {
 		aba = "fila"
 	}
+	dono := r.URL.Query().Get("dono")
+	if dono == "" {
+		dono = "todos"
+	}
 	rep := itens.Novo(s.db)
-	lista, err := rep.ListarAba(aba)
+	lista, err := rep.ListarAbaDono(aba, dono)
 	if err != nil {
 		s.erro(w, err)
 		return
 	}
 	novos, fila, aguardando, encalhados := rep.ContarAbas()
+	sairam := rep.ContarSairam()
 	extra := map[string]any{
-		"Aba": aba, "Itens": lista,
+		"Aba": aba, "Dono": dono, "Itens": lista,
 		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
-		"CSRF": s.csrf,
+		"Sairam": sairam, "CSRF": s.csrf,
 	}
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -77,6 +94,12 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, "triagem.html", base{Titulo: "Triagem"}, extra)
+}
+
+// frescorDetalhe devolve o detalhe por lista (para o title do indicador).
+func (s *Servidor) frescorDetalhe(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Write([]byte(s.detalheFrescor()))
 }
 
 func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
@@ -211,7 +234,137 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "item.html", base{Titulo: it.Titulo}, map[string]any{
 		"Item": it, "Historico": hist, "Emails": emails,
 		"Detalhe": detalheDe(it.ScoreDetalhe), "Resumo": it.Resumo,
+		"NaFonte": rotulosExtra(it.Extra), "AbrirSistema": linkSistema(it),
+		"SaiuEm": saiuEm(it.SaiuDaFonte),
 	})
+}
+
+// rotulosExtra traduz as chaves do extra (10.x) para rótulos em português,
+// pulando prazo_manual (10.6).
+func rotulosExtra(raw string) []extraLinha {
+	if strings.TrimSpace(raw) == "" || strings.TrimSpace(raw) == "{}" {
+		return nil
+	}
+	var m map[string]any
+	if err := jsonUnmarshal(raw, &m); err != nil {
+		return nil
+	}
+	rotulos := map[string]string{
+		"cod_pendencia": "cód. pendência", "local": "local",
+		"finalidade": "finalidade", "situacao": "situação",
+		"dias_no_local": "dias no local", "iid": "iid",
+		"processo": "processo", "categoria": "categoria",
+		"atividade": "atividade", "prioridade_icone": "prioridade (ícone)",
+		"area": "área", "email": "e-mail", "telefone": "telefone",
+		"sistemas": "sistemas", "prioridade": "prioridade",
+		"servico": "serviço", "detalhe_em": "detalhe em",
+		"prazo_origem": "prazo (origem)",
+	}
+	ordem := []string{"cod_pendencia", "local", "finalidade", "situacao", "dias_no_local",
+		"iid", "processo", "categoria", "atividade", "prioridade_icone",
+		"prioridade", "servico", "solicitante", "area", "email", "telefone",
+		"sistemas", "detalhe_em", "prazo_origem"}
+	var out []extraLinha
+	for _, k := range ordem {
+		v, ok := m[k]
+		if !ok {
+			continue
+		}
+		texto := textoExtra(v)
+		if texto == "" {
+			continue
+		}
+		out = append(out, extraLinha{Rotulo: rotulos[k], Valor: texto})
+	}
+	for k, v := range m {
+		if _, conhecido := rotulos[k]; conhecido {
+			continue
+		}
+		if k == "prazo_manual" {
+			continue
+		}
+		if texto := textoExtra(v); texto != "" {
+			out = append(out, extraLinha{Rotulo: k, Valor: texto})
+		}
+	}
+	return out
+}
+
+type extraLinha struct {
+	Rotulo, Valor string
+}
+
+func textoExtra(v any) string {
+	switch t := v.(type) {
+	case string:
+		return t
+	case []any:
+		var partes []string
+		for _, p := range t {
+			if s, ok := p.(string); ok && s != "" {
+				partes = append(partes, s)
+			}
+		}
+		return strings.Join(partes, ", ")
+	case float64:
+		return itoa(int(t))
+	case bool:
+		if t {
+			return "sim"
+		}
+		return "não"
+	default:
+		return ""
+	}
+}
+
+// linkSistema monta o "Abrir no sistema" (12): protocolo no eProtocolo,
+// chamado na URL de detalhe (6.5). Vazio quando não se aplica.
+func linkSistema(it *itens.Item) string {
+	extras := map[string]any{}
+	_ = jsonUnmarshal(it.Extra, &extras)
+	switch it.Tipo {
+	case "protocolo":
+		num := textoExtra(extras["numero"])
+		if num == "" {
+			num = it.Referencia
+		}
+		digitos := ""
+		for _, r := range num {
+			if r >= '0' && r <= '9' {
+				digitos += string(r)
+			}
+		}
+		if digitos == "" {
+			digitos = it.Referencia
+		}
+		if digitos == "" {
+			return ""
+		}
+		return "https://www.eprotocolo.pr.gov.br/spiweb/consultarProtocoloDigital.do?action=pesquisar&numeroProtocolo=" + digitos
+	case "chamado":
+		iid := textoExtra(extras["iid"])
+		if iid == "" {
+			return ""
+		}
+		return "https://expresso.pr.gov.br/index.php?menuaction=workflow.run_activity.go&iid=" + iid + "&activity_id=984"
+	}
+	return ""
+}
+
+// saiuEm formata saiu_da_fonte (RFC 3339) como dd/mm.
+func saiuEm(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if t, err := timeParse(raw); err == nil {
+		return t.Format("02/01")
+	}
+	if len(raw) >= 10 {
+		return raw[8:10] + "/" + raw[5:7]
+	}
+	return raw
 }
 
 func (s *Servidor) itemNovo(w http.ResponseWriter, r *http.Request) {
@@ -459,6 +612,14 @@ func (s *Servidor) tarefaMover(w http.ResponseWriter, r *http.Request, dir int) 
 func templateEscape(s string) string {
 	r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&#34;")
 	return r.Replace(s)
+}
+
+func jsonUnmarshal(raw string, v any) error {
+	return json.Unmarshal([]byte(raw), v)
+}
+
+func timeParse(raw string) (time.Time, error) {
+	return time.Parse(time.RFC3339, raw)
 }
 
 func detalheDe(raw string) map[string]map[string]string {

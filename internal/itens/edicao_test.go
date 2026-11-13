@@ -188,7 +188,7 @@ func TestEdicaoCompleta(t *testing.T) {
 	}
 
 	tx, _ := db.Begin()
-	if err := recalcularTx(tx, db, 9999); err == nil {
+	if err := RecalcularTx(tx, 9999); err == nil {
 		t.Fatal("recalcular some deveria falhar")
 	}
 	tx.Rollback()
@@ -198,5 +198,17 @@ func TestEdicaoCompleta(t *testing.T) {
 	db.Close()
 	if _, err := carregarCfgScore(db); err == nil {
 		t.Fatal("banco fechado deveria falhar")
+	}
+}
+
+func TestNovoID(t *testing.T) {
+	a, b := NovoID(), NovoID()
+	if len(a) != 32 || len(b) != 32 || a == b {
+		t.Fatalf("ids invalidos: %q %q", a, b)
+	}
+	for _, c := range a {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			t.Fatalf("id nao-hex: %q", a)
+		}
 	}
 }

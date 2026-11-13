@@ -143,6 +143,17 @@ var configPadrao = [][2]string{
 	{"tipo.nota", "0.3"},
 	{"parado.dias_cheio", "30"},
 	{"encalhado.dias", "90"},
+	{"frescor.verde_h", "4"},
+	{"frescor.ambar_h", "24"},
+	{"workflow.detalhe_ativo", "true"},
+	{"faxina.chamado_dias", "30"},
+	{"faxina.email_dias", "30"},
+	{"sla.urgencia", "2"},
+	{"sla.alta", "5"},
+	{"sla.media", "15"},
+	{"sla.baixa", "30"},
+	{"sla.emergencia", "0"},
+	{"usuario.nome", ""},
 	{"foco.lembrete_abrir", "09:30"},
 	{"foco.lembrete_fechar", "17:00"},
 	{"backup.manter", "14"},
@@ -240,4 +251,44 @@ func RegistrarEvento(tx *sql.Tx, tipo string, itemID, projetoID *int64, de, para
 		return fmt.Errorf("registrar evento %s: %w", tipo, err)
 	}
 	return nil
+}
+
+func SomarDiasUteis(inicio string, n int, feriados map[string]bool) string {
+	if n <= 0 {
+		return inicio
+	}
+	dia, err := time.Parse("2006-01-02", inicio)
+	if err != nil {
+		return inicio
+	}
+	restam := n
+	for restam > 0 {
+		dia = dia.AddDate(0, 0, 1)
+		dow := dia.Weekday()
+		if dow == time.Saturday || dow == time.Sunday {
+			continue
+		}
+		if feriados[dia.Format("2006-01-02")] {
+			continue
+		}
+		restam--
+	}
+	return dia.Format("2006-01-02")
+}
+
+func CarregarFeriados(db *sql.DB) (map[string]bool, error) {
+	out := map[string]bool{}
+	rows, err := db.Query(`SELECT data FROM feriado`)
+	if err != nil {
+		return out, fmt.Errorf("ler feriados: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var d string
+		if err := rows.Scan(&d); err != nil {
+			return out, fmt.Errorf("ler feriados: %w", err)
+		}
+		out[d] = true
+	}
+	return out, rows.Err()
 }

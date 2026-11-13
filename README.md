@@ -22,6 +22,14 @@ lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
 Release final: v0.1 (ver Releases no GitHub).
 
+## Estado da v0.2 (em trabalho)
+
+Extensão do navegador, leitura do eProtocolo e do Workflow, tela Faxina e
+indicador de frescor por fonte.Pré-requisito: etapa 0 da spec (amostra real
+do detalhe do chamado, `docs/spec-v0.2.md` §3) ainda pendente do dono.
+Testes: `go vet` limpo, `go test ./...` verde, builds Linux + Windows do
+mesmo código. Instalar a extensão: [docs/instalar.md](docs/instalar.md) §8.
+
 ## Testar a release no Windows
 
 1. Baixe o `tars-windows.exe` na release v0.1 (ver Releases no GitHub),

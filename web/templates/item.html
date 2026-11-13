@@ -12,10 +12,11 @@
 <nav>
 <a href="/">Hoje</a>
 <a href="/triagem">Triagem</a>
+<a href="/faxina">Faxina</a>
 <a href="/projetos">Projetos</a>
 <a href="/config">Configuração</a>
 </nav>
-<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
 </header>
 <main>
 <h1>{{.Item.Titulo}}</h1>
@@ -23,6 +24,14 @@
 {{if .Item.Solicitante}}<p>De: {{.Item.Solicitante}}</p>{{end}}
 {{if .Item.Prazo}}<p>Prazo: {{.Item.Prazo}}</p>{{end}}
 {{if .Item.AguardandoAte}}<p>Aguardando quem: {{.Item.AguardandoQuem}} · Próxima checagem: {{.Item.AguardandoAte}}</p>{{end}}
+{{if .SaiuEm}}<p class="saiu">saiu da lista em {{.SaiuEm}}</p>{{end}}
+{{if .AbrirSistema}}<p><a class="btn" href="{{.AbrirSistema}}" target="_blank" rel="noopener">Abrir no sistema</a></p>{{end}}
+{{if .NaFonte}}
+<h2>Na fonte</h2>
+<table>
+{{range .NaFonte}}<tr><th>{{.Rotulo}}</th><td>{{.Valor}}</td></tr>{{end}}
+</table>
+{{end}}
 <h2>Por quê</h2>
 <ul class="porque">
 {{if .Detalhe.prazo.Txt}}<li>Prazo: {{.Detalhe.prazo.Txt}} ({{.Detalhe.prazo.Pts}})</li>{{end}}

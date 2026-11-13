@@ -132,3 +132,80 @@ func TestProjetoErros(t *testing.T) {
 		t.Fatal("criar com banco fechado deveria falhar")
 	}
 }
+
+func TestConcluirComDescarte(t *testing.T) {
+	db, err := dados.Abrir(t.TempDir() + "/p3.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	rep := Novo(db)
+	it := itens.Novo(db)
+	id, err := rep.Criar("Faxina", "desc", "#8f4d08", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := it.CriarTarefa(id, "aberta", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	// Sem descartar e com tarefa aberta: falha.
+	if err := rep.ConcluirComDescarte(id, false); err == nil {
+		t.Error("com tarefa aberta devia falhar")
+	}
+	// Com descartar: conclui e descarta a tarefa.
+	if err := rep.ConcluirComDescarte(id, true); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id = ? AND estado = 'descartado'`, id).Scan(&n)
+	if n != 1 {
+		t.Errorf("descartadas = %d, queria 1", n)
+	}
+	// Já concluído: sem erro, sem nada.
+	if err := rep.ConcluirComDescarte(id, true); err != nil {
+		t.Errorf("re-concluir = %v", err)
+	}
+}
+
+func TestProgressoLimites(t *testing.T) {
+	db, err := dados.Abrir(t.TempDir() + "/p4.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	rep := Novo(db)
+	it := itens.Novo(db)
+	vazio, err := rep.Criar("Vazio", "", "#2a55b8", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lista, err := rep.Listar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range lista {
+		if p.ID == vazio && (p.Progresso != 0 || p.ProxTarefa != "") {
+			t.Errorf("vazio = %d%% %q", p.Progresso, p.ProxTarefa)
+		}
+	}
+	cheio, err := rep.Criar("Cheio", "", "#2a55b8", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tid, err := it.CriarTarefa(cheio, "única", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := it.MudarEstado(tid, "concluido", "usuario", "{}", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	lista, err = rep.Listar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range lista {
+		if p.ID == cheio && (p.Progresso != 100 || p.ProxTarefa != "") {
+			t.Errorf("cheio = %d%% %q", p.Progresso, p.ProxTarefa)
+		}
+	}
+}

@@ -4,23 +4,26 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"fmt"
 	"html/template"
 	"log/slog"
 	"net/http"
 	"strings"
 	"time"
 
+	"tars/internal/dados"
 	webfs "tars/web"
 )
 
 type Servidor struct {
-	Mux   *http.ServeMux
-	log   *slog.Logger
-	csrf  string
-	Porta int
-	db    *sql.DB
-	tpls  *template.Template
-	sync  func() error
+	Mux      *http.ServeMux
+	log      *slog.Logger
+	csrf     string
+	Porta    int
+	db       *sql.DB
+	tpls     *template.Template
+	sync     func() error
+	tokenExt *tokenExtensao
 }
 
 func (s *Servidor) Agendar(fn func() error) {
@@ -50,12 +53,13 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		return nil, err
 	}
 	s := &Servidor{
-		Mux:   http.NewServeMux(),
-		log:   log,
-		csrf:  hex.EncodeToString(b[:]),
-		Porta: porta,
-		db:    db,
-		tpls:  tpls,
+		Mux:      http.NewServeMux(),
+		log:      log,
+		csrf:     hex.EncodeToString(b[:]),
+		Porta:    porta,
+		db:       db,
+		tpls:     tpls,
+		tokenExt: &tokenExtensao{hex: carregarTokenExtensao()},
 	}
 	s.rotas()
 	return s, nil
@@ -64,6 +68,11 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 func (s *Servidor) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.cabecalhos(w.Header())
+		if r.URL.Path == "/captura" || r.URL.Path == "/captura/pendentes" {
+			// Fora do CSRF: a extensão autentica com X-TARS-Token (5.1).
+			s.Mux.ServeHTTP(w, r)
+			return
+		}
 		if !s.checarHost(r) {
 			http.Error(w, "origem recusada", http.StatusForbidden)
 			return
@@ -160,9 +169,10 @@ type base struct {
 func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra map[string]any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	d := map[string]any{
-		"CSRF":         s.csrf,
-		"Titulo":       base.Titulo,
-		"FrescorTexto": s.frescor(),
+		"CSRF":           s.csrf,
+		"Titulo":         base.Titulo,
+		"FrescorTexto":   s.frescor(),
+		"FrescorDetalhe": s.detalheFrescor(),
 	}
 	for k, v := range extra {
 		d[k] = v
@@ -179,18 +189,127 @@ func (s *Servidor) erro(w http.ResponseWriter, err error) {
 }
 
 func (s *Servidor) frescor() string {
-	var ultima, erroEm sql.NullString
-	_ = s.db.QueryRow(`SELECT ultima_sync, ultimo_erro FROM fonte WHERE id = 'imap'`).Scan(&ultima, &erroEm)
-	if !ultima.Valid || ultima.String == "" {
-		return "e-mail nunca sincronizado"
+	cfg, _ := dados.ObterConfig(s.db)
+	verde, ambar := numeroCfg(cfg, "frescor.verde_h", 4), numeroCfg(cfg, "frescor.ambar_h", 24)
+	selos := []string{}
+	for _, f := range []struct {
+		nome, rotulo string
+	}{{"imap", "e-mail"}, {"eprotocolo", "eProtocolo"}, {"workflow", "Workflow"}} {
+		idade, completa, divergente, erro, tem := seloFonte(s.db, f.nome)
+		if !tem {
+			selos = append(selos, f.rotulo+" sem captura")
+			continue
+		}
+		cor := "verde"
+		switch {
+		case erro || divergente:
+			cor = "vermelho!"
+		case idade > float64(ambar):
+			cor = "vermelho"
+		case idade > float64(verde):
+			cor = "âmbar"
+		}
+		texto := f.rotulo + " há " + idadeTexto(idade)
+		if !completa {
+			texto += " (parcial)"
+		}
+		if divergente {
+			texto += " (divergente)"
+		}
+		if erro {
+			texto += " (!)"
+		}
+		texto += " [" + cor + "]"
+		selos = append(selos, texto)
 	}
-	t, err := time.Parse(time.RFC3339, ultima.String)
+	return strings.Join(selos, " · ")
+}
+
+// seloFonte resume a captura mais recente de uma fonte: idade em horas,
+// se a última foi completa, se divergiu e se teve erro nas últimas 24h.
+func seloFonte(db *sql.DB, fonte string) (idadeHoras float64, completa, divergente, erro bool, tem bool) {
+	var recebida sql.NullString
+	err := db.QueryRow(`SELECT recebida_em FROM captura WHERE fonte = ? ORDER BY recebida_em DESC LIMIT 1`, fonte).Scan(&recebida)
+	if err != nil || !recebida.Valid || recebida.String == "" {
+		var ultima sql.NullString
+		if err := db.QueryRow(`SELECT ultima_sync FROM fonte WHERE id = ?`, fonte).Scan(&ultima); err != nil || !ultima.Valid || ultima.String == "" {
+			return 0, false, false, false, false
+		}
+		t, err := time.Parse(time.RFC3339, ultima.String)
+		if err != nil {
+			return 0, false, false, false, false
+		}
+		return time.Since(t).Hours(), true, false, false, true
+	}
+	t, err := time.Parse(time.RFC3339, recebida.String)
 	if err != nil {
-		return "e-mail nunca sincronizado"
+		return 0, false, false, false, false
 	}
-	min := int(time.Since(t).Minutes())
-	if min < 1 {
-		return "e-mail há menos de 1 min"
+	var comp, div int
+	_ = db.QueryRow(`SELECT COALESCE(completa,0), COALESCE(divergente,0) FROM captura WHERE fonte = ? ORDER BY recebida_em DESC LIMIT 1`, fonte).Scan(&comp, &div)
+	var n int
+	corte := time.Now().UTC().Add(-24 * time.Hour).Format(time.RFC3339)
+	_ = db.QueryRow(`SELECT COUNT(*) FROM captura WHERE fonte = ? AND recebida_em >= ? AND (COALESCE(erro,'') <> '' OR COALESCE(divergente,0) = 1)`, fonte, corte).Scan(&n)
+	return time.Since(t).Hours(), comp == 1, div == 1, n > 0, true
+}
+
+func temCaptura(db *sql.DB) (bool, error) {
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM captura`).Scan(&n); err != nil {
+		return false, err
 	}
-	return "e-mail há " + itoa(min) + " min"
+	return n > 0, nil
+}
+
+// detalheFrescor lista cada lista com hora, linhas e completa/parcial/divergente.
+func (s *Servidor) detalheFrescor() string {
+	rows, err := s.db.Query(`SELECT fonte, lista, escopo, recebida_em, linhas, completa, divergente, COALESCE(erro,'') FROM captura ORDER BY recebida_em DESC LIMIT 20`)
+	if err != nil {
+		return ""
+	}
+	defer rows.Close()
+	var partes []string
+	for rows.Next() {
+		var fonte, lista, escopo, recebida string
+		var linhas, comp, div int
+		var erro string
+		if err := rows.Scan(&fonte, &lista, &escopo, &recebida, &linhas, &comp, &div, &erro); err != nil {
+			continue
+		}
+		estado := "completa"
+		if comp == 0 {
+			estado = "parcial"
+		}
+		if div == 1 {
+			estado += "/divergente"
+		}
+		p := fonte + "/" + lista + " " + recebida + " " + itoa(linhas) + " linhas " + estado
+		if erro != "" {
+			p += " erro: " + erro
+		}
+		_ = escopo
+		partes = append(partes, p)
+	}
+	return strings.Join(partes, "\n")
+}
+
+func numeroCfg(cfg map[string]string, chave string, padrao float64) float64 {
+	var v float64
+	if _, err := fmt.Sscanf(cfg[chave], "%f", &v); err != nil {
+		return padrao
+	}
+	return v
+}
+
+func idadeTexto(horas float64) string {
+	if horas < 1.0/60.0 {
+		return "menos de 1 min"
+	}
+	if horas < 1 {
+		return itoa(int(horas*60)) + " min"
+	}
+	if horas < 48 {
+		return itoa(int(horas)) + " h"
+	}
+	return itoa(int(horas/24)) + " dias"
 }

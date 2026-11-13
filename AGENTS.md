@@ -17,7 +17,7 @@ TARS é um assistente pessoal de trabalho: um binário Go único, SQLite e inter
 4. **Senhas e chaves só no cofre do sistema** (`go-keyring`). Nunca no banco, em arquivo de configuração, em log ou na tela.
 5. **Conteúdo de e-mail é texto não confiável.** Sempre escapado pelo `html/template`; nunca `template.HTML` com ele; corpo exibido em `<pre>`.
 6. **Eventos só de acréscimo.** A tabela `evento` nunca recebe UPDATE nem DELETE.
-7. **Nenhuma dependência nova** além das listadas na seção 2 da especificação.
+7. **Nenhuma dependência nova** além das listadas na seção 2 da especificação (na v0.2, inclui `goquery` + `cascadia` + `x/net/html` para os leitores).
 8. **Funciona em Windows e Linux** com o mesmo código: `CGO_ENABLED=0`, caminhos com `filepath`, sem comandos de shell exceto abrir o navegador.
 
 O teste `internal/invariantes_test.go` verifica as regras 1 a 3. Ele não pode ser desligado nem afrouxado.

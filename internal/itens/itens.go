@@ -31,6 +31,10 @@ type Item struct {
 	Score           float64
 	ScoreDetalhe    string
 	Encalhado       bool
+	Referencia      string
+	DoSetor         bool
+	Extra           string
+	SaiuDaFonte     string
 }
 
 var transicoes = map[string]map[string]bool{
@@ -64,14 +68,16 @@ func (r *Repositorio) Obter(id int64) (*Item, error) {
 	var prazo, ate, proj, ordem sql.NullString
 	var projID sql.NullInt64
 	var ordemI sql.NullInt64
-	var encalhado int
+	var encalhado, doSetor int
 	err := r.db.QueryRow(`SELECT id, tipo, fonte, chave_fonte, titulo, resumo, solicitante, estado,
 		prazo, aguardando_ate, aguardando_quem, pronto_quando, projeto_id, ordem,
-		entrou_em, ultimo_movimento, score, score_detalhe, encalhado
+		entrou_em, ultimo_movimento, score, score_detalhe, encalhado,
+		COALESCE(referencia,''), COALESCE(do_setor,0), COALESCE(extra,'{}'), COALESCE(saiu_da_fonte,'')
 		FROM item WHERE id = ?`, id).Scan(
 		&it.ID, &it.Tipo, &it.Fonte, &it.ChaveFonte, &it.Titulo, &it.Resumo, &it.Solicitante, &it.Estado,
 		&prazo, &ate, &it.AguardandoQuem, &it.ProntoQuando, &projID, &ordemI,
-		&it.EntrouEm, &it.UltimoMovimento, &it.Score, &it.ScoreDetalhe, &encalhado)
+		&it.EntrouEm, &it.UltimoMovimento, &it.Score, &it.ScoreDetalhe, &encalhado,
+		&it.Referencia, &doSetor, &it.Extra, &it.SaiuDaFonte)
 	if err == sql.ErrNoRows {
 		return nil, fmt.Errorf("item não encontrado")
 	}
@@ -95,6 +101,7 @@ func (r *Repositorio) Obter(id int64) (*Item, error) {
 		it.Ordem = &v
 	}
 	it.Encalhado = encalhado == 1
+	it.DoSetor = doSetor == 1
 	return it, nil
 }
 
@@ -162,7 +169,7 @@ func MudarEstado_tx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSO
 			return err
 		}
 	}
-	return recalcularTx(tx, db, itemID)
+	return RecalcularTx(tx, itemID)
 }
 
 func (r *Repositorio) MudarEstado(itemID int64, novo, origem, dadosJSON, aguardandoAte, aguardandoQuem string) error {
@@ -377,7 +384,7 @@ func carregarCfgScore(db *sql.DB) (ConfigScore, error) {
 	return carregarCfgScoreTx(tx)
 }
 
-func recalcularTx(tx *sql.Tx, db *sql.DB, itemID int64) error {
+func RecalcularTx(tx *sql.Tx, itemID int64) error {
 	cfg, err := carregarCfgScoreTx(tx)
 	if err != nil {
 		return err

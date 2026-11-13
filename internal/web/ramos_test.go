@@ -2,10 +2,12 @@ package web
 
 import (
 	"fmt"
+	"tars/internal/itens"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCSRFAlternativo(t *testing.T) {
@@ -42,12 +44,19 @@ func TestCSRFAlternativo(t *testing.T) {
 
 func TestFrescorESync(t *testing.T) {
 	s := servidorFluxo(t)
-	if got := s.frescor(); got != "e-mail nunca sincronizado" {
-		t.Fatalf("frescor = %q", got)
+	if got := s.frescor(); !strings.Contains(got, "e-mail") || !strings.Contains(got, "sem captura") {
+		t.Fatalf("frescor vazio = %q", got)
 	}
-	_, _ = s.db.Exec(`UPDATE fonte SET ultima_sync = '2026-11-12T00:00:00Z', ultimo_erro = 'x' WHERE id = 'imap'`)
+	_, _ = s.db.Exec(`UPDATE fonte SET ultima_sync = ? WHERE id = 'imap'`, time.Now().UTC().Format(time.RFC3339))
 	if got := s.frescor(); !strings.Contains(got, "e-mail há") {
 		t.Fatalf("frescor = %q", got)
+	}
+	_, _ = s.db.Exec(`INSERT INTO captura(fonte, lista, escopo, linhas, completa, recebida_em) VALUES ('eprotocolo','minhas_pendencias','x',4,1,?)`, time.Now().UTC().Format(time.RFC3339))
+	if got := s.frescor(); !strings.Contains(got, "eProtocolo há") {
+		t.Fatalf("frescor com captura = %q", got)
+	}
+	if det := s.detalheFrescor(); !strings.Contains(det, "minhas_pendencias") {
+		t.Fatalf("detalhe = %q", det)
 	}
 	s.Agendar(func() error { return fmt.Errorf("caiu") })
 	w := chama(t, s, "POST", "/sync", nil, false)
@@ -162,5 +171,87 @@ func TestDiaAbrirLimites(t *testing.T) {
 	s.Handler().ServeHTTP(w2, r)
 	if w2.Code != 400 {
 		t.Fatalf("form malformado = %d", w2.Code)
+	}
+}
+
+func TestConfigGeralEFeriados(t *testing.T) {
+	s := servidorFluxo(t)
+	w := chama(t, s, "POST", "/config/geral", url.Values{"nome": {"Usuario Teste"}}, false)
+	if w.Code != 200 {
+		t.Fatalf("geral = %d", w.Code)
+	}
+	var nome string
+	if err := s.db.QueryRow(`SELECT valor FROM config WHERE chave = 'usuario.nome'`).Scan(&nome); err != nil || nome != "Usuario Teste" {
+		t.Fatalf("usuario.nome = %q", nome)
+	}
+	w = chama(t, s, "POST", "/config/feriados", url.Values{"acao": {"adicionar"}, "data": {"2026-05-02"}, "nome": {"Teste"}}, false)
+	if w.Code != 200 {
+		t.Fatalf("feriado add = %d", w.Code)
+	}
+	w = chama(t, s, "POST", "/config/feriados", url.Values{"acao": {"adicionar"}, "data": {"x"}, "nome": {""}}, false)
+	if w.Code != 400 {
+		t.Fatalf("feriado invalido = %d", w.Code)
+	}
+	w = chama(t, s, "POST", "/config/feriados", url.Values{"acao": {"remover"}, "data": {"2026-05-02"}}, false)
+	if w.Code != 200 {
+		t.Fatalf("feriado del = %d", w.Code)
+	}
+	w = chama(t, s, "GET", "/config", nil, false)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Feriados") || !strings.Contains(w.Body.String(), "Geral") {
+		t.Fatalf("config sem abas/feriados: %d", w.Code)
+	}
+}
+
+func TestRotulosExtraTextoLinkSaiu(t *testing.T) {
+	if got := textoExtra("x"); got != "x" {
+		t.Errorf("string = %q", got)
+	}
+	if got := textoExtra([]any{"a", "", "b", 1}); got != "a, b" {
+		t.Errorf("lista = %q", got)
+	}
+	if got := textoExtra(float64(7)); got != "7" {
+		t.Errorf("numero = %q", got)
+	}
+	if textoExtra(true) != "sim" || textoExtra(false) != "não" {
+		t.Error("bool")
+	}
+	if textoExtra(nil) != "" || textoExtra(map[string]any{}) != "" {
+		t.Error("tipos estranhos deviam dar vazio")
+	}
+	rels := rotulosExtra(`{"iid":"984","prioridade":"alta","sistemas":["APPAWeb","X"],"prazo_manual":true,"campo_novo":"v"}`)
+	tem := map[string]bool{}
+	for _, r := range rels {
+		tem[r.Rotulo] = true
+	}
+	for _, want := range []string{"iid", "prioridade", "sistemas", "campo_novo"} {
+		if !tem[want] {
+			t.Errorf("rótulo %q ausente em %v", want, rels)
+		}
+	}
+	if len(rotulosExtra("")) != 0 || len(rotulosExtra("não é json")) != 0 {
+		t.Error("extra vazio/inválido devia dar nil")
+	}
+	proto := linkSistema(&itens.Item{Tipo: "protocolo", Referencia: "99.001.234-5"})
+	if !strings.Contains(proto, "numeroProtocolo=990012345") {
+		t.Errorf("link protocolo = %q", proto)
+	}
+	if linkSistema(&itens.Item{Tipo: "protocolo"}) != "" {
+		t.Error("protocolo sem número devia dar vazio")
+	}
+	ch := linkSistema(&itens.Item{Tipo: "chamado", Extra: `{"iid":"984"}`})
+	if !strings.Contains(ch, "iid=984") || !strings.Contains(ch, "activity_id=984") {
+		t.Errorf("link chamado = %q", ch)
+	}
+	if linkSistema(&itens.Item{Tipo: "chamado", Extra: `{}`}) != "" {
+		t.Error("chamado sem iid devia dar vazio")
+	}
+	if linkSistema(&itens.Item{Tipo: "nota"}) != "" {
+		t.Error("nota não tem link")
+	}
+	if saiuEm("") != "" {
+		t.Error("vazio devia dar vazio")
+	}
+	if got := saiuEm("2026-11-12T10:00:00Z"); got != "12/11" {
+		t.Errorf("saiuEm = %q", got)
 	}
 }

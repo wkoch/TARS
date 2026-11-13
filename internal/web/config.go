@@ -22,6 +22,11 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
+	feriados, err := s.listaFeriados()
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
 	m := map[string]string{}
 	for k, v := range cfg {
 		m[strings.ReplaceAll(k, ".", "_")] = v
@@ -51,6 +56,7 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 		"Cfg": m, "SenhaEstado": senhaEstado, "Pesos": pesos,
 		"SomaPesos":    fmt.Sprintf("%.0f", soma),
 		"Solicitantes": s.listaSolicitantes(), "Filtros": s.listaFiltros(), "Categorias": s.listaCategorias(),
+		"Feriados": feriados, "TokenEstado": s.tokenEstado(), "Capturas": s.ultimasCapturas(),
 	})
 }
 
@@ -205,6 +211,80 @@ func (s *Servidor) configPesos(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write([]byte("<p>Pesos salvos. Os scores serão recalculados no próximo ciclo.</p>"))
+}
+
+func (s *Servidor) configGeral(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	if err := dados.GravarConfig(s.db, map[string]string{
+		"usuario.nome": strings.TrimSpace(r.FormValue("nome")),
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Write([]byte("<p>Dados gerais salvos.</p>"))
+}
+
+type linhaFeriado struct {
+	Data string
+	Nome string
+}
+
+func (s *Servidor) listaFeriados() ([]linhaFeriado, error) {
+	rows, err := s.db.Query(`SELECT data, nome FROM feriado ORDER BY data`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []linhaFeriado
+	for rows.Next() {
+		var l linhaFeriado
+		if err := rows.Scan(&l.Data, &l.Nome); err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+func (s *Servidor) configFeriado(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	acao := r.FormValue("acao")
+	if acao == "remover" {
+		data := strings.TrimSpace(r.FormValue("data"))
+		if _, err := s.db.Exec(`DELETE FROM feriado WHERE data = ?`, data); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	} else {
+		data := strings.TrimSpace(r.FormValue("data"))
+		nome := strings.TrimSpace(r.FormValue("nome"))
+		if len(data) != 10 || nome == "" {
+			http.Error(w, "data e nome são obrigatórios (AAAA-MM-DD)", http.StatusBadRequest)
+			return
+		}
+		if _, err := s.db.Exec(`INSERT INTO feriado(data, nome) VALUES (?, ?) ON CONFLICT(data) DO UPDATE SET nome=excluded.nome`, data, nome); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	feriados, err := s.listaFeriados()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	var b strings.Builder
+	for _, f := range feriados {
+		b.WriteString("<div>" + templateEscape(f.Data) + " · " + templateEscape(f.Nome) + "</div>")
+	}
+	w.Write([]byte(b.String()))
 }
 
 func (s *Servidor) configFoco(w http.ResponseWriter, r *http.Request) {

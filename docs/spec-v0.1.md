@@ -35,8 +35,9 @@ Um binário único que roda no PC do usuário e oferece, numa interface web loca
 | Templates | `html/template` com `embed` |
 | Frontend | HTMX 2.0.x, arquivo `htmx.min.js` copiado para `web/static/` (sem CDN, sem npm) |
 | Log | `log/slog`, saída em texto para stdout e para `<dados>/tars.log` |
+| Leitura de HTML | `github.com/PuerkitoBio/goquery` (traz `andybalholm/cascadia` e `golang.org/x/net/html`; adicionada na v0.2 para os leitores) |
 
-Nenhuma outra dependência sem aprovação. Sem ORM, sem framework web, sem Alpine nesta versão.
+Nenhuma outra dependência sem aprovação. Sem ORM, sem framework web, sem Alpine nesta versão. IDs aleatórios usam `crypto/rand` + `encoding/hex` da biblioteca padrão (`itens.NovoID`, 16 bytes); a v0.1 chegou a usar `github.com/google/uuid`, removido na v0.1.1.
 
 ---
 
@@ -290,16 +291,16 @@ Ao subir pela primeira vez, gravar em `config` (só as chaves que não existem):
 
 | Chave | Padrão | Significado |
 |---|---|---|
-| `imap.host` | `` | servidor IMAP do Expresso (o usuário preenche) |
+| `imap.host` | `expresso.pr.gov.br` | servidor IMAP do Expresso (fixo desde a v0.1.1; migração `0002_expresso_fixo.sql`) |
 | `imap.porta` | `993` | |
-| `imap.tls` | `implicito` | `implicito` (porta 993) ou `starttls` |
+| `imap.tls` | `implicito` | fixo (TLS implícito na porta 993) |
 | `imap.usuario` | `` | |
 | `imap.pastas` | `INBOX` | lista separada por vírgula |
 | `imap.dias_iniciais` | `30` | janela da primeira sincronização |
 | `imap.intervalo_min` | `5` | |
 | `imap.respondido_conclui` | `true` | flag `\Answered` conclui o item |
 | `imap.removido_conclui` | `true` | e-mail que sumiu da pasta conclui o item |
-| `notas.remetente` | `` | endereço do próprio usuário; só ele cria notas |
+| `notas.remetente` | `` | só informativo na tela; qualquer remetente com o marcador vira nota (decisão do dono) |
 | `notas.marcador` | `[TARS]` | |
 | `peso.prazo` | `30` | |
 | `peso.solicitante` | `25` | |
@@ -406,13 +407,13 @@ Cada mensagem é gravada na sua própria transação; uma falha numa mensagem é
 
 ### 7.4 Notas por e-mail
 
-Se `assunto` contém `notas.marcador` (sem diferenciar maiúsculas) **e** `de_endereco` é igual a `notas.remetente`:
+Se `assunto` contém `notas.marcador` (sem diferenciar maiúsculas), de qualquer remetente (decisão do dono; a chave `notas.remetente` é só informativa):
 - Criar item `tipo='nota'`, `fonte='notas'`, `chave_fonte='email:<message_id>'` (se `message_id` vazio, `email:<pasta>:<uidvalidity>:<uid>`).
 - Título = assunto sem o marcador e sem espaços nas pontas; se ficar vazio, primeira linha do corpo.
 - Resumo = corpo (até 2 000 caracteres).
 - Vincular o e-mail em `item_email`.
 
-Marcador com outro remetente: tratar como e-mail comum.
+(Removido na v0.1.1: antes, marcador com outro remetente era tratado como e-mail comum.)
 
 ### 7.5 Conversas
 

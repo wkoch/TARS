@@ -12,10 +12,11 @@
 <nav>
 <a href="/">Hoje</a>
 <a href="/triagem">Triagem</a>
+<a href="/faxina">Faxina</a>
 <a href="/projetos">Projetos</a>
 <a href="/config">Configuração</a>
 </nav>
-<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
 </header>
 <main>
 <h1>Triagem</h1>
@@ -24,12 +25,30 @@
 <a href="/triagem?aba=fila">Fila ({{.Fila}})</a>
 <a href="/triagem?aba=aguardando">Aguardando ({{.Aguardando}})</a>
 <a href="/triagem?aba=encalhados">Encalhados ({{.Encalhados}})</a>
+<a href="/triagem?aba=sairam">Saíram ({{.Sairam}})</a>
 </div>
+<div class="filtro-dono">
+<a href="/triagem?aba={{.Aba}}&dono=todos">Todos</a>
+<a href="/triagem?aba={{.Aba}}&dono=meus">Meus</a>
+<a href="/triagem?aba={{.Aba}}&dono=setor">Do setor</a>
+</div>
+{{if eq .Aba "sairam"}}
+<form hx-post="/itens/estado" hx-swap="outerHTML">
+<input type="hidden" name="estado" value="concluido">
+{{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
+<button class="btn" type="submit">Concluir todos</button>
+</form>
+{{end}}
 <div id="lista">
 {{range .Itens}}
 <div class="linha" id="item-{{.ID}}">
+{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}
+{{if .DoSetor}}<span class="setor">setor</span>{{end}}
 <span class="tipo">{{.Tipo}}</span>
 <a href="/item/{{.ID}}">{{.Titulo}}</a>
+{{if .SaiuDaFonte}}<span class="saiu">saiu da lista em {{.SaiuEm}}</span>
+{{if or (eq .Estado "novo") (eq .Estado "triado") (eq .Estado "aguardando")}}<button class="btn" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"concluido"}' hx-target="#item-{{.ID}}" hx-swap="outerHTML">Concluir</button>{{end}}
+{{end}}
 {{if eq $.Aba "aguardando"}}
 {{if .AguardandoQuem}}<span>{{.AguardandoQuem}}</span>{{end}}
 {{if .AguardandoAte}}<span>{{.AguardandoAte}}</span>{{end}}

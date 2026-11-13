@@ -14,7 +14,7 @@ func TestAbrirAplicaMigracaoEConfig(t *testing.T) {
 	}
 	defer db.Close()
 	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM fonte`).Scan(&n); err != nil || n != 3 {
+	if err := db.QueryRow(`SELECT COUNT(*) FROM fonte`).Scan(&n); err != nil || n != 5 {
 		t.Fatalf("fontes = %d, err = %v", n, err)
 	}
 	cfg, err := ObterConfig(db)
@@ -193,5 +193,69 @@ func TestFatiar(t *testing.T) {
 	}
 	if len(fatiar("SELECT 1")) != 1 {
 		t.Fatal("sem ponto-e-vírgula deveria dar 1")
+	}
+}
+
+func TestMigracoesV011(t *testing.T) {
+	db, err := Abrir(t.TempDir() + "/a.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	cfg, err := ObterConfig(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := cfg["usuario.nome"]; !ok {
+		t.Fatal("sem usuario.nome na config")
+	}
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM feriado`).Scan(&n); err != nil || n != 26 {
+		t.Fatalf("feriados = %d, err = %v (queria 26)", n, err)
+	}
+	var nome string
+	if err := db.QueryRow(`SELECT nome FROM feriado WHERE data = '2026-11-20'`).Scan(&nome); err != nil || nome != "Consci\u00eancia Negra" {
+		t.Fatalf("feriado 2026-11-20 = %q", nome)
+	}
+}
+
+func TestSomarDiasUteis(t *testing.T) {
+	fer := map[string]bool{"2026-10-12": true}
+	if got := SomarDiasUteis("2026-10-06", 5, fer); got != "2026-10-14" {
+		t.Fatalf("5 uteis apos 06/10 = %s, queria 2026-10-14", got)
+	}
+	if got := SomarDiasUteis("2026-10-06", 1, fer); got != "2026-10-07" {
+		t.Fatalf("1 util apos 06/10 = %s", got)
+	}
+	if got := SomarDiasUteis("2026-10-09", 1, map[string]bool{}); got != "2026-10-12" {
+		t.Fatalf("sex->seg = %s", got)
+	}
+	if got := SomarDiasUteis("2026-10-09", 0, map[string]bool{}); got != "2026-10-09" {
+		t.Fatalf("n=0 deveria devolver o inicio, veio %s", got)
+	}
+	if got := SomarDiasUteis("2026-10-10", 1, map[string]bool{}); got != "2026-10-12" {
+		t.Fatalf("sab->seg = %s", got)
+	}
+	if got := SomarDiasUteis("invalida", 3, map[string]bool{}); got != "invalida" {
+		t.Fatalf("invalida deveria voltar igual, veio %s", got)
+	}
+}
+
+func TestCarregarFeriados(t *testing.T) {
+	db, err := Abrir(t.TempDir() + "/a.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	fer, err := CarregarFeriados(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fer["2027-01-01"] || fer["2026-01-02"] {
+		t.Fatalf("feriados errados: %v", len(fer))
+	}
+	db.Close()
+	if _, err := CarregarFeriados(db); err == nil {
+		t.Fatal("banco fechado deveria falhar")
 	}
 }

@@ -37,6 +37,7 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	novos, fila, aguardando, encalhados := itens.Novo(s.db).ContarAbas()
+	sairam := itens.Novo(s.db).ContarSairam()
 	avisoAbrir, avisoFechar := "", ""
 	cfg, _ := dados.ObterConfig(s.db)
 	agoraHM := time.Now().In(dados.Local()).Format("15:04")
@@ -49,6 +50,7 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "hoje.html", base{Titulo: "Hoje"}, map[string]any{
 		"Data": hoje, "Escolhas": escolhas,
 		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
+		"Sairam":     sairam,
 		"AvisoAbrir": avisoAbrir, "AvisoFechar": avisoFechar,
 	})
 }

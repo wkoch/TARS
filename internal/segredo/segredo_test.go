@@ -7,6 +7,26 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
+func TestCofreExtensao(t *testing.T) {
+	keyring.MockInit()
+	if s, err := LerExtensao(); err != nil || s != "" {
+		t.Fatalf("vazio = %q, %v", s, err)
+	}
+	if err := GuardarExtensao(""); err == nil {
+		t.Fatal("guardar vazio deveria falhar")
+	}
+	if err := GuardarExtensao("abc123"); err != nil {
+		t.Fatal(err)
+	}
+	s, err := LerExtensao()
+	if err != nil || s != "abc123" {
+		t.Fatalf("ler = %q, %v", s, err)
+	}
+	if Servico != "TARS" {
+		t.Fatalf("serviço = %q", Servico)
+	}
+}
+
 func TestCofre(t *testing.T) {
 	keyring.MockInit()
 	if s, err := LerImap(""); err != nil || s != "" {

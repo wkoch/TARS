@@ -90,3 +90,27 @@ WantedBy=default.target
 ```
 
 Ative com `systemctl --user enable --now tars`.
+
+## 8. Instalar a extensão do navegador (v0.2)
+
+A extensão **só lê** as páginas que você já abriu no eProtocolo e no
+Workflow e manda o HTML das tabelas para o TARS no seu PC. Ela não clica,
+não preenche nada e não executa nada nos sistemas.
+
+1. Em **Configuração → Extensão**, preencha **Seu nome nos sistemas**
+   exatamente como aparece em "Atribuído Para" no eProtocolo e
+   "Atribuído a" no Workflow. Sem isso, nenhum item de protocolo ou
+   chamado é criado (o indicador mostra `configure seu nome`).
+2. Clique em **Gerar token** e copie o token mostrado uma única vez.
+3. No Chrome ou Edge, abra `chrome://extensions` (ou `edge://extensions`),
+   ative o **modo do desenvolvedor** e clique em **Carregar sem
+   compactação**, escolhendo a pasta `extensao/` do repositório.
+4. Clique no ícone da extensão (ou abra a página de opções), cole o token
+   e clique em **Salvar** e depois em **Testar** (deve responder `ok`).
+5. Abra a tela inicial do eProtocolo e a caixa do Workflow. Em até 1
+   minuto as pendências, assinaturas e chamados aparecem em Novos no TARS.
+6. O indicador de frescor no topo mostra a idade da última captura de
+   cada fonte (verde até `frescor.verde_h`, âmbar até `frescor.ambar_h`,
+   vermelho depois; `!` quando há erro ou divergência nas últimas 24 h).
+   Passe o mouse para ver cada lista com hora, linhas e
+   completa/parcial/divergente.

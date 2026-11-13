@@ -12,14 +12,28 @@
 <nav>
 <a href="/">Hoje</a>
 <a href="/triagem">Triagem</a>
+<a href="/faxina">Faxina</a>
 <a href="/projetos">Projetos</a>
 <a href="/config">Configuração</a>
 </nav>
-<div class="frescor" id="frescor">{{.FrescorTexto}}</div>
+<div class="frescor" id="frescor" title="{{.FrescorDetalhe}}">{{.FrescorTexto}}</div>
 </header>
 <main>
 <h1>Configuração</h1>
-<h2>E-mail (IMAP)</h2>
+<nav>
+<a href="#geral">Geral</a> ·
+<a href="#email">E-mail</a> ·
+<a href="#score">Score</a> ·
+<a href="#foco">Foco</a> ·
+<a href="#silencio">Silêncio</a> ·
+<a href="#feriados">Feriados</a>
+</nav>
+<h2 id="geral">Geral</h2>
+<form hx-post="/config/geral" hx-swap="outerHTML">
+<label>Seu nome <input name="nome" value="{{.Cfg.usuario_nome}}" size="40"></label>
+<button class="btn" type="submit">Salvar</button>
+</form>
+<h2 id="email">E-mail (IMAP)</h2>
 <div id="imap-result">{{if .ImapOK}}<p>{{.ImapOK}}</p>{{end}}</div>
 <form hx-post="/config/imap" hx-target="#imap-result" hx-swap="innerHTML">
 <p>Servidor: <strong>expresso.pr.gov.br:993</strong> (TLS implícito)</p>
@@ -39,7 +53,7 @@
 <label>Marcador <input name="marcador" value="{{.Cfg.notas_marcador}}" size="10"></label>
 <button class="btn" type="submit">Salvar</button>
 </form>
-<h2>Pesos do score (soma: {{.SomaPesos}})</h2>
+<h2 id="score">Pesos do score (soma: {{.SomaPesos}})</h2>
 <form hx-post="/config/pesos" hx-swap="outerHTML">
 {{range .Pesos}}<label>{{.Nome}} <input name="{{.Chave}}" value="{{.Valor}}" size="5"></label>{{end}}
 <button class="btn" type="submit">Salvar pesos</button>
@@ -64,12 +78,13 @@
 <button class="btn" type="submit">Adicionar</button>
 </form>
 </div>
-<h2>Foco e silêncio</h2>
+<h2 id="foco">Foco</h2>
 <form hx-post="/config/foco" hx-swap="outerHTML">
 <label>Lembrete abrir <input name="abrir" value="{{.Cfg.foco_lembrete_abrir}}" size="5"></label>
 <label>Lembrete fechar <input name="fechar" value="{{.Cfg.foco_lembrete_fechar}}" size="5"></label>
 <button class="btn" type="submit">Salvar</button>
 </form>
+<h2 id="silencio">Silêncio e backup</h2>
 <form hx-post="/config/silencio" hx-swap="outerHTML">
 <label>Início <input name="inicio" value="{{.Cfg.silencio_inicio}}" size="5"></label>
 <label>Fim <input name="fim" value="{{.Cfg.silencio_fim}}" size="5"></label>
@@ -82,6 +97,39 @@
 <form hx-post="/config/categorias" hx-target="#categorias" hx-swap="outerHTML">
 <input type="hidden" name="acao" value="adicionar">
 <input name="nome" placeholder="Nova categoria" required>
+<button class="btn" type="submit">Adicionar</button>
+</form>
+</div>
+<h2 id="extensao">Extensão</h2>
+<div id="token-estado">Token: {{.TokenEstado}}</div>
+<div id="token-resultado"></div>
+<button class="btn" type="button" hx-post="/config/extensao/token" hx-target="#token-resultado" hx-swap="innerHTML">Gerar token</button>
+<form hx-post="/config/extensao" hx-swap="outerHTML">
+<label>Seu nome nos sistemas (exatamente como aparece em "Atribuído Para" no eProtocolo e "Atribuído a" no Workflow) <input name="nome" value="{{.Cfg.usuario_nome}}" size="40"></label><br>
+<label>Frescor verde (h) <input name="frescor_verde_h" value="{{.Cfg.frescor_verde_h}}" size="4"></label>
+<label>Frescor âmbar (h) <input name="frescor_ambar_h" value="{{.Cfg.frescor_ambar_h}}" size="4"></label>
+<label>Detalhe ativo <input name="workflow_detalhe_ativo" value="{{.Cfg.workflow_detalhe_ativo}}" size="5"></label><br>
+<label>SLA urgência <input name="sla_urgencia" value="{{.Cfg.sla_urgencia}}" size="3"></label>
+<label>SLA alta <input name="sla_alta" value="{{.Cfg.sla_alta}}" size="3"></label>
+<label>SLA média <input name="sla_media" value="{{.Cfg.sla_media}}" size="3"></label>
+<label>SLA baixa <input name="sla_baixa" value="{{.Cfg.sla_baixa}}" size="3"></label>
+<label>SLA emergência <input name="sla_emergencia" value="{{.Cfg.sla_emergencia}}" size="3"></label><br>
+<label>Faxina chamado (dias) <input name="faxina_chamado_dias" value="{{.Cfg.faxina_chamado_dias}}" size="4"></label>
+<label>Faxina e-mail (dias) <input name="faxina_email_dias" value="{{.Cfg.faxina_email_dias}}" size="4"></label>
+<button class="btn" type="submit">Salvar</button>
+</form>
+<p>Instalar a extensão: abra <code>extensao/</code> no modo desenvolvedor do Chrome/Edge, clique em "Carregar sem compactação", abra as abas do eProtocolo e do Workflow e cole o token na página de opções da extensão.</p>
+<h3>Últimas capturas</h3>
+<div id="capturas">
+{{range .Capturas}}<div>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{.Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</div>{{end}}
+</div>
+<h2 id="feriados">Feriados</h2>
+<div id="feriados-lista">
+{{range .Feriados}}<div>{{.Data}} · {{.Nome}} <button class="btn" hx-post="/config/feriados" hx-vals='{"acao":"remover","data":"{{.Data}}"}' hx-target="#feriados-lista" hx-swap="outerHTML">Remover</button></div>{{end}}
+<form hx-post="/config/feriados" hx-target="#feriados-lista" hx-swap="outerHTML">
+<input type="hidden" name="acao" value="adicionar">
+<input name="data" placeholder="AAAA-MM-DD" size="10" required>
+<input name="nome" placeholder="Nome do feriado" size="30" required>
 <button class="btn" type="submit">Adicionar</button>
 </form>
 </div>

@@ -1,15 +1,24 @@
 package itens
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
-
-	"github.com/google/uuid"
+	"time"
 
 	"tars/internal/dados"
 )
+
+func NovoID() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic("gerar id: " + err.Error())
+	}
+	return hex.EncodeToString(b[:])
+}
 
 func (r *Repositorio) CriarManual(tipo, titulo string, projetoID *int64) (int64, error) {
 	if !tiposValidos[tipo] {
@@ -28,7 +37,7 @@ func (r *Repositorio) CriarManual(tipo, titulo string, projetoID *int64) (int64,
 	if err != nil {
 		return 0, fmt.Errorf("criar item: %w", err)
 	}
-	chave := "manual:" + uuid.NewString()
+	chave := "manual:" + NovoID()
 	var proj any
 	if projetoID != nil {
 		proj = *projetoID
@@ -44,7 +53,7 @@ func (r *Repositorio) CriarManual(tipo, titulo string, projetoID *int64) (int64,
 		tx.Rollback()
 		return 0, err
 	}
-	if err := recalcularTx(tx, r.db, id); err != nil {
+	if err := RecalcularTx(tx, id); err != nil {
 		tx.Rollback()
 		return 0, err
 	}
@@ -79,7 +88,7 @@ func (r *Repositorio) CriarTarefa(projetoID int64, titulo, prazo, prontoQuando s
 	}
 	res, err := tx.Exec(`INSERT INTO item(tipo, fonte, chave_fonte, titulo, estado, projeto_id, ordem, prazo, pronto_quando, entrou_em, ultimo_movimento, criado_em, atualizado_em)
 		VALUES ('tarefa', 'manual', 'tarefa:' || ?, ?, 'triado', ?, ?, NULLIF(?, ''), ?, ?, ?, ?, ?)`,
-		uuid.NewString(), titulo, projetoID, ordem, prazo, prontoQuando, agora, agora, agora, agora)
+		NovoID(), titulo, projetoID, ordem, prazo, prontoQuando, agora, agora, agora, agora)
 	if err != nil {
 		tx.Rollback()
 		return 0, fmt.Errorf("criar tarefa: %w", err)
@@ -89,7 +98,7 @@ func (r *Repositorio) CriarTarefa(projetoID int64, titulo, prazo, prontoQuando s
 		tx.Rollback()
 		return 0, err
 	}
-	if err := recalcularTx(tx, r.db, id); err != nil {
+	if err := RecalcularTx(tx, id); err != nil {
 		tx.Rollback()
 		return 0, err
 	}
@@ -120,7 +129,7 @@ func (r *Repositorio) ColarNota(texto string) (int64, error) {
 	}
 	res, err := tx.Exec(`INSERT INTO item(tipo, fonte, chave_fonte, titulo, resumo, estado, entrou_em, ultimo_movimento, criado_em, atualizado_em)
 		VALUES ('nota', 'notas', 'colada:' || ?, ?, ?, 'novo', ?, ?, ?, ?)`,
-		uuid.NewString(), titulo, resumo, agora, agora, agora, agora)
+		NovoID(), titulo, resumo, agora, agora, agora, agora)
 	if err != nil {
 		tx.Rollback()
 		return 0, fmt.Errorf("colar nota: %w", err)
@@ -130,7 +139,7 @@ func (r *Repositorio) ColarNota(texto string) (int64, error) {
 		tx.Rollback()
 		return 0, err
 	}
-	if err := recalcularTx(tx, r.db, id); err != nil {
+	if err := RecalcularTx(tx, id); err != nil {
 		tx.Rollback()
 		return 0, err
 	}
@@ -146,7 +155,8 @@ func (r *Repositorio) EditarPrazo(id int64, prazo string) error {
 		return fmt.Errorf("editar prazo: %w", err)
 	}
 	var atual sql.NullString
-	if err := tx.QueryRow(`SELECT prazo FROM item WHERE id = ?`, id).Scan(&atual); err != nil {
+	var extraAtual string
+	if err := tx.QueryRow(`SELECT prazo, COALESCE(extra,'{}') FROM item WHERE id = ?`, id).Scan(&atual, &extraAtual); err != nil {
 		tx.Rollback()
 		return fmt.Errorf("item não encontrado")
 	}
@@ -154,7 +164,13 @@ func (r *Repositorio) EditarPrazo(id int64, prazo string) error {
 	if atual.Valid {
 		de = atual.String
 	}
-	if _, err := tx.Exec(`UPDATE item SET prazo = NULLIF(?, ''), ultimo_movimento = ?, atualizado_em = ? WHERE id = ?`, prazo, dados.Agora(), dados.Agora(), id); err != nil {
+	// 10.6: prazo à mão (inclusive limpar) grava extra.prazo_manual=true;
+	// preserva o resto do extra existente.
+	extra := map[string]any{}
+	_ = json.Unmarshal([]byte(extraAtual), &extra)
+	extra["prazo_manual"] = true
+	nb, _ := json.Marshal(extra)
+	if _, err := tx.Exec(`UPDATE item SET prazo = NULLIF(?, ''), extra = ?, ultimo_movimento = ?, atualizado_em = ? WHERE id = ?`, prazo, string(nb), dados.Agora(), dados.Agora(), id); err != nil {
 		tx.Rollback()
 		return fmt.Errorf("editar prazo: %w", err)
 	}
@@ -162,7 +178,7 @@ func (r *Repositorio) EditarPrazo(id int64, prazo string) error {
 		tx.Rollback()
 		return err
 	}
-	if err := recalcularTx(tx, r.db, id); err != nil {
+	if err := RecalcularTx(tx, id); err != nil {
 		tx.Rollback()
 		return err
 	}
@@ -197,7 +213,7 @@ func (r *Repositorio) EditarProjeto(id int64, projetoID *int64) error {
 		tx.Rollback()
 		return err
 	}
-	if err := recalcularTx(tx, r.db, id); err != nil {
+	if err := RecalcularTx(tx, id); err != nil {
 		tx.Rollback()
 		return err
 	}
@@ -269,6 +285,21 @@ func (r *Repositorio) TrocarOrdem(id int64, direcao int) error {
 type LinhaFila struct {
 	Item
 	Detalhe Detalhe
+}
+
+// SaiuEm formata SaiuDaFonte (RFC 3339) como dd/mm para o selo.
+func (l LinhaFila) SaiuEm() string {
+	raw := strings.TrimSpace(l.SaiuDaFonte)
+	if raw == "" {
+		return ""
+	}
+	if t, err := time.Parse(time.RFC3339, raw); err == nil {
+		return t.Format("02/01")
+	}
+	if len(raw) >= 10 {
+		return raw[8:10] + "/" + raw[5:7]
+	}
+	return raw
 }
 
 func parseDetalhe(raw string) Detalhe {

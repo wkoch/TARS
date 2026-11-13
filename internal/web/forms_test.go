@@ -15,7 +15,7 @@ func TestFormMalformado(t *testing.T) {
 		"/projetos/1/tarefas", "/dia/abrir", "/escolha/1/trocar", "/dia/adicionar",
 		"/fechamento/1", "/config/imap", "/config/notas", "/config/pesos",
 		"/config/foco", "/config/silencio", "/config/solicitantes", "/config/ignorar",
-		"/config/categorias",
+		"/config/categorias", "/config/geral", "/config/feriados",
 	}
 	for _, alvo := range alvos {
 		r := httptest.NewRequest("POST", alvo, strings.NewReader("%zz"))
