@@ -1,0 +1,764 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-13T12:21:57+00:00",
+  "title": "Design System: TARS",
+  "extensions": {
+    "colorMeta": {
+      "mesa": {
+        "role": "neutral",
+        "displayName": "Mesa Cinza-Fria",
+        "canonical": "#e7e9ec",
+        "tonalRamp": [
+          "oklch(15% 0.001 258)",
+          "oklch(26% 0.002 258)",
+          "oklch(38% 0.003 258)",
+          "oklch(49% 0.004 258)",
+          "oklch(61% 0.004 258)",
+          "oklch(72% 0.003 258)",
+          "oklch(84% 0.002 258)",
+          "oklch(95% 0.001 258)"
+        ]
+      },
+      "folha": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "folha-2": {
+        "role": "neutral",
+        "displayName": "Papel Sombreado",
+        "canonical": "#f5f6f7",
+        "tonalRamp": [
+          "oklch(15% 0.000 248)",
+          "oklch(26% 0.001 248)",
+          "oklch(38% 0.001 248)",
+          "oklch(49% 0.002 248)",
+          "oklch(61% 0.002 248)",
+          "oklch(72% 0.001 248)",
+          "oklch(84% 0.001 248)",
+          "oklch(95% 0.000 248)"
+        ]
+      },
+      "tinta": {
+        "role": "primary",
+        "displayName": "Tinta Preta",
+        "canonical": "#16171a",
+        "tonalRamp": [
+          "oklch(15% 0.002 271)",
+          "oklch(26% 0.003 271)",
+          "oklch(38% 0.004 271)",
+          "oklch(49% 0.005 271)",
+          "oklch(61% 0.005 271)",
+          "oklch(72% 0.004 271)",
+          "oklch(84% 0.003 271)",
+          "oklch(95% 0.002 271)"
+        ]
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta Cinza",
+        "canonical": "#55585f",
+        "tonalRamp": [
+          "oklch(15% 0.003 267)",
+          "oklch(26% 0.005 267)",
+          "oklch(38% 0.008 267)",
+          "oklch(49% 0.011 267)",
+          "oklch(61% 0.011 267)",
+          "oklch(72% 0.008 267)",
+          "oklch(84% 0.005 267)",
+          "oklch(95% 0.003 267)"
+        ]
+      },
+      "tinta-3": {
+        "role": "neutral",
+        "displayName": "Tinta Apagada",
+        "canonical": "#6d7078",
+        "tonalRamp": [
+          "oklch(15% 0.003 269)",
+          "oklch(26% 0.006 269)",
+          "oklch(38% 0.008 269)",
+          "oklch(49% 0.011 269)",
+          "oklch(61% 0.011 269)",
+          "oklch(72% 0.008 269)",
+          "oklch(84% 0.006 269)",
+          "oklch(95% 0.003 269)"
+        ]
+      },
+      "fio": {
+        "role": "neutral",
+        "displayName": "Fio",
+        "canonical": "#dcdfe3",
+        "tonalRamp": [
+          "oklch(15% 0.002 255)",
+          "oklch(26% 0.003 255)",
+          "oklch(38% 0.004 255)",
+          "oklch(49% 0.006 255)",
+          "oklch(61% 0.006 255)",
+          "oklch(72% 0.004 255)",
+          "oklch(84% 0.003 255)",
+          "oklch(95% 0.002 255)"
+        ]
+      },
+      "fio-forte": {
+        "role": "neutral",
+        "displayName": "Fio Forte",
+        "canonical": "#c3c7cd",
+        "tonalRamp": [
+          "oklch(15% 0.002 258)",
+          "oklch(26% 0.004 258)",
+          "oklch(38% 0.006 258)",
+          "oklch(49% 0.008 258)",
+          "oklch(61% 0.008 258)",
+          "oklch(72% 0.006 258)",
+          "oklch(84% 0.004 258)",
+          "oklch(95% 0.002 258)"
+        ]
+      },
+      "barra": {
+        "role": "neutral",
+        "displayName": "Faixa do Mês",
+        "canonical": "#16171a",
+        "tonalRamp": [
+          "oklch(15% 0.002 271)",
+          "oklch(26% 0.003 271)",
+          "oklch(38% 0.004 271)",
+          "oklch(49% 0.005 271)",
+          "oklch(61% 0.005 271)",
+          "oklch(72% 0.004 271)",
+          "oklch(84% 0.003 271)",
+          "oklch(95% 0.002 271)"
+        ]
+      },
+      "picote": {
+        "role": "neutral",
+        "displayName": "Picote",
+        "canonical": "#16171a",
+        "tonalRamp": [
+          "oklch(15% 0.002 271)",
+          "oklch(26% 0.003 271)",
+          "oklch(38% 0.004 271)",
+          "oklch(49% 0.005 271)",
+          "oklch(61% 0.005 271)",
+          "oklch(72% 0.004 271)",
+          "oklch(84% 0.003 271)",
+          "oklch(95% 0.002 271)"
+        ]
+      },
+      "barra-tinta": {
+        "role": "neutral",
+        "displayName": "Texto da Faixa",
+        "canonical": "#f3f4f5",
+        "tonalRamp": [
+          "oklch(15% 0.000 248)",
+          "oklch(26% 0.001 248)",
+          "oklch(38% 0.001 248)",
+          "oklch(49% 0.002 248)",
+          "oklch(61% 0.002 248)",
+          "oklch(72% 0.001 248)",
+          "oklch(84% 0.001 248)",
+          "oklch(95% 0.000 248)"
+        ]
+      },
+      "barra-2": {
+        "role": "neutral",
+        "displayName": "Navegação Inativa",
+        "canonical": "#a6a9b0",
+        "tonalRamp": [
+          "oklch(15% 0.003 267)",
+          "oklch(26% 0.005 267)",
+          "oklch(38% 0.007 267)",
+          "oklch(49% 0.009 267)",
+          "oklch(61% 0.009 267)",
+          "oklch(72% 0.007 267)",
+          "oklch(84% 0.005 267)",
+          "oklch(95% 0.003 267)"
+        ]
+      },
+      "vermelho": {
+        "role": "secondary",
+        "displayName": "Vermelho de Folhinha",
+        "canonical": "#c0262d",
+        "tonalRamp": [
+          "oklch(15% 0.047 25)",
+          "oklch(26% 0.081 25)",
+          "oklch(38% 0.124 25)",
+          "oklch(49% 0.167 25)",
+          "oklch(61% 0.167 25)",
+          "oklch(72% 0.124 25)",
+          "oklch(84% 0.081 25)",
+          "oklch(95% 0.047 25)"
+        ]
+      },
+      "vermelho-suave": {
+        "role": "secondary",
+        "displayName": "Rosa de Alerta",
+        "canonical": "#fbe7e6",
+        "tonalRamp": [
+          "oklch(15% 0.005 21)",
+          "oklch(26% 0.009 21)",
+          "oklch(38% 0.014 21)",
+          "oklch(49% 0.019 21)",
+          "oklch(61% 0.019 21)",
+          "oklch(72% 0.014 21)",
+          "oklch(84% 0.009 21)",
+          "oklch(95% 0.005 21)"
+        ]
+      },
+      "ocre": {
+        "role": "tertiary",
+        "displayName": "Ocre de Aviso",
+        "canonical": "#94600a",
+        "tonalRamp": [
+          "oklch(15% 0.028 71)",
+          "oklch(26% 0.048 71)",
+          "oklch(38% 0.073 71)",
+          "oklch(49% 0.098 71)",
+          "oklch(61% 0.098 71)",
+          "oklch(72% 0.073 71)",
+          "oklch(84% 0.048 71)",
+          "oklch(95% 0.028 71)"
+        ]
+      },
+      "ocre-suave": {
+        "role": "tertiary",
+        "displayName": "Creme de Aviso",
+        "canonical": "#f8edd8",
+        "tonalRamp": [
+          "oklch(15% 0.008 84)",
+          "oklch(26% 0.013 84)",
+          "oklch(38% 0.020 84)",
+          "oklch(49% 0.027 84)",
+          "oklch(61% 0.027 84)",
+          "oklch(72% 0.020 84)",
+          "oklch(84% 0.013 84)",
+          "oklch(95% 0.008 84)"
+        ]
+      },
+      "foco": {
+        "role": "tertiary",
+        "displayName": "Azul de Foco",
+        "canonical": "#1f5fd1",
+        "tonalRamp": [
+          "oklch(15% 0.047 261)",
+          "oklch(26% 0.080 261)",
+          "oklch(38% 0.123 261)",
+          "oklch(49% 0.166 261)",
+          "oklch(61% 0.166 261)",
+          "oklch(72% 0.123 261)",
+          "oklch(84% 0.080 261)",
+          "oklch(95% 0.047 261)"
+        ]
+      },
+      "mesa-escuro": {
+        "role": "neutral",
+        "displayName": "Mesa Cinza-Fria (escuro)",
+        "canonical": "#121315",
+        "tonalRamp": [
+          "oklch(15% 0.001 264)",
+          "oklch(26% 0.002 264)",
+          "oklch(38% 0.003 264)",
+          "oklch(49% 0.004 264)",
+          "oklch(61% 0.004 264)",
+          "oklch(72% 0.003 264)",
+          "oklch(84% 0.002 264)",
+          "oklch(95% 0.001 264)"
+        ]
+      },
+      "folha-escuro": {
+        "role": "neutral",
+        "displayName": "Papel (escuro)",
+        "canonical": "#1d1f22",
+        "tonalRamp": [
+          "oklch(15% 0.002 258)",
+          "oklch(26% 0.003 258)",
+          "oklch(38% 0.004 258)",
+          "oklch(49% 0.006 258)",
+          "oklch(61% 0.006 258)",
+          "oklch(72% 0.004 258)",
+          "oklch(84% 0.003 258)",
+          "oklch(95% 0.002 258)"
+        ]
+      },
+      "folha-2-escuro": {
+        "role": "neutral",
+        "displayName": "Papel Sombreado (escuro)",
+        "canonical": "#25272b",
+        "tonalRamp": [
+          "oklch(15% 0.002 264)",
+          "oklch(26% 0.003 264)",
+          "oklch(38% 0.005 264)",
+          "oklch(49% 0.007 264)",
+          "oklch(61% 0.007 264)",
+          "oklch(72% 0.005 264)",
+          "oklch(84% 0.003 264)",
+          "oklch(95% 0.002 264)"
+        ]
+      },
+      "tinta-escuro": {
+        "role": "primary",
+        "displayName": "Tinta Preta (escuro)",
+        "canonical": "#eceef1",
+        "tonalRamp": [
+          "oklch(15% 0.001 258)",
+          "oklch(26% 0.002 258)",
+          "oklch(38% 0.003 258)",
+          "oklch(49% 0.004 258)",
+          "oklch(61% 0.004 258)",
+          "oklch(72% 0.003 258)",
+          "oklch(84% 0.002 258)",
+          "oklch(95% 0.001 258)"
+        ]
+      },
+      "tinta-2-escuro": {
+        "role": "neutral",
+        "displayName": "Tinta Cinza (escuro)",
+        "canonical": "#a7abb3",
+        "tonalRamp": [
+          "oklch(15% 0.003 264)",
+          "oklch(26% 0.005 264)",
+          "oklch(38% 0.008 264)",
+          "oklch(49% 0.011 264)",
+          "oklch(61% 0.011 264)",
+          "oklch(72% 0.008 264)",
+          "oklch(84% 0.005 264)",
+          "oklch(95% 0.003 264)"
+        ]
+      },
+      "tinta-3-escuro": {
+        "role": "neutral",
+        "displayName": "Tinta Apagada (escuro)",
+        "canonical": "#8e929b",
+        "tonalRamp": [
+          "oklch(15% 0.004 267)",
+          "oklch(26% 0.006 267)",
+          "oklch(38% 0.009 267)",
+          "oklch(49% 0.012 267)",
+          "oklch(61% 0.012 267)",
+          "oklch(72% 0.009 267)",
+          "oklch(84% 0.006 267)",
+          "oklch(95% 0.004 267)"
+        ]
+      },
+      "fio-escuro": {
+        "role": "neutral",
+        "displayName": "Fio (escuro)",
+        "canonical": "#2d3035",
+        "tonalRamp": [
+          "oklch(15% 0.002 261)",
+          "oklch(26% 0.004 261)",
+          "oklch(38% 0.007 261)",
+          "oklch(49% 0.009 261)",
+          "oklch(61% 0.009 261)",
+          "oklch(72% 0.007 261)",
+          "oklch(84% 0.004 261)",
+          "oklch(95% 0.002 261)"
+        ]
+      },
+      "fio-forte-escuro": {
+        "role": "neutral",
+        "displayName": "Fio Forte (escuro)",
+        "canonical": "#3b3f45",
+        "tonalRamp": [
+          "oklch(15% 0.003 258)",
+          "oklch(26% 0.005 258)",
+          "oklch(38% 0.008 258)",
+          "oklch(49% 0.010 258)",
+          "oklch(61% 0.010 258)",
+          "oklch(72% 0.008 258)",
+          "oklch(84% 0.005 258)",
+          "oklch(95% 0.003 258)"
+        ]
+      },
+      "barra-escuro": {
+        "role": "neutral",
+        "displayName": "Faixa do Mês (escuro)",
+        "canonical": "#0a0b0c",
+        "tonalRamp": [
+          "oklch(15% 0.001 248)",
+          "oklch(26% 0.001 248)",
+          "oklch(38% 0.002 248)",
+          "oklch(49% 0.002 248)",
+          "oklch(61% 0.002 248)",
+          "oklch(72% 0.002 248)",
+          "oklch(84% 0.001 248)",
+          "oklch(95% 0.001 248)"
+        ]
+      },
+      "picote-escuro": {
+        "role": "neutral",
+        "displayName": "Picote (escuro)",
+        "canonical": "#3a3d43",
+        "tonalRamp": [
+          "oklch(15% 0.003 264)",
+          "oklch(26% 0.005 264)",
+          "oklch(38% 0.007 264)",
+          "oklch(49% 0.010 264)",
+          "oklch(61% 0.010 264)",
+          "oklch(72% 0.007 264)",
+          "oklch(84% 0.005 264)",
+          "oklch(95% 0.003 264)"
+        ]
+      },
+      "barra-tinta-escuro": {
+        "role": "neutral",
+        "displayName": "Texto da Faixa (escuro)",
+        "canonical": "#eceef1",
+        "tonalRamp": [
+          "oklch(15% 0.001 258)",
+          "oklch(26% 0.002 258)",
+          "oklch(38% 0.003 258)",
+          "oklch(49% 0.004 258)",
+          "oklch(61% 0.004 258)",
+          "oklch(72% 0.003 258)",
+          "oklch(84% 0.002 258)",
+          "oklch(95% 0.001 258)"
+        ]
+      },
+      "barra-2-escuro": {
+        "role": "neutral",
+        "displayName": "Navegação Inativa (escuro)",
+        "canonical": "#8d919a",
+        "tonalRamp": [
+          "oklch(15% 0.004 267)",
+          "oklch(26% 0.006 267)",
+          "oklch(38% 0.009 267)",
+          "oklch(49% 0.012 267)",
+          "oklch(61% 0.012 267)",
+          "oklch(72% 0.009 267)",
+          "oklch(84% 0.006 267)",
+          "oklch(95% 0.004 267)"
+        ]
+      },
+      "vermelho-escuro": {
+        "role": "secondary",
+        "displayName": "Vermelho de Folhinha (escuro)",
+        "canonical": "#ff7066",
+        "tonalRamp": [
+          "oklch(15% 0.044 26)",
+          "oklch(26% 0.076 26)",
+          "oklch(38% 0.116 26)",
+          "oklch(49% 0.156 26)",
+          "oklch(61% 0.156 26)",
+          "oklch(72% 0.116 26)",
+          "oklch(84% 0.076 26)",
+          "oklch(95% 0.044 26)"
+        ]
+      },
+      "vermelho-suave-escuro": {
+        "role": "secondary",
+        "displayName": "Rosa de Alerta (escuro)",
+        "canonical": "#3a1b1a",
+        "tonalRamp": [
+          "oklch(15% 0.012 23)",
+          "oklch(26% 0.021 23)",
+          "oklch(38% 0.032 23)",
+          "oklch(49% 0.044 23)",
+          "oklch(61% 0.044 23)",
+          "oklch(72% 0.032 23)",
+          "oklch(84% 0.021 23)",
+          "oklch(95% 0.012 23)"
+        ]
+      },
+      "ocre-escuro": {
+        "role": "tertiary",
+        "displayName": "Ocre de Aviso (escuro)",
+        "canonical": "#e3ad52",
+        "tonalRamp": [
+          "oklch(15% 0.031 78)",
+          "oklch(26% 0.053 78)",
+          "oklch(38% 0.082 78)",
+          "oklch(49% 0.111 78)",
+          "oklch(61% 0.111 78)",
+          "oklch(72% 0.082 78)",
+          "oklch(84% 0.053 78)",
+          "oklch(95% 0.031 78)"
+        ]
+      },
+      "ocre-suave-escuro": {
+        "role": "tertiary",
+        "displayName": "Creme de Aviso (escuro)",
+        "canonical": "#33280f",
+        "tonalRamp": [
+          "oklch(15% 0.011 86)",
+          "oklch(26% 0.018 86)",
+          "oklch(38% 0.028 86)",
+          "oklch(49% 0.037 86)",
+          "oklch(61% 0.037 86)",
+          "oklch(72% 0.028 86)",
+          "oklch(84% 0.018 86)",
+          "oklch(95% 0.011 86)"
+        ]
+      },
+      "foco-escuro": {
+        "role": "tertiary",
+        "displayName": "Azul de Foco (escuro)",
+        "canonical": "#7aa7ff",
+        "tonalRamp": [
+          "oklch(15% 0.034 263)",
+          "oklch(26% 0.059 263)",
+          "oklch(38% 0.090 263)",
+          "oklch(49% 0.122 263)",
+          "oklch(61% 0.122 263)",
+          "oklch(72% 0.090 263)",
+          "oklch(84% 0.059 263)",
+          "oklch(95% 0.034 263)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Numeral do dia",
+        "purpose": "Só o numeral do dia na folha (--fs-num); 4.5rem abaixo de 44rem."
+      },
+      "headline": {
+        "displayName": "Título de tela",
+        "purpose": "h1 de tela e título do item (--fs-5)."
+      },
+      "title-lg": {
+        "displayName": "Dia da semana",
+        "purpose": "Dia da semana na folha e total do score (--fs-4)."
+      },
+      "title": {
+        "displayName": "Título de seção",
+        "purpose": "h2 de seção como Fila (--fs-3)."
+      },
+      "body": {
+        "displayName": "Corpo",
+        "purpose": "Texto corrente com algarismos tabulares (--fs-2)."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Botões, abas, navegação (--fs-1, 500)."
+      },
+      "caption": {
+        "displayName": "Legenda",
+        "purpose": "Metadados, selos, contagens, datas (--fs-0)."
+      },
+      "mono": {
+        "displayName": "Ref",
+        "purpose": "Refs e números de protocolo em Atkinson Hyperlegible Mono."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra",
+        "value": "0 14px 28px -16px rgb(20 22 26 / .28), 0 2px 4px -2px rgb(20 22 26 / .12)",
+        "purpose": "Sombra ambiente da folha do dia (tema claro)."
+      },
+      {
+        "name": "sombra-escuro",
+        "value": "0 14px 28px -16px rgb(0 0 0 / .7), 0 2px 4px -2px rgb(0 0 0 / .5)",
+        "purpose": "Sombra ambiente da folha do dia (tema escuro)."
+      },
+      {
+        "name": "folhas-de-baixo",
+        "value": "0 2px 0 -1px var(--folha), 0 2px 0 0 var(--fio-forte), 0 5px 0 -2px var(--folha), 0 5px 0 -1px var(--fio-forte)",
+        "purpose": "Bordas das duas folhas sob a do dia; só na folha."
+      },
+      {
+        "name": "base-de-papel",
+        "value": "0 1px 0 var(--fio)",
+        "purpose": "Fio inferior de lista, cartão e seção."
+      },
+      {
+        "name": "segmentado-ativo",
+        "value": "0 1px 2px rgb(0 0 0 / .12)",
+        "purpose": "Opção ativa do controle segmentado."
+      },
+      {
+        "name": "anel-alvo",
+        "value": "inset 0 0 0 2px var(--foco)",
+        "purpose": "Linha da folha escolhida para troca e aviso de troca."
+      }
+    ],
+    "motion": [
+      {
+        "name": "--t-rapido",
+        "value": "120ms",
+        "purpose": "Cor, hover, pressionar, aparecer das ações."
+      },
+      {
+        "name": "--t-medio",
+        "value": "200ms",
+        "purpose": "Entrada de tela, colapso de linha, traço do check, tique da contagem."
+      },
+      {
+        "name": "--t-lento",
+        "value": "360ms",
+        "purpose": "Risco à tinta do Feito e chegada da linha na folha."
+      },
+      {
+        "name": "--t-destacar",
+        "value": "640ms",
+        "purpose": "A folha se destaca no picote e cai ao fechar o dia."
+      },
+      {
+        "name": "--sair",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Desacelera ao chegar: entradas, check, voo da View Transition."
+      },
+      {
+        "name": "--mover",
+        "value": "cubic-bezier(.65,0,.35,1)",
+        "purpose": "Acelera e desacelera: risco à tinta e queda da folha."
+      },
+      {
+        "name": "prefers-reduced-motion",
+        "value": "1ms",
+        "purpose": "Tudo instantâneo; a folha só some e a View Transition não roda."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "uma-coluna",
+        "value": "64rem"
+      },
+      {
+        "name": "celular",
+        "value": "44rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-tinta",
+      "description": "Tinta preta cheia; a única ação principal de cada contexto.",
+      "html": "<button class=\"ds-btn ds-btn-tinta\">Pôr no dia</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.25rem;padding:0 .95rem;border-radius:var(--r,.375rem);border:1px solid var(--fio-forte,#c3c7cd);background:var(--folha,#fff);color:var(--tinta,#16171a);font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;font-weight:500;font-size:.875rem;line-height:1;cursor:pointer;transition:background 120ms,border-color 120ms,transform 120ms cubic-bezier(.16,1,.3,1)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:2px}.ds-btn-tinta{background:var(--tinta,#16171a);border-color:var(--tinta,#16171a);color:var(--folha,#fff)}.ds-btn-tinta:hover{background:var(--tinta-2,#55585f);border-color:var(--tinta-2,#55585f)}"
+    },
+    {
+      "name": "Botão padrão",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Contorno fino em papel; ações secundárias.",
+      "html": "<button class=\"ds-btn-padrao\">Salvar</button>",
+      "css": ".ds-btn-padrao{display:inline-flex;align-items:center;min-height:2.25rem;padding:0 .95rem;border-radius:.375rem;border:1px solid var(--fio-forte,#c3c7cd);background:var(--folha,#fff);color:var(--tinta,#16171a);font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;font-weight:500;font-size:.875rem;line-height:1;cursor:pointer;transition:background 120ms,border-color 120ms}.ds-btn-padrao:hover{border-color:var(--tinta-3,#6d7078);background:var(--folha-2,#f5f6f7)}.ds-btn-padrao:active{transform:translateY(1px)}.ds-btn-padrao:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:2px}"
+    },
+    {
+      "name": "Botão leve",
+      "kind": "button",
+      "refersTo": "button-leve",
+      "description": "Sem contorno; ações de baixa ênfase como Cancelar.",
+      "html": "<button class=\"ds-btn-leve\">Cancelar</button>",
+      "css": ".ds-btn-leve{display:inline-flex;align-items:center;min-height:1.875rem;padding:0 .65rem;border-radius:.375rem;border:1px solid transparent;background:transparent;color:var(--tinta-2,#55585f);font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;font-weight:500;font-size:.8125rem;line-height:1;cursor:pointer;transition:background 120ms}.ds-btn-leve:hover{background:var(--folha-2,#f5f6f7);color:var(--tinta,#16171a)}.ds-btn-leve:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:2px}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Contorno fino; foco em azul.",
+      "html": "<input class=\"ds-input\" placeholder=\"Título\">",
+      "css": ".ds-input{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;font-size:.875rem;color:var(--tinta,#16171a);background:var(--folha,#fff);border:1px solid var(--fio-forte,#c3c7cd);border-radius:.375rem;padding:.45rem .65rem;min-height:2.25rem;transition:border-color 120ms}.ds-input:hover{border-color:var(--tinta-3,#6d7078)}.ds-input:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:0;border-color:var(--foco,#1f5fd1)}.ds-input::placeholder{color:var(--tinta-3,#6d7078)}"
+    },
+    {
+      "name": "Faixa do topo",
+      "kind": "nav",
+      "refersTo": "topo",
+      "description": "Barra preta com marca, navegação e frescor das capturas.",
+      "html": "<header class=\"ds-topo\"><span class=\"ds-marca\">TARS</span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Hoje</a><a href=\"#\">Triagem<span class=\"ds-n\">3</span></a><a href=\"#\">Faxina</a></nav><span class=\"ds-frescor\"><i></i>e-mail há 4 min</span></header>",
+      "css": ".ds-topo{display:flex;align-items:center;gap:2rem;height:3.25rem;padding:0 2rem;background:var(--barra,#16171a);color:var(--barra-tinta,#f3f4f5);font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;}.ds-marca{font-weight:800;letter-spacing:.14em;font-size:.875rem}.ds-nav{display:flex;gap:.25rem;height:100%}.ds-nav a{display:flex;align-items:center;padding:0 .75rem;color:var(--barra-2,#a6a9b0);text-decoration:none;font-size:.875rem;font-weight:500;position:relative;transition:color 120ms}.ds-nav a:hover,.ds-nav a[aria-current=page]{color:var(--barra-tinta,#f3f4f5)}.ds-nav a[aria-current=page]::after{content:\"\";position:absolute;left:.75rem;right:.75rem;bottom:0;height:3px;background:var(--barra-tinta,#f3f4f5);border-radius:2px 2px 0 0}.ds-nav a:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:-2px}.ds-n{font-size:.8125rem;color:var(--barra-2,#a6a9b0);margin-left:.35rem}.ds-frescor{margin-left:auto;display:flex;align-items:center;gap:.4rem;font-size:.8125rem;color:var(--barra-2,#a6a9b0)}.ds-frescor i{width:.5rem;height:.5rem;border-radius:50%;background:var(--barra-2,#a6a9b0)}"
+    },
+    {
+      "name": "Selo",
+      "kind": "chip",
+      "refersTo": "selo",
+      "description": "Pílula de estado; neutra, aviso e alerta.",
+      "html": "<span class=\"ds-selo\">triado</span> <span class=\"ds-selo ds-aviso\">saiu da fonte</span> <span class=\"ds-selo ds-alerta\">vencido</span>",
+      "css": ".ds-selo{display:inline-flex;align-items:center;font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;font-size:.8125rem;font-weight:500;padding:.05rem .45rem;border-radius:999px;background:var(--folha-2,#f5f6f7);color:var(--tinta-2,#55585f);border:1px solid var(--fio,#dcdfe3)}.ds-aviso{background:var(--ocre-suave,#f8edd8);color:var(--ocre,#94600a);border-color:transparent}.ds-alerta{background:var(--vermelho-suave,#fbe7e6);color:var(--vermelho,#c0262d);border-color:transparent}"
+    },
+    {
+      "name": "A Folha",
+      "kind": "card",
+      "refersTo": "folha",
+      "description": "Folha do dia: picote com o mês, numeral, linhas com Feito riscado à tinta.",
+      "html": "<article class=\"ds-folha\"><div class=\"ds-picote\">Novembro</div><div class=\"ds-cab\"><span class=\"ds-num\">13</span><span class=\"ds-semana\">Sexta-feira</span></div><ul class=\"ds-linhas\"><li class=\"ds-slot ds-feito\"><button class=\"ds-marcar\" aria-label=\"Feito\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></button><span class=\"ds-t\"><span class=\"ds-txt\">Responder chamado da impressora</span></span></li><li class=\"ds-slot\"><button class=\"ds-marcar\" aria-label=\"Marcar feito\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></button><span class=\"ds-t\"><span class=\"ds-txt\">Assinar termo do lote 7</span></span></li></ul></article>",
+      "css": ".ds-folha{width:26rem;max-width:100%;background:var(--folha,#fff);color:var(--tinta,#16171a);border-radius:0 0 .375rem .375rem;font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;box-shadow:0 2px 0 -1px var(--folha,#fff),0 2px 0 0 var(--fio-forte,#c3c7cd),0 5px 0 -2px var(--folha,#fff),0 5px 0 -1px var(--fio-forte,#c3c7cd),0 14px 28px -16px rgb(20 22 26 / .28),0 2px 4px -2px rgb(20 22 26 / .12)}.ds-picote{height:2rem;background:var(--picote,#16171a);color:var(--barra-tinta,#f3f4f5);border-radius:.375rem .375rem 0 0;position:relative;display:flex;align-items:center;padding:0 1.5rem;font-size:.875rem;font-weight:700}.ds-picote::after{content:\"\";position:absolute;left:0;right:0;bottom:-3px;height:6px;background:radial-gradient(circle at 3px 3px,var(--mesa,#e7e9ec) 2px,transparent 2.4px) 0 0/10px 6px repeat-x}.ds-cab{padding:1.25rem 1.5rem 1rem;display:flex;align-items:flex-end;gap:1.1rem;border-bottom:1px solid var(--fio,#dcdfe3)}.ds-num{font-size:6rem;font-weight:800;line-height:.82;letter-spacing:-.04em}.ds-semana{font-size:1.44rem;font-weight:700;line-height:1.15}.ds-linhas{list-style:none;margin:0;padding:.35rem 0}.ds-slot{display:grid;grid-template-columns:2.25rem 1fr;gap:.5rem;align-items:center;padding:.7rem 1.5rem .7rem .9rem;border-bottom:1px solid var(--fio,#dcdfe3);min-height:3.6rem;transition:background 120ms}.ds-slot:last-child{border-bottom:0}.ds-slot:hover{background:var(--folha-2,#f5f6f7)}.ds-t{font-weight:500;line-height:1.35}.ds-marcar{width:1.6rem;height:1.6rem;border-radius:50%;border:1.5px solid var(--tinta-3,#6d7078);background:transparent;display:grid;place-items:center;padding:0;color:var(--folha,#fff);cursor:pointer;transition:background 120ms,border-color 120ms}.ds-marcar:hover{border-color:var(--tinta,#16171a)}.ds-marcar:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:2px}.ds-marcar svg{width:.95rem;height:.95rem;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}.ds-feito .ds-marcar{background:var(--tinta,#16171a);border-color:var(--tinta,#16171a)}.ds-feito .ds-marcar svg{stroke-dashoffset:0;transition:stroke-dashoffset 200ms cubic-bezier(.16,1,.3,1) 60ms}.ds-txt{background:linear-gradient(currentColor,currentColor) 0 58%/0% 2px no-repeat}.ds-feito .ds-txt{background-size:100% 2px;transition:background-size 360ms cubic-bezier(.65,0,.35,1) 180ms}.ds-feito .ds-t{color:var(--tinta-3,#6d7078)}"
+    },
+    {
+      "name": "Linha da fila",
+      "kind": "custom",
+      "refersTo": "secao",
+      "description": "Magnitude do score, título, ref em Mono, prazo, porquê e Pôr no dia.",
+      "html": "<ul class=\"ds-lista\"><li class=\"ds-linha\"><span class=\"ds-mag ds-m4\"></span><span class=\"ds-tt\">Termo de recebimento do lote 7</span><span class=\"ds-lado\"><span class=\"ds-score\">9,1</span><button class=\"ds-por\">Pôr no dia</button></span><span class=\"ds-sob\"><b class=\"ds-tipo\">assinatura</b><span class=\"ds-ref\">24.120.044-1</span><span class=\"ds-prazo\">vence hoje</span></span><span class=\"ds-porque\">prazo +4,0 · chefia +3,0</span></li></ul>",
+      "css": ".ds-lista{list-style:none;margin:0;padding:0;background:var(--folha,#fff);border-radius:.375rem;box-shadow:0 1px 0 var(--fio,#dcdfe3);font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;color:var(--tinta,#16171a)}.ds-linha{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;gap:.15rem .75rem;padding:.85rem 1rem .85rem .75rem;align-items:start;transition:background 120ms}.ds-linha:hover{background:var(--folha-2,#f5f6f7)}.ds-mag{width:1.5rem;height:1.35rem;display:grid;place-items:center}.ds-mag::before{content:\"\";border-radius:50%;width:14px;height:14px;background:var(--vermelho,#c0262d)}.ds-tt{font-weight:500;line-height:1.35}.ds-lado{grid-row:1/span 3;grid-column:3;display:flex;gap:.35rem;align-items:center;align-self:center}.ds-score{font-size:.8125rem;color:var(--tinta-2,#55585f)}.ds-por{min-height:1.875rem;padding:0 .65rem;border-radius:.375rem;border:1px solid var(--fio-forte,#c3c7cd);background:var(--folha,#fff);color:var(--tinta,#16171a);font:500 .8125rem/1 inherit;cursor:pointer}.ds-por:hover{border-color:var(--tinta-3,#6d7078);background:var(--folha-2,#f5f6f7)}.ds-por:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:2px}.ds-sob{grid-column:2;display:flex;gap:.6rem;flex-wrap:wrap;font-size:.8125rem;color:var(--tinta-2,#55585f)}.ds-tipo{font-weight:700;text-transform:lowercase}.ds-ref{font-family:\"Atkinson Hyperlegible Mono\",ui-monospace,monospace}.ds-prazo{font-weight:500;color:var(--vermelho,#c0262d)}.ds-porque{grid-column:2;font-size:.8125rem;color:var(--tinta-3,#6d7078)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Folhinha de Mesa",
+    "overview": "Cada dia é uma folha de um bloco de folhinha sobre a mesa: papel branco com picote no topo, o mês numa faixa escura, o numeral do dia enorme e no máximo seis linhas de compromisso. A mesa é cinza fria e quieta; a folha é o único objeto com corpo. Fechar o dia destaca a folha no picote e revela a próxima, que já estava embaixo. O sistema existe para que o estado do dia seja lido de relance, com a aba aberta num canto da tela.\n\nA personalidade é de instrumento calmo: sóbrio, preciso, com espaço. Tinta preta faz o trabalho de hierarquia; a cor aparece só onde há algo a fazer. O vermelho é o vermelho da folhinha (domingo, feriado, prazo de hoje, prazo vencido); o ocre avisa sem alarmar. Não há acento decorativo, nem azul de marca: o único azul é o anel de foco.\n\nO movimento é físico e curto. Feito traça um risco à tinta sobre o texto; um item da fila voa para a linha livre da folha; a folha se destaca e cai ao fechar o dia. Fora desses três momentos, as transições são trocas rápidas de cor e opacidade. Com movimento reduzido, tudo é instantâneo.\n\nRecusado de forma explícita na direção: o app de tarefas genérico, de barra lateral cinza com um azul.",
+    "keyCharacteristics": [
+      "Mesa cinza fria, folha branca, faixa preta: três planos, nada mais.",
+      "Uma só família tipográfica (Atkinson Hyperlegible Next) com a Mono para números de protocolo e refs.",
+      "Numeral do dia em 6rem, peso 800: a única tipografia de exibição.",
+      "Cor como alarme: vermelho e ocre só com significado de prazo ou estado.",
+      "Botão principal em tinta preta cheia; o resto em contorno fino ou sem contorno.",
+      "Tema claro e escuro definidos nos mesmos tokens, seguindo o sistema."
+    ],
+    "rules": [
+      {
+        "name": "The Vermelho de Folhinha Rule",
+        "body": "O vermelho só aparece onde a folhinha de papel o usaria ou onde o prazo exige: domingo, feriado, prazo de hoje, prazo vencido, score máximo, selo de alerta. Nunca em botão, link, ícone decorativo ou título.",
+        "section": "colors"
+      },
+      {
+        "name": "The Azul É Foco Rule",
+        "body": "O azul (`foco`) existe só para dizer onde o teclado ou a escolha está. Se uma tela tem azul fora de foco ou alvo de troca, está errada.",
+        "section": "colors"
+      },
+      {
+        "name": "The Um Numeral Rule",
+        "body": "Só existe um elemento de exibição: o numeral do dia. Nenhum outro texto passa de 1.728rem.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono É Identificador Rule",
+        "body": "A Mono é para números que o usuário copia ou confere na fonte. Score, contagens e datas usam a Next com algarismos tabulares.",
+        "section": "typography"
+      },
+      {
+        "name": "The Só a Folha Tem Corpo Rule",
+        "body": "Sombra ambiente é exclusiva da folha do dia. Qualquer outro contêiner fica no papel, com no máximo um fio de 1px.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Três Gestos Rule",
+        "body": "O sistema tem três gestos com corpo: o risco à tinta, o voo para a folha e o destacar. Todo o resto é troca de cor ou opacidade em `--t-rapido` ou `--t-medio`.",
+        "section": "components"
+      },
+      {
+        "name": "The Movimento Reduzido Rule",
+        "body": "Com `prefers-reduced-motion`, tudo é instantâneo: a folha apenas some, a View Transition não roda.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** manter a folha do dia com 26rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas.",
+      "**Do** usar `.btn.tinta` para a única ação principal de cada contexto e contorno fino para o resto.",
+      "**Do** usar `vermelho` só para domingo, feriado, prazo de hoje, prazo vencido, score máximo e selo de alerta; `ocre` para prazo perto e avisos.",
+      "**Do** pôr refs e números de protocolo em Atkinson Hyperlegible Mono, 0.8125rem, `tinta-2`.",
+      "**Do** definir toda cor nova como token com par claro e escuro.",
+      "**Do** usar os tokens de duração e curva (`--t-rapido`, `--t-medio`, `--t-lento`, `--t-destacar`, `--sair`, `--mover`) e respeitar movimento reduzido.",
+      "**Do** mostrar o porquê de cada posição na fila, em caption `tinta-3`, sob o título."
+    ],
+    "donts": [
+      "**Don't** criar barra lateral cinza com acento azul: a navegação vive na faixa preta do topo.",
+      "**Don't** usar o azul de `foco` para preencher botão, link, selo ou estado.",
+      "**Don't** dar sombra ambiente a nada além da folha do dia.",
+      "**Don't** introduzir uma segunda família tipográfica ou um segundo tamanho de exibição.",
+      "**Don't** pôr sobretítulo em caixa alta acima de títulos; a marca TARS é o único texto espaçado.",
+      "**Don't** carregar fontes de fora no produto: Atkinson Hyperlegible Next e Mono são servidas localmente."
+    ]
+  }
+}

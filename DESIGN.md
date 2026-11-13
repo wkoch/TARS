@@ -1,0 +1,339 @@
+---
+name: TARS
+description: Assistente pessoal de trabalho que lê e sugere; cada dia é uma folha de folhinha de mesa.
+colors:
+  mesa: "#e7e9ec"
+  folha: "#ffffff"
+  folha-2: "#f5f6f7"
+  tinta: "#16171a"
+  tinta-2: "#55585f"
+  tinta-3: "#6d7078"
+  fio: "#dcdfe3"
+  fio-forte: "#c3c7cd"
+  barra: "#16171a"
+  picote: "#16171a"
+  barra-tinta: "#f3f4f5"
+  barra-2: "#a6a9b0"
+  vermelho: "#c0262d"
+  vermelho-suave: "#fbe7e6"
+  ocre: "#94600a"
+  ocre-suave: "#f8edd8"
+  foco: "#1f5fd1"
+  mesa-escuro: "#121315"
+  folha-escuro: "#1d1f22"
+  folha-2-escuro: "#25272b"
+  tinta-escuro: "#eceef1"
+  tinta-2-escuro: "#a7abb3"
+  tinta-3-escuro: "#8e929b"
+  fio-escuro: "#2d3035"
+  fio-forte-escuro: "#3b3f45"
+  barra-escuro: "#0a0b0c"
+  picote-escuro: "#3a3d43"
+  barra-tinta-escuro: "#eceef1"
+  barra-2-escuro: "#8d919a"
+  vermelho-escuro: "#ff7066"
+  vermelho-suave-escuro: "#3a1b1a"
+  ocre-escuro: "#e3ad52"
+  ocre-suave-escuro: "#33280f"
+  foco-escuro: "#7aa7ff"
+typography:
+  display:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "6rem"
+    fontWeight: 800
+    lineHeight: 0.82
+    letterSpacing: "-0.04em"
+  headline:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "1.728rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.015em"
+  title-lg:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "1.44rem"
+    fontWeight: 700
+    lineHeight: 1.15
+  title:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "1.2rem"
+    fontWeight: 700
+    lineHeight: 1.2
+  body:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+    fontFeature: "tnum"
+  label:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: 1
+  caption:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  mono:
+    fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    letterSpacing: "0"
+rounded:
+  r: "0.375rem"
+  pilula: "999px"
+  circulo: "50%"
+spacing:
+  xs: "0.35rem"
+  sm: "0.5rem"
+  md: "0.75rem"
+  lg: "1rem"
+  xl: "1.5rem"
+  xxl: "2rem"
+  xxxl: "2.5rem"
+components:
+  button:
+    backgroundColor: "{colors.folha}"
+    textColor: "{colors.tinta}"
+    typography: "{typography.label}"
+    rounded: "{rounded.r}"
+    padding: "0 0.95rem"
+    height: "2.25rem"
+  button-hover:
+    backgroundColor: "{colors.folha-2}"
+  button-tinta:
+    backgroundColor: "{colors.tinta}"
+    textColor: "{colors.folha}"
+    typography: "{typography.label}"
+    rounded: "{rounded.r}"
+    padding: "0 0.95rem"
+    height: "2.25rem"
+  button-tinta-hover:
+    backgroundColor: "{colors.tinta-2}"
+  button-leve:
+    backgroundColor: "transparent"
+    textColor: "{colors.tinta-2}"
+    rounded: "{rounded.r}"
+  button-leve-hover:
+    backgroundColor: "{colors.folha-2}"
+    textColor: "{colors.tinta}"
+  button-peq:
+    padding: "0 0.65rem"
+    height: "1.875rem"
+    typography: "{typography.caption}"
+  input:
+    backgroundColor: "{colors.folha}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.r}"
+    padding: "0.45rem 0.65rem"
+    height: "2.25rem"
+  topo:
+    backgroundColor: "{colors.barra}"
+    textColor: "{colors.barra-tinta}"
+    height: "3.25rem"
+  picote:
+    backgroundColor: "{colors.picote}"
+    textColor: "{colors.barra-tinta}"
+    height: "2rem"
+    padding: "0 1.5rem"
+  folha:
+    backgroundColor: "{colors.folha}"
+    textColor: "{colors.tinta}"
+    width: "26rem"
+  secao:
+    backgroundColor: "{colors.folha}"
+    rounded: "{rounded.r}"
+    padding: "1.25rem 1.5rem"
+  selo:
+    backgroundColor: "{colors.folha-2}"
+    textColor: "{colors.tinta-2}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.pilula}"
+    padding: "0.05rem 0.45rem"
+  selo-aviso:
+    backgroundColor: "{colors.ocre-suave}"
+    textColor: "{colors.ocre}"
+  selo-alerta:
+    backgroundColor: "{colors.vermelho-suave}"
+    textColor: "{colors.vermelho}"
+---
+
+# Design System: TARS
+
+## Overview
+
+**Creative North Star: "A Folhinha de Mesa"**
+
+Cada dia é uma folha de um bloco de folhinha sobre a mesa: papel branco com picote no topo, o mês numa faixa escura, o numeral do dia enorme e no máximo seis linhas de compromisso. A mesa é cinza fria e quieta; a folha é o único objeto com corpo. Fechar o dia destaca a folha no picote e revela a próxima, que já estava embaixo. O sistema existe para que o estado do dia seja lido de relance, com a aba aberta num canto da tela.
+
+A personalidade é de instrumento calmo: sóbrio, preciso, com espaço. Tinta preta faz o trabalho de hierarquia; a cor aparece só onde há algo a fazer. O vermelho é o vermelho da folhinha (domingo, feriado, prazo de hoje, prazo vencido); o ocre avisa sem alarmar. Não há acento decorativo, nem azul de marca: o único azul é o anel de foco.
+
+O movimento é físico e curto. Feito traça um risco à tinta sobre o texto; um item da fila voa para a linha livre da folha; a folha se destaca e cai ao fechar o dia. Fora desses três momentos, as transições são trocas rápidas de cor e opacidade. Com movimento reduzido, tudo é instantâneo.
+
+Recusado de forma explícita na direção: o app de tarefas genérico, de barra lateral cinza com um azul.
+
+**Key Characteristics:**
+- Mesa cinza fria, folha branca, faixa preta: três planos, nada mais.
+- Uma só família tipográfica (Atkinson Hyperlegible Next) com a Mono para números de protocolo e refs.
+- Numeral do dia em 6rem, peso 800: a única tipografia de exibição.
+- Cor como alarme: vermelho e ocre só com significado de prazo ou estado.
+- Botão principal em tinta preta cheia; o resto em contorno fino ou sem contorno.
+- Tema claro e escuro definidos nos mesmos tokens, seguindo o sistema.
+
+## Colors
+
+Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um azul reservado ao foco. Todo valor tem par escuro com o sufixo `-escuro` no frontmatter; no código, o mesmo nome de variável é redefinido em `prefers-color-scheme: dark` e em `[data-theme="dark"]`.
+
+### Primary
+- **Tinta Preta** (`tinta`): texto principal, botão principal (`.btn.tinta`), bolinha de Feito preenchida, risco do Feito, barra do `meter`, magnitude m3. É a cor que faz a hierarquia.
+
+### Secondary
+- **Vermelho de Folhinha** (`vermelho`): numeral e dia da semana de domingo e feriado, prazo de hoje e prazo vencido, magnitude máxima do score (m4), selo de alerta e o realce na nota do dia. Fundo associado: **Rosa de Alerta** (`vermelho-suave`), só sob o selo de alerta.
+
+### Tertiary
+- **Ocre de Aviso** (`ocre`): prazo perto, selo de aviso, a mensagem de limite de seis ao abrir o dia. Fundo associado: **Creme de Aviso** (`ocre-suave`).
+- **Azul de Foco** (`foco`): exclusivamente anel de foco, campo em foco, linha-alvo da troca e o aviso de troca. Nunca preenche botão nem marca estado.
+
+### Neutral
+- **Mesa Cinza-Fria** (`mesa`): fundo da página; também a cor dos furos do picote, para que pareçam vazados.
+- **Papel** (`folha`): a folha do dia, a lista da fila, cartões e seções.
+- **Papel Sombreado** (`folha-2`): hover de linhas e botões, trilho do segmentado e do `meter`, fundo do corpo de e-mail.
+- **Tinta Cinza** (`tinta-2`): metadados, legendas, abas inativas, botão leve.
+- **Tinta Apagada** (`tinta-3`): texto riscado de Feito, linha vazia, placeholder, o porquê da fila, magnitude m1.
+- **Fio** (`fio`) e **Fio Forte** (`fio-forte`): divisórias entre linhas; contorno de botão e campo, e as bordas das folhas de baixo.
+- **Faixa do Mês** (`barra`, `barra-tinta`, `barra-2`): barra superior sempre escura, com texto claro e navegação inativa em cinza.
+- **Picote** (`picote`): faixa do mês no topo de cada folha. No claro é igual à barra; no escuro sobe para um grafite (`picote-escuro`) para se separar da mesa escura.
+
+### Named Rules
+**The Vermelho de Folhinha Rule.** O vermelho só aparece onde a folhinha de papel o usaria ou onde o prazo exige: domingo, feriado, prazo de hoje, prazo vencido, score máximo, selo de alerta. Nunca em botão, link, ícone decorativo ou título.
+
+**The Azul É Foco Rule.** O azul (`foco`) existe só para dizer onde o teclado ou a escolha está. Se uma tela tem azul fora de foco ou alvo de troca, está errada.
+
+## Typography
+
+**Display Font:** Atkinson Hyperlegible Next (com system-ui, Segoe UI, Roboto, sans-serif)
+**Body Font:** Atkinson Hyperlegible Next
+**Label/Mono Font:** Atkinson Hyperlegible Mono (com ui-monospace, Cascadia Mono, Consolas, monospace)
+
+**Character:** Uma grotesca de legibilidade alta, usada do peso 400 ao 800; a hierarquia vem do tamanho e do peso, não de troca de família. A Mono marca o que é identificador da fonte (número de protocolo, ref), nunca texto corrido. O produto hospeda as duas famílias localmente; o carregamento pelo Google Fonts é só do protótipo.
+
+### Hierarchy
+- **Display** (800, 6rem, 0.82, -0.04em): só o numeral do dia na folha. Cai para 4.5rem abaixo de 44rem.
+- **Headline** (700, 1.728rem, 1.2, -0.015em): título de tela (`h1`), título do item.
+- **Title Large** (700, 1.44rem, 1.15): dia da semana na folha, total do score (este em 800).
+- **Title** (700, 1.2rem, 1.2): `h2` de seção como "Fila". Títulos de cartão e seção descem para 1rem 700.
+- **Body** (400, 1rem, 1.5): texto corrente, com algarismos tabulares em toda a página. Parágrafos de seção limitados a 68ch; corpo de e-mail a 72ch, em `<pre>` com a mesma família.
+- **Label** (500, 0.875rem, 1): botões, abas, navegação, títulos de linha usam 500 no tamanho do corpo.
+- **Caption** (400–500, 0.8125rem): metadados, selos, contagens, datas do histórico.
+- **Mono** (400, 0.8125rem, sem espaçamento extra): refs e números de protocolo, sempre em `tinta-2`.
+
+A escala é modular de razão 1.2 a partir de 1rem (`--fs-2` a `--fs-5`), com dois degraus abaixo (`--fs-0`, `--fs-1`) e o numeral (`--fs-num`) fora da escala.
+
+### Named Rules
+**The Um Numeral Rule.** Só existe um elemento de exibição: o numeral do dia. Nenhum outro texto passa de 1.728rem.
+
+**The Mono É Identificador Rule.** A Mono é para números que o usuário copia ou confere na fonte. Score, contagens e datas usam a Next com algarismos tabulares.
+
+## Layout
+
+Coluna centrada de no máximo 84rem, com 2rem de margem lateral (1rem no celular). A tela Hoje é uma grade de duas colunas: a folha com 26rem fixos à esquerda, presa no topo (`sticky`, 5.25rem abaixo do topo da janela) e a fila fluida à direita, com 2.5rem de vão. A tela do item usa conteúdo fluido e uma coluna lateral de 22rem com 2rem de vão.
+
+Abaixo de 64rem tudo vira uma coluna e a folha deixa de ser presa, limitada a 34rem. Abaixo de 44rem a barra superior quebra em duas linhas, a navegação rola na horizontal com fade na borda direita, o seletor de tema some e o "há" do frescor é omitido; a linha da fila empilha as ações sob o título.
+
+O ritmo vertical é denso por dentro e generoso entre blocos: linhas de 0.7–0.85rem de respiro interno, seções separadas por 1.25rem, telas com 2rem de topo. Linhas da folha têm altura mínima de 3.6rem, para que seis linhas vazias ainda pareçam uma folha.
+
+Em dispositivos sem hover, as ações de cada linha da folha aparecem só no modo de troca, estáticas sob o título, com alvos de 2.25rem.
+
+## Elevation & Depth
+
+Híbrido: a página é plana e a profundidade pertence à folha. A folha carrega uma sombra ambiente longa e duas bordas de 1px empilhadas por baixo, que desenham as folhas seguintes do bloco. Listas, cartões e seções ficam no plano do papel com uma linha de 1px de `fio` sob o fundo, sem sombra.
+
+### Shadow Vocabulary
+- **Sombra da Folha** (`--sombra`): sombra ambiente da folha do dia; no escuro fica mais densa.
+- **Folhas de Baixo** (pilha de `box-shadow` de 0 e 1px deslocados 2px e 5px, alternando `folha` e `fio-forte`): as bordas das duas folhas sob a do dia. Só na folha.
+- **Base de Papel** (`box-shadow: 0 1px 0 var(--fio)`): fio inferior de lista, cartão e seção.
+- **Botão Pressionado do Segmentado** (`box-shadow: 0 1px 2px rgb(0 0 0 / .12)`): a opção ativa do controle segmentado.
+- **Anel Interno de Alvo** (`box-shadow: inset 0 0 0 2px var(--foco)`): linha da folha escolhida para troca e aviso de troca.
+
+### Named Rules
+**The Só a Folha Tem Corpo Rule.** Sombra ambiente é exclusiva da folha do dia. Qualquer outro contêiner fica no papel, com no máximo um fio de 1px.
+
+## Shapes
+
+Cantos discretos de 0.375rem (`--r`) em botões, campos, cartões, seções e lista. A folha é a exceção formal: cantos de baixo arredondados, topo quadrado sob o picote, que tem os cantos de cima arredondados; a borda inferior do picote é uma fileira de furos circulares (raio de 2px a cada 10px) na cor da mesa. Formas de pílula (999px) só em selos e no `meter`; círculos só na bolinha de Feito, nos pontos de magnitude e nos pontos de frescor. Ícones são traço de 2px, cantos e pontas arredondados, 1em.
+
+## Components
+
+### Buttons
+Contorno fino e calmo; a tinta cheia é reservada à ação principal.
+- **Shape:** cantos discretos (0.375rem), altura mínima 2.25rem, texto 500 em 0.875rem.
+- **Principal (`.btn.tinta`):** fundo `tinta`, texto `folha`. No hover clareia para `tinta-2`. Um por contexto: "Pôr no dia", "Guardar nota", "Fechar o dia".
+- **Padrão (`.btn`):** fundo `folha`, contorno `fio-forte`; no hover o contorno escurece para `tinta-3` e o fundo vai a `folha-2`.
+- **Leve (`.btn.leve`):** sem contorno nem fundo, texto `tinta-2`; hover em `folha-2`.
+- **Pequeno (`.btn.peq`):** 1.875rem de altura, 0.8125rem.
+- **Estados:** pressionado desce 1px; desabilitado em 45% de opacidade; carregando esconde o texto e mostra um anel girando na cor do texto.
+- **Foco:** anel de 2px em `foco`, afastado 2px.
+
+### Chips
+- **Selo (`.selo`):** pílula com fundo `folha-2`, texto `tinta-2`, fio de 1px, 0.8125rem 500. Variantes de aviso (ocre sobre creme) e de alerta (vermelho sobre rosa) perdem o fio.
+- **Controle segmentado (`.seg`):** trilho `folha-2` com fio e 2px de respiro; a opção ativa vira papel com sombra mínima.
+
+### Cards / Containers
+- **Corner Style:** 0.375rem.
+- **Background:** `folha` sobre a `mesa`.
+- **Shadow Strategy:** só a Base de Papel (ver Elevation & Depth).
+- **Internal Padding:** cartão 1.25rem; seção 1.25rem × 1.5rem (1.1rem no celular).
+
+### Inputs / Fields
+- **Style:** fundo `folha`, contorno 1px `fio-forte`, cantos 0.375rem, 0.875rem, altura mínima 2.25rem. Hover escurece o contorno para `tinta-3`.
+- **Focus:** contorno e anel de 2px em `foco`, sem afastamento.
+- **Textarea:** cresce com o conteúdo (5rem a 16rem), sem alça de redimensionar.
+- **Select:** seta desenhada com dois gradientes em `tinta-2`, sem aparência nativa.
+
+### Navigation
+- **Topo (`.topo`):** faixa `barra` presa no topo, 3.25rem, com a marca TARS em 800 e espaçamento de 0.14em, a navegação e o frescor das capturas à direita.
+- **Navegação:** links em `barra-2`, 0.875rem 500; o ativo fica em `barra-tinta` com um traço de 3px na base. Contagens em 0.8125rem.
+- **Frescor:** ponto de 0.5rem e texto por fonte; captura velha muda ponto e texto para âmbar.
+- **Abas (`.abas`):** texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. A contagem entra com um pequeno tique vertical quando muda.
+
+### A Folha (assinatura)
+O objeto central do sistema.
+- **Picote:** faixa de 2rem em `picote` com o nome do mês em 0.875rem 700 e furos na borda inferior.
+- **Cabeça:** numeral (Display) ao lado do dia da semana (Title Large) e da nota do dia em caption. Domingo e feriado pintam numeral e dia da semana de `vermelho`.
+- **Linhas (`.slot`):** até seis, cada uma com a bolinha de Feito (1.6rem, contorno 1.5px `tinta-3`), título 500 e metadados. Linha vazia tem bolinha tracejada e texto `tinta-3`. Ações aparecem no hover ou foco, sobre fundo `folha-2`.
+- **Pé:** contagem ("**4** de 6 feitos") e ações, separados por fio.
+
+### Linha da Fila
+Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos fixos (5, 8, 11, 14px): m1 `tinta-3`, m2 `tinta-2`, m3 `tinta`, m4 `vermelho`. Abaixo do título vêm tipo (caption 700 em minúsculas), ref em Mono, prazo e selos; abaixo, o porquê em `tinta-3`. O lado tem score e "Pôr no dia".
+
+### Movimento
+- **Tokens:** `--t-rapido` para cor e hover, `--t-medio` para entradas, colapsos e o traço do check, `--t-lento` para o risco à tinta e a chegada na folha, `--t-destacar` para a folha que cai. `--sair` desacelera ao chegar; `--mover` acelera e desacelera em deslocamentos.
+- **Feito:** a bolinha enche de `tinta`, o check se desenha (traço animado) e um risco de 2px atravessa o texto da esquerda para a direita, com pequeno atraso.
+- **Voo para a folha:** o item da fila voa para a linha livre por View Transitions; a linha recebe uma chegada curta (desliza 6px e acende).
+- **Destacar:** ao fechar o dia, a folha gira um pouco no picote, cai em diagonal e some; a de baixo já está no lugar.
+- **Saída da fila:** a linha colapsa a altura e some em `--t-medio`.
+
+### Named Rules
+**The Três Gestos Rule.** O sistema tem três gestos com corpo: o risco à tinta, o voo para a folha e o destacar. Todo o resto é troca de cor ou opacidade em `--t-rapido` ou `--t-medio`.
+
+**The Movimento Reduzido Rule.** Com `prefers-reduced-motion`, tudo é instantâneo: a folha apenas some, a View Transition não roda.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** manter a folha do dia com 26rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas.
+- **Do** usar `.btn.tinta` para a única ação principal de cada contexto e contorno fino para o resto.
+- **Do** usar `vermelho` só para domingo, feriado, prazo de hoje, prazo vencido, score máximo e selo de alerta; `ocre` para prazo perto e avisos.
+- **Do** pôr refs e números de protocolo em Atkinson Hyperlegible Mono, 0.8125rem, `tinta-2`.
+- **Do** definir toda cor nova como token com par claro e escuro.
+- **Do** usar os tokens de duração e curva (`--t-rapido`, `--t-medio`, `--t-lento`, `--t-destacar`, `--sair`, `--mover`) e respeitar movimento reduzido.
+- **Do** mostrar o porquê de cada posição na fila, em caption `tinta-3`, sob o título.
+
+### Don't:
+- **Don't** criar barra lateral cinza com acento azul: a navegação vive na faixa preta do topo.
+- **Don't** usar o azul de `foco` para preencher botão, link, selo ou estado.
+- **Don't** dar sombra ambiente a nada além da folha do dia.
+- **Don't** introduzir uma segunda família tipográfica ou um segundo tamanho de exibição.
+- **Don't** pôr sobretítulo em caixa alta acima de títulos; a marca TARS é o único texto espaçado.
+- **Don't** carregar fontes de fora no produto: Atkinson Hyperlegible Next e Mono são servidas localmente.

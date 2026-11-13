@@ -12,6 +12,8 @@ A v0.1 está pronta e validada no Windows (e-mail, notas `[TARS]`, projetos e ta
 | **v0.4** | Painel da chefe na rede interna, com login próprio e só leitura | [spec-v0.4.md](spec-v0.4.md) | v0.1.1; usa dados da v0.2 se já existirem |
 | **v0.5** | Biblioteca: arquivos em Markdown, tags, cores, versões, busca e perguntas à IA | [spec-v0.5.md](spec-v0.5.md) | v0.3 só para a parte de perguntas (5.6) |
 
+**Interface "Folhinha"** ([spec-interface.md](spec-interface.md), gabarito em [prototipo-interface.html](prototipo-interface.html)): troca o visual de todas as telas sem mudar regra de produto. Não usa migração nem pacote novo; mexe em `web/` e `internal/web/`. Pode entrar a qualquer momento depois da v0.2, num branch próprio; se correr junto com v0.3–v0.5, a versão que entrar depois usa a moldura e os componentes novos nas suas telas.
+
 Fora da versão completa, para depois: agenda do Expresso (convites de reunião), WhatsApp.
 
 ## Caminho mais rápido
