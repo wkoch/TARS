@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -120,8 +121,11 @@ func TestVerificaEInstalaComHashConferido(t *testing.T) {
 	if !a.Estado().Pronta {
 		t.Fatal("depois de instalar devia estar pronta para reiniciar")
 	}
-	info, _ := os.Stat(exe)
-	if info.Mode().Perm()&0o100 == 0 {
+	info, err := os.Stat(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0 {
 		t.Fatal("o executável novo precisa ser executável")
 	}
 }

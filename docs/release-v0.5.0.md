@@ -4,6 +4,7 @@
 - Biblioteca: Markdown, texto, HTML, DOCX, CSV e PDF; versões com arquivos anteriores, tags, cores, arquivamento e busca FTS5. O backup inclui os arquivos da biblioteca.
 - Perguntas à biblioteca com fontes numeradas, resposta salvável como nota e contexto da biblioteca nos prompts agendados.
 - IA: três mensagens recentes com data atual, resumo e prazo com citação literal. Prazos e projetos dependem do aceite do dono. Avaliação de correções por CLI e benchmark por tarefa, com calibração e relatório Markdown.
+- Ajustados os testes para Windows: permissão de execução Unix só onde se aplica, amostras esperadas com LF e fechamento do banco antes de limpar arquivos temporários.
 - Corrigido o travamento da lista de prompts com contexto de projeto e o estouro horizontal de documentos/tabela de prompts no celular.
 
 ## Baixar e atualizar

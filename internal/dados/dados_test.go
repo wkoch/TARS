@@ -129,14 +129,18 @@ func TestBackupEPoda(t *testing.T) {
 }
 
 func TestAbrirErros(t *testing.T) {
-	if _, err := Abrir("/proc/nao/existe/de jeito nenhum/x.db"); err == nil {
+	if _, err := Abrir(filepath.Join(t.TempDir(), "nao-existe", "x.db")); err == nil {
 		t.Fatal("caminho inválido deveria falhar")
 	}
 	dir := t.TempDir()
 	if _, err := Abrir(dir); err == nil {
 		t.Fatal("abrir diretório como banco deveria falhar")
 	}
-	if _, err := Abrir(dir + "/a.db"); err != nil {
+	db, err := Abrir(filepath.Join(dir, "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
 }

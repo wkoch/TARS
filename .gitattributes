@@ -1,0 +1,2 @@
+# Os conversores emitem Markdown com LF em todas as plataformas.
+testdata/biblioteca/*.esperado.md text eol=lf
