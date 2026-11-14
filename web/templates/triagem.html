@@ -87,6 +87,7 @@
 <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .DoSetor}}<span class="selo">setor</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
 {{end}}
 <div class="porque">{{.PorqueTexto}}</div>
+{{template "ia-sug" .}}
 <div class="lado"><label class="sel"><input type="checkbox" name="id" value="{{.ID}}" form="f-lote" aria-label="Marcar {{.Titulo}}"></label>{{template "menu-proj" (menuDe . $.Projetos)}}<span class="score">{{score .Score}}</span>
 {{if .SaiuDaFonte}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>
 {{if or (eq .Estado "novo") (eq .Estado "triado") (eq .Estado "aguardando")}}<button class="btn peq" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"concluido"}' hx-target="closest li" hx-swap="outerHTML swap:200ms">Concluir</button>{{end}}
@@ -97,3 +98,10 @@
 {{end}}{{end}}
 {{define "tri-pagina"}}{{template "tri-linhas" .}}{{template "tri-mais" .}}{{end}}
 {{define "tri-mais"}}{{if gt .Restam 0}}<li class="mais"><button class="btn" type="button" hx-get="{{.MaisURL}}" hx-target="closest li" hx-swap="outerHTML">Mostrar mais {{.Proximo}}</button><span class="mudo">restam {{.Restam}}</span></li>{{end}}{{end}}
+{{define "ia-sug"}}{{with .Sug}}{{if or .PodeProjeto .AcaoNome .Descartavel}}<div class="ia-sug">
+ {{if .PodeProjeto}}<span class="ia-txt">IA sugere o projeto <b>{{.ProjetoNome}}</b></span>
+ <button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Aceitar</button>
+ <button class="btn peq leve" type="button" hx-post="/item/{{.ItemID}}/sugestao/projeto" hx-vals='{"decisao":"ignorar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Ignorar</button>{{end}}
+ {{if .AcaoNome}}<span class="selo" title="Sugestão da IA">IA: {{.AcaoNome}}</span>{{end}}
+ {{if .Descartavel}}<span class="selo aviso" title="Sugestão da IA">IA: parece descartável</span>{{end}}
+</div>{{end}}{{end}}{{end}}

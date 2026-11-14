@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"tars/internal/dados"
+	"tars/internal/ia"
 	"tars/internal/itens"
 	"tars/internal/projetos"
 )
@@ -53,6 +54,9 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /entrar", s.entrarEnviar)
 	s.Mux.HandleFunc("POST /sair", s.sair)
 	s.Mux.HandleFunc("POST /config/senha", s.configSenha)
+	s.Mux.HandleFunc("POST /item/{id}/sugestao/projeto", s.itemSugestaoProjeto)
+	s.Mux.HandleFunc("POST /item/{id}/sugestao/ignorar", s.itemSugestaoIgnorar)
+	s.Mux.HandleFunc("POST /item/{id}/sugestao/pedir", s.itemSugestaoPedir)
 	s.Mux.HandleFunc("GET /ia", s.iaTela)
 	s.Mux.HandleFunc("POST /config/ia", s.configIA)
 	s.Mux.HandleFunc("POST /config/ia/testar", s.configIATestar)
@@ -366,6 +370,7 @@ func (s *Servidor) itemProjeto(w http.ResponseWriter, r *http.Request) {
 		pid = &v
 	}
 	rep := itens.Novo(s.db)
+	ia.RegistrarEscolhaProjeto(s.db, id, pid, false)
 	if err := rep.EditarProjeto(id, pid); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -440,7 +445,7 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Acoes": acoesEstado(it.Estado), "PodeAguardar": itens.PodeIr(it.Estado, "aguardando"),
 		"Projetos": s.opcoesProjeto(it.ProjetoID), "PrazoValor": it.Prazo,
 		"EmailsOcultos": emailsTotal - len(emails), "EmailsTotal": emailsTotal,
-		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(), "MenuProj": s.menuDoItem(id),
+		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(), "MenuProj": s.menuDoItem(id), "Sug": s.sugestaoDoItem(id), "IALigada": s.ia.Ativa(),
 	})
 }
 
@@ -509,7 +514,7 @@ func fatoresDe(raw string) []fatorLinha {
 		rotulo string
 		c      itens.DetalheComp
 	}{
-		{"Prazo", d.Prazo}, {"Solicitante", d.Solicitante}, {"Parado", d.Parado}, {"Tipo", d.Tipo},
+		{"Prazo", d.Prazo}, {"Solicitante", d.Solicitante}, {"Parado", d.Parado}, {"Tipo", d.Tipo}, {"IA", d.SinalIA},
 	}
 	var out []fatorLinha
 	for _, c := range comps {

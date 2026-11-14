@@ -22,6 +22,7 @@ type menuProj struct {
 	ProjetoNome string
 	ProjetoCor  string
 	Projetos    []opcaoMenu
+	Oob         bool // resposta fora de banda: troca o menu de outro ponto da página
 }
 
 // projetosAtivos lista os projetos ativos (até 12) para o menu rápido.

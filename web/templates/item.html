@@ -29,6 +29,26 @@
   </div>{{end}}
  </div>
  <aside>
+  {{if or .Sug .IALigada}}<div class="secao" id="ia-item">
+   <h2>IA</h2>
+   {{if .Sug}}
+   <ul class="plano ia-lista">
+    {{if .Sug.Urgencia}}<li><span>Urgência</span><b>{{.Sug.Urgencia}}</b></li>{{end}}
+    {{if .Sug.AcaoNome}}<li><span>Próxima providência</span><b>{{.Sug.AcaoNome}}</b></li>{{end}}
+    {{if .Sug.ProjetoNome}}<li><span>Projeto</span><b>{{.Sug.ProjetoNome}}</b></li>{{end}}
+    {{if .Sug.TemPrazo}}<li><span>Prazo no texto</span><b>provável</b></li>{{end}}
+    {{if .Sug.Descartavel}}<li><span>Relevância</span><b>parece descartável</b></li>{{end}}
+   </ul>
+   {{if .Sug.PodeProjeto}}<div class="ia-sug">
+    <button class="btn peq" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Aceitar o projeto {{.Sug.ProjetoNome}}</button>
+    <button class="btn peq leve" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"ignorar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Ignorar</button>
+   </div>{{end}}
+   <form action="/item/{{.Item.ID}}/sugestao/ignorar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq leve" type="submit">Ignorar as sugestões da IA</button></form>
+   {{else}}
+   <p class="mudo">Ainda sem sugestão da IA para este item.</p>
+   <form action="/item/{{.Item.ID}}/sugestao/pedir" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Pedir sugestão agora</button></form>
+   {{end}}
+  </div>{{end}}
   <div class="secao" id="estado">
    <h2>Estado: {{.Item.Estado}}</h2>
    {{if or .Acoes .PodeAguardar}}

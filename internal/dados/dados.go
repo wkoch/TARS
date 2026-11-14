@@ -173,6 +173,14 @@ var configPadrao = [][2]string{
 	{"ia.mascarar", "true"},
 	{"ia.raciocinio", ""},
 	{"ia.testado_em", ""},
+	{"ia.triagem", "true"},
+	{"ia.triagem_tipos", "email,nota,protocolo,assinatura,chamado"},
+	{"ia.acao_cabe_min", "0.8"},
+	{"ia.acao_prob_min", "0.6"},
+	{"ia.projeto_cabe_min", "0.4"},
+	{"ia.projeto_prob_min", "0.8"},
+	{"ia.confianca_min", "0.3"},
+	{"ia.contexto_max", "8000"},
 }
 
 func fatiar(sql string) []string {

@@ -95,6 +95,7 @@ func executar(args []string) error {
 	at := atualizacao.Novo(db, log, atualizacao.Versao, atualizacao.Repositorio)
 	at.Iniciar(ctxAtual)
 	srvWeb.UsarAtualizador(at)
+	srvWeb.IniciarIA(ctxAtual)
 
 	endereco := fmt.Sprintf("127.0.0.1:%d", *porta)
 	servidor := &http.Server{

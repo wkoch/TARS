@@ -200,7 +200,7 @@ func magnitude(score float64) int {
 // porqueTexto monta o motivo da posição: fatores com Txt, na ordem
 // prazo, solicitante, parado, tipo, no formato "<Txt> +<pts>".
 func porqueTexto(det itens.Detalhe) string {
-	ordem := []itens.DetalheComp{det.Prazo, det.Solicitante, det.Parado, det.Tipo}
+	ordem := []itens.DetalheComp{det.Prazo, det.Solicitante, det.Parado, det.Tipo, det.SinalIA}
 	partes := []string{}
 	for _, c := range ordem {
 		if c.Txt == "" {
@@ -226,6 +226,7 @@ type linhaFilaVisao struct {
 	TipoNome    string
 	ProjetoNome string
 	ProjetoCor  string
+	Sug         *sugVisao
 }
 
 func visaoLinha(db *sql.DB, l itens.LinhaFila) linhaFilaVisao {
@@ -254,8 +255,14 @@ func visaoLinhas(db *sql.DB, lista []itens.LinhaFila) []linhaFilaVisao {
 		}
 		rows.Close()
 	}
+	ids := make([]int64, 0, len(lista))
+	for _, l := range lista {
+		ids = append(ids, l.ID)
+	}
+	sugs := sugestoesDe(db, ids)
 	for _, l := range lista {
 		v := visaoLinha(db, l)
+		v.Sug = sugs[l.ID]
 		if l.ProjetoID != nil {
 			v.ProjetoNome, v.ProjetoCor = nomes[*l.ProjetoID][0], nomes[*l.ProjetoID][1]
 		}

@@ -598,3 +598,10 @@ textarea[name=aprovados]{font-family:var(--mono);font-size:var(--fs-0);min-heigh
 .capa-lig{font-size:var(--fs-1);color:var(--tinta-2)}
 .mp-linha{margin:.25rem 0 .5rem}
 .item>.in:has(details.menu-proj[open]){overflow:visible}
+
+/* ===== Sugestões da IA ===== */
+.ia-sug{grid-column:2;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.35rem;font-size:var(--fs-0)}
+.ia-sug .ia-txt{color:var(--tinta-2)}
+.ia-sug b{color:var(--tinta)}
+.ia-lista{margin-bottom:.75rem}
+#ia-item form{margin-top:.5rem}

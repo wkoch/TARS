@@ -64,3 +64,38 @@ func TestRealJevDecisoes(t *testing.T) {
 	}
 	t.Logf("jev=%s custo=US$%.7f %dms urgência=%.2f", r.Modelo, r.CustoUSD, r.Duracao.Milliseconds(), *r.Respostas["urgencia"].Score)
 }
+
+func TestRealTriagemCompleta(t *testing.T) {
+	c := clienteReal(t)
+	ctx, cancelar := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancelar()
+	casos := []struct {
+		nome string
+		e    EntradaTriagem
+		quer func(s *SugestaoIA) bool
+	}{
+		{"urgente do portal", EntradaTriagem{ItemID: 1, Tipo: "email", Solicitante: "Maria Souza", Titulo: "URGENTE: portal do protocolo fora do ar",
+			Corpo:    "Bom dia. O portal do protocolo está fora do ar desde ontem e o prazo do processo vence sexta-feira. Preciso que alguém verifique hoje.",
+			Projetos: []ProjetoCand{{ID: 7, Nome: "Migração do portal", Descricao: "troca do portal de protocolo"}, {ID: 8, Nome: "Rotinas do setor", Descricao: "tarefas de rotina"}}},
+			func(s *SugestaoIA) bool {
+				return s.Urgencia >= 0.6 && s.TemPrazo >= 0.5 && s.Descartavel < 0.5 && s.Acao != ""
+			}},
+		{"mesmo assunto de um projeto", EntradaTriagem{ItemID: 3, Tipo: "chamado", Solicitante: "João", Titulo: "Homologar nova versão do portal de protocolo",
+			Corpo:    "Solicito homologação da nova versão do portal de protocolo no ambiente de testes antes da virada.",
+			Projetos: []ProjetoCand{{ID: 7, Nome: "Migração do portal", Descricao: "troca do portal de protocolo"}, {ID: 8, Nome: "Rotinas do setor", Descricao: "tarefas de rotina"}}},
+			func(s *SugestaoIA) bool { return s.ProjetoID == 7 && s.Acao != "" }},
+		{"propaganda", EntradaTriagem{ItemID: 2, Tipo: "email", Solicitante: "ofertas@loja.example", Titulo: "Black Friday: 70% de desconto em tudo!",
+			Corpo: "Aproveite as ofertas imperdíveis. Para não receber mais e-mails, clique em descadastrar.", Projetos: []ProjetoCand{{ID: 7, Nome: "Migração do portal"}}},
+			func(s *SugestaoIA) bool { return s.Descartavel >= 0.7 && s.ProjetoID == 0 && s.Acao == "" }},
+	}
+	for _, k := range casos {
+		s, err := c.Triar(ctx, "~typesafe/jev-latest", k.e)
+		if err != nil {
+			t.Fatalf("%s: %v", k.nome, err)
+		}
+		t.Logf("%s: urgência %.2f (conf %.2f) ação=%q projeto=%d descartável %.2f prazo %.2f custo US$%.6f", k.nome, s.Urgencia, s.UrgenciaConf, s.Acao, s.ProjetoID, s.Descartavel, s.TemPrazo, s.CustoUSD)
+		if !k.quer(s) {
+			t.Errorf("%s: o Jev respondeu diferente do esperado: %+v", k.nome, s)
+		}
+	}
+}

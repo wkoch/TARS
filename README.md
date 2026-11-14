@@ -92,7 +92,8 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 - **Triagem** agora mostra os 25 mais importantes por vez, com filtro por tipo,
   busca e "Mostrar mais".
 - **Itens e projetos.** Em qualquer e-mail, chamado ou protocolo (na Triagem e na tela do item) o botão **Projeto** liga o item a um projeto com um clique, ou cria um projeto novo a partir dele. Na Triagem dá para marcar vários e ligar em lote, e filtrar por projeto. A página do projeto lista os itens ligados.
-- **IA (etapa 1).** Configuração → IA: chave do OpenRouter no cofre, lista de modelos aprovados, tetos de gasto e teste de conexão. Todo pedido sai mascarado e só por provedores de retenção zero. O custo do dia e do mês fica no rodapé, e falha de modelo aparece numa faixa até 3 acertos seguidos. Ainda não há triagem nem plano de ações (veja `docs/spec-v0.3-agente.md`).
+- **IA (etapa 1).** Configuração → IA: chave do OpenRouter no cofre, lista de modelos aprovados, tetos de gasto e teste de conexão. Todo pedido sai mascarado e só por provedores de retenção zero. O custo do dia e do mês fica no rodapé, e falha de modelo aparece numa faixa até 3 acertos seguidos. 
+- **Triagem pela IA.** Com a IA ligada e o Jev como modelo da triagem, cada item novo (e-mail, nota, protocolo, assinatura, chamado) recebe, em segundo plano, urgência, próxima providência, projeto sugerido, "parece descartável" e "tem prazo". A urgência entra no score (peso `sinal_ia`); o projeto só vale com o seu aceite (botão Aceitar na linha). Confiança baixa vira "sem opinião". O que você aceita ou corrige fica registrado para medir o acerto. Plano de ações e projetos nascendo de padrões vêm nas próximas etapas (`docs/spec-v0.3-agente.md`).
 - **Atualização.** A cada 6 horas o TARS consulta a última release no GitHub;
   se houver versão mais nova, baixa, confere o SHA-256 e troca o executável
   (ou só avisa, à sua escolha). Reinicie para usar a nova versão. Ao publicar

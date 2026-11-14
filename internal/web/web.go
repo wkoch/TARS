@@ -36,6 +36,7 @@ type Servidor struct {
 	atualizador *atualizacao.Atualizador
 	painel      *painel.Painel
 	ia          *ia.Cliente
+	triador     *ia.Triador
 }
 
 func (s *Servidor) Agendar(fn func() error) {
@@ -125,6 +126,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		// Sempre ligado em produção; só os testes que não tratam de login o desligam.
 		exigirLogin: true,
 	}
+	s.triador = ia.NovoTriador(db, s.ia, log)
 	s.rotas()
 	return s, nil
 }

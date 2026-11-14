@@ -61,6 +61,10 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if triagem != "" && !ehJev(triagem) {
+		s.status(w, "erro", "A triagem usa o Jev (modelo de decisões). Escolha ~typesafe/jev-latest.")
+		return
+	}
 	if forte != "" && ehJev(forte) {
 		s.status(w, "erro", "O Jev só responde perguntas tipadas: não serve de modelo forte (planos e textos).")
 		return
@@ -114,6 +118,7 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 		"ia.ativa": strconv.FormatBool(ativa), "ia.modelos_aprovados": strings.Join(aprov, "\n"),
 		"ia.modelo_triagem": triagem, "ia.modelo_forte": forte, "ia.teto_dia_usd": td, "ia.teto_mes_usd": tm,
 		"ia.mascarar": strconv.FormatBool(r.FormValue("mascarar") == "true"), "ia.raciocinio": rac,
+		"ia.triagem": strconv.FormatBool(r.FormValue("triagem") == "true"),
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

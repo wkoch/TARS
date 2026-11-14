@@ -213,7 +213,14 @@ func nomeTipo(tipo string) string {
 	return tipo
 }
 
+// SinalIA é a urgência que a IA sugeriu para o item (0 a 1) e a confiança dela.
+type SinalIA struct {
+	Urgencia  float64
+	Confianca float64
+}
+
 type ConfigScore struct {
+	ConfiancaMin float64 // abaixo disto o sinal da IA não entra no score
 	Pesos        map[string]float64
 	Tipos        map[string]float64
 	ParadoCheio  float64
@@ -235,6 +242,23 @@ func diasEntre(a, b string) int {
 }
 
 func Calcular(tipo, prazo, solicitante, ultimoMovimento string, cfg ConfigScore, hoje string) (float64, Detalhe) {
+	return CalcularComIA(tipo, prazo, solicitante, ultimoMovimento, cfg, hoje, nil)
+}
+
+func nivelUrgencia(v float64) string {
+	switch {
+	case v >= 0.875:
+		return "crítica"
+	case v >= 0.625:
+		return "alta"
+	case v >= 0.375:
+		return "média"
+	}
+	return "baixa"
+}
+
+// CalcularComIA é Calcular com o sinal de urgência da IA, quando houver e tiver confiança.
+func CalcularComIA(tipo, prazo, solicitante, ultimoMovimento string, cfg ConfigScore, hoje string, sinal *SinalIA) (float64, Detalhe) {
 	var d Detalhe
 
 	if prazo == "" {
@@ -314,6 +338,9 @@ func Calcular(tipo, prazo, solicitante, ultimoMovimento string, cfg ConfigScore,
 	d.Tipo = DetalheComp{V: vTipo, Pts: arred(cfg.Pesos["tipo"] * vTipo), Txt: txtTipo}
 
 	d.SinalIA = DetalheComp{V: 0, Pts: 0, Txt: ""}
+	if sinal != nil && sinal.Urgencia > 0 && sinal.Confianca >= cfg.ConfiancaMin {
+		d.SinalIA = DetalheComp{V: sinal.Urgencia, Pts: arred(cfg.Pesos["sinal_ia"] * sinal.Urgencia), Txt: "IA: urgência " + nivelUrgencia(sinal.Urgencia)}
+	}
 
 	score := d.Prazo.Pts + d.Solicitante.Pts + d.Parado.Pts + d.Tipo.Pts + d.SinalIA.Pts
 	return arred(score), d
@@ -357,8 +384,9 @@ func montarCfgScore(cfg map[string]string, tx *sql.Tx) (ConfigScore, error) {
 			"prazo": pf("peso.prazo", 30), "solicitante": pf("peso.solicitante", 25),
 			"parado": pf("peso.parado", 20), "tipo": pf("peso.tipo", 10), "sinal_ia": pf("peso.sinal_ia", 15),
 		},
-		Tipos:       map[string]float64{},
-		ParadoCheio: pf("parado.dias_cheio", 30),
+		Tipos:        map[string]float64{},
+		ParadoCheio:  pf("parado.dias_cheio", 30),
+		ConfiancaMin: pf("ia.confianca_min", 0.3),
 	}
 	for _, t := range []string{"assinatura", "reuniao", "chamado", "protocolo", "tarefa", "email", "nota"} {
 		c.Tipos[t] = pf("tipo."+t, 0)
@@ -403,7 +431,12 @@ func RecalcularTx(tx *sql.Tx, itemID int64) error {
 	if prazo.Valid {
 		prazoN = prazo.String
 	}
-	score, detalhe := Calcular(tipo, prazoN, solicitante, mov, cfg, dados.Hoje())
+	var sinal *SinalIA
+	var urg, conf float64
+	if tx.QueryRow(`SELECT urgencia, urgencia_conf FROM sugestao WHERE item_id = ? AND estado <> 'ignorada'`, itemID).Scan(&urg, &conf) == nil {
+		sinal = &SinalIA{Urgencia: urg, Confianca: conf}
+	}
+	score, detalhe := CalcularComIA(tipo, prazoN, solicitante, mov, cfg, dados.Hoje(), sinal)
 	b, _ := json.Marshal(detalhe)
 	if _, err := tx.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), itemID); err != nil {
 		return fmt.Errorf("recalcular score: %w", err)
@@ -434,9 +467,20 @@ func (r *Repositorio) RecalcularTodos() error {
 		linhas = append(linhas, l)
 	}
 	rows.Close()
+	sinais := map[int64]*SinalIA{}
+	if sr, err := r.db.Query(`SELECT item_id, urgencia, urgencia_conf FROM sugestao WHERE estado <> 'ignorada'`); err == nil {
+		for sr.Next() {
+			var id int64
+			var u, c float64
+			if sr.Scan(&id, &u, &c) == nil {
+				sinais[id] = &SinalIA{Urgencia: u, Confianca: c}
+			}
+		}
+		sr.Close()
+	}
 	hoje := dados.Hoje()
 	for _, l := range linhas {
-		score, detalhe := Calcular(l.tipo, l.prazo, l.sol, l.mov, cfg, hoje)
+		score, detalhe := CalcularComIA(l.tipo, l.prazo, l.sol, l.mov, cfg, hoje, sinais[l.id])
 		b, _ := json.Marshal(detalhe)
 		if _, err := r.db.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), l.id); err != nil {
 			return fmt.Errorf("recalcular todos: %w", err)
