@@ -169,6 +169,23 @@ func (s *Servidor) Handler() http.Handler {
 			http.Error(w, "origem recusada", http.StatusForbidden)
 			return
 		}
+		if r.Method == http.MethodPost && r.URL.Path == "/config/dados/importar" {
+			if s.exigirLogin && !s.logado(r) {
+				s.negarSemLogin(w, r)
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, (64<<30)+(1<<20))
+			if err := r.ParseMultipartForm(1 << 20); err != nil {
+				if r.MultipartForm != nil {
+					r.MultipartForm.RemoveAll()
+				}
+				http.Error(w, "envio inválido ou maior que 64 GB", 400)
+				return
+			}
+			if r.MultipartForm != nil {
+				defer r.MultipartForm.RemoveAll()
+			}
+		}
 		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/biblioteca") {
 			r.Body = http.MaxBytesReader(w, r.Body, 51<<20)
 			if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {

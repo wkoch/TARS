@@ -3,7 +3,8 @@
 <nav class="abas" aria-label="Seções da configuração">
 {{range .AbasConfig}}<a href="/config?aba={{.Chave}}" {{if .Ativa}}aria-current="true"{{end}}>{{.Rotulo}}</a>{{end}}
 </nav>
-<div class="config-grade">
+<div class="config-grade{{if eq .Aba "dados"}} dados-grade{{end}}">
+{{if eq .Aba "dados"}}{{template "cfg-dados" .}}{{end}}
 
 {{if eq .Aba "geral"}}
 <section class="cartao" id="geral">
@@ -28,8 +29,8 @@
    <label class="campo">Dias iniciais<input name="dias" value="{{.Cfg.imap_dias_iniciais}}" size="4" inputmode="numeric"></label>
    <label class="campo">Conferir a cada (min)<input name="intervalo" value="{{.Cfg.imap_intervalo_min}}" size="4" inputmode="numeric"></label>
   </div>
-  <label class="marca-linha"><input type="checkbox" name="respondido" value="true" {{if eq .Cfg.imap_respondido_conclui "true"}}checked{{end}}> Conversa respondida conclui o item</label>
-  <label class="marca-linha"><input type="checkbox" name="removido" value="true" {{if eq .Cfg.imap_removido_conclui "true"}}checked{{end}}> E-mail que saiu da caixa conclui o item</label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="respondido" value="true" {{if eq .Cfg.imap_respondido_conclui "true"}}checked{{end}}><span> Conversa respondida conclui o item</span></label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="removido" value="true" {{if eq .Cfg.imap_removido_conclui "true"}}checked{{end}}><span> E-mail que saiu da caixa conclui o item</span></label>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar e-mail</button>
   <button class="btn" type="button" hx-post="/config/imap/testar" hx-target="next .status" hx-swap="outerHTML">Testar conexão</button><span class="status" role="status"></span></div>
  </form>
@@ -42,7 +43,7 @@
  </form>
  <form hx-post="/config/imap/lixeira" hx-target="find .status" hx-swap="outerHTML">
   <label class="campo">Nome da pasta de lixeira (só se o servidor não indicar qual é)<input name="pasta" value="{{.Cfg.imap_lixeira}}" size="24" placeholder="ex.: Trash"></label>
-  <label class="marca-linha"><input type="checkbox" name="ativa" value="true" {{if eq .Cfg.imap_lixeira_ativa "true"}}checked{{end}}> Permitir mover e-mails marcados e confirmados para a lixeira</label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="ativa" value="true" {{if eq .Cfg.imap_lixeira_ativa "true"}}checked{{end}}><span> Permitir mover e-mails marcados e confirmados para a lixeira</span></label>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
  </form>
 </section>
@@ -129,7 +130,7 @@
   <div class="grade-campos">
    <label class="campo">Frescor verde até (h)<input name="frescor_verde_h" value="{{.Cfg.frescor_verde_h}}" size="4" inputmode="numeric"></label>
    <label class="campo">Frescor âmbar até (h)<input name="frescor_ambar_h" value="{{.Cfg.frescor_ambar_h}}" size="4" inputmode="numeric"></label>
-   <label class="campo">Ler detalhe do chamado<select name="workflow_detalhe_ativo"><option value="true" {{if eq .Cfg.workflow_detalhe_ativo "true"}}selected{{end}}>Sim</option><option value="false" {{if ne .Cfg.workflow_detalhe_ativo "true"}}selected{{end}}>Não</option></select></label>
+   <label class="alternancia"><input role="switch" type="checkbox" name="workflow_detalhe_ativo" value="true" {{if eq .Cfg.workflow_detalhe_ativo "true"}}checked{{end}}><span>Ler detalhe do chamado</span></label>
    <label class="campo">Faxina de chamado (dias)<input name="faxina_chamado_dias" value="{{.Cfg.faxina_chamado_dias}}" size="4" inputmode="numeric"></label>
    <label class="campo">Faxina de e-mail (dias)<input name="faxina_email_dias" value="{{.Cfg.faxina_email_dias}}" size="4" inputmode="numeric"></label>
   </div>
@@ -166,10 +167,10 @@
    <label class="campo">Esforço de raciocínio<select name="raciocinio"><option value="" {{if eq .Cfg.ia_raciocinio ""}}selected{{end}}>Padrão do modelo</option><option value="minimal" {{if eq .Cfg.ia_raciocinio "minimal"}}selected{{end}}>Mínimo (mais barato)</option><option value="low" {{if eq .Cfg.ia_raciocinio "low"}}selected{{end}}>Baixo</option><option value="medium" {{if eq .Cfg.ia_raciocinio "medium"}}selected{{end}}>Médio</option></select></label>
   </div>
   <label class="campo">Modelo de reserva (opcional; só entra se o principal falhar)<select name="fallback_modelo"><option value="">Nenhum (recomendado: a falha aparece e você decide)</option>{{range .IAAprovados}}<option value="{{.}}" {{if eq . $.Cfg.ia_fallback_modelo}}selected{{end}}>{{.}}</option>{{end}}</select></label>
-  <label class="marca-linha"><input type="checkbox" name="fallback_mais_caro" value="true" {{if eq .Cfg.ia_fallback_mais_caro "true"}}checked{{end}}> Permitir que a reserva seja mais cara que o principal (por padrão nunca é)</label>
-  <label class="marca-linha"><input type="checkbox" name="triagem" value="true" {{if eq .Cfg.ia_triagem "true"}}checked{{end}}> Triar sozinha os itens novos (urgência, próxima providência, projeto, descartável) com o Jev</label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="fallback_mais_caro" value="true" {{if eq .Cfg.ia_fallback_mais_caro "true"}}checked{{end}}><span> Permitir que a reserva seja mais cara que o principal (por padrão nunca é)</span></label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="triagem" value="true" {{if eq .Cfg.ia_triagem "true"}}checked{{end}}><span> Triar sozinha os itens novos (urgência, próxima providência, projeto, descartável) com o Jev</span></label>
   <p class="mudo">CPF, CNPJ, e-mail e telefone são sempre mascarados antes de enviar.</p>
-  <label class="marca-linha"><input type="checkbox" name="ativa" value="true" {{if eq .Cfg.ia_ativa "true"}}checked{{end}}> IA ligada {{if not .IATestadoEm}}<span class="mudo">(faça o teste antes)</span>{{end}}</label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="ativa" value="true" {{if eq .Cfg.ia_ativa "true"}}checked{{end}}><span> IA ligada {{if not .IATestadoEm}}<span class="mudo">(faça o teste antes)</span>{{end}}</span></label>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
  </form>
 </section>
@@ -202,8 +203,8 @@
  <p>Estado: <b>{{.PainelEstado}}</b></p>
  {{if .PainelURL}}<div class="form-linha"><code id="painel-url">{{.PainelURL}}</code><button class="btn" type="button" data-copiar="painel-url">Copiar endereço</button><a class="btn leve" href="{{.PainelURL}}" target="_blank" rel="noopener">Abrir</a></div>{{end}}
  <form hx-post="/config/painel" hx-target="find .status" hx-swap="outerHTML">
-  <label class="marca-linha"><input type="checkbox" name="ativo" value="true" {{if eq .Cfg.painel_ativo "true"}}checked{{end}}> Painel ligado</label>
-  <label class="marca-linha"><input type="checkbox" name="mostrar_titulos" value="true" {{if eq .Cfg.painel_mostrar_titulos "true"}}checked{{end}}> Mostrar o título de protocolos e chamados (padrão: só números)</label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="ativo" value="true" {{if eq .Cfg.painel_ativo "true"}}checked{{end}}><span> Painel ligado</span></label>
+  <label class="alternancia"><input role="switch" type="checkbox" name="mostrar_titulos" value="true" {{if eq .Cfg.painel_mostrar_titulos "true"}}checked{{end}}><span> Mostrar o título de protocolos e chamados (padrão: só números)</span></label>
   <div class="grade-campos">
    <label class="campo">Endereço de rede<input name="endereco" value="{{.Cfg.painel_endereco}}" size="16" placeholder="0.0.0.0"></label>
    <label class="campo">Porta<input name="porta" value="{{.Cfg.painel_porta}}" size="6" inputmode="numeric" placeholder="7879"></label>

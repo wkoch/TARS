@@ -148,5 +148,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
    - nota com `[TARS]` no assunto enviada do celular aparece em Novos em
      até 5 minutos.
 
+**Transferência e backup manual:** [como exportar, restaurar e explorar com dados fictícios](docs/backup.md).
+
 Detalhes de instalação, dados, backup e início com o login:
 [docs/instalar.md](docs/instalar.md).

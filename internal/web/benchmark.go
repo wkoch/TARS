@@ -21,6 +21,7 @@ type linhaBench struct {
 	CustoMil  string
 	Campos    string
 	Melhor    bool
+	Simulada  bool
 	Preco     string
 }
 
@@ -59,6 +60,7 @@ func (s *Servidor) benchmarkTela(w http.ResponseWriter, r *http.Request) {
 	_ = s.db.QueryRow(`SELECT COALESCE(MAX(rodada),'') FROM avaliacao`).Scan(&rodada)
 	var linhas []linhaBench
 	var recomendacao, forte string
+	var demonstracao bool
 	if rodada != "" {
 		rows, err := s.db.Query(`SELECT tarefa, modelo, n, acerto, invalidas, lat_p50_ms, lat_p95_ms, custo_mil, detalhe FROM avaliacao WHERE rodada = ? ORDER BY tarefa, acerto DESC, custo_mil ASC`, rodada)
 		if err == nil {
@@ -68,6 +70,12 @@ func (s *Servidor) benchmarkTela(w http.ResponseWriter, r *http.Request) {
 				var det string
 				if rows.Scan(&l.Tarefa, &l.Modelo, &l.N, &acerto, &l.Invalidas, &l.P50, &l.P95, &custo, &det) == nil {
 					l.Acerto, l.CustoMil = int(acerto*100+0.5), fmtUSD(custo)
+					var meta struct {
+						Demonstracao bool `json:"demonstracao"`
+					}
+					_ = jsonUnmarshal(det, &meta)
+					l.Simulada = meta.Demonstracao
+					demonstracao = demonstracao || l.Simulada
 					l.Campos = camposTexto(det)
 					if pr, ok := precos[l.Modelo]; ok {
 						l.Preco = fmt.Sprintf("%s / %s", fmtUSD(pr.Entrada), fmtUSD(pr.Saida))
@@ -78,14 +86,14 @@ func (s *Servidor) benchmarkTela(w http.ResponseWriter, r *http.Request) {
 			rows.Close()
 		}
 		for i := range linhas {
-			if linhas[i].Tarefa == "triagem" && linhas[i].Invalidas*10 <= linhas[i].N { // até 10% de respostas inválidas
+			if !linhas[i].Simulada && linhas[i].Tarefa == "triagem" && linhas[i].Invalidas*10 <= linhas[i].N { // até 10% de respostas inválidas
 				linhas[i].Melhor = true
 				recomendacao = "Para a triagem: " + linhas[i].Modelo + ", com " + itoa(linhas[i].Acerto) + "% de acerto e US$ " + linhas[i].CustoMil + " por mil itens."
 				break
 			}
 		}
 		for i := range linhas {
-			if linhas[i].Tarefa == "plano" && linhas[i].Invalidas*10 <= linhas[i].N {
+			if !linhas[i].Simulada && linhas[i].Tarefa == "plano" && linhas[i].Invalidas*10 <= linhas[i].N {
 				linhas[i].Melhor = true
 				forte = "Para planos: " + linhas[i].Modelo + ", com " + itoa(linhas[i].Acerto) + "% de acerto e US$ " + linhas[i].CustoMil + " por mil planos."
 				break
@@ -97,15 +105,21 @@ func (s *Servidor) benchmarkTela(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Refresh", "5")
 	}
 	s.render(w, "ia_benchmark.html", base{Titulo: "Benchmark de modelos"}, map[string]any{
-		"Opcoes": opcoes, "Linhas": linhas, "Rodada": fmtLocal(rodada), "Estado": est, "Recomendacao": recomendacao,
+		"DemonstracaoBenchmark": demonstracao, "Opcoes": opcoes, "Linhas": linhas, "Rodada": fmtLocal(rodada), "Estado": est, "Recomendacao": recomendacao,
 		"RecomendacaoForte": forte, "Teto": cfg["ia.teto_benchmark_usd"], "IALigada": cfg["ia.ativa"] == "true", "Casos": len(ia.CasosTriagem()),
 	})
 }
 
 func camposTexto(det string) string {
-	var m map[string]float64
-	if jsonUnmarshal(det, &m) != nil {
+	var bruto map[string]any
+	if jsonUnmarshal(det, &bruto) != nil {
 		return ""
+	}
+	m := map[string]float64{}
+	for k, v := range bruto {
+		if n, ok := v.(float64); ok {
+			m[k] = n
+		}
 	}
 	nomes := []struct{ k, n string }{{"urgencia", "urgência"}, {"acao", "ação"}, {"projeto", "projeto"}, {"descartavel", "descartável"}, {"prazo", "prazo"}}
 	var p []string

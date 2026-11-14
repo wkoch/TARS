@@ -1,6 +1,11 @@
 package web
 
 func (s *Servidor) rotas() {
+	s.Mux.HandleFunc("POST /config/dados/exportar", s.exportarDados)
+	s.Mux.HandleFunc("POST /config/dados/importar", s.importarDados)
+	s.Mux.HandleFunc("POST /config/dados/confirmar", s.confirmarImportacao)
+	s.Mux.HandleFunc("POST /config/dados/cancelar", s.cancelarImportacao)
+	s.Mux.HandleFunc("GET /config/dados/backup/{nome}", s.baixarBackup)
 	s.Mux.HandleFunc("POST /triagem/lixeira/conferir", s.lixeiraConferir)
 	s.Mux.HandleFunc("GET /biblioteca", s.bibliotecaLista)
 	s.Mux.HandleFunc("POST /biblioteca", s.bibliotecaEnviar)

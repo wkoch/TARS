@@ -24,7 +24,7 @@ type abaConfig struct {
 
 var abasConfig = [][2]string{
 	{"geral", "Geral"}, {"email", "E-mail"}, {"score", "Prioridade"}, {"dia", "Dia e feriados"},
-	{"biblioteca", "Biblioteca"}, {"fontes", "Fontes e extensão"}, {"ia", "IA"}, {"acesso", "Acesso e painel"}, {"atualizacao", "Atualização"},
+	{"biblioteca", "Biblioteca"}, {"fontes", "Fontes e extensão"}, {"ia", "IA"}, {"dados", "Dados"}, {"acesso", "Acesso e painel"}, {"atualizacao", "Atualização"},
 }
 
 func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
@@ -100,6 +100,12 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 	d["PainelEstado"], d["PainelURL"] = s.estadoPainel()
 	if aba == "ia" {
 		s.dadosConfigIA(d, cfg)
+	}
+	if aba == "dados" {
+		if err := s.dadosTransferencia(d, r); err != nil {
+			s.erro(w, err)
+			return
+		}
 	}
 	s.render(w, "config.html", base{Titulo: "Configuração"}, d)
 }

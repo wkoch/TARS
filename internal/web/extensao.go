@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"tars/internal/dados"
@@ -26,6 +27,7 @@ func (s *Servidor) configExtensao(w http.ResponseWriter, r *http.Request) {
 		v := strings.TrimSpace(r.FormValue(strings.ReplaceAll(k, ".", "_")))
 		valores[k] = v
 	}
+	valores["workflow.detalhe_ativo"] = strconv.FormatBool(r.FormValue("workflow_detalhe_ativo") == "true")
 	if err := dados.GravarConfig(s.db, valores); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

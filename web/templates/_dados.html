@@ -1,0 +1,52 @@
+{{define "cfg-dados"}}
+{{if .ErroDados}}<p class="status erro" role="alert">{{.ErroDados}}</p>{{end}}
+{{if .ResultadoRestauracao.Mensagem}}<p class="status {{if .ResultadoRestauracao.Aplicada}}ok{{else}}erro{{end}}" role="status">{{.ResultadoRestauracao.Mensagem}}{{if .ResultadoRestauracao.Backup}} Cópia anterior: <a href="/config/dados/backup/{{.ResultadoRestauracao.Backup}}">baixar backup</a>.{{end}}</p>{{end}}
+{{if .BackupCriado}}<p class="status ok" role="status">Backup guardado neste PC. Você pode baixá-lo na lista abaixo.</p>{{end}}
+{{if .ImportacaoPendente.ID}}
+<section class="cartao dados-pendente" aria-labelledby="restauracao-pendente">
+ <h2 id="restauracao-pendente"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#relogio"/></svg> Restauração preparada</h2>
+ <p>Feche o TARS e abra de novo para substituir os dados pelo backup de <b>{{.ImportacaoPendente.Manifesto.Data}}</b>. Os dados atuais seguem em uso até lá.</p>
+ <p class="mudo">Na abertura, o TARS guardará uma cópia de segurança antes da troca. Depois, você criará uma nova senha de entrada.</p>
+ <form action="/config/dados/cancelar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn" type="submit">Cancelar restauração</button></form>
+</section>
+{{end}}
+{{if .PreviaImportacao}}
+<section class="cartao dados-previa" aria-labelledby="previa-backup">
+ <h2 id="previa-backup">Este é o backup escolhido</h2>
+ <p>Criado em <b>{{.PreviaImportacao.Manifesto.Data}}</b> · TARS {{.PreviaImportacao.Manifesto.TARS}}</p>
+ <dl class="dados-contagens">{{with .PreviaImportacao.Manifesto.Quantidades}}
+ <div><dt>Itens</dt><dd>{{.Itens}}</dd></div><div><dt>Projetos</dt><dd>{{.Projetos}}</dd></div><div><dt>Dias de foco</dt><dd>{{.Dias}}</dd></div><div><dt>E-mails</dt><dd>{{.Emails}}</dd></div><div><dt>Documentos</dt><dd>{{.Documentos}}</dd></div><div><dt>Versões</dt><dd>{{.Versoes}}</dd></div><div><dt>Prompts</dt><dd>{{.Prompts}}</dd></div><div><dt>Chamadas de IA</dt><dd>{{.Chamadas}}</dd></div>
+ {{end}}</dl>
+ <p>Os dados desta instalação serão substituídos na próxima abertura. Uma cópia de segurança será guardada antes. Você precisará criar uma nova senha do TARS. Em outro PC, cadastre também as credenciais de e-mail e IA no cofre.</p>
+ <form action="/config/dados/confirmar" method="post" class="capa-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.PreviaImportacao.ID}}">
+  <label class="marca-linha"><input type="checkbox" name="substituir" value="true" required>Confirmo substituir os dados desta instalação por este backup.</label>
+  <div class="form-linha"><button class="btn tinta" type="submit">Preparar restauração</button><a class="btn leve" href="/config?aba=dados">Voltar sem restaurar</a></div>
+ </form>
+</section>
+{{end}}
+<section class="cartao" aria-labelledby="exportar-dados">
+ <h2 id="exportar-dados"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#exportar"/></svg> Levar uma cópia</h2>
+ <p>Um arquivo ZIP com seus itens, projetos, histórico, configurações e todos os documentos da Biblioteca.</p>
+ <p class="mudo">Use para mudar de PC ou guardar um backup onde preferir. Senhas de entrada, de e-mail e a chave da IA ficam fora do arquivo.</p>
+ <form action="/config/dados/exportar" method="post" data-ocupado="Criando backup…">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="form-linha"><button class="btn tinta" type="submit"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#baixar"/></svg>Exportar backup</button><button class="btn" name="guardar" value="true" type="submit">Guardar neste PC</button></div>
+ </form>
+</section>
+<section class="cartao" aria-labelledby="importar-dados">
+ <h2 id="importar-dados"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#importar"/></svg> Trazer um backup</h2>
+ <p>Escolha um ZIP exportado pelo TARS. Você verá uma prévia antes de confirmar a substituição.</p>
+ <form action="/config/dados/importar" method="post" enctype="multipart/form-data" class="capa-form" data-ocupado="Conferindo backup…">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label class="campo">Arquivo de backup<input type="file" name="backup" accept=".zip,application/zip" required {{if .ImportacaoPendente.ID}}disabled{{end}} aria-describedby="limite-backup"></label>
+  <p class="mudo" id="limite-backup">Até 64 GB descompactados. A conferência mantém os dados atuais em uso.</p>
+  <button class="btn" type="submit" {{if .ImportacaoPendente.ID}}disabled{{end}}>Conferir backup</button>
+ </form>
+</section>
+<section class="cartao dados-arquivos" aria-labelledby="backups-locais">
+ <h2 id="backups-locais"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#arquivo"/></svg> Cópias guardadas neste PC</h2>
+ <p class="mudo">Backups manuais e cópias anteriores a uma restauração. Para proteger contra perda do PC, baixe e guarde uma cópia em outro lugar.</p>
+ {{if .Backups}}<ul class="lista-backups">{{range .Backups}}<li><span class="ref">{{.}}</span><a class="btn peq" href="/config/dados/backup/{{.}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#baixar"/></svg>Baixar<span class="sr"> {{.}}</span></a></li>{{end}}</ul>{{else}}<p class="mudo">Nenhum backup manual ainda. Use “Guardar neste PC” para criar o primeiro.</p>{{end}}
+</section>
+{{end}}

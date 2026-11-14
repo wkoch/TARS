@@ -94,3 +94,27 @@ document.addEventListener("change", function (ev) {
   if (!tabela) return;
   tabela.querySelectorAll("tbody input[type=checkbox]").forEach(function (c) { c.checked = t.checked; });
 });
+
+// Switch de linha: a alteração explícita envia o formulário uma única vez.
+document.addEventListener("change", function(ev){
+  if (!ev.target.matches("[data-enviar-alternancia]")) return;
+  var form=ev.target.form;
+  if(form && !form.dataset.enviando){form.dataset.enviando="true";form.requestSubmit();ev.target.disabled=true;}
+});
+document.addEventListener("submit",function(ev){
+ var form=ev.target.closest("form[data-ocupado]");
+ if(!form) return;
+ if(form.dataset.enviando){ev.preventDefault();return;}
+ // Downloads não navegam: o navegador indica o andamento e permite exportar outra vez.
+ if(form.action.endsWith("/exportar")) return;
+ form.dataset.enviando="true";
+ var aviso=document.createElement("span");aviso.className="status-processamento";aviso.role="status";aviso.textContent=form.dataset.ocupado;form.appendChild(aviso);
+ form.querySelectorAll("button[type=submit]").forEach(function(b){b.disabled=true;});
+});
+// Mantém a aba atual à vista quando a navegação precisa rolar no celular.
+document.addEventListener("DOMContentLoaded",function(){
+ document.querySelectorAll("nav.abas,nav.nav").forEach(function(nav){
+  var atual=nav.querySelector("[aria-current]");
+  if(atual && nav.scrollWidth>nav.clientWidth){nav.scrollLeft+=atual.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-atual.clientWidth)/2;}
+ });
+});

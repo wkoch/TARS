@@ -157,6 +157,20 @@ components:
   selo-alerta:
     backgroundColor: "{colors.vermelho-suave}"
     textColor: "{colors.vermelho}"
+  icon:
+    size: "1em"
+  switch:
+    backgroundColor: "{colors.folha-2}"
+    width: "2.5rem"
+    height: "1.5rem"
+  switch-checked:
+    backgroundColor: "{colors.tinta}"
+  switch-knob:
+    backgroundColor: "{colors.tinta-2}"
+    rounded: "{rounded.circulo}"
+    size: "1.125rem"
+  switch-knob-checked:
+    backgroundColor: "{colors.folha}"
 ---
 
 # Design System: TARS
@@ -169,7 +183,7 @@ Cada dia é uma folha de um bloco de folhinha sobre a mesa: papel branco com pic
 
 A personalidade é de instrumento calmo: sóbrio, preciso, com espaço. Tinta preta faz o trabalho de hierarquia; a cor aparece só onde há algo a fazer. O vermelho é o vermelho da folhinha (domingo, feriado, prazo de hoje, prazo vencido); o ocre avisa sem alarmar. Não há acento decorativo, nem azul de marca: o único azul é o anel de foco.
 
-O movimento é físico e curto. Feito traça um risco à tinta sobre o texto; um item da fila voa para a linha livre da folha; a folha se destaca e cai ao fechar o dia. Fora desses três momentos, as transições são trocas rápidas de cor e opacidade. Com movimento reduzido, tudo é instantâneo.
+O movimento é físico e curto. Feito traça um risco à tinta sobre o texto; um item da fila voa para a linha livre da folha; a folha se destaca e cai ao fechar o dia. Fora desses três momentos, as transições são trocas rápidas de cor e opacidade, com deslocamento curto do botão do switch para comunicar ligado/desligado. Com movimento reduzido, tudo é instantâneo.
 
 Recusado de forma explícita na direção: o app de tarefas genérico, de barra lateral cinza com um azul.
 
@@ -180,6 +194,7 @@ Recusado de forma explícita na direção: o app de tarefas genérico, de barra 
 - Cor como alarme: vermelho e ocre só com significado de prazo ou estado.
 - Botão principal em tinta preta cheia; o resto em contorno fino ou sem contorno.
 - Tema claro e escuro definidos nos mesmos tokens, seguindo o sistema.
+- Ícones Phosphor Duotone locais; opções binárias em switches de tinta e papel.
 
 ## Colors
 
@@ -261,7 +276,7 @@ Híbrido: a página é plana e a profundidade pertence à folha. A folha carrega
 
 ## Shapes
 
-Cantos discretos de 0.375rem (`--r`) em botões, campos, cartões, seções e lista. A folha é a exceção formal: cantos de baixo arredondados, topo quadrado sob o picote, que tem os cantos de cima arredondados; a borda inferior do picote é uma fileira de furos circulares (raio de 2px a cada 10px) na cor da mesa. Formas de pílula (999px) só em selos e no `meter`; círculos só na bolinha de Feito, nos pontos de magnitude e nos pontos de frescor. Ícones são traço de 2px, cantos e pontas arredondados, 1em.
+Cantos discretos de 0.375rem (`--r`) em botões, campos, cartões, seções e lista. A folha é a exceção formal: cantos de baixo arredondados, topo quadrado sob o picote, que tem os cantos de cima arredondados; a borda inferior do picote é uma fileira de furos circulares (raio de 2px a cada 10px) na cor da mesa. Formas de pílula (999px) em selos e no `meter`; switches têm trilho arredondado (1rem). Círculos na bolinha de Feito, nos pontos de magnitude e frescor e no botão do switch. Ícones Phosphor Duotone preenchidos, em 1em, com dois planos de tinta (o secundário em 20% de opacidade) e `viewBox` de 256 × 256.
 
 ## Components
 
@@ -291,11 +306,23 @@ Contorno fino e calmo; a tinta cheia é reservada à ação principal.
 - **Textarea:** cresce com o conteúdo (5rem a 16rem), sem alça de redimensionar.
 - **Select:** seta desenhada com dois gradientes em `tinta-2`, sem aparência nativa.
 
+### Switches
+Opções ligado/desligado usam checkbox nativo com `role="switch"`; o rótulo inteiro é clicável. Confirmações continuam checkboxes.
+- **Forma e tamanho:** trilho de 2.5rem × 1.5rem, cantos de 1rem, botão circular de 1.125rem. A linha tem altura mínima de 2.75rem e texto de 0.875rem.
+- **Desligado:** fundo `folha-2`, contorno `tinta-3`, botão `tinta-2`. **Ligado:** fundo e contorno `tinta`, botão `folha`, deslocado 1rem.
+- **Estados:** hover escurece o contorno; foco de 2px em `foco`; desabilitado em 45% de opacidade. A variante compacta reduz o vão para 0.5rem e retira a divisória.
+- **Movimento e acesso:** fundo e deslocamento em `--t-rapido`; deslocamento com `--sair`. Movimento reduzido retira a transição; `forced-colors` devolve a aparência nativa.
+
+### Icons
+Phosphor Icons Duotone, servidos pelo sprite SVG local `web/static/icones.svg`, com licença MIT em `web/static/phosphor-LICENSE.txt` e origem fixada no commit `2b75f3ad12b420c9504ef05df8d2564a28f8500e`.
+- **Tinta:** `fill: currentColor`, sem traço; o plano secundário conserva opacidade 0.2. Tamanho padrão 1em; títulos de cartão usam 1.25rem.
+- **Rótulos:** ícones acompanham texto de ação ou de navegação e ficam ocultos da árvore acessível quando decorativos. Botões só com ícone conservam nome acessível.
+
 ### Navigation
 - **Topo (`.topo`):** faixa `barra` presa no topo, 3.25rem, com a marca TARS em 800 e espaçamento de 0.14em, a navegação e o frescor das capturas à direita.
-- **Navegação:** links em `barra-2`, 0.875rem 500; o ativo fica em `barra-tinta` com um traço de 3px na base. Contagens em 0.8125rem.
+- **Navegação:** ícones Duotone junto dos rótulos, ocultos até 64rem; links em `barra-2`, 0.875rem 500; o ativo fica em `barra-tinta` com um traço de 3px na base. Contagens em 0.8125rem.
 - **Frescor:** ponto de 0.5rem e texto por fonte; captura velha muda ponto e texto para âmbar.
-- **Abas (`.abas`):** texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. A contagem entra com um pequeno tique vertical quando muda.
+- **Abas (`.abas`):** texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. A contagem entra com um pequeno tique vertical quando muda. Quando há rolagem horizontal, a aba ou o link atual é trazido para a área visível sem animação.
 
 ### A Folha (assinatura)
 O objeto central do sistema.
@@ -308,14 +335,14 @@ O objeto central do sistema.
 Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos fixos (5, 8, 11, 14px): m1 `tinta-3`, m2 `tinta-2`, m3 `tinta`, m4 `vermelho`. Abaixo do título vêm tipo (caption 700 em minúsculas), ref em Mono, prazo e selos; abaixo, o porquê em `tinta-3`. O lado tem score e "Pôr no dia".
 
 ### Movimento
-- **Tokens:** `--t-rapido` para cor e hover, `--t-medio` para entradas, colapsos e o traço do check, `--t-lento` para o risco à tinta e a chegada na folha, `--t-destacar` para a folha que cai. `--sair` desacelera ao chegar; `--mover` acelera e desacelera em deslocamentos.
-- **Feito:** a bolinha enche de `tinta`, o check se desenha (traço animado) e um risco de 2px atravessa o texto da esquerda para a direita, com pequeno atraso.
+- **Tokens:** `--t-rapido` para cor e hover, `--t-medio` para entradas, colapsos e a entrada do check, `--t-lento` para o risco à tinta e a chegada na folha, `--t-destacar` para a folha que cai. `--sair` desacelera ao chegar; `--mover` acelera e desacelera em deslocamentos.
+- **Feito:** a bolinha enche de `tinta`, o check Phosphor preenchido aparece por opacidade e escala e um risco de 2px atravessa o texto da esquerda para a direita, com pequeno atraso.
 - **Voo para a folha:** o item da fila voa para a linha livre por View Transitions; a linha recebe uma chegada curta (desliza 6px e acende).
 - **Destacar:** ao fechar o dia, a folha gira um pouco no picote, cai em diagonal e some; a de baixo já está no lugar.
 - **Saída da fila:** a linha colapsa a altura e some em `--t-medio`.
 
 ### Named Rules
-**The Três Gestos Rule.** O sistema tem três gestos com corpo: o risco à tinta, o voo para a folha e o destacar. Todo o resto é troca de cor ou opacidade em `--t-rapido` ou `--t-medio`.
+**The Três Gestos Rule.** O sistema tem três gestos com corpo: o risco à tinta, o voo para a folha e o destacar. Todo o resto é troca de cor ou opacidade em `--t-rapido` ou `--t-medio`, além do deslocamento de 1rem do botão do switch em `--t-rapido`.
 
 **The Movimento Reduzido Rule.** Com `prefers-reduced-motion`, tudo é instantâneo: a folha apenas some, a View Transition não roda.
 
@@ -329,6 +356,8 @@ Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos
 - **Do** definir toda cor nova como token com par claro e escuro.
 - **Do** usar os tokens de duração e curva (`--t-rapido`, `--t-medio`, `--t-lento`, `--t-destacar`, `--sair`, `--mover`) e respeitar movimento reduzido.
 - **Do** mostrar o porquê de cada posição na fila, em caption `tinta-3`, sob o título.
+- **Do** reutilizar Phosphor Duotone do sprite local, com a tinta do contexto e rótulos acessíveis.
+- **Do** usar switches nativos para ligado/desligado, com rótulo clicável, foco visível e estados legíveis nos dois temas.
 
 ### Don't:
 - **Don't** criar barra lateral cinza com acento azul: a navegação vive na faixa preta do topo.

@@ -16,7 +16,8 @@
 {{end}}
 {{if .Linhas}}
 <section class="cartao">
- <h2>Resultado da última rodada <span class="mudo">({{.Rodada}})</span></h2>
+ <h2>{{if .DemonstracaoBenchmark}}Resultados de demonstração{{else}}Resultado da última rodada{{end}} <span class="mudo">({{.Rodada}})</span></h2>
+ {{if .DemonstracaoBenchmark}}<p class="status aviso" role="note"><b>Valores simulados.</b> Acertos, latências e custos são fictícios e não representam uma medição do desempenho dos modelos.</p>{{end}}
  {{if .Recomendacao}}<p><b>{{.Recomendacao}}</b></p>{{end}}{{if .RecomendacaoForte}}<p><b>{{.RecomendacaoForte}}</b></p>{{end}}
  <div class="rolagem"><table class="pn-tabela"><thead><tr><th scope="col">Tarefa</th><th scope="col">Modelo</th><th scope="col" class="num-c">Acerto</th><th scope="col">Por campo</th><th scope="col" class="num-c">Inválidas</th><th scope="col" class="num-c">p50 / p95 (ms)</th><th scope="col" class="num-c">US$ por mil itens</th></tr></thead>
  <tbody>{{range .Linhas}}<tr><td>{{.Tarefa}}</td><th scope="row" class="ref">{{.Modelo}}{{if .Melhor}} <span class="selo">melhor</span>{{end}}</th><td class="num-c"><b>{{.Acerto}}%</b></td><td class="mudo">{{.Campos}}</td><td class="num-c{{if .Invalidas}} vermelho{{end}}">{{.Invalidas}} de {{.N}}</td><td class="num-c">{{.P50}} / {{.P95}}</td><td class="num-c">{{.CustoMil}}</td></tr>{{end}}</tbody></table></div>

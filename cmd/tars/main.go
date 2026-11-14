@@ -23,6 +23,7 @@ import (
 	"tars/internal/ia"
 	"tars/internal/painel"
 	"tars/internal/segredo"
+	"tars/internal/transferencia"
 	"tars/internal/web"
 
 	_ "time/tzdata"
@@ -112,6 +113,9 @@ func executarContexto(vida context.Context, args []string) error {
 		return fmt.Errorf("criar pasta de backups: %w", err)
 	}
 
+	if err := transferencia.AplicarPendente(vida, *dirDados); err != nil {
+		return fmt.Errorf("restaurar backup: %w", err)
+	}
 	arquivoLog, err := os.OpenFile(filepath.Join(*dirDados, "tars.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return fmt.Errorf("abrir log: %w", err)
