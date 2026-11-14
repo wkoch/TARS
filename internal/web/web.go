@@ -19,6 +19,7 @@ import (
 	"tars/internal/ia"
 	"tars/internal/itens"
 	"tars/internal/painel"
+	"tars/internal/prompts"
 	"tars/internal/segredo"
 	webfs "tars/web"
 )
@@ -40,6 +41,7 @@ type Servidor struct {
 	ia          *ia.Cliente
 	triador     *ia.Triador
 	agente      *ia.Agente
+	prompts     *prompts.Executor
 	// moverLixeira e testarLixeira falam com o Expresso; os testes trocam por versões falsas.
 	moverLixeira  func(ctx context.Context, ids []int64) (*imap.Resultado, error)
 	testarLixeira func() (string, error)
@@ -134,6 +136,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	}
 	s.triador = ia.NovoTriador(db, s.ia, log)
 	s.agente = ia.NovoAgente(s.ia)
+	s.prompts = prompts.NovoExecutor(db, s.ia, log)
 	s.moverLixeira = s.moverLixeiraReal
 	s.testarLixeira = func() (string, error) { return imap.TestarLixeira(s.db) }
 	s.rotas()
@@ -339,7 +342,7 @@ func navDe(pagina string) string {
 		return "projetos"
 	case "config.html":
 		return "config"
-	case "ia.html", "ia_planos.html", "ia_plano.html":
+	case "ia.html", "ia_planos.html", "ia_plano.html", "ia_prompts.html":
 		return "ia"
 	}
 	return ""

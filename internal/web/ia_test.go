@@ -428,3 +428,83 @@ func TestPlanoDescartarExpirarERecusas(t *testing.T) {
 		t.Fatalf("plano inexistente = %d", w.Code)
 	}
 }
+
+func TestPromptsAgendadosTela(t *testing.T) {
+	s := servidorIA(t, func(r *http.Request) *http.Response {
+		return respHTTP(200, `{"choices":[{"message":{"content":"Esta semana: 3 itens parados."}}],"provider":"Amazon Bedrock","usage":{"cost":0.0004}}`)
+	})
+	ligarIAForte(s)
+	corpo := chama(t, s, "GET", "/ia/prompts", nil, false).Body.String()
+	for _, quer := range []string{"Novo prompt", "Toda semana nos dias marcados", "Os 30 itens abertos de maior score", "Nenhum prompt ainda"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("a tela de prompts devia conter %q", quer)
+		}
+	}
+	// Prévia: descrição em português e 3 próximas execuções.
+	w := chama(t, s, "POST", "/ia/prompts/previa", url.Values{"quando": {"semana"}, "dia_semana": {"1", "4"}, "hora": {"08:00"}}, true)
+	if !strings.Contains(w.Body.String(), "Toda segunda e quinta às 08:00") || strings.Count(w.Body.String(), "/20") != 3 {
+		t.Fatalf("prévia: %s", w.Body.String())
+	}
+	if w := chama(t, s, "POST", "/ia/prompts/previa", url.Values{"quando": {"semana"}, "hora": {"08:00"}}, true); !strings.Contains(w.Body.String(), "pelo menos um dia") {
+		t.Fatalf("semana sem dia: %s", w.Body.String())
+	}
+	// Salvar.
+	form := url.Values{"nome": {"Resumo da semana"}, "texto": {"Resuma o que ficou parado."}, "quando": {"semana"}, "dia_semana": {"1"}, "hora": {"08:00"}, "contexto": {"fila"}, "ativo": {"true"}}
+	if w := chama(t, s, "POST", "/ia/prompts", form, false); w.Code != 303 {
+		t.Fatalf("salvar = %d %s", w.Code, w.Body.String())
+	}
+	var rec, ctx string
+	var prox *string
+	s.db.QueryRow(`SELECT recorrencia, contexto, proxima FROM prompt`).Scan(&rec, &ctx, &prox)
+	if rec != "0 8 * * 1" || ctx != "fila" || prox == nil {
+		t.Fatalf("gravado: %q %q %v", rec, ctx, prox)
+	}
+	lista := chama(t, s, "GET", "/ia/prompts", nil, false).Body.String()
+	if !strings.Contains(lista, "Toda segunda às 08:00") || !strings.Contains(lista, "Rodar agora") || !strings.Contains(lista, "nunca") {
+		t.Fatalf("lista: faltou algo")
+	}
+	// Validações.
+	ruins := []url.Values{
+		{"nome": {""}, "texto": {"x"}, "quando": {"dia"}},
+		{"nome": {"A"}, "texto": {""}, "quando": {"dia"}},
+		{"nome": {"A"}, "texto": {"x"}, "quando": {"avancado"}, "cron": {"61 * * * *"}},
+		{"nome": {"A"}, "texto": {"x"}, "quando": {"dia"}, "contexto": {"projeto"}, "contexto_projeto": {"99"}},
+		{"nome": {"A"}, "texto": {"x"}, "quando": {"dia"}, "modelo": {"~typesafe/jev-latest"}},
+		{"nome": {"A"}, "texto": {"x"}, "quando": {"uma"}, "data": {"2020-01-01"}, "ativo": {"true"}},
+	}
+	for i, f := range ruins {
+		if w := chama(t, s, "POST", "/ia/prompts", f, false); w.Code != 400 {
+			t.Errorf("formulário ruim %d = %d", i, w.Code)
+		}
+	}
+	// Rodar agora vira uma nota e leva até ela.
+	w = chama(t, s, "POST", "/ia/prompts/1/rodar", nil, false)
+	if w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/item/") {
+		t.Fatalf("rodar = %d %q %s", w.Code, w.Header().Get("Location"), w.Body.String())
+	}
+	nota := chama(t, s, "GET", w.Header().Get("Location"), nil, false).Body.String()
+	if !strings.Contains(nota, "Resumo da semana") || !strings.Contains(nota, "Esta semana: 3 itens parados.") {
+		t.Fatalf("a nota devia mostrar a resposta")
+	}
+	if !strings.Contains(chama(t, s, "GET", "/ia/prompts", nil, false).Body.String(), "ver nota") {
+		t.Fatal("a lista aponta para a nota")
+	}
+	// Pausar, reativar, apagar.
+	chama(t, s, "POST", "/ia/prompts/1/ativo", nil, false)
+	var ativo int
+	s.db.QueryRow(`SELECT ativo FROM prompt`).Scan(&ativo)
+	if ativo != 0 {
+		t.Fatal("pausar")
+	}
+	chama(t, s, "POST", "/ia/prompts/1/ativo", nil, false)
+	s.db.QueryRow(`SELECT ativo FROM prompt`).Scan(&ativo)
+	if ativo != 1 {
+		t.Fatal("reativar")
+	}
+	chama(t, s, "POST", "/ia/prompts/1/apagar", nil, false)
+	var n int
+	s.db.QueryRow(`SELECT COUNT(*) FROM prompt`).Scan(&n)
+	if n != 0 {
+		t.Fatal("apagar")
+	}
+}

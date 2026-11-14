@@ -167,6 +167,9 @@ func (s *Servidor) itemSugestaoPedir(w http.ResponseWriter, r *http.Request) {
 }
 
 // IniciarIA liga o triador em segundo plano (chamado por main).
-func (s *Servidor) IniciarIA(ctx context.Context) { s.triador.Iniciar(ctx) }
+func (s *Servidor) IniciarIA(ctx context.Context) {
+	s.triador.Iniciar(ctx)
+	s.prompts.Iniciar(ctx)
+}
 
 var _ = dados.Hoje

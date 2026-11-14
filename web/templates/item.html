@@ -18,7 +18,7 @@
 </div>
 <div class="item-grade">
  <div>
-  {{if .Resumo}}<div class="secao"><h2>Resumo</h2><p>{{.Resumo}}</p></div>{{end}}
+  {{if .Resumo}}<div class="secao"><h2>Resumo</h2><p class="pre-linha">{{.Resumo}}</p></div>{{end}}
   {{if .Emails}}<div class="secao"><h2>E-mails da conversa</h2>
   {{if gt .EmailsOcultos 0}}<p class="mudo">Mostrando os {{len .Emails}} mais recentes de {{.EmailsTotal}}. Os {{.EmailsOcultos}} mais antigos ficam guardados e não aparecem aqui.</p>{{end}}
   {{range .Emails}}<div class="email">
