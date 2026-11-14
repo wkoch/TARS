@@ -33,9 +33,11 @@ jobs:
       - name: Análise estática
         run: go vet ./...
       - name: Testes e invariantes
-        run: go test ./...
+        run: |
+          go test ./... -coverprofile=cobertura-go.out
+          go tool cover -func=cobertura-go.out | tail -n 1 >> "$GITHUB_STEP_SUMMARY"
       - name: Fila da extensão
-        run: node --test extensao/servico_test.cjs
+        run: node --experimental-test-coverage --test extensao/servico_test.cjs
       - name: Concorrência
         if: runner.os == 'Linux'
         run: go test -race ./...

@@ -24,3 +24,7 @@ Thumbs.db
 
 # capturas reais para conferir parsers (nunca versionar)
 testdata/local/
+
+# relatórios locais de cobertura
+/cobertura-go.out
+/cobertura-go.html

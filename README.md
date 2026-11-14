@@ -23,6 +23,10 @@ versão aplicada das capturas; a atualização é automática na abertura do ban
 
 Validação automática: [workflow de Linux e Windows](.github/workflows/verificar.yml).
 Node é usado somente para testar a extensão, sem npm ou build de frontend.
+Cobertura Go atual: **79,4%**; o worker da extensão tem **90,86% das linhas**
+cobertas. Veja [docs/cobertura-testes.md](docs/cobertura-testes.md) para a
+medição por pacote, os cenários e os limites. Prompts agora têm prioridade
+na fila da IA e pedidos cancelados na espera não disparam requisições.
 O relatório [docs/analise-2026-11-14.md](docs/analise-2026-11-14.md) preserva os
 achados originais e registra o andamento das correções.
 

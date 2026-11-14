@@ -39,8 +39,11 @@ type RespDecisoes struct {
 // Decidir faz uma chamada à Decisions API (Jev). O estado vai mascarado.
 // Resposta fora do formato (pergunta sem resposta, tipo trocado) vira "json_invalido".
 func (c *Cliente) Decidir(ctx context.Context, finalidade, modelo string, estado []string, perguntas map[string]Pergunta, itemID *int64) (*RespDecisoes, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	liberar, err := c.fila.entrar(ctx, finalidade == "prompt")
+	if err != nil {
+		return nil, err
+	}
+	defer liberar()
 	chave, _, err := c.prepara(finalidade, modelo, itemID, nil)
 	if err != nil {
 		return nil, err

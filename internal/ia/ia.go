@@ -47,7 +47,7 @@ type Cliente struct {
 	chave               func() (string, error)
 	agora               func() time.Time
 	esperas             []time.Duration
-	mu                  sync.Mutex
+	fila                filaChamadas
 	falhaMu             sync.RWMutex
 	falhaContabilizacao error
 }
@@ -230,8 +230,11 @@ func (c *Cliente) Chat(ctx context.Context, p Pedido) (*Resposta, error) {
 }
 
 func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	liberar, err := c.fila.entrar(ctx, p.Finalidade == "prompt")
+	if err != nil {
+		return nil, err
+	}
+	defer liberar()
 	chave, cfg, err := c.prepara(p.Finalidade, p.Modelo, p.ItemID, p.PromptID)
 	if err != nil {
 		return nil, err

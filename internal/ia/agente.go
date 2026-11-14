@@ -124,8 +124,11 @@ type respAgente struct {
 
 // chamarComFerramentas faz uma volta da conversa, com o catálogo de ferramentas.
 func (c *Cliente) chamarComFerramentas(ctx context.Context, modelo string, msgs []Mensagem, planoID int64) (*respAgente, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	liberar, err := c.fila.entrar(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	defer liberar()
 	chave, cfg, err := c.prepara("agente", modelo, nil, nil)
 	if err != nil {
 		return nil, err

@@ -146,7 +146,7 @@ Chave do OpenRouter no cofre: serviço `TARS`, usuário `openrouter`.
 - Ler `choices[0].message.content`, `provider`, `usage.prompt_tokens`, `usage.completion_tokens`, `usage.cost`.
 - Toda chamada, com sucesso ou não, grava uma linha em `chamada_ia`.
 - Erro HTTP 429 ou 5xx: até 2 novas tentativas, com espera de 5 s e 20 s. 4xx: sem nova tentativa.
-- Uma chamada por vez no programa todo (fila interna). Prompts agendados passam na frente da triagem.
+- Uma chamada por vez no programa todo (fila interna). Prompts agendados passam na frente da triagem que estiver esperando; não interrompem uma chamada em andamento. Dentro da mesma prioridade, vale a ordem de chegada. Cancelar na espera remove o pedido sem chamar a IA nem registrar custo.
 
 ### 4.4 Mascaramento
 

@@ -42,7 +42,7 @@ v0.1.1 ─┬─ v0.2 (extensão) ──────────┐
 
 - v0.1.1: itens implementados; `uuid` permanece apenas como dependência indireta do SQLite.
 - v0.2: código implementado, com controle persistente da ordem das capturas (`0011`). Faltam a amostra real saneada do detalhe do Workflow e a validação no trabalho.
-- v0.3: cliente, Jev, planos, lixeira, prompts e benchmark implementados. A triagem atual sinaliza a presença provável de prazo; a extração da data e citação da spec original e a avaliação de casos por CLI continuam pendentes de fechamento do escopo. A prioridade explícita dos prompts na fila da IA também continua pendente.
+- v0.3: cliente, Jev, planos, lixeira, prompts e benchmark implementados. A triagem atual sinaliza a presença provável de prazo; a extração da data e citação da spec original e a avaliação de casos por CLI continuam pendentes de fechamento do escopo. A fila da IA já prioriza prompts e permite cancelar a espera sem gastar.
 - Painel: implementado sem senha, conforme decisão de 13/11, com conexão somente leitura. Falta comprovar o acesso de outro PC no ambiente previsto.
 - Interface Folhinha: implementada; validação visual atual em navegador e teclado ainda pendente.
 - v0.5: biblioteca ainda não iniciada. Seguir a ordem da spec depois de fechar as entregas anteriores.
