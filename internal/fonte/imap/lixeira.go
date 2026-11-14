@@ -30,6 +30,9 @@ import (
 // MaxLote é o máximo de mensagens movidas de uma vez.
 const MaxLote = 50
 
+// Pasta padrão do Expresso, confirmada pelo dono no servidor em 14/11/2026.
+const pastaLixeiraPadrao = "INBOX/Lixeira"
+
 // Escritor é a conexão de escrita, aberta só durante o lote.
 type Escritor interface {
 	TemMove() (bool, error)
@@ -70,6 +73,10 @@ func (e *escritorReal) PastaLixeira(nome string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("listar pastas: %w", err)
 	}
+	return escolherPastaLixeira(lista, nome)
+}
+
+func escolherPastaLixeira(lista []*gimap.ListData, nome string) (string, error) {
 	for _, m := range lista {
 		for _, a := range m.Attrs {
 			if a == gimap.MailboxAttrTrash {
@@ -77,15 +84,15 @@ func (e *escritorReal) PastaLixeira(nome string) (string, error) {
 			}
 		}
 	}
-	if nome != "" {
-		for _, m := range lista {
-			if m.Mailbox == nome {
-				return m.Mailbox, nil
-			}
-		}
-		return "", fmt.Errorf("a pasta %q não existe no servidor", nome)
+	if nome == "" {
+		nome = pastaLixeiraPadrao
 	}
-	return "", fmt.Errorf("o servidor não indica qual é a lixeira; informe o nome da pasta em Configuração → E-mail")
+	for _, m := range lista {
+		if m.Mailbox == nome {
+			return m.Mailbox, nil
+		}
+	}
+	return "", fmt.Errorf("a pasta %q não existe no servidor; informe o nome da lixeira em Configuração → E-mail", nome)
 }
 
 func (e *escritorReal) SelecionarParaMover(pasta string) (uint32, error) {

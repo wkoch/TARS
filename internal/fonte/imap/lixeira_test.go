@@ -7,8 +7,36 @@ import (
 	"log/slog"
 	"testing"
 
+	gimap "github.com/emersion/go-imap/v2"
+
 	"tars/internal/dados"
 )
+
+func TestDestinoLixeiraExpresso(t *testing.T) {
+	padrao := []*gimap.ListData{{Mailbox: "INBOX"}, {Mailbox: "INBOX/Trash"}, {Mailbox: "INBOX/Lixeira"}}
+	for _, c := range []struct {
+		nome, configurada, destino string
+		pastas                     []*gimap.ListData
+	}{
+		{"padrao confirmado", "", "INBOX/Lixeira", padrao},
+		{"configuracao explicita", "INBOX/Trash", "INBOX/Trash", padrao},
+		{"configuracao inexistente nao usa outra pasta", "INBOX/Ausente", "", padrao},
+		{"padrao ausente nao adivinha Trash", "", "", []*gimap.ListData{{Mailbox: "INBOX/Trash"}}},
+		{"atributo do servidor tem prioridade", "INBOX/Lixeira", "Lixeira especial", []*gimap.ListData{{Mailbox: "Lixeira especial", Attrs: []gimap.MailboxAttr{gimap.MailboxAttrTrash}}}},
+		{"sem pastas", "", "", nil},
+	} {
+		t.Run(c.nome, func(t *testing.T) {
+			destino, err := escolherPastaLixeira(c.pastas, c.configurada)
+			if c.destino == "" {
+				if err == nil || destino != "" {
+					t.Fatalf("aceitou destino sem pasta confirmada: %q, %v", destino, err)
+				}
+			} else if err != nil || destino != c.destino {
+				t.Fatalf("destino = %q, %v; esperado %q", destino, err, c.destino)
+			}
+		})
+	}
+}
 
 type escritorFalso struct {
 	move         bool

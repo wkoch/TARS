@@ -104,7 +104,7 @@ Pacote `internal/fonte/imap/lixeira.go`, **a única exceção** da regra 2.
 
 - Tela **Lixeira proposta** (aba da Triagem): lista de e-mails (remetente, assunto, data, motivo da IA), com caixa por linha. Botão **Mover para a lixeira (N)** com confirmação que repete a contagem.
 - Conexão **própria**, aberta só durante o lote: `Select` em modo de escrita só na caixa de origem do e-mail, depois `UID MOVE` (ou `COPY` + marca na própria implementação do servidor se `MOVE` não existir: **pare e pergunte** antes, porque `Copy` e `Store` seriam necessários).
-- Destino: a pasta com o atributo `\Trash`, ou `imap.lixeira` se o servidor não anunciar. Sem destino confirmado, o lote não roda.
+- Destino: a pasta com o atributo `\Trash`, ou `imap.lixeira` se o servidor não anunciar. Com configuração vazia, usa `INBOX/Lixeira`, padrão do Expresso confirmado pelo dono em 14/11/2026. O destino precisa existir na listagem do servidor; sem destino confirmado, o lote não roda.
 - Confere `UIDVALIDITY` guardado; mudou, recusa o lote.
 - No máximo 50 mensagens por lote. Nunca `Expunge`, `Delete`, `Store` de flag, nem apagar pasta.
 - Cada mensagem movida gera evento `email_lixeira` (item, caixa, UID, destino) e o item vira `descartado`.

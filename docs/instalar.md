@@ -163,6 +163,10 @@ Desligada por padrão. Em **Configuração → E-mail → Lixeira do Expresso**:
 2. Marque **Permitir mover e-mails marcados e confirmados para a lixeira** e salve.
 3. Na **Triagem**, a aba **Lixeira proposta** lista o que a IA acha descartável. Marque, clique em **Revisar os marcados**, confira a contagem e confirme. Também dá para marcar itens na lista da Triagem e usar **Marcados para a lixeira…**.
 
+A aba **Lixeira proposta** fica sempre visível na Triagem. Quando a função está desligada, ela explica como testar e liberar em Configuração → E-mail. Testar não ativa a permissão: é preciso ligar **Permitir mover…** e salvar.
+
+Se o servidor não identificar automaticamente a lixeira, o TARS usa `INBOX/Lixeira` como padrão, conferindo que essa pasta existe. Para outra pasta, informe seu nome em **Configuração → E-mail**, salve com a permissão desligada e teste antes de liberar.
+
 O TARS só move, nunca apaga: o e-mail fica na lixeira do Expresso e pode ser recuperado lá. No máximo 50 mensagens por vez. Se a numeração da caixa (UIDVALIDITY) mudou desde a última sincronização, o lote daquela pasta é recusado: sincronize e tente de novo.
 
 ## 13. IA (opcional)

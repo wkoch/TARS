@@ -36,8 +36,11 @@ func TestLixeiraDesligadaPorPadraoENada(t *testing.T) {
 	s := servidorFluxo(t)
 	emailsDescartaveis(t, s, 2)
 	corpo := chama(t, s, "GET", "/triagem", nil, false).Body.String()
-	if strings.Contains(corpo, "Lixeira proposta") || strings.Contains(corpo, "para a lixeira") {
-		t.Fatal("desligada: a Triagem não oferece lixeira")
+	if !strings.Contains(corpo, `href="/triagem/lixeira">Lixeira proposta`) {
+		t.Fatal("a aba deve ser encontrável mesmo antes de liberar a função")
+	}
+	if strings.Contains(corpo, "Marcados para a lixeira") {
+		t.Fatal("desligada: a Triagem não oferece a ação de mover")
 	}
 	if !strings.Contains(chama(t, s, "GET", "/triagem/lixeira", nil, false).Body.String(), "desligado") {
 		t.Fatal("a página explica que está desligada")

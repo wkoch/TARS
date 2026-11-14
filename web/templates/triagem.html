@@ -16,7 +16,7 @@
   <p>Só a Triagem mostra tudo. O dia de trabalho usa só os 6 que você escolher.</p>
  </div>
 </details>
-<div class="abas" id="abas" role="tablist">{{template "abas" .}}{{if .LixeiraAtiva}}<a href="/triagem/lixeira">Lixeira proposta<span class="n">{{.LixeiraN}}</span></a>{{end}}</div>
+<div class="abas" id="abas" role="tablist">{{template "abas" .}}<a href="/triagem/lixeira">Lixeira proposta<span class="n">{{.LixeiraN}}</span></a></div>
 <div class="filtros">
  <div class="seg" role="group" aria-label="De quem">
   <a href="/triagem?aba={{.Aba}}&amp;dono=todos" {{if eq .Dono "todos"}}aria-current="true"{{end}}>Todos</a>
