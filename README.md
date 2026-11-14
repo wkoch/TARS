@@ -45,7 +45,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release atual: v0.3.0 (ver Releases no GitHub): login, painel da chefe, atualização automática, projetos nascendo da Triagem, lixeira do Expresso e a IA (triagem, planos, prompts agendados, benchmark).
+Release atual: [v0.5.0](https://github.com/wkoch/TARS/releases/tag/v0.5.0): biblioteca com versões e busca, perguntas com fontes, prazos com citação e aceite, avaliação da IA e correções da revisão técnica.
 
 ## Validação pendente da v0.2
 
@@ -97,9 +97,9 @@ continua validado contra marcação reconstruída, não a real.
 
 ### Publicação
 
-O README registra v0.3.0 como release atual. A próxima publicação deve levar as
-correções de estabilidade e registrar quais integrações foram validadas no PC do
-trabalho. Uma release publicada não encerra automaticamente o aceite da v0.2.
+A release v0.5.0 inclui as correções de estabilidade e a biblioteca. Os aceites
+que dependem do PC do trabalho continuam registrados nas notas da release e no
+relatório de implementação. Publicar uma release não encerra esses aceites.
 
 Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 

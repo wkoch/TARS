@@ -149,8 +149,8 @@ arquivo baixado bater com o publicado na release. O executável antigo fica como
 Para publicar uma release que se atualiza:
 
 ```
-CGO_ENABLED=0 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.2.2" -o tars-linux ./cmd/tars
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.2.2" -o tars-windows.exe ./cmd/tars
+CGO_ENABLED=0 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.5.0" -o tars-linux ./cmd/tars
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.5.0" -o tars-windows.exe ./cmd/tars
 ```
 
 Anexe `tars-linux` e `tars-windows.exe` à release (o GitHub calcula o SHA-256).
