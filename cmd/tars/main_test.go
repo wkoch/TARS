@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"os/exec"
 	"testing"
 )
 
@@ -63,6 +64,17 @@ func TestExecutarFlagInvalida(t *testing.T) {
 	}
 }
 
-func TestAbrirNavegadorNaoTrava(t *testing.T) {
-	abrirNavegador("http://127.0.0.1:9/")
+// O teste nunca pode abrir um navegador de verdade: troca o iniciador e confere o comando.
+func TestAbrirNavegadorMontaOComando(t *testing.T) {
+	antigo := iniciarComando
+	defer func() { iniciarComando = antigo }()
+	var args []string
+	iniciarComando = func(c *exec.Cmd) error {
+		args = c.Args
+		return nil
+	}
+	abrirNavegador("http://127.0.0.1:7878/")
+	if len(args) == 0 || args[len(args)-1] != "http://127.0.0.1:7878/" {
+		t.Fatalf("comando inesperado: %v", args)
+	}
 }

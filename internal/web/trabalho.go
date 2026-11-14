@@ -23,7 +23,7 @@ func (s *Servidor) dadosTrabalho(hoje string) (map[string]any, error) {
 	rep := itens.Novo(s.db)
 	linhas := linhasFolha(s.db, escolhas)
 	out := make([]linhaTrab, 0, len(linhas))
-	feitos, resolvidas := 0, 0
+	feitos, resolvidas, abertas := 0, 0, 0
 	for _, l := range linhas {
 		t := linhaTrab{LinhaFolha: l}
 		if it, err := rep.Obter(l.ItemID); err == nil {
@@ -34,19 +34,22 @@ func (s *Servidor) dadosTrabalho(hoje string) (map[string]any, error) {
 		}
 		if l.Resultado != "" {
 			resolvidas++
+		} else {
+			abertas++
 		}
 		out = append(out, t)
 	}
 	return map[string]any{
 		"Folha": montarFolha(s.db, hoje), "Linhas": out, "Feitos": feitos, "Total": len(out),
 		"Todos": len(out) > 0 && resolvidas == len(out), "Titulo": "Modo trabalho",
+		"Abertas": abertas, "Livre": abertas < 6,
 	}, nil
 }
 
 // trabalhoTela é a tela de foco: nada além das linhas que você escolheu para hoje.
 func (s *Servidor) trabalhoTela(w http.ResponseWriter, r *http.Request) {
 	hoje := hojeLocal()
-	if !foco.Novo(s.db).DiaAberto(hoje) {
+	if !foco.Novo(s.db).DiaAberto(hoje) || foco.Novo(s.db).DiaFechado(hoje) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}

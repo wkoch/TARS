@@ -3,11 +3,19 @@
 {{if .AvisoAbrir}}<div class="cartao aviso-modo"><p>{{.AvisoAbrir}}</p></div>{{end}}{{if .AvisoFechar}}<div class="cartao aviso-modo"><p>{{.AvisoFechar}}</p></div>{{end}}
 <div class="dia">
  <div class="bloco"><div class="pilha">{{template "folha" .}}</div></div>
+ {{if .Fechado}}
+ <section class="dia-fechado cartao">
+  <h2>Dia fechado</h2>
+  <p>Você fechou o dia{{if .FechadoEm}} às {{.FechadoEm}}{{end}}: <b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}linha feita{{else}}linhas feitas{{end}}. Amanhã o bloco abre uma folha nova.</p>
+  <div class="acoes-item"><a class="btn" href="/triagem">Olhar a Triagem</a><a class="btn leve" href="/projetos">Projetos</a></div>
+ </section>
+ {{else}}
  <div class="fila-wrap{{if .Troca}} trocando{{end}}" id="fila">
   {{if .Troca}}<div class="aviso-troca" role="status"><span>Escolha na fila o item que entra no lugar de <b>{{.TrocaTitulo}}</b>.</span><a class="btn peq leve" href="/">Cancelar</a></div>{{end}}
   <div class="cabeca"><div><h2>Fila</h2><p>Ordem por score. O ponto mostra o peso; o porquê vem embaixo.</p></div><a class="btn peq leve" href="/triagem?aba=fila">Triagem completa</a></div>
   <nav class="abas" aria-label="Abas da triagem"><a href="/triagem?aba=novos">Novos<span class="n">{{.Novos}}</span></a><a href="/triagem?aba=fila" aria-current="page">Fila<span class="n">{{.ContFila}}</span></a><a href="/triagem?aba=aguardando">Aguardando<span class="n">{{.Aguardando}}</span></a><a href="/triagem?aba=encalhados">Encalhados<span class="n">{{.Encalhados}}</span></a></nav>
   <ul class="lista" id="fila-hoje">{{if .Fila}}{{template "fila-linhas" .}}{{if gt .FilaMais 0}}<li class="mais"><a href="/triagem?aba=fila">Mais {{.FilaMais}} na fila</a><span class="mudo">mostrando os 8 de maior score</span></li>{{end}}{{else}}<li class="vazio"><strong>Fila vazia</strong>Tudo o que chegou já está na folha ou resolvido.</li>{{end}}</ul>
  </div>
+ {{end}}
 </div>
 {{template "fim" .}}

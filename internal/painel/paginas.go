@@ -177,6 +177,13 @@ func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 		rows.Close()
 	}
 	dias := []string{"dom", "seg", "ter", "qua", "qui", "sex", "sáb"}
+	// A folha é rolante (até 6 abertas por vez), então um dia pode passar de 6 linhas.
+	escala := 6
+	for _, x := range por {
+		if x.Escolhidos > escala {
+			escala = x.Escolhidos
+		}
+	}
 	i := 0
 	for d := de; !d.After(ate); d = d.AddDate(0, 0, 1) {
 		dia := DiaFoco{Data: data(d)}
@@ -185,9 +192,9 @@ func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 		}
 		dia.Rotulo = dias[d.Weekday()] + " " + strconv.Itoa(d.Day())
 		dia.X = i * passoBarra
-		dia.HTotal = dia.Escolhidos * alturaBarra / 6
+		dia.HTotal = dia.Escolhidos * alturaBarra / escala
 		dia.YTotal = alturaBarra - dia.HTotal
-		dia.HFeitos = dia.Feitos * alturaBarra / 6
+		dia.HFeitos = dia.Feitos * alturaBarra / escala
 		dia.YFeitos = alturaBarra - dia.HFeitos
 		r.Escolhidos += dia.Escolhidos
 		r.Feitos += dia.Feitos

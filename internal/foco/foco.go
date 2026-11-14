@@ -187,7 +187,7 @@ func mudarTx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSON strin
 func (r *Repositorio) EscolhasDoDia(hoje string) ([]Escolha, error) {
 	rows, err := r.db.Query(`SELECT e.id, e.posicao, e.item_id, i.titulo, i.tipo, i.score, i.score_detalhe, i.pronto_quando,
 		COALESCE(e.resultado,''), e.categoria_id, e.justificativa
-		FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.data = ? AND COALESCE(e.resultado,'') <> 'trocado' ORDER BY e.posicao`, hoje)
+		FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.data = ? AND COALESCE(e.resultado,'') <> 'trocado' ORDER BY e.posicao, e.id`, hoje)
 	if err != nil {
 		return nil, fmt.Errorf("escolhas: %w", err)
 	}
@@ -334,17 +334,20 @@ func (r *Repositorio) Trocar(escolhaID, novoItemID int64) error {
 }
 
 func (r *Repositorio) Adicionar(data string, itemID int64) error {
+	if r.DiaFechado(data) {
+		return fmt.Errorf("o dia já foi fechado")
+	}
 	var ativas int
 	if err := r.db.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado IS NULL`, data).Scan(&ativas); err != nil {
 		return fmt.Errorf("adicionar: %w", err)
 	}
 	if ativas >= 6 {
-		return fmt.Errorf("o dia já tem 6 escolhas ativas")
+		return fmt.Errorf("já há 6 linhas em aberto; conclua uma para puxar outra")
 	}
 	posicao := 1
 	for p := 1; p <= 6; p++ {
 		var n int
-		_ = r.db.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND posicao = ? AND (resultado IS NULL OR resultado IN ('feito','nao_feito'))`, data, p).Scan(&n)
+		_ = r.db.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND posicao = ? AND resultado IS NULL`, data, p).Scan(&n)
 		if n == 0 {
 			posicao = p
 			break

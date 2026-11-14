@@ -199,6 +199,10 @@ func equalFold(a, b string) bool {
 	return true
 }
 
+// iniciarComando existe para os testes: eles trocam por uma função que só anota o
+// comando, em vez de abrir uma janela de verdade no navegador de quem roda `go test`.
+var iniciarComando = func(c *exec.Cmd) error { return c.Start() }
+
 func abrirNavegador(url string) {
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
@@ -206,5 +210,5 @@ func abrirNavegador(url string) {
 	} else {
 		cmd = exec.Command("xdg-open", url)
 	}
-	_ = cmd.Start()
+	_ = iniciarComando(cmd)
 }

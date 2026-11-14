@@ -82,21 +82,34 @@ func (s *Servidor) dadosHoje(hoje string, troca int64, escolhendo bool) (map[str
 		mostradas = mostradas[:8]
 	}
 	filaMais := len(todas) - len(mostradas) - len(emFolha)
+	fechado := foco.Novo(s.db).DiaFechado(hoje)
+	fechadoEm := ""
+	if fechado {
+		var f string
+		_ = s.db.QueryRow(`SELECT COALESCE(fechado_em,'') FROM dia WHERE data = ?`, hoje).Scan(&f)
+		if t, err := timeParse(f); err == nil {
+			fechadoEm = t.In(dados.Local()).Format("15:04")
+		}
+	}
 	linhas := linhasFolha(s.db, escolhas)
-	feitos := 0
+	feitos, abertas := 0, 0
 	for _, l := range linhas {
 		if l.Feito {
 			feitos++
+		}
+		if l.Resultado == "" {
+			abertas++
 		}
 	}
 	novos, contFila, aguardando, encalhados := itens.Novo(s.db).ContarAbas()
 	sairam := itens.Novo(s.db).ContarSairam()
 	d := map[string]any{
 		"Data": hoje, "Folha": montarFolha(s.db, hoje), "FolhaExtra": "folha-entra",
-		"Modo": "hoje", "Linhas": linhas, "Vazias": vazias(6 - len(linhas)),
+		"Modo": "hoje", "Linhas": linhas, "Vazias": vazias(6 - abertas), "Abertas": abertas,
 		"Feitos": feitos, "Total": len(linhas),
 		"Fila": visaoLinhas(s.db, mostradas), "FilaMais": filaMais,
-		"Livre":      len(escolhas) < 6,
+		"Livre":   abertas < 6 && !fechado,
+		"Fechado": fechado, "FechadoEm": fechadoEm,
 		"Novos":      novos,
 		"Encalhados": encalhados, "Sairam": sairam,
 		"Aguardando": aguardando, "ContFila": contFila,

@@ -325,3 +325,90 @@ func TestProjetosCapaECriacaoDeTarefa(t *testing.T) {
 		t.Fatalf("a capa devia mostrar 1 de 2")
 	}
 }
+
+func TestFocoRolanteConcluirLiberaVaga(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := criarItens(t, s, 9, "chamado")
+	chama(t, s, "POST", "/dia/abrir", url.Values{"id": ids[:6]}, false)
+	if w := chama(t, s, "POST", "/dia/adicionar", url.Values{"item_id": {ids[6]}}, true); w.Code != 400 {
+		t.Fatalf("com 6 em aberto não pode puxar mais: %d", w.Code)
+	}
+	var esc int64
+	_ = s.db.QueryRow(`SELECT id FROM escolha ORDER BY posicao LIMIT 1`).Scan(&esc)
+	chama(t, s, "POST", fmt.Sprintf("/escolha/%d/feito", esc), nil, true)
+	// Concluiu uma: abre uma vaga, mesmo com a feita ainda na folha.
+	for _, id := range ids[6:8] {
+		w := chama(t, s, "POST", "/dia/adicionar", url.Values{"item_id": {id}}, true)
+		if id == ids[6] && w.Code != 200 {
+			t.Fatalf("depois de concluir devia puxar mais: %d %s", w.Code, w.Body.String())
+		}
+		if id == ids[7] && w.Code != 400 {
+			t.Fatalf("a vaga é uma só por conclusão: %d", w.Code)
+		}
+	}
+	corpo := chama(t, s, "GET", "/", nil, false).Body.String()
+	if !strings.Contains(corpo, "1</b> de 7 feitos") || !strings.Contains(corpo, "6 em aberto") {
+		t.Fatalf("a folha devia mostrar 1 de 7 e 6 em aberto")
+	}
+	// Conclui de novo e puxa de novo, várias vezes: nunca trava por posição ocupada.
+	for i := 0; i < 2; i++ {
+		var e int64
+		_ = s.db.QueryRow(`SELECT id FROM escolha WHERE resultado IS NULL ORDER BY id LIMIT 1`).Scan(&e)
+		chama(t, s, "POST", fmt.Sprintf("/escolha/%d/feito", e), nil, true)
+	}
+	if w := chama(t, s, "POST", "/dia/adicionar", url.Values{"item_id": {ids[7]}}, true); w.Code != 200 {
+		t.Fatalf("puxar de novo = %d %s", w.Code, w.Body.String())
+	}
+	if w := chama(t, s, "POST", "/dia/adicionar", url.Values{"item_id": {ids[8]}}, true); w.Code != 200 {
+		t.Fatalf("e mais uma = %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestDiaFechadoMostraFolhaSemAcoes(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := criarItens(t, s, 2, "chamado")
+	chama(t, s, "POST", "/dia/abrir", url.Values{"id": ids}, false)
+	rows, _ := s.db.Query(`SELECT id FROM escolha`)
+	var es []int64
+	for rows.Next() {
+		var id int64
+		rows.Scan(&id)
+		es = append(es, id)
+	}
+	rows.Close()
+	for _, e := range es {
+		chama(t, s, "POST", fmt.Sprintf("/trabalho/%d/feito", e), nil, true)
+	}
+	if w := chama(t, s, "POST", "/dia/fechar", nil, false); w.Code != 303 {
+		t.Fatalf("fechar = %d", w.Code)
+	}
+	corpo := chama(t, s, "GET", "/", nil, false).Body.String()
+	for _, quer := range []string{"Dia fechado", "2</b> de 2 feitos", "Amanhã o bloco abre uma folha nova"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("depois de fechar devia mostrar %q", quer)
+		}
+	}
+	for _, fora := range []string{"Fechar o dia", "Modo trabalho", "Trocar", `id="fila"`, "Pôr no dia"} {
+		if strings.Contains(corpo, fora) {
+			t.Errorf("depois de fechar não devia oferecer %q", fora)
+		}
+	}
+	if w := chama(t, s, "GET", "/trabalho", nil, false); w.Code != 303 {
+		t.Fatalf("modo trabalho com dia fechado = %d", w.Code)
+	}
+	if w := chama(t, s, "POST", "/dia/adicionar", url.Values{"item_id": {fmt.Sprint(1)}}, true); w.Code != 400 {
+		t.Fatalf("adicionar em dia fechado = %d", w.Code)
+	}
+}
+
+func TestModoTrabalhoOfereceMaisQuandoTudoResolvido(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := criarItens(t, s, 2, "chamado")
+	chama(t, s, "POST", "/dia/abrir", url.Values{"id": ids[:1]}, false)
+	var e int64
+	_ = s.db.QueryRow(`SELECT id FROM escolha`).Scan(&e)
+	b := chama(t, s, "POST", fmt.Sprintf("/trabalho/%d/feito", e), nil, true).Body.String()
+	if !strings.Contains(b, "Puxar mais da fila") || !strings.Contains(b, "Fechar o dia") {
+		t.Fatalf("foco resolvido devia oferecer puxar mais ou fechar: %s", b)
+	}
+}

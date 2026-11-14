@@ -86,6 +86,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
   em `http://<nome do PC>:7879` (liga e desliga em Configuração → Acesso e
   painel). Mostra números de projetos, tarefas, atrasos e foco do dia; nunca
   e-mails, solicitantes nem o texto das justificativas.
+- **Foco rolante.** A folha aceita até 6 linhas *em aberto* por vez; ao concluir uma, abre vaga para puxar outra da fila. Fechar o dia deixa a folha só para leitura ("Dia fechado").
 - **Modo trabalho** (`/trabalho`, botão na folha do dia): só as linhas que você
   escolheu para hoje, sem menu, fila nem frescor.
 - **Triagem** agora mostra os 25 mais importantes por vez, com filtro por tipo,
