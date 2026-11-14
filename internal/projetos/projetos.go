@@ -18,6 +18,7 @@ type Projeto struct {
 	Progresso  int
 	ProxTarefa string
 	NTarefas   int
+	Feitas     int
 }
 
 var Cores = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
@@ -115,6 +116,7 @@ func (r *Repositorio) Listar() ([]Projeto, error) {
 		}
 		lista[i].ProxTarefa = prox
 		lista[i].NTarefas = total
+		lista[i].Feitas = feitas
 		lista[i].Progresso = progressoPct(total, feitas)
 	}
 	return lista, nil

@@ -81,7 +81,7 @@ func TestPainelPaginasAbremSemLogin(t *testing.T) {
 		}
 	}
 	corpo := get(p, "/").Body.String()
-	for _, quer := range []string{"painel de Chefe Teste", "Atrasados", "Portal novo", "Foco da semana", "Protocolos"} {
+	for _, quer := range []string{"Desempenho de Chefe Teste", "Atrasados", "Portal novo", "Foco da semana", "Protocolos"} {
 		if !strings.Contains(corpo, quer) {
 			t.Errorf("a visão geral devia conter %q", quer)
 		}
@@ -211,4 +211,16 @@ func TestPainelAplicarLigaEDesliga(t *testing.T) {
 		t.Fatal("desligado não devia escutar")
 	}
 	p.Parar()
+}
+
+// A faixa de cima do painel só tem a marca e os itens de menu que levam a algum lugar.
+func TestPainelFaixaSemRotuloSolto(t *testing.T) {
+	_, p := banco(t)
+	corpo := get(p, "/").Body.String()
+	i := strings.Index(corpo, `<header class="topo">`)
+	j := strings.Index(corpo, `</header>`)
+	faixa := corpo[i:j]
+	if strings.Contains(faixa, "painel") || strings.Contains(faixa, "Chefe Teste") {
+		t.Fatalf("a faixa não devia ter rótulo que parece item de menu: %s", faixa)
+	}
 }

@@ -1,25 +1,28 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Projetos</h1><p>Projetos e as próximas tarefas de cada um.</p></div></div>
-<ul class="lista">
+<div class="cabeca"><div><h1>Projetos</h1><p>Cada projeto é um bloco de tarefas. A próxima de cada um aparece na capa.</p></div></div>
+<div class="capas">
 {{range .Projetos}}
-<li class="item"><div class="in"><div class="linha">
-<span class="cor cor-{{corClasse .Cor}}"></span>
-<span class="t"><a href="/projetos/{{.ID}}">{{.Nome}}</a></span>
-<div class="sob"><span class="mudo">{{.Estado}} · {{.Progresso}}% · {{.NTarefas}} tarefas</span>{{if .ProxTarefa}}<span>Próxima: {{.ProxTarefa}}</span>{{end}}</div>
-</div></div></li>
-{{else}}
-<li class="vazio"><strong>Nenhum projeto.</strong>Crie o primeiro abaixo.</li>
+ <a class="capa{{if ne .Estado "ativo"}} quieta{{end}}" href="/projetos/{{.ID}}">
+  <span class="capa-faixa cor-{{corClasse .Cor}}" aria-hidden="true"></span>
+  <span class="capa-corpo">
+   <span class="capa-topo"><span class="capa-nome">{{.Nome}}</span>{{if ne .Estado "ativo"}}<span class="selo">{{.Estado}}</span>{{end}}</span>
+   {{if .Descricao}}<span class="capa-desc">{{.Descricao}}</span>{{end}}
+   <span class="capa-prog"><meter min="0" max="{{if .NTarefas}}{{.NTarefas}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{.NTarefas}} tarefas"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.NTarefas}}</span></span>
+   <span class="capa-prox">{{if .ProxTarefa}}<span class="mudo">Próxima</span> {{.ProxTarefa}}{{else if eq .NTarefas 0}}<span class="mudo">Sem tarefas ainda</span>{{else if ne .Estado "ativo"}}<span class="mudo">Projeto {{.Estado}}</span>{{else}}<span class="mudo">Tudo concluído</span>{{end}}</span>
+  </span>
+ </a>
 {{end}}
-</ul>
-<div class="cartao">
-<h2>Novo projeto</h2>
-<form action="/projetos" method="post">
-<input type="hidden" name="csrf" value="{{.CSRF}}">
-<div class="form-linha">
-<input name="nome" placeholder="Nome" required>
-<input name="descricao" placeholder="Descrição">
-<button class="btn tinta" type="submit">Criar projeto</button>
-</div>
-</form>
+ <details class="capa capa-nova"{{if not .Projetos}} open{{end}}>
+  <summary><svg class="ic"><use href="/static/icones.svg#mais"/></svg><span>Novo projeto</span></summary>
+  <form action="/projetos" method="post" class="capa-form">
+   <label class="campo">Nome<input name="nome" required maxlength="80" placeholder="Ex.: Migração do portal" autocomplete="off"></label>
+   <label class="campo">Para que serve (opcional)<input name="descricao" maxlength="160" placeholder="Uma frase"></label>
+   <fieldset class="cores"><legend>Cor do bloco</legend>
+    {{range $i, $c := .Cores}}<label class="amostra cor-{{corClasse $c}}"><input type="radio" name="cor" value="{{$c}}" {{if eq $i 0}}checked{{end}}><span class="sr">{{$c}}</span></label>{{end}}
+   </fieldset>
+   <label class="campo">Prazo (opcional)<input type="date" name="prazo"></label>
+   <div class="form-linha"><button class="btn tinta" type="submit">Criar projeto</button></div>
+  </form>
+ </details>
 </div>
 {{template "fim" .}}

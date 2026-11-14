@@ -1,11 +1,23 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1 class="h-tela">Frescor</h1><p>Idade da última captura de cada fonte.</p></div></div>
-<div class="cartao">
-<h2>Fontes</h2>
-{{range .Selos}}<div>{{.Rotulo}} · {{if .Idade}}há {{.Idade}}{{else}}sem captura{{end}}{{.Sufixo}}</div>{{end}}
-</div>
-<div class="cartao">
-<h2>Últimas capturas</h2>
-{{if .Capturas}}{{range .Capturas}}<div>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{.Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</div>{{end}}{{else}}<p class="mudo">Nenhuma captura registrada.</p>{{end}}
-</div>
+<div class="cabeca"><div><h1>Frescor</h1><p>Há quanto tempo cada fonte foi lida pela última vez. Dado velho vira aviso, nunca some em silêncio.</p></div></div>
+<section class="cartao">
+ <h2>Fontes</h2>
+ <ul class="fontes">
+ {{range .Selos}}
+  <li class="fonte-linha {{.Estado}}"><span class="ponto" aria-hidden="true"></span><b>{{.Rotulo}}</b>
+   <span class="mudo">{{if .Idade}}lida há {{.Idade}}{{else}}ainda sem captura{{end}}</span>
+   {{if and .Idade .Sufixo}}<span class="selo{{if eq .Estado "erro"}} alerta{{else}} aviso{{end}}">{{.Sufixo}}</span>{{end}}</li>
+ {{end}}
+ </ul>
+ <p class="mudo">Ponto escuro: recente. Âmbar: começando a ficar velha. Vermelho: velha demais ou com erro. A extensão do navegador alimenta o eProtocolo e o Workflow; o e-mail é lido pelo próprio TARS.</p>
+</section>
+<section class="cartao">
+ <h2>Últimas capturas</h2>
+ {{if .Capturas}}
+ <div class="rolagem"><table class="pn-tabela">
+  <thead><tr><th scope="col">Fonte</th><th scope="col">Lista</th><th scope="col">Quando</th><th scope="col" class="num-c">Linhas</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{{range .Capturas}}<tr><th scope="row">{{.Fonte}}</th><td>{{.Lista}}</td><td class="ref">{{.Quando}}</td><td class="num-c">{{.Linhas}}</td><td>{{if .Erro}}<span class="selo alerta">erro: {{.Erro}}</span>{{else if .Divergente}}<span class="selo aviso">divergente</span>{{else if .Completa}}completa{{else}}<span class="selo">parcial</span>{{end}}</td></tr>{{end}}</tbody>
+ </table></div>
+ {{else}}<p class="mudo">Nenhuma captura registrada. Instale a extensão (Configuração → Fontes e extensão) e abra o eProtocolo ou o Workflow.</p>{{end}}
+</section>
 {{template "fim" .}}

@@ -1,5 +1,5 @@
 {{template "pn-inicio" .}}
-<div class="cabeca"><div><h1>Visão geral</h1><p>Semana de {{.SemanaRotulo}}</p></div></div>
+<div class="cabeca"><div><h1>Desempenho{{if .Nome}} de {{.Nome}}{{end}}</h1><p>Semana de {{.SemanaRotulo}}. Só números: nada de e-mails nem de conteúdo.</p></div></div>
 <div class="pn-cartoes">
  <div class="pn-cartao{{if gt .Total.Atrasados 0}} alerta{{end}}"><span class="pn-rot">Atrasados</span><b class="pn-num">{{.Total.Atrasados}}</b><span class="mudo">de {{.Total.Abertos}} abertos</span></div>
  <div class="pn-cartao"><span class="pn-rot">Concluídos na semana</span><b class="pn-num">{{.Total.Concluidos}}</b><span class="mudo">itens de todos os tipos</span></div>

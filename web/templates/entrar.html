@@ -1,6 +1,7 @@
 {{template "inicio-simples" .}}
 <section class="entrar">
- <span class="marca">TARS</span>
+ <div class="picote"><span class="marca">TARS</span></div>
+ <div class="entrar-corpo">
  {{if .Criar}}
  <h1>Crie sua senha</h1>
  <p class="mudo">É a primeira vez. Escolha uma senha para entrar no TARS neste computador. Ela fica só aqui, guardada de forma irreversível (hash).</p>
@@ -14,5 +15,6 @@
   <p class="mudo">Mínimo de {{.Minimo}} caracteres.</p>{{end}}
   <div class="form-linha"><button class="btn tinta" type="submit">{{if .Criar}}Criar senha e entrar{{else}}Entrar{{end}}</button></div>
  </form>
+ </div>
 </section>
 {{template "fim" .}}

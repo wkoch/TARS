@@ -281,3 +281,47 @@ func TestConfigEmAbasMantemOsFormulariosDepoisDeSalvar(t *testing.T) {
 		t.Fatalf("modo inválido = %d", w.Code)
 	}
 }
+
+func TestProjetosCapaECriacaoDeTarefa(t *testing.T) {
+	s := servidorFluxo(t)
+	corpo := chama(t, s, "GET", "/projetos", nil, false).Body.String()
+	if !strings.Contains(corpo, "capa-nova") || !strings.Contains(corpo, `name="cor"`) || !strings.Contains(corpo, `type="date" name="prazo"`) {
+		t.Fatalf("a lista de projetos devia ter o bloco Novo projeto com cor e prazo")
+	}
+	w := chama(t, s, "POST", "/projetos", url.Values{"nome": {"Portal"}, "cor": {"#22643e"}, "prazo": {"2026-12-15"}}, false)
+	if w.Code != 303 {
+		t.Fatalf("criar projeto = %d", w.Code)
+	}
+	var cor, prazo string
+	_ = s.db.QueryRow(`SELECT cor, prazo FROM projeto WHERE nome = 'Portal'`).Scan(&cor, &prazo)
+	if cor != "#22643e" || prazo != "2026-12-15" {
+		t.Fatalf("cor/prazo não gravados: %q %q", cor, prazo)
+	}
+	if w := chama(t, s, "POST", "/projetos", url.Values{"nome": {"X"}, "prazo": {"amanhã"}}, false); w.Code != 400 {
+		t.Fatalf("prazo inválido = %d", w.Code)
+	}
+	if w := chama(t, s, "POST", "/projetos", url.Values{"nome": {"X"}, "cor": {"#000000"}}, false); w.Code != 400 {
+		t.Fatalf("cor fora da paleta = %d", w.Code)
+	}
+	chama(t, s, "POST", "/projetos/1/tarefas", url.Values{"titulo": {"Levantar requisitos"}, "prazo": {"2026-12-01"}, "pronto_quando": {"lista aprovada"}}, false)
+	chama(t, s, "POST", "/projetos/1/tarefas", url.Values{"titulo": {"Montar protótipo"}}, false)
+	corpo = chama(t, s, "GET", "/projetos/1", nil, false).Body.String()
+	for _, quer := range []string{"Levantar requisitos", "Montar protótipo", "Nova tarefa…", "Pronto quando: lista aprovada", "0</b> de 2", "Editar projeto", `aria-label="Concluir: Levantar requisitos"`} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("a tela do projeto devia conter %q", quer)
+		}
+	}
+	var tid string
+	_ = s.db.QueryRow(`SELECT CAST(id AS TEXT) FROM item WHERE titulo = 'Levantar requisitos'`).Scan(&tid)
+	w = chama(t, s, "POST", "/item/"+tid+"/estado", url.Values{"estado": {"concluido"}, "volta": {"/projetos/1"}}, false)
+	if w.Code != 303 || w.Header().Get("Location") != "/projetos/1" {
+		t.Fatalf("concluir pela tela do projeto = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	corpo = chama(t, s, "GET", "/projetos/1", nil, false).Body.String()
+	if !strings.Contains(corpo, "1</b> de 2") || !strings.Contains(corpo, `aria-label="Reabrir: Levantar requisitos"`) {
+		t.Fatalf("depois de concluir devia contar 1 de 2 e oferecer reabrir")
+	}
+	if !strings.Contains(chama(t, s, "GET", "/projetos", nil, false).Body.String(), "<b>1</b> de 2") {
+		t.Fatalf("a capa devia mostrar 1 de 2")
+	}
+}

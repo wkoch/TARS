@@ -1,18 +1,21 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Faxina</h1><p>Lotes para resolver de uma vez no sistema de origem.</p></div></div>
+<div class="cabeca"><div><h1>Faxina</h1><p>Lotes para resolver de uma vez no sistema de origem. O TARS só prepara a lista; quem age é você.</p></div></div>
 {{range .Lotes}}
-<div class="cartao" id="lote-{{.ID}}">
-<h2>{{.Titulo}}</h2>
-<p>{{.Contagem}} itens{{if .Antigo}} · mais antigo: {{.Antigo}}{{end}}</p>
-<pre class="corpo ref" id="nums-{{.ID}}">{{range .Numeros}}{{.}}
+<article class="cartao lote" id="lote-{{.ID}}">
+ <header class="lote-cab"><h2>{{.Titulo}}</h2><span class="selo">{{.Contagem}} {{if eq .Contagem 1}}item{{else}}itens{{end}}</span>{{if .Antigo}}<span class="mudo">mais antigo: {{.Antigo}}</span>{{end}}</header>
+ <pre class="corpo ref" id="nums-{{.ID}}">{{range .Numeros}}{{.}}
 {{end}}</pre>
-<div class="acoes-item">
-<button class="btn" type="button" data-copiar="nums-{{.ID}}">Copiar números</button>
-<button class="btn" type="button" hx-post="/faxina/foco" hx-vals='{"lote":"{{.ID}}"}' hx-swap="outerHTML">Pôr no foco</button>
-{{if .Descartar}}<button class="btn" type="button" hx-post="/faxina/descartar" hx-swap="outerHTML">Descartar todos</button>{{end}}
-</div>
-</div>
+ <div class="acoes-item">
+  <button class="btn tinta" type="button" data-copiar="nums-{{.ID}}">Copiar números</button>
+  <button class="btn" type="button" hx-post="/faxina/foco" hx-vals='{"lote":"{{.ID}}"}' hx-swap="outerHTML">Pôr no foco</button>
+  {{if .Descartar}}<button class="btn leve" type="button" hx-post="/faxina/descartar" hx-swap="outerHTML">Descartar todos</button>{{end}}
+ </div>
+</article>
 {{else}}
-<p>Nenhum lote. A Faxina aparece quando houver protocolos para arquivar ou encaminhar, chamados ou e-mails antigos.</p>
+<section class="vazio-pagina">
+ <h2>Nada para limpar agora</h2>
+ <p class="mudo">A Faxina junta o que se resolve em lote: protocolos para arquivar ou encaminhar, chamados antigos e e-mails parados. Quando houver algo assim, cada lote aparece aqui com os números prontos para copiar.</p>
+ <div class="form-linha"><a class="btn" href="/triagem?aba=encalhados">Ver encalhados</a><a class="btn leve" href="/">Voltar para Hoje</a></div>
+</section>
 {{end}}
 {{template "fim" .}}

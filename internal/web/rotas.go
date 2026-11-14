@@ -776,7 +776,7 @@ func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, "projetos.html", base{Titulo: "Projetos"}, map[string]any{
-		"Projetos": lista, "CSRF": s.csrf,
+		"Projetos": lista, "CSRF": s.csrf, "Cores": projetos.Cores,
 	})
 }
 
@@ -786,7 +786,13 @@ func (s *Servidor) projetoCriar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rep := projetos.Novo(s.db)
-	id, err := rep.Criar(r.FormValue("nome"), r.FormValue("descricao"), "", "")
+	if pz := strings.TrimSpace(r.FormValue("prazo")); pz != "" {
+		if _, err := time.Parse("2006-01-02", pz); err != nil {
+			s.paginaErro(w, http.StatusBadRequest, "Prazo inválido", "Use uma data válida, ou deixe o prazo vazio.")
+			return
+		}
+	}
+	id, err := rep.Criar(r.FormValue("nome"), r.FormValue("descricao"), strings.TrimSpace(r.FormValue("cor")), strings.TrimSpace(r.FormValue("prazo")))
 	if err != nil {
 		if !HX(r) {
 			s.paginaErro(w, http.StatusBadRequest, "Não deu para criar o projeto", err.Error()+".")
@@ -815,10 +821,56 @@ func (s *Servidor) projetoDetalhe(w http.ResponseWriter, r *http.Request) {
 		s.naoEncontrado(w, r)
 		return
 	}
-	tarefas := s.tarefasDoProjeto(id)
+	tarefas := s.tarefasVisao(id)
+	feitas := 0
+	for _, t := range tarefas {
+		if t.Feito {
+			feitas++
+		}
+	}
+	pct := 0
+	if len(tarefas) > 0 {
+		pct = feitas * 100 / len(tarefas)
+	}
+	prazoTexto, prazoClasse := "", ""
+	if p.Prazo != "" {
+		feriados, _ := dados.CarregarFeriados(s.db)
+		prazoTexto, prazoClasse = prazoFolha(p.Prazo, dados.Hoje(), feriados)
+	}
 	s.render(w, "projeto.html", base{Titulo: p.Nome}, map[string]any{
-		"Mensagem": p.Descricao, "Projeto": p, "Tarefas": tarefas, "Cores": projetos.Cores, "CSRF": s.csrf,
+		"Projeto": p, "Tarefas": tarefas, "Cores": projetos.Cores, "CSRF": s.csrf,
+		"Feitas": feitas, "Total": len(tarefas), "Pct": pct,
+		"PrazoTexto": prazoTexto, "PrazoClasse": prazoClasse,
+		"Volta": "/projetos/" + itoa(int(id)),
 	})
+}
+
+// tarefaVisao é uma linha de tarefa na tela do projeto, pronta para o template.
+type tarefaVisao struct {
+	ID                 int64
+	Titulo, Estado     string
+	Feito, Aberta      bool
+	Prazo, PrazoClasse string
+	ProntoQuando       string
+	Aguardando         bool
+}
+
+func (s *Servidor) tarefasVisao(projetoID int64) []tarefaVisao {
+	feriados, _ := dados.CarregarFeriados(s.db)
+	hoje := dados.Hoje()
+	var out []tarefaVisao
+	for _, l := range s.tarefasDoProjeto(projetoID) {
+		if l.Estado == "descartado" {
+			continue
+		}
+		t := tarefaVisao{ID: l.ID, Titulo: l.Titulo, Estado: l.Estado, ProntoQuando: l.ProntoQuando,
+			Feito: l.Estado == "concluido", Aberta: itens.Aberto(l.Estado), Aguardando: l.Estado == "aguardando"}
+		if t.Aberta {
+			t.Prazo, t.PrazoClasse = prazoFolha(l.Prazo, hoje, feriados)
+		}
+		out = append(out, t)
+	}
+	return out
 }
 
 func (s *Servidor) tarefasDoProjeto(projetoID int64) []itens.LinhaFila {

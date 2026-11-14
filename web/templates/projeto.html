@@ -1,46 +1,66 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1><span class="cor cor-{{corClasse .Projeto.Cor}}"></span> {{.Projeto.Nome}}</h1><p class="mudo">{{.Projeto.Estado}}{{if .Projeto.Prazo}} · prazo {{.Projeto.Prazo}}{{end}}</p></div></div>
-{{if .Projeto.Descricao}}<p>{{.Projeto.Descricao}}</p>{{end}}
-<div class="cartao">
-<form action="/projetos/{{.Projeto.ID}}" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-<div class="form-linha">
-<input name="nome" value="{{.Projeto.Nome}}" required>
-<input name="descricao" value="{{.Projeto.Descricao}}">
-<select name="cor">{{range .Cores}}<option value="{{.}}" {{if eq . $.Projeto.Cor}}selected{{end}}>{{.}}</option>{{end}}</select>
-<select name="estado"><option value="ativo" {{if eq .Projeto.Estado "ativo"}}selected{{end}}>ativo</option><option value="pausado" {{if eq .Projeto.Estado "pausado"}}selected{{end}}>pausado</option><option value="concluido" {{if eq .Projeto.Estado "concluido"}}selected{{end}}>concluído</option></select>
-<input name="prazo" value="{{.Projeto.Prazo}}" placeholder="AAAA-MM-DD">
-<label><input type="checkbox" name="descartar" value="1"> descartar tarefas abertas ao concluir</label>
-<button class="btn tinta" type="submit">Salvar</button>
-</div>
-</form>
-</div>
-<h2>Tarefas</h2>
-<ul class="lista" id="tarefas">
-{{range .Tarefas}}
-<li class="item"><div class="in"><div class="linha">
-<span class="t"><a href="/item/{{.ID}}">{{.Titulo}}</a></span>
-<div class="sob"><span class="mudo">{{.Estado}}{{if .Prazo}} · {{.Prazo}}{{end}}{{if .ProntoQuando}} · Pronto quando: {{.ProntoQuando}}{{end}}</span></div>
-<div class="lado">
-{{if or (eq .Estado "novo") (eq .Estado "triado") (eq .Estado "no_foco") (eq .Estado "aguardando")}}
-<form action="/item/{{.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="concluido"><input type="hidden" name="volta" value="/projetos/{{$.Projeto.ID}}"><button class="btn peq" type="submit">Concluir</button></form>
-<form action="/tarefas/{{.ID}}/subir" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Subir {{.Titulo}}">subir</button></form>
-<form action="/tarefas/{{.ID}}/descer" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Descer {{.Titulo}}">descer</button></form>
-{{end}}
-</div>
-</div></div></li>
-{{else}}
-<li class="vazio"><strong>Sem tarefas.</strong></li>
-{{end}}
-</ul>
-<div class="cartao">
-<h3>Nova tarefa</h3>
-<form action="/projetos/{{.Projeto.ID}}/tarefas" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-<div class="form-linha">
-<input name="titulo" placeholder="Título" required>
-<input name="prazo" placeholder="AAAA-MM-DD">
-<input name="pronto_quando" placeholder="Pronto quando" maxlength="200">
-<button class="btn tinta" type="submit">Criar tarefa</button>
-</div>
-</form>
+<a class="voltar" href="/projetos"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>Projetos</a>
+<header class="proj-cab">
+ <span class="proj-lombada cor-{{corClasse .Projeto.Cor}}" aria-hidden="true"></span>
+ <div class="proj-titulo">
+  <h1>{{.Projeto.Nome}}</h1>
+  <div class="sob"><span class="selo{{if eq .Projeto.Estado "pausado"}} aviso{{end}}">{{.Projeto.Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">prazo {{.PrazoTexto}}</span>{{end}}</div>
+  {{if .Projeto.Descricao}}<p class="mudo">{{.Projeto.Descricao}}</p>{{end}}
+ </div>
+ <div class="proj-prog"><meter min="0" max="{{if .Total}}{{.Total}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{.Total}} tarefas"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}tarefa{{else}}tarefas{{end}}</span></div>
+</header>
+<div class="proj-grade">
+ <section aria-label="Tarefas">
+  <article class="bloco-tarefas">
+   <div class="picote">Tarefas</div>
+   <ol class="linhas" id="tarefas">
+   {{range .Tarefas}}
+    <li class="slot{{if .Feito}} feito{{end}}">
+     <form class="marca-form" action="/item/{{.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="volta" value="{{$.Volta}}"><input type="hidden" name="estado" value="{{if .Feito}}triado{{else}}concluido{{end}}">
+      <button class="marcar" type="submit" aria-pressed="{{.Feito}}" aria-label="{{if .Feito}}Reabrir{{else}}Concluir{{end}}: {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button></form>
+     <span class="t"><a href="/item/{{.ID}}"><span class="txt">{{.Titulo}}</span></a></span>
+     <div class="meta">{{if .Aguardando}}<span class="selo aviso">aguardando</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}{{if and .ProntoQuando .Aberta}}<span>Pronto quando: {{.ProntoQuando}}</span>{{end}}</div>
+     {{if .Aberta}}<div class="acoes">
+      <form action="/tarefas/{{.ID}}/subir" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Subir {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#sobe"/></svg></button></form>
+      <form action="/tarefas/{{.ID}}/descer" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Descer {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#desce"/></svg></button></form>
+     </div>{{end}}
+    </li>
+   {{else}}
+    <li class="slot vazia"><span class="marcar" aria-hidden="true"></span><span class="t">Nenhuma tarefa ainda. Escreva a primeira na linha abaixo.</span></li>
+   {{end}}
+    <li class="slot nova">
+     <form class="nova-tarefa" action="/projetos/{{.Projeto.ID}}/tarefas" method="post">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <span class="marcar" aria-hidden="true"></span>
+      <label class="sr" for="nt-titulo">Título da nova tarefa</label>
+      <input id="nt-titulo" class="nt-titulo" name="titulo" required maxlength="200" placeholder="Nova tarefa…" autocomplete="off">
+      <div class="nt-extra">
+       <label class="campo">Prazo<input type="date" name="prazo"></label>
+       <label class="campo nt-pronto">Pronto quando<input name="pronto_quando" maxlength="200" placeholder="Como saber que acabou"></label>
+       <button class="btn tinta" type="submit">Pôr na lista</button>
+      </div>
+     </form>
+    </li>
+   </ol>
+   <footer class="pe"><span class="conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}concluída{{else}}concluídas{{end}}</span></footer>
+  </article>
+ </section>
+ <aside>
+  <details class="secao editar">
+   <summary>Editar projeto</summary>
+   <form action="/projetos/{{.Projeto.ID}}" method="post" class="capa-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="campo">Nome<input name="nome" value="{{.Projeto.Nome}}" required maxlength="80"></label>
+    <label class="campo">Descrição<input name="descricao" value="{{.Projeto.Descricao}}" maxlength="160"></label>
+    <fieldset class="cores"><legend>Cor do bloco</legend>
+     {{range .Cores}}<label class="amostra cor-{{corClasse .}}"><input type="radio" name="cor" value="{{.}}" {{if eq . $.Projeto.Cor}}checked{{end}}><span class="sr">{{.}}</span></label>{{end}}
+    </fieldset>
+    <label class="campo">Estado<select name="estado"><option value="ativo" {{if eq .Projeto.Estado "ativo"}}selected{{end}}>Ativo</option><option value="pausado" {{if eq .Projeto.Estado "pausado"}}selected{{end}}>Pausado</option><option value="concluido" {{if eq .Projeto.Estado "concluido"}}selected{{end}}>Concluído</option></select></label>
+    <label class="campo">Prazo<input type="date" name="prazo" value="{{.Projeto.Prazo}}"></label>
+    <label class="marca-linha"><input type="checkbox" name="descartar" value="1"> Descartar tarefas abertas ao concluir</label>
+    <div class="form-linha"><button class="btn tinta" type="submit">Salvar projeto</button></div>
+   </form>
+  </details>
+ </aside>
 </div>
 {{template "fim" .}}
