@@ -1,0 +1,207 @@
+# TARS v0.3 — adendo: a IA que propõe e o TARS que executa
+
+Complementa `docs/spec-v0.3.md` (triagem, prompts agendados, cliente OpenRouter, teto). Decisões do dono em 2026-11-14: a IA **propõe e o dono aprova**; e-mails inúteis **vão para a lixeira do Expresso por IMAP**; tudo pode ir ao OpenRouter, com **retenção zero e máscara**.
+
+Quando algo não estiver aqui nem na spec principal, **pare e pergunte**.
+
+---
+
+## 1. Mudanças de regra (precisam do OK do dono antes de codar)
+
+Texto proposto para o `AGENTS.md`:
+
+> **2. IMAP só leitura, com uma exceção.** Caixas abertas com `Select(..., ReadOnly: true)` e corpo com `BODY.PEEK`. Proibidos `Store`, `Copy`, `Expunge`, `Append`, `Create`, `Delete`, `Rename`, `Subscribe`. **Exceção única:** `Move` de mensagens para a lixeira, só em `internal/fonte/imap/lixeira.go`, só depois de aprovação explícita do dono (seção 5 do adendo), com conexão própria, nunca a da sincronização.
+
+> **1. O TARS nunca contata ninguém.** (como está) Saídas para a rede: o atualizador (GitHub) e o cliente da IA (`openrouter.ai`), só com provedores de retenção zero.
+
+Na spec principal, a frase "A IA só recebe texto e devolve texto. Ela não tem ferramentas" passa a valer assim: **a IA não executa nada**. Ela pode *pedir* ferramentas; o TARS só as executa depois da aprovação do dono (seção 3).
+
+---
+
+## 2. O que o adendo entrega
+
+1. **Pedir ao TARS:** uma caixa de texto ("Reorganize o projeto do portal e crie as tarefas que faltam", "o que está atrasado?") que gera um **plano de ações** a aprovar.
+2. **Catálogo de ferramentas** que cobre as telas de hoje: projetos, tarefas, itens, triagem, lixeira.
+3. **Lixeira por IMAP** com lote revisável (seção 5).
+4. **Dois modelos** (seção 6) e controle de gasto por finalidade.
+
+---
+
+## 3. Plano de ações
+
+### 3.1 Fluxo
+
+1. O dono escreve o pedido (ou um prompt agendado o gera).
+2. O TARS chama o modelo **forte** com `tools` (só neste modo; a triagem continua sem ferramentas).
+3. Ferramentas de **leitura** rodam na hora e devolvem dados limitados (seção 3.3). Ferramentas de **escrita** não rodam: viram linhas de `plano_acao` em estado `pendente`.
+4. A tela `/ia/plano/{id}` mostra cada ação em português ("Criar tarefa 'Levantar requisitos' em Portal, prazo 20/11"), com caixa marcada e o motivo do modelo. O dono desmarca o que não quer e clica **Aprovar selecionadas**.
+5. O TARS executa as aprovadas, **uma por vez, pelos mesmos repositórios das telas** (mesmas validações), com `origem='ia'` no evento. Falha de uma não impede as outras; o resultado de cada uma aparece no plano.
+6. Nada executa sem o clique. Plano sem resposta em 7 dias expira.
+
+### 3.2 Banco — `0021_plano.sql`
+
+```sql
+CREATE TABLE plano (
+  id INTEGER PRIMARY KEY,
+  criado_em TEXT NOT NULL,
+  pedido TEXT NOT NULL,
+  modelo TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'pendente' CHECK (estado IN ('pendente','aplicado','expirado','descartado')),
+  resposta TEXT NOT NULL DEFAULT ''       -- texto livre do modelo para o dono
+);
+CREATE TABLE plano_acao (
+  id INTEGER PRIMARY KEY,
+  plano_id INTEGER NOT NULL REFERENCES plano(id) ON DELETE CASCADE,
+  ordem INTEGER NOT NULL,
+  ferramenta TEXT NOT NULL,
+  argumentos TEXT NOT NULL,               -- JSON validado
+  resumo TEXT NOT NULL,                   -- frase em português gerada pelo TARS, não pelo modelo
+  motivo TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'pendente' CHECK (estado IN ('pendente','aprovada','rejeitada','feita','falhou')),
+  resultado TEXT NOT NULL DEFAULT ''
+);
+```
+
+O `resumo` é montado pelo TARS a partir dos argumentos validados, para o modelo não poder descrever uma ação diferente da que será executada.
+
+### 3.3 Ferramentas
+
+| Ferramenta | Tipo | Faz |
+|---|---|---|
+| `buscar_itens(q, tipo?, estado?, limite≤20)` | leitura | título, ref, prazo, estado, score |
+| `obter_item(id)` | leitura | detalhe sem corpo de e-mail inteiro (≤2000 caracteres) |
+| `listar_projetos()` / `obter_projeto(id)` | leitura | com tarefas |
+| `criar_projeto(nome, descricao?, cor?, prazo?)` | escrita | |
+| `editar_projeto(id, ...)` | escrita | nome, descrição, cor, estado, prazo |
+| `criar_tarefa(projeto_id, titulo, prazo?, pronto_quando?)` | escrita | |
+| `mover_tarefa(id, direcao)` | escrita | subir/descer |
+| `editar_item(id, prazo?, projeto_id?, pronto_quando?)` | escrita | |
+| `mudar_estado(id, estado, aguardando_ate?, aguardando_quem?)` | escrita | só `triado`, `aguardando`, `concluido`, `descartado` |
+| `propor_lixeira(item_ids[])` | escrita | marca para o lote da seção 5; **não move nada** |
+| `sugerir_foco(item_ids[≤6])` | escrita | só preenche a sugestão da tela Abrir o dia |
+
+**Fora do catálogo, para sempre:** abrir ou fechar o dia, marcar linha feita ou não feita e escrever justificativa (a prestação de contas é do dono), configuração, senha, chaves, token da extensão, qualquer escrita em fonte externa que não seja a lixeira aprovada.
+
+### 3.4 Limites de gasto (sem desperdício)
+
+- No máximo 6 voltas de ferramenta por pedido; leituras devolvem no máximo 20 linhas.
+- Contexto fixo curto: o modelo recebe a lista de ferramentas e um resumo do estado (contagens), não o banco.
+- Resultado de leitura mascarado como o resto (spec 4.4).
+- Cada pedido mostra, antes de enviar, uma estimativa de custo; passou do teto, não chama.
+- Tudo grava `chamada_ia` com `finalidade='agente'` (acrescentar ao CHECK da migração 0020 antes de ela existir).
+
+---
+
+## 4. Triagem por IA (spec 7) com a lixeira
+
+O esquema da resposta da triagem ganha o campo `descartavel` (`true|false`) e `descartavel_motivo`. Um item `descartavel` **não** sai sozinho: entra como sugestão de lixeira na aba **Lixeira proposta** da Triagem. Só e-mails e notas.
+
+---
+
+## 5. Lixeira por IMAP
+
+Pacote `internal/fonte/imap/lixeira.go`, **a única exceção** da regra 2.
+
+- Tela **Lixeira proposta** (aba da Triagem): lista de e-mails (remetente, assunto, data, motivo da IA), com caixa por linha. Botão **Mover para a lixeira (N)** com confirmação que repete a contagem.
+- Conexão **própria**, aberta só durante o lote: `Select` em modo de escrita só na caixa de origem do e-mail, depois `UID MOVE` (ou `COPY` + marca na própria implementação do servidor se `MOVE` não existir: **pare e pergunte** antes, porque `Copy` e `Store` seriam necessários).
+- Destino: a pasta com o atributo `\Trash`, ou `imap.lixeira` se o servidor não anunciar. Sem destino confirmado, o lote não roda.
+- Confere `UIDVALIDITY` guardado; mudou, recusa o lote.
+- No máximo 50 mensagens por lote. Nunca `Expunge`, `Delete`, `Store` de flag, nem apagar pasta.
+- Cada mensagem movida gera evento `email_lixeira` (item, caixa, UID, destino) e o item vira `descartado`.
+- A IA nunca chama isso: só o clique do dono na tela.
+
+**Antes de implementar:** testar `UID MOVE` no Expresso com uma mensagem de teste do próprio dono, e anotar o resultado aqui.
+
+---
+
+## 6. Modelos
+
+### 6.1 Lista pré-aprovada
+
+Só se usa modelo que o dono pôs na lista. Configuração `ia.modelos_aprovados` (um id por linha, editável em Configuração → IA; o dono atualiza quando saem versões novas). Valor inicial:
+
+```
+~typesafe/jev-latest
+~anthropic/claude-haiku-latest
+~anthropic/claude-sonnet-latest
+~anthropic/claude-opus-latest
+~openai/gpt-luna-latest
+~openai/gpt-sol-latest
+~openai/gpt-terra-latest
+moonshotai/kimi-k3.1-pro
+google/gemini-4-argon
+google/gemini-4-carbon
+google/gemini-4-hydrogen
+google/gemini-3.8-flash
+```
+
+`ia.modelo_triagem`, `ia.modelo_forte` e o modelo de cada prompt agendado só aceitam ids dessa lista. Id fora da lista: recusa ao salvar. A lista é conferida (aviso, não bloqueio) contra `GET /models` do OpenRouter no máximo uma vez por dia. Os nomes acima vêm do dono e não foram verificados por quem escreveu a spec.
+
+### 6.2 Papéis
+
+| Papel | Uso | Exige |
+|---|---|---|
+| `ia.modelo_triagem` | um item novo por vez, saída estruturada | `structured_outputs` no OpenRouter, ou o modo de perguntas tipadas do Jev (6.3) |
+| `ia.modelo_forte` | plano de ações, perguntas ao TARS, resumos | `tools` |
+
+### 6.3 Jev (TypeSafe)
+
+Achados da documentação em docs.typesafe.ai (lida em 2026-11-14):
+
+- O Jev **não gera texto**. É um modelo "System One": recebe um `state` (texto, JSON ou imagem) e **perguntas tipadas**, e devolve respostas restritas às opções dadas, com probabilidades calibradas. Tipos: `Choice` (uma opção de uma lista), `Score` (nível numa escala ordenada), `Noul` (sim/não de 0 a 1), `Box` (caixa em imagem).
+- Serve para **decisões rápidas**, que o código usa direto (roteamento, ordenação, ramificação). Não serve para plano, ferramentas nem prosa: para isso, `ia.modelo_forte`.
+- Boas práticas da própria doc: uma pergunta por julgamento; fatores independentes viram perguntas separadas combinadas no código; todas as perguntas sobre o mesmo item vão **na mesma requisição** (avaliadas em paralelo; o cookbook relata ordem de grandeza de economia); `Choice` sem opção "outro" (usar um `Noul` companheiro); confiança como limiar, começando conservador.
+
+Uso no TARS, no lugar de pedir JSON a um modelo de texto, na triagem (spec 7.3):
+
+| Pergunta | Tipo | Alimenta |
+|---|---|---|
+| Há prazo explícito ou implícito no texto? | `Noul` | só então se pergunta a data a um modelo de texto |
+| Quão urgente é? | `Score` (5 níveis) | urgência 0 a 1 (nível/4), entra no score |
+| Qual a próxima ação? | `Choice` (responder, decidir, assinar, ler, aguardar, nenhuma) + `Noul` companheiro | `acao` |
+| Qual projeto? | `Choice` entre os projetos ativos + `Noul` companheiro | `projeto_id` |
+| É descartável (newsletter, aviso automático)? | `Noul` | `descartavel` (seção 4) |
+
+Limiares ficam em configuração (`ia.limiar_sim` 0,7; `ia.limiar_nao` 0,3; faixa do meio vira "sem opinião"); só ações destrutivas (lixeira) exigem confiança alta, e mesmo assim só entram como proposta.
+
+**Em aberto (pergunta ao dono):** como o Jev é chamado. A página `openrouter.ai/~typesafe/jev-latest` respondeu 404 a quem escreveu a spec, e as docs da TypeSafe só descrevem `POST https://api.typesafe.ai/v1/systemone`. Se o OpenRouter expõe o Jev, falta saber em que formato ele recebe as perguntas. Enquanto isso não estiver confirmado, **não implementar o Jev**: a triagem usa um modelo de texto da lista com `structured_outputs`.
+
+### 6.4 Gasto
+
+`ia.teto_dia_usd` e `ia.teto_mes_usd` valem somando todas as finalidades; a tela `/ia` mostra gasto por finalidade e por modelo. Economia: triagem só de item novo; cache por hash do texto mascarado; corpo truncado em `ia.contexto_max`; filtros de ignorar antes de qualquer chamada; plano só sob pedido, nunca em laço.
+
+---
+
+## 7. Invariantes novas (`internal/invariantes_test.go`, só acrescentar)
+
+- Nenhum arquivo fora de `internal/ia` importa `net/http` para chamar `openrouter.ai`.
+- `tools` só aparece no código do agente; o cliente da triagem nunca o envia.
+- `Move(` só existe em `internal/fonte/imap/lixeira.go`; `Expunge(`, `Delete(`, `Store(`, `Append(`, `Create(`, `Rename(`, `Subscribe(` continuam proibidos em todo o pacote.
+- O executor de ferramentas só é chamado a partir do handler de aprovação (`POST /ia/plano/{id}/aprovar`).
+- O catálogo não contém `abrir_dia`, `fechar_dia`, `resolver_escolha` nem escrita em `config`.
+
+---
+
+## 8. Testes obrigatórios
+
+- Cliente com `Transport` falso: pedido com `provider.zdr=true`, `data_collection=deny`; teto recusa sem chamar.
+- Plano: ferramenta de escrita nunca executa antes da aprovação; aprovar executa só as marcadas; `resumo` vem dos argumentos, não do texto do modelo; argumento inválido vira ação `falhou` sem derrubar o plano.
+- Evento de cada ação com `origem='ia'`.
+- Lixeira com servidor IMAP falso: só `UID MOVE`, nunca `Expunge`; `UIDVALIDITY` diferente recusa; mais de 50 recusa.
+- Catálogo não contém as ferramentas proibidas.
+
+---
+
+## 9. Ordem de trabalho
+
+1. Spec principal v0.3, etapas do cliente, cofre, teto, tela `/ia` e triagem (como já está escrito).
+2. Plano de ações: migração 0021, catálogo, executor, tela de aprovação.
+3. Pedir ao TARS (caixa de texto + agente com ferramentas).
+4. Lixeira: teste de `UID MOVE` no Expresso, depois `lixeira.go` e a aba.
+5. Atualizar `AGENTS.md` (regras 1 e 2), `README.md` e `docs/instalar.md`; release.
+
+## 10. Aceite
+
+1. "Reorganize o projeto X" gera um plano; nada muda até o clique; depois do clique tudo aparece no histórico do item como ação da IA.
+2. Dez e-mails de newsletter aparecem em **Lixeira proposta**, e só saem do Expresso depois do clique, indo para a lixeira, não apagados.
+3. Uma semana de uso com a tela `/ia` mostrando gasto abaixo do teto e nenhuma ação sem aprovação.
