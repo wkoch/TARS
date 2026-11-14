@@ -23,7 +23,9 @@ func TestAgendadorBackupEVolta(t *testing.T) {
 	a := Novo(db, nil, dir)
 	a.backupSeDevido(a.cfg())
 	a.backupSeDevido(a.cfg())
-	agora := time.Now()
+	// Meio-dia: dentro da janela "o dia todo" em qualquer hora de execução (antes o teste
+	// usava time.Now() e falhava às 23:59, quando o fim da janela é exclusivo).
+	agora := time.Date(2026, 1, 2, 12, 0, 0, 0, time.Local)
 	if !EmSilencio(agora, "00:00", "23:59") {
 		t.Fatal("o dia inteiro deveria ser silêncio")
 	}
