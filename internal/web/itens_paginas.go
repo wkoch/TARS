@@ -92,6 +92,12 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 		"Filtrando":    tipo != "" || busca != "" || projeto != "",
 		"LixeiraAtiva": s.lixeiraAtiva(), "LixeiraN": contaLixeira(s.db),
 	}
+	if len(lista) > 0 && (!HX(r) || q.Get("de") == "") {
+		extra["PrimeiroID"] = lista[0].ID
+		if revisao, err := s.dadosRevisaoTriagem(lista[0].ID, extra["VoltaURL"].(string)); err == nil {
+			extra["PrimeiraRevisao"] = revisao
+		}
+	}
 	if HX(r) && q.Get("de") != "" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := s.tpls.ExecuteTemplate(w, "tri-pagina", extra); err != nil {
@@ -193,10 +199,10 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 		}
 		novos, fila, aguardando, encalhados := rep.ContarAbas()
 		sairam := rep.ContarSairam()
-		extra := map[string]any{"Abas": abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono)}
+		extra := map[string]any{"Abas": abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono), "LixeiraN": contaLixeira(s.db)}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write([]byte(`<div class="abas" id="abas" hx-swap-oob="outerHTML">`))
-		if err := s.tpls.ExecuteTemplate(w, "abas", extra); err != nil {
+		if err := s.tpls.ExecuteTemplate(w, "abas-triagem", extra); err != nil {
 			s.erro(w, err)
 			return
 		}

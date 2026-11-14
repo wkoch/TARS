@@ -160,7 +160,7 @@ Anexe `tars-linux` e `tars-windows.exe` à release (o GitHub calcula o SHA-256).
 Desligada por padrão. Em **Configuração → E-mail → Lixeira do Expresso**:
 
 1. Clique em **Testar a lixeira**. O TARS conecta, confere se o servidor oferece o comando `MOVE` e descobre qual é a pasta de lixeira. **Não move nada.** Se o servidor não indicar a lixeira, informe o nome da pasta e teste de novo.
-2. Marque **Permitir mover e-mails marcados e confirmados para a lixeira** e salve.
+2. Ative **Permitir arquivar, mover para a lixeira e spam após meu clique** e salve.
 3. Na **Triagem**, a aba **Lixeira proposta** lista o que a IA acha descartável. Marque e clique em **Mover para a lixeira**. Um prompt curto informa a quantidade de mensagens; confirme para mover e atualizar a própria lista. Não há uma segunda tela de revisão. A mesma ação está disponível para os itens marcados na lista da Triagem.
 
 A aba **Lixeira proposta** fica sempre visível na Triagem. Quando a função está desligada, ela explica como testar e liberar em Configuração → E-mail. Testar não ativa a permissão: é preciso ligar **Permitir mover…** e salvar.
@@ -268,3 +268,29 @@ Confira as mensagens no Expresso e use a conferência da tela para informar que
 todas foram movidas ou que nenhuma foi movida. Se o resultado for parcial ou
 você não tiver certeza, mantenha a operação pendente e confira mensagem por
 mensagem. Nunca confirme um resultado que não verificou.
+
+## 18. Revisar a Triagem de um item por vez
+
+O primeiro item vem aberto com resumo salvo (ou uma prévia local) e a mensagem.
+Clique no título de outra linha para abrir sua leitura. A prévia não chama a IA,
+não marca como lido e não altera a fonte.
+
+Com as ações de e-mail liberadas em **Configuração → E-mail**:
+
+- **Arquivar** marca como lido e move para `INBOX/Arquivo Geral`, conforme a
+  escolha do dono. Outras flags são preservadas.
+- **Apagar** move para a Lixeira do Expresso; a mensagem pode ser recuperada lá.
+- **Spam** move para `INBOX/Spam`.
+
+Os botões têm ícones e rótulos. O clique aprova a ação sobre as mensagens da
+conversa mostradas na prévia; não abre uma tela repetida nem outro diálogo na
+revisão individual. O item sai da lista após o sucesso e o próximo abre, mantendo
+os filtros. Erro mantém o item e explica o resultado.
+
+As pastas de arquivo/spam podem ser alteradas na configuração. Itens que estão no
+foco do dia exigem resolver ou trocar a escolha antes de mover. A seleção em lote
+da Lixeira continua com um prompt curto e o limite de 50 mensagens.
+
+Se a leitura for marcada, mas a movimentação não for confirmada, confira o Expresso
+e a operação pendente em **Lixeira proposta** antes de repetir. A reconciliação só
+completa o registro local; não repete STORE nem MOVE automaticamente.

@@ -47,9 +47,10 @@ type Servidor struct {
 	prompts     *prompts.Executor
 	benchmark   *ia.Rodada
 	// moverLixeira e testarLixeira falam com o Expresso; os testes trocam por versões falsas.
-	moverLixeira  func(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error)
-	testarLixeira func() (string, error)
-	lixeiraChave  []byte
+	moverLixeira   func(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error)
+	testarLixeira  func() (string, error)
+	organizarEmail func(ctx context.Context, ids []int64, assinatura, acao string) (*imap.Resultado, error)
+	lixeiraChave   []byte
 }
 
 func (s *Servidor) Agendar(fn func() error) {
@@ -152,6 +153,9 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	s.prompts = prompts.NovoExecutor(db, s.ia, log)
 	s.benchmark = &ia.Rodada{}
 	s.moverLixeira = s.moverLixeiraReal
+	s.organizarEmail = func(ctx context.Context, ids []int64, assinatura, acao string) (*imap.Resultado, error) {
+		return imap.OrganizarItens(ctx, s.db, s.log, ids, assinatura, acao)
+	}
 	s.testarLixeira = func() (string, error) { return imap.TestarLixeira(s.db) }
 	s.rotas()
 	return s, nil

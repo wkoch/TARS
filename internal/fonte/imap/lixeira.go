@@ -1,10 +1,10 @@
 package imap
 
-// Lixeira: a ÚNICA exceção da regra 2 do AGENTS.md (IMAP só leitura).
+// Movimentos autorizados pela regra 2 do AGENTS.md: lixeira, arquivo e spam.
 //
-// Move mensagens que o dono mandou para a lixeira, só para a pasta de lixeira do servidor,
-// só depois da confirmação dele na tela, numa conexão própria (nunca a da sincronização).
-// Nunca apaga: sem expurgo, sem marcar flags, sem copiar, sem criar nem renomear pastas.
+// Move apenas as mensagens aprovadas pelo dono, numa conexão própria
+// (nunca a da sincronização). Arquivar acrescenta Seen em arquivo.go antes do MOVE.
+// Sem expurgo, cópia, criação ou renomeação de pastas.
 // Se o servidor não oferece MOVE, o lote é recusado: a biblioteca tem um plano B que usaria
 // cópia, marca e expurgo, e ele nunca pode rodar aqui.
 
@@ -19,6 +19,7 @@ import (
 	"log/slog"
 	"sort"
 	"strings"
+	"sync"
 
 	gimap "github.com/emersion/go-imap/v2"
 
@@ -163,12 +164,23 @@ func TestarLixeira(db *sql.DB) (string, error) {
 // MoverItens move para a lixeira todas as mensagens ainda na caixa dos itens indicados.
 // Só e-mails e notas por e-mail; no máximo MaxLote mensagens; para na primeira recusa do servidor.
 func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int64, assinatura string) (*Resultado, error) {
+	return moverItens(ctx, db, log, itemIDs, assinatura, "lixeira")
+}
+
+var movimentacaoMu sync.Mutex
+
+func moverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int64, assinatura, acao string) (*Resultado, error) {
+	movimentacaoMu.Lock()
+	defer movimentacaoMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	cfg, err := dados.ObterConfig(db)
 	if err != nil {
 		return nil, err
 	}
 	if !Ativa(cfg) {
-		return nil, fmt.Errorf("mover para a lixeira está desligado em Configuração → E-mail")
+		return nil, fmt.Errorf("as ações de e-mail estão desligadas em Configuração → E-mail")
 	}
 	if err := ReconciliarLixeira(db); err != nil {
 		return nil, err
@@ -205,7 +217,22 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 	if !ok {
 		return nil, fmt.Errorf("o servidor não oferece o comando MOVE; nada foi movido")
 	}
-	destino, err := e.PastaLixeira(strings.TrimSpace(cfg["imap.lixeira"]))
+	var destino string
+	var organizador organizadorEmail
+	if acao == "lixeira" {
+		destino, err = e.PastaLixeira(strings.TrimSpace(cfg["imap.lixeira"]))
+	} else {
+		var ok bool
+		organizador, ok = e.(organizadorEmail)
+		if !ok {
+			return nil, fmt.Errorf("conexão não permite organizar e-mails")
+		}
+		chave := "imap.arquivo"
+		if acao == "spam" {
+			chave = "imap.spam"
+		}
+		destino, err = organizador.PastaOrganizacao(acao, cfg[chave])
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -248,7 +275,7 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 		if err != nil {
 			return res, err
 		}
-		registro, err := db.Exec(`INSERT INTO lixeira_operacao(alvos,destino,estado,criado_em) VALUES (?,?,'preparada',?)`, string(alvoJSON), destino, dados.Agora())
+		registro, err := db.Exec(`INSERT INTO lixeira_operacao(alvos,destino,estado,criado_em,acao) VALUES (?,?,'preparada',?,?)`, string(alvoJSON), destino, dados.Agora(), acao)
 		if err != nil {
 			return res, fmt.Errorf("registrar intenção: %w", err)
 		}
@@ -256,8 +283,21 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 		if err != nil {
 			return res, err
 		}
+		if acao == "arquivar" {
+			if err := organizador.MarcarLidos(uids); err != nil {
+				res.Falhas = append(res.Falhas, "Não foi possível confirmar a marcação como lido. Confira o Expresso antes de repetir. "+err.Error())
+				return res, nil
+			}
+			if _, err := db.Exec(`UPDATE lixeira_operacao SET lido=1 WHERE id=?`, opID); err != nil {
+				return res, fmt.Errorf("mensagens marcadas como lidas; registro local incompleto: %w", err)
+			}
+		}
 		if err := e.Mover(uids, destino); err != nil {
-			res.Falhas = append(res.Falhas, "Resultado do MOVE incerto; confira o Expresso. "+err.Error())
+			mensagem := "Resultado do MOVE incerto; confira o Expresso. "
+			if acao == "arquivar" {
+				mensagem = "Mensagens marcadas como lidas. " + mensagem
+			}
+			res.Falhas = append(res.Falhas, mensagem+err.Error())
 			return res, nil
 		}
 		if _, err := db.Exec(`UPDATE lixeira_operacao SET estado='movida' WHERE id=?`, opID); err != nil {
@@ -320,8 +360,9 @@ func registrarMovidas(db *sql.DB, opID int64, msgs []msgAlvo, destino string) (i
 		return 0, err
 	}
 	defer tx.Rollback()
-	var estadoOp string
-	if err := tx.QueryRow(`SELECT estado FROM lixeira_operacao WHERE id=?`, opID).Scan(&estadoOp); err != nil {
+	var estadoOp, acao string
+	var lido bool
+	if err := tx.QueryRow(`SELECT estado,acao,lido FROM lixeira_operacao WHERE id=?`, opID).Scan(&estadoOp, &acao, &lido); err != nil {
 		return 0, err
 	}
 	if estadoOp == "concluida" {
@@ -330,13 +371,38 @@ func registrarMovidas(db *sql.DB, opID int64, msgs []msgAlvo, destino string) (i
 	if estadoOp != "movida" {
 		return 0, fmt.Errorf("MOVE sem confirmação")
 	}
+	tipoEvento, estadoItem := "email_lixeira", "descartado"
+	switch acao {
+	case "arquivar":
+		tipoEvento, estadoItem = "email_arquivado", "concluido"
+	case "spam":
+		tipoEvento = "email_spam"
+	case "lixeira":
+	default:
+		return 0, fmt.Errorf("ação persistida inválida")
+	}
 	tocados := map[int64]bool{}
 	for _, m := range msgs {
 		if _, err := tx.Exec(`UPDATE email SET removido=1 WHERE id=?`, m.EmailID); err != nil {
 			return 0, err
 		}
 		b, _ := json.Marshal(map[string]any{"pasta": m.Pasta, "uid": m.UID, "destino": destino})
-		if err := dados.RegistrarEvento(tx, "email_lixeira", &m.ItemID, nil, m.Pasta, destino, "usuario", string(b)); err != nil {
+		if lido {
+			var flags string
+			if err := tx.QueryRow(`SELECT flags FROM email WHERE id=?`, m.EmailID).Scan(&flags); err != nil {
+				return 0, err
+			}
+			novas := flagsComLido(flags)
+			if novas != flags {
+				if _, err := tx.Exec(`UPDATE email SET flags=? WHERE id=?`, novas, m.EmailID); err != nil {
+					return 0, err
+				}
+				if err := dados.RegistrarEvento(tx, "email_lido", &m.ItemID, nil, flags, novas, "usuario", string(b)); err != nil {
+					return 0, err
+				}
+			}
+		}
+		if err := dados.RegistrarEvento(tx, tipoEvento, &m.ItemID, nil, m.Pasta, destino, "usuario", string(b)); err != nil {
 			return 0, err
 		}
 		tocados[m.ItemID] = true
@@ -352,7 +418,7 @@ func registrarMovidas(db *sql.DB, opID int64, msgs []msgAlvo, destino string) (i
 			return 0, err
 		}
 		if restantes == 0 && itens.Aberto(estado) {
-			if err := itens.MudarEstado_tx(tx, db, id, "descartado", "usuario", `{"motivo":"lixeira"}`, "", ""); err != nil {
+			if err := itens.MudarEstado_tx(tx, db, id, estadoItem, "usuario", fmt.Sprintf(`{"motivo":%q}`, acao), "", ""); err != nil {
 				return 0, err
 			}
 			n++

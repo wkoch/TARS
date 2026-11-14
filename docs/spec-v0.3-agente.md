@@ -10,7 +10,7 @@ Quando algo não estiver aqui nem na spec principal, **pare e pergunte**.
 
 Texto proposto para o `AGENTS.md`:
 
-> **2. IMAP só leitura, com uma exceção.** Caixas abertas com `Select(..., ReadOnly: true)` e corpo com `BODY.PEEK`. Proibidos `Store`, `Copy`, `Expunge`, `Append`, `Create`, `Delete`, `Rename`, `Subscribe`. **Exceção única:** `Move` de mensagens para a lixeira, só em `internal/fonte/imap/lixeira.go`, só depois de aprovação explícita do dono (seção 5 do adendo), com conexão própria, nunca a da sincronização.
+> **2. IMAP só leitura na sincronização.** Caixas abertas com `Select(..., ReadOnly: true)` e corpo com `BODY.PEEK`. Ações explícitas do dono podem usar MOVE para Lixeira, arquivo ou spam em `internal/fonte/imap/lixeira.go`, em conexão própria. Por autorização de 14/11/2026, arquivar pode acrescentar somente `\Seen` por UID STORE em `internal/fonte/imap/arquivo.go`, com `StoreFlagsAdd` e `Silent: true`. Outras flags e `Copy`, `Expunge`, `Append`, `Create`, `Delete`, `Rename`, `Subscribe` continuam proibidos. Ver `docs/spec-triagem-revisao.md`.
 
 > **1. O TARS nunca contata ninguém.** (como está) Saídas para a rede: o atualizador (GitHub) e o cliente da IA (`openrouter.ai`), só com provedores de retenção zero.
 
@@ -100,7 +100,7 @@ O esquema da resposta da triagem ganha o campo `descartavel` (`true|false`) e `d
 
 ## 5. Lixeira por IMAP
 
-Pacote `internal/fonte/imap/lixeira.go`, **a única exceção** da regra 2.
+Pacote `internal/fonte/imap/lixeira.go`: executor de MOVE. O adendo [Triagem com revisão sequencial](spec-triagem-revisao.md), autorizado pelo dono em 14/11/2026, amplia a organização para arquivo/spam e permite Seen exclusivamente ao arquivar. A sincronização permanece só leitura.
 
 - Tela **Lixeira proposta** (aba da Triagem): lista de e-mails (remetente, assunto, data, motivo da IA), com caixa por linha. Botão **Mover para a lixeira**, com um único prompt que repete a quantidade de mensagens, sem outra tela de revisão (ajuste solicitado pelo dono em 14/11/2026). Após o aceite, move e atualiza a mesma lista. A preparação fixa as identidades antes do prompt e a execução confere a assinatura novamente.
 - Conexão **própria**, aberta só durante o lote: `Select` em modo de escrita só na caixa de origem do e-mail, depois `UID MOVE` (ou `COPY` + marca na própria implementação do servidor se `MOVE` não existir: **pare e pergunte** antes, porque `Copy` e `Store` seriam necessários).
@@ -232,7 +232,7 @@ Chamadas reais, com uma chave descartável do dono (gasto total abaixo de US$ 0,
 
 - Nenhum arquivo fora de `internal/ia` importa `net/http` para chamar `openrouter.ai`.
 - `tools` só aparece no código do agente; o cliente da triagem nunca o envia.
-- `Move(` só existe em `internal/fonte/imap/lixeira.go`; `Expunge(`, `Delete(`, `Store(`, `Append(`, `Create(`, `Rename(`, `Subscribe(` continuam proibidos em todo o pacote.
+- `Move(` só existe em `internal/fonte/imap/lixeira.go`; `Store(` só em `arquivo.go`, em `MarcarLidos`, acrescentando Seen no arquivo aprovado. Os testes limitam a exceção exatamente; `Expunge(`, `Delete(`, `Append(`, `Create(`, `Rename(` e `Subscribe(` continuam proibidos em todo o pacote.
 - O executor de ferramentas só é chamado a partir do handler de aprovação (`POST /ia/plano/{id}/aprovar`).
 - O catálogo não contém `abrir_dia`, `fechar_dia`, `resolver_escolha` nem escrita em `config`.
 

@@ -111,7 +111,7 @@ func TestTriagemLimitaEPagina(t *testing.T) {
 	criarItens(t, s, 3, "chamado")
 	w := chama(t, s, "GET", "/triagem", nil, false)
 	corpo := w.Body.String()
-	if n := strings.Count(corpo, `<li class="item">`); n != paginaTriagem {
+	if n := strings.Count(corpo, `<li class="item tri-item"`); n != paginaTriagem {
 		t.Fatalf("a primeira página devia ter %d itens, tem %d", paginaTriagem, n)
 	}
 	if !strings.Contains(corpo, "Mostrando 25 de 63") || !strings.Contains(corpo, "Mostrar mais 25") {
@@ -119,21 +119,21 @@ func TestTriagemLimitaEPagina(t *testing.T) {
 	}
 	w = chama(t, s, "GET", "/triagem?aba=fila&dono=todos&de=25", nil, true)
 	corpo = w.Body.String()
-	if strings.Contains(corpo, "<html") || strings.Count(corpo, `<li class="item">`) != 25 || !strings.Contains(corpo, "Mostrar mais 13") {
-		t.Fatalf("segunda página: %d itens, %s", strings.Count(corpo, `<li class="item">`), corpo[:min(200, len(corpo))])
+	if strings.Contains(corpo, "<html") || strings.Count(corpo, `<li class="item tri-item"`) != 25 || !strings.Contains(corpo, "Mostrar mais 13") {
+		t.Fatalf("segunda página: %d itens, %s", strings.Count(corpo, `<li class="item tri-item"`), corpo[:min(200, len(corpo))])
 	}
 	w = chama(t, s, "GET", "/triagem?aba=fila&dono=todos&de=50", nil, true)
 	corpo = w.Body.String()
-	if strings.Count(corpo, `<li class="item">`) != 13 || strings.Contains(corpo, "Mostrar mais") {
-		t.Fatalf("última página: %d itens", strings.Count(corpo, `<li class="item">`))
+	if strings.Count(corpo, `<li class="item tri-item"`) != 13 || strings.Contains(corpo, "Mostrar mais") {
+		t.Fatalf("última página: %d itens", strings.Count(corpo, `<li class="item tri-item"`))
 	}
 	corpo = chama(t, s, "GET", "/triagem?tipo=chamado", nil, false).Body.String()
-	if strings.Count(corpo, `<li class="item">`) != 3 || strings.Contains(corpo, "Mostrar mais") {
-		t.Fatalf("filtro por tipo: %d itens", strings.Count(corpo, `<li class="item">`))
+	if strings.Count(corpo, `<li class="item tri-item"`) != 3 || strings.Contains(corpo, "Mostrar mais") {
+		t.Fatalf("filtro por tipo: %d itens", strings.Count(corpo, `<li class="item tri-item"`))
 	}
 	corpo = chama(t, s, "GET", "/triagem?q=email+007", nil, false).Body.String()
-	if strings.Count(corpo, `<li class="item">`) != 1 || !strings.Contains(corpo, "Item email 007") {
-		t.Fatalf("busca: %d itens", strings.Count(corpo, `<li class="item">`))
+	if strings.Count(corpo, `<li class="item tri-item"`) != 1 || !strings.Contains(corpo, "Item email 007") {
+		t.Fatalf("busca: %d itens", strings.Count(corpo, `<li class="item tri-item"`))
 	}
 	corpo = chama(t, s, "GET", "/triagem?q=nada+disso", nil, false).Body.String()
 	if !strings.Contains(corpo, "Nada casa com o filtro") {
@@ -529,10 +529,10 @@ func TestMarcarItemComoDeUmProjeto(t *testing.T) {
 		t.Fatalf("lote sem marcados = %d", w.Code)
 	}
 	// Filtro da Triagem por projeto.
-	if c := strings.Count(chama(t, s, "GET", "/triagem?projeto=2", nil, false).Body.String(), `<li class="item">`); c != 3 {
+	if c := strings.Count(chama(t, s, "GET", "/triagem?projeto=2", nil, false).Body.String(), `<li class="item tri-item"`); c != 3 {
 		t.Fatalf("filtro por projeto: %d itens, queria 3", c)
 	}
-	if c := strings.Count(chama(t, s, "GET", "/triagem?projeto=sem", nil, false).Body.String(), `<li class="item">`); c != 1 {
+	if c := strings.Count(chama(t, s, "GET", "/triagem?projeto=sem", nil, false).Body.String(), `<li class="item tri-item"`); c != 1 {
 		t.Fatalf("filtro sem projeto: %d itens, queria 1", c)
 	}
 	if w := chama(t, s, "GET", "/triagem?projeto=abc", nil, false); w.Code != 400 {

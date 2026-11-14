@@ -18,13 +18,13 @@ Juntar tudo o que chega numa fila única, priorizada por regras configuráveis, 
 
 ## Positioning
 
-O TARS lê e sugere; nunca age. Não marca e-mail como lido, não recebe protocolo, não responde ninguém. Toda sugestão mostra o porquê (pontos de prazo, solicitante, tempo parado, tipo), e o usuário decide.
+O TARS lê e sugere; toda ação depende do usuário. Com as ações de e-mail liberadas e após clique, Arquivar acrescenta `\Seen`, preservando as demais flags, e move para `INBOX/Arquivo Geral`; Apagar move para a Lixeira recuperável; Spam move para `INBOX/Spam`. Não recebe protocolo nem responde ninguém. A IA nunca executa essas ações. Toda sugestão mostra o porquê (pontos de prazo, solicitante, tempo parado, tipo), e o usuário decide.
 
 ## Operating Context
 
 - Navegador do PC do trabalho, servidor local em `127.0.0.1`, monitor de escritório, luz de escritório durante o dia.
 - Rituais: abrir o dia (escolher 6), triar novos, fechar o dia com justificativa do que não foi feito, Faxina dos itens que saíram da fonte.
-- Fontes: IMAP só leitura, extensão do navegador que captura tabelas do eProtocolo e do Workflow, notas `[TARS]` por e-mail ou coladas.
+- Fontes: sincronização IMAP só leitura (`EXAMINE`/`BODY.PEEK`), extensão do navegador que captura tabelas do eProtocolo e do Workflow, notas `[TARS]` por e-mail ou coladas. A organização de e-mail aprovada pelo usuário usa conexão própria; abrir a prévia não marca como lido nem move mensagens.
 - Frescor das capturas importa: a interface avisa quando a última captura está velha.
 
 ## Capabilities and Constraints
@@ -46,7 +46,7 @@ Nenhum dado real no repositório. Amostras em `testdata/` são sintéticas. Prot
 
 ## Product Principles
 
-1. Sugere, não age: toda ação visível é do usuário, e a interface nunca finge ter feito algo por ele.
+1. O usuário decide: toda ação visível é do usuário; a revisão individual executa Arquivar, Apagar ou Spam após o clique, sem diálogo repetido, e o lote da Lixeira mantém seu prompt único com contagem. A interface só confirma o que foi concluído.
 2. Sempre o porquê: posição na fila sem motivo visível é defeito.
 3. Relance antes de leitura: o estado do dia tem de ser entendido em segundos com a aba aberta num canto.
 4. Calma por padrão, alarme por exceção: cor e movimento só onde há algo a fazer.

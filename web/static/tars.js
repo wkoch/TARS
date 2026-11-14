@@ -206,3 +206,137 @@ document.addEventListener('submit', async function(ev) {
     }
   }
 });
+
+// Revisão da Triagem: ler não escreve no Expresso; só os formulários de ação.
+async function carregarRevisaoTriagem(details, forcar) {
+  var alvo = details.querySelector('[data-revisao-src]');
+  if (!alvo || alvo.dataset.carregando || (!forcar && alvo.dataset.carregada)) return;
+  alvo.dataset.carregando = 'true';
+  alvo.setAttribute('aria-busy', 'true');
+  alvo.textContent = 'Abrindo o resumo…';
+  try {
+    var url = new URL(alvo.dataset.revisaoSrc, location.origin);
+    url.searchParams.set('volta', location.pathname + location.search);
+    var resposta = await fetch(url);
+    if (resposta.redirected && new URL(resposta.url).pathname === '/entrar') { location.assign('/entrar'); return; }
+    if (!resposta.ok) throw new Error('Não foi possível abrir o item.');
+    alvo.innerHTML = await resposta.text();
+    alvo.dataset.carregada = 'true';
+    if (window.htmx) htmx.process(alvo);
+  } catch (_) {
+    delete alvo.dataset.carregada;
+    alvo.textContent = 'Não foi possível abrir o item. ';
+    var tentar = document.createElement('button');
+    tentar.type = 'button'; tentar.className = 'btn peq'; tentar.textContent = 'Tentar novamente';
+    tentar.addEventListener('click', function() { carregarRevisaoTriagem(details, true); });
+    alvo.appendChild(tentar);
+  } finally {
+    delete alvo.dataset.carregando;
+    alvo.removeAttribute('aria-busy');
+  }
+}
+function garantirRevisaoTriagem(focar) {
+  var lista = document.getElementById('lista-tri');
+  if (!lista) return;
+  var aberta = lista.querySelector('.tri-revisao[open]');
+  if (!aberta) { aberta = lista.querySelector('.tri-revisao'); if (aberta) aberta.open = true; }
+  if (aberta) {
+    carregarRevisaoTriagem(aberta, false);
+    if (focar) aberta.querySelector('summary').focus({ preventScroll: true });
+  }
+}
+document.addEventListener('DOMContentLoaded', function() {
+  var telaPequena = window.matchMedia('(max-width: 44rem)');
+  function ajustarFerramentas() { document.querySelectorAll('.tri-ferramentas').forEach(function(el) { el.open = !telaPequena.matches; }); }
+  ajustarFerramentas();
+  telaPequena.addEventListener('change', ajustarFerramentas);
+  garantirRevisaoTriagem(false);
+});
+document.addEventListener('change', function(ev) {
+  if (!ev.target.matches('#lista-tri input[name=id]')) return;
+  var lote = document.getElementById('triagem-lote');
+  if (!lote) return;
+  var quantidade = document.querySelectorAll('#lista-tri input[name=id]:checked').length;
+  lote.querySelector('summary').textContent = 'Ações dos marcados' + (quantidade ? ' · ' + quantidade : '');
+  if (quantidade) lote.open = true;
+});
+document.addEventListener('htmx:afterSwap', function() { garantirRevisaoTriagem(false); });
+document.addEventListener('toggle', function(ev) {
+  var details = ev.target;
+  if (!details.matches || !details.matches('.tri-revisao') || !details.open) return;
+  document.querySelectorAll('.tri-revisao[open]').forEach(function(outro) { if (outro !== details) outro.open = false; });
+  carregarRevisaoTriagem(details, false);
+}, true);
+
+async function atualizarTriagem(indice, manterID) {
+  var marcados = Array.from(document.querySelectorAll('#lista-tri input[name=id]:checked')).map(function(el) { return el.value; });
+  var resposta = await fetch(location.href);
+  if (resposta.redirected && new URL(resposta.url).pathname === '/entrar') { location.assign('/entrar'); return; }
+  if (!resposta.ok) throw new Error('A ação terminou, mas não foi possível atualizar a lista. Atualize a página.');
+  var documento = new DOMParser().parseFromString(await resposta.text(), 'text/html');
+  for (var id of ['lista-tri', 'abas', 'triagem-totais']) {
+    var antigo = document.getElementById(id), novo = documento.getElementById(id);
+    if (antigo && novo) { antigo.replaceWith(novo); if (window.htmx) htmx.process(novo); }
+  }
+  var nav = document.querySelector('.nav a[href="/triagem"]'), novaNav = documento.querySelector('.nav a[href="/triagem"]');
+  if (nav && novaNav) nav.replaceWith(novaNav);
+  var lote = document.getElementById('triagem-lote');
+  if (lote) lote.hidden = !documento.querySelector('.tri-item');
+  var itens = Array.from(document.querySelectorAll('#lista-tri .tri-item'));
+  itens.forEach(function(item) { var el = item.querySelector('input[name=id]'); if (el) el.checked = marcados.includes(el.value); });
+  var proximo = manterID ? itens.find(function(el) { return el.dataset.itemId === manterID; }) : null;
+  proximo = proximo || itens[indice] || itens[0];
+  document.querySelectorAll('.tri-revisao[open]').forEach(function(el) { el.open = false; });
+  if (proximo) {
+    var details = proximo.querySelector('.tri-revisao'); details.open = true;
+    await carregarRevisaoTriagem(details, false);
+    var resumo = details.querySelector('summary'); resumo.focus({ preventScroll: true });
+    resumo.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+}
+var acaoTriagemPendente = false;
+document.addEventListener('submit', async function(ev) {
+  var form = ev.target;
+  if (!form.matches('[data-email-organizar]')) return;
+  ev.preventDefault();
+  if (acaoTriagemPendente) return;
+  acaoTriagemPendente = true;
+  var linha = form.closest('.tri-item'), details = form.closest('.tri-revisao');
+  var indice = Array.from(document.querySelectorAll('#lista-tri .tri-item')).indexOf(linha);
+  var controles = Array.from(document.querySelectorAll('.tri-acoes button,[data-mover-lixeira]')).map(function(el) { return { el: el, disabled: el.disabled }; });
+  var dados = new URLSearchParams(new FormData(form));
+  var botao = ev.submitter, rotulo = botao && botao.querySelector('[data-rotulo]');
+  var original = rotulo ? rotulo.textContent : '';
+  controles.forEach(function(c) { c.el.disabled = true; });
+  form.setAttribute('aria-busy', 'true');
+  if (rotulo) rotulo.textContent = 'Aguarde…';
+  recadoLixeira('', false);
+  var recadoLocal=details.querySelector('[data-revisao-status]');if(recadoLocal){recadoLocal.textContent='';recadoLocal.className='status';}
+  var concluida = false;
+  try {
+    var headers = JSON.parse(document.body.getAttribute('hx-headers') || '{}');
+    headers.Accept = 'application/json'; headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    var resposta = await fetch(form.action, { method: 'POST', headers: headers, body: dados });
+    if (resposta.status === 401) { location.assign('/entrar'); return; }
+    var res = await resposta.json();
+    if (!resposta.ok) {
+      if (resposta.status >= 409) await carregarRevisaoTriagem(details, true);
+      throw new Error(res.erro || 'Não foi possível concluir a ação.');
+    }
+    concluida = true;
+    var texto = res.acao === 'arquivar' ? 'E-mail arquivado e marcado como lido.' : res.acao === 'spam' ? 'E-mail movido para spam.' : 'E-mail movido para a Lixeira.';
+    if (!res.itens) texto = res.movidos ? 'Mensagens movidas. A conversa ainda tem mensagens na Triagem.' : 'Nenhuma mensagem foi movida.';
+    await atualizarTriagem(indice, res.itens ? null : form.dataset.itemId);
+    recadoLixeira(texto, false);
+  } catch (erro) {
+    var mensagem = erro.message;
+    if (erro instanceof TypeError || erro instanceof SyntaxError) mensagem = concluida ? 'A ação terminou. Atualize a lista para conferir o resultado.' : 'Não foi possível confirmar o resultado. Confira o Expresso antes de repetir.';
+    var local=details.isConnected&&details.querySelector('[data-revisao-status]');
+    if(local){local.className='status erro';local.setAttribute('role','alert');local.textContent=mensagem;}else{recadoLixeira(mensagem,true);}
+  } finally {
+    acaoTriagemPendente = false;
+    form.removeAttribute('aria-busy');
+    controles.forEach(function(c) { c.el.disabled = c.disabled; });
+    if (rotulo) rotulo.textContent = original;
+  }
+});

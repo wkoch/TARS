@@ -20,7 +20,7 @@
 {{if eq .Aba "email"}}
 <section class="cartao" id="email">
  <h2>Caixa de e-mail</h2>
- <p class="mudo">Servidor fixo: <b>expresso.pr.gov.br:993</b> (TLS). O TARS só lê; nunca marca, move nem apaga. A senha vai para o cofre do sistema, não para o banco.</p>
+ <p class="mudo">Servidor fixo: <b>expresso.pr.gov.br:993</b> (TLS). A sincronização apenas lê. As ações de organização dependem dos seus cliques. A senha vai para o cofre do sistema, não para o banco.</p>
  <form hx-post="/config/imap" hx-target="find .status" hx-swap="outerHTML">
   <div class="grade-campos">
    <label class="campo">Usuário<input name="usuario" value="{{.Cfg.imap_usuario}}" size="30" autocomplete="username"></label>
@@ -36,14 +36,15 @@
  </form>
 </section>
 <section class="cartao" id="lixeira-imap">
- <h2>Lixeira do Expresso</h2>
- <p class="mudo">Por padrão o TARS só lê a sua caixa. Se você liberar, ele passa a poder <b>mover</b> e-mails para a lixeira do servidor, só os que você marcar e confirmar na tela, sempre com contagem. Nunca apaga, nunca marca como lido. Exige que o servidor tenha o comando MOVE.</p>
+ <h2>Lixeira e organização do Expresso</h2>
+ <p class="mudo">Na Triagem, Arquivar marca como lido e move para o arquivo; Apagar move para a Lixeira recuperável; Spam move para a pasta de spam. Cada ação depende do seu clique. O servidor precisa oferecer MOVE.</p>
  <form hx-post="/config/imap/lixeira/testar" hx-target="find .status" hx-swap="outerHTML">
   <div class="form-linha"><button class="btn" type="submit">Testar a lixeira (não move nada)</button><span class="status" role="status">{{if .Cfg.imap_lixeira_testada_em}}Testada com sucesso antes.{{end}}</span></div>
  </form>
  <form hx-post="/config/imap/lixeira" hx-target="find .status" hx-swap="outerHTML">
   <label class="campo">Pasta de lixeira (vazio usa INBOX/Lixeira, se o servidor não indicar)<input name="pasta" value="{{.Cfg.imap_lixeira}}" size="24" placeholder="INBOX/Lixeira"></label>
-  <label class="alternancia"><input role="switch" type="checkbox" name="ativa" value="true" {{if eq .Cfg.imap_lixeira_ativa "true"}}checked{{end}}><span> Permitir mover e-mails marcados e confirmados para a lixeira</span></label>
+  <div class="grade-campos"><label class="campo">Pasta de arquivo<input name="arquivo" value="{{.Cfg.imap_arquivo}}" placeholder="INBOX/Arquivo Geral"></label><label class="campo">Pasta de spam<input name="spam" value="{{.Cfg.imap_spam}}" placeholder="INBOX/Spam"></label></div>
+  <label class="alternancia"><input role="switch" type="checkbox" name="ativa" value="true" {{if eq .Cfg.imap_lixeira_ativa "true"}}checked{{end}}><span> Permitir arquivar, mover para a lixeira e spam após meu clique</span></label>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
  </form>
 </section>

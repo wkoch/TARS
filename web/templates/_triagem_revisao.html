@@ -1,0 +1,28 @@
+{{define "tri-revisao"}}
+<div class="tri-leitura">
+ {{if .AcoesEmail}}
+ <div class="tri-acoes" role="group" aria-label="Ações do e-mail">
+ {{range .AcoesEmail}}<form action="/triagem/{{$.Item.ID}}/email/{{.Chave}}" method="post" data-email-organizar data-item-id="{{$.Item.ID}}" data-acao="{{.Chave}}">
+ <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="lote" value="{{.Lote}}"><input type="hidden" name="volta" value="{{$.VoltaURL}}">
+ <button class="btn{{if eq .Chave "arquivar"}} tinta{{end}}" type="submit" {{if not .Permitida}}disabled{{end}} title="{{if eq .Chave "arquivar"}}Marcar como lido e mover para {{.Destino}}{{else}}Mover para {{.Destino}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span data-rotulo>{{.Rotulo}}</span></button>
+ </form>{{end}}
+ </div>
+ <p class="mudo tri-abrangencia">{{if eq .MensagensNaCaixa 1}}A ação vale para 1 mensagem.{{else}}A ação vale para as {{.MensagensNaCaixa}} mensagens desta conversa.{{end}} Apagar move para a Lixeira.</p>
+ {{if .AvisoEmail}}<p class="status aviso">{{.AvisoEmail}} <a href="{{.AvisoEmailLink}}">{{.AvisoEmailAcao}}</a></p>{{end}}
+ {{else}}
+ <div class="tri-acoes">{{range .AcoesEstado}}<button class="btn peq" type="button" hx-post="/item/{{$.Item.ID}}/estado" hx-vals='{"estado":"{{.Estado}}"}' hx-target="closest li" hx-swap="outerHTML">{{.Rotulo}}</button>{{end}}</div>
+ {{end}}
+ <p class="status" role="status" data-revisao-status></p>
+ {{if .Resumo}}<section class="tri-resumo"><h3>{{.OrigemResumo}}</h3><p class="pre-linha">{{.Resumo}}</p></section>{{end}}
+ {{if .Porque}}<p class="porque">{{.Porque}}</p>{{end}}
+ {{if .Item.ProntoQuando}}<p class="tri-pronto"><b>Pronto quando:</b> {{.Item.ProntoQuando}}</p>{{end}}
+ {{if .Sug}}{{template "ia-sug" .}}{{end}}
+ {{if .Emails}}
+ <div class="tri-conversa" aria-label="Mensagens da conversa">
+ {{range $i,$email:=.Emails}}<details class="tri-mensagem" {{if eq $i $.Ultima}}open{{end}}><summary><span>{{.De}}</span><span class="ref">{{dataHora .Data}}</span></summary><h3>{{.Assunto}}</h3><pre class="corpo tri-corpo">{{.Corpo}}</pre></details>{{end}}
+ {{if gt .EmailsOcultos 0}}<p class="mudo">Mais {{.EmailsOcultos}} mensagens anteriores no <a href="/item/{{.Item.ID}}">detalhe do item</a>.</p>{{end}}
+ </div>
+ {{end}}
+ <div class="tri-rodape"><a class="btn peq leve" href="/item/{{.Item.ID}}">Abrir item completo<svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg></a>{{if .AbrirSistema}}<a class="btn peq leve" href="{{.AbrirSistema}}" target="_blank" rel="noopener">Abrir no sistema</a>{{end}}</div>
+</div>
+{{end}}

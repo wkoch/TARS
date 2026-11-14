@@ -219,7 +219,19 @@ func (s *Servidor) configLixeira(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := dados.GravarConfig(s.db, map[string]string{"imap.lixeira_ativa": strconv.FormatBool(ativa), "imap.lixeira": nome}); err != nil {
+	valores := map[string]string{"imap.lixeira_ativa": strconv.FormatBool(ativa), "imap.lixeira": nome}
+	for campo, chave := range map[string]string{"arquivo": "imap.arquivo", "spam": "imap.spam"} {
+		if !r.Form.Has(campo) {
+			continue
+		}
+		v := strings.TrimSpace(r.FormValue(campo))
+		if len(v) > 120 || strings.ContainsAny(v, "\r\n\x00") {
+			s.status(w, "erro", "Nome de pasta inválido.")
+			return
+		}
+		valores[chave] = v
+	}
+	if err := dados.GravarConfig(s.db, valores); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

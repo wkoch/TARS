@@ -669,3 +669,50 @@ input[type="file"]::file-selector-button{font:inherit;color:var(--tinta);backgro
 /* Mantém a tabela da lixeira dentro da página em telas pequenas. */
 .lixeira-rolagem{overflow-x:auto}
 .lixeira-rolagem table{min-width:42rem}
+/* Triagem: uma leitura aberta, com as próximas linhas compactas. */
+#lista-tri{overflow:visible}
+.tri-item{position:relative;background:var(--folha)}
+.tri-opcoes{position:absolute;right:.75rem;top:.65rem;display:flex;align-items:center;gap:.45rem;z-index:1}
+.tri-revisao>summary{list-style:none;cursor:pointer;padding:1rem 10rem 1rem 1rem}
+.tri-revisao>summary::-webkit-details-marker{display:none}
+.tri-cabeca{display:grid;grid-template-columns:1rem minmax(0,1fr) 1rem;align-items:baseline;gap:.35rem .75rem}
+.tri-cabeca .mag{align-self:start;margin-top:.2rem}
+.tri-titulo{font-weight:500;overflow-wrap:anywhere}
+.tri-meta{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:.25rem .6rem;font-size:var(--fs-0);color:var(--tinta-2)}
+.tri-revisao[open]{outline:1px solid var(--tinta-3);outline-offset:-1px;border-radius:var(--r)}
+.tri-revisao[open] .tri-titulo{font-weight:700}
+.tri-revisao[open]>summary .tri-seta{transform:rotate(180deg)}
+.tri-preview{padding:0 1.5rem 1.25rem 2.75rem}
+.tri-leitura{border-top:1px solid var(--fio);padding-top:1rem;display:grid;gap:1rem}
+.tri-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.tri-acoes form{margin:0}
+.tri-abrangencia{font-size:var(--fs-0);margin:0}
+.tri-resumo{max-width:72ch}
+.tri-resumo h3{font-size:var(--fs-1);color:var(--tinta-2);margin-bottom:.4rem}
+.tri-resumo p{margin:0}
+.tri-pronto{font-size:var(--fs-1);margin:0;max-width:72ch}
+.tri-mensagem{border-top:1px solid var(--fio);padding-top:.65rem}
+.tri-mensagem>summary{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;cursor:pointer;font-size:var(--fs-1);padding:.35rem 0}
+.tri-mensagem h3{font-size:var(--fs-1);margin:.5rem 0}
+.tri-corpo{max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0 1rem}
+.tri-rodape{display:flex;flex-wrap:wrap;gap:.5rem}
+.tri-preview[aria-busy="true"]{min-height:5rem;color:var(--tinta-2)}
+@media(max-width:44rem){
+ .tri-revisao>summary{padding:3.25rem 1rem 1rem}
+ .tri-opcoes{top:.5rem;left:1rem;right:1rem;justify-content:flex-end}
+ .tri-preview{padding:0 1rem 1rem}
+ .tri-acoes .btn{min-height:2.75rem}
+ .tri-cabeca{gap:.35rem .5rem}
+}
+
+/* Ferramentas secundárias recolhem no celular; a leitura vem primeiro. */
+.tri-ferramentas>summary{display:none;cursor:pointer;font-weight:500}
+.tri-ferramentas{margin-bottom:.75rem}
+.tri-ferramentas[hidden]{display:none}
+@media(max-width:44rem){
+ .tri-ferramentas>summary{display:list-item;min-height:2.75rem;padding:.65rem 0}
+ .tri-ferramentas .filtros{margin-top:.5rem}
+ #triagem-totais{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+ #triagem-totais .mudo{font-size:var(--fs-0)}
+ .tri-ferramentas .lote-proj{padding-top:.5rem}
+}

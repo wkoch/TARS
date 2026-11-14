@@ -1,6 +1,11 @@
 package invariantes_test
 
 import (
+	"bytes"
+	"go/ast"
+	"go/format"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -54,7 +59,7 @@ func TestSemEnvioParaFora(t *testing.T) {
 func TestImapSomenteLeitura(t *testing.T) {
 	proibidos := []string{".Store(", ".Copy(", ".Move(", ".Expunge(", ".Append(", ".Create(", ".Delete(", ".Rename(", ".Subscribe("}
 	for _, arq := range listarGo(t) {
-		if !strings.Contains(arq, "fonte/imap") {
+		if !strings.Contains(filepath.ToSlash(arq), "fonte/imap") {
 			continue
 		}
 		if strings.HasSuffix(arq, "_test.go") {
@@ -62,10 +67,11 @@ func TestImapSomenteLeitura(t *testing.T) {
 		}
 		c := conteudo(t, arq)
 		usaCliente := strings.Contains(c, "imapclient.")
-		// A única exceção: Move em lixeira.go (conferida a fundo em TestLixeiraEhAUnicaExcecao).
+		// Exceções aprovadas: MOVE no executor e somente Seen ao arquivar.
 		ehLixeira := strings.HasSuffix(filepath.ToSlash(arq), "internal/fonte/imap/lixeira.go")
+		ehArquivo := strings.HasSuffix(filepath.ToSlash(arq), "internal/fonte/imap/arquivo.go")
 		for _, p := range proibidos {
-			if ehLixeira && p == ".Move(" {
+			if (ehLixeira && p == ".Move(") || (ehArquivo && p == ".Store(") {
 				continue
 			}
 			for _, linha := range strings.Split(c, "\n") {
@@ -464,5 +470,69 @@ func TestComandosExternosRestritos(t *testing.T) {
 		if !strings.Contains(p, "internal/conversor/") && !strings.HasSuffix(p, "cmd/tars/main.go") {
 			t.Errorf("%s: comando externo fora do navegador ou conversor", arq)
 		}
+	}
+}
+
+// A exceção nova não libera STORE genérico: só UID +FLAGS.SILENT (Seen)
+// no método da conexão própria usado para arquivar após clique do dono.
+func TestStoreSomenteSeenAoArquivar(t *testing.T) {
+	const alvo = "internal/fonte/imap/arquivo.go"
+	fs := token.NewFileSet()
+	total := 0
+	texto := func(n ast.Node) string {
+		var b bytes.Buffer
+		if err := format.Node(&b, fs, n); err != nil {
+			t.Fatal(err)
+		}
+		return regexp.MustCompile(`\s+`).ReplaceAllString(b.String(), "")
+	}
+	for _, arq := range listarGo(t) {
+		if !strings.Contains(filepath.ToSlash(arq), "internal/fonte/imap/") {
+			continue
+		}
+		f, err := parser.ParseFile(fs, arq, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range f.Decls {
+			fn, ok := d.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
+				continue
+			}
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				chamada, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				sel, ok := chamada.Fun.(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Store" {
+					return true
+				}
+				total++
+				if !strings.HasSuffix(filepath.ToSlash(arq), alvo) || fn.Name.Name != "MarcarLidos" || fn.Recv == nil || texto(fn.Recv.List[0].Type) != "*escritorReal" {
+					t.Errorf("%s: STORE fora da única exceção aprovada", arq)
+					return true
+				}
+				if texto(sel.X) != "e.cl.c" || len(chamada.Args) != 3 {
+					t.Error("STORE precisa usar a conexão própria e os argumentos fixos")
+					return true
+				}
+				if texto(chamada.Args[0]) != "set" || texto(chamada.Args[2]) != "nil" {
+					t.Error("STORE deve usar o conjunto de UIDs aprovado e nenhuma opção extra")
+				}
+				const flags = "&gimap.StoreFlags{Op:gimap.StoreFlagsAdd,Silent:true,Flags:[]gimap.Flag{gimap.FlagSeen}}"
+				if texto(chamada.Args[1]) != flags {
+					t.Error("STORE só pode acrescentar Seen em modo Silent; outras flags/operações são proibidas")
+				}
+				corpo := texto(fn.Body)
+				if !strings.Contains(corpo, "varsetgimap.UIDSet") || !strings.Contains(corpo, "set.AddNum(gimap.UID(u))") {
+					t.Error("STORE precisa de UIDSet, nunca números de sequência")
+				}
+				return true
+			})
+		}
+	}
+	if total != 1 {
+		t.Errorf("queria exatamente uma escrita de flags restrita a Seen; há %d", total)
 	}
 }
