@@ -214,6 +214,20 @@ Vale a pena, com custo desprezível, e é a forma de escolher `ia.modelo_triagem
 
 ---
 
+### 6.9 Verificado com chave real em 2026-11-14
+
+Chamadas reais, com uma chave descartável do dono (gasto total abaixo de US$ 0,01; a chave não foi gravada em lugar nenhum):
+
+- **Lista de modelos:** `GET https://openrouter.ai/api/v1/models` (sem chave) traz os 11 ids de texto da lista aprovada, com `pricing.prompt` e `pricing.completion` (US$ por token) e `supported_parameters`. Todos aceitam `tools`, `structured_outputs`, `response_format` e `reasoning`. O `~typesafe/jev-latest` **não aparece nessa lista** (modelo de decisões): o validador da 6.1 não pode exigir que o Jev esteja nela.
+- **Preços por milhão de tokens (entrada / saída), no dia:** haiku-latest e gpt-luna-latest 0,10 / 0,50; gemini-3.8-flash 0,825 / 4,125; gpt-terra-latest 1,00 / 5,00; gemini-4-hydrogen 1,50 / 7,50; sonnet-latest, gpt-sol-latest, kimi-k3.1-pro, gemini-4-argon e gemini-4-carbon 2,00 / 10,00; opus-latest 4,00 / 20,00; Jev 0,042 / 0. Sempre ler de novo do OpenRouter.
+- **Retenção zero:** os 11 modelos de texto responderam com `provider.zdr=true`, `data_collection="deny"`, `require_parameters=true` (atendidos por Amazon Bedrock, Azure, Fireworks e Google). Nenhum falhou por falta de endpoint ZDR. Se algum dia der erro de "nenhum endpoint casa com a política de dados", é o sinal de que o modelo saiu do ZDR: tratar como falha visível (6.5) e **nunca** repetir sem o filtro.
+- **Jev na Decisions API:** `POST /api/alpha/decisions` respondeu 200, com e sem `provider.zdr`. Formato real: `answers.<id>` com `noul` (0 a 1); `score` contínuo (ex.: 3,55) mais `legend`, `probabilities` por nível e `confidence`; `choice` mais `probabilities` e `confidence`. Mais `usage.input_tokens`, `usage.output_tokens`, `usage.cost`, `provider` (`TypeSafe`) e `model` (`typesafe/jev-1.14-20261014`). Latência de 400 a 700 ms. Quatro perguntas sobre um e-mail de uma linha custaram US$ 0,000023 (cerca de 550 tokens de entrada, a maior parte é o formato das perguntas): mil itens saem por uns US$ 0,02.
+- **Efeito prático da confiança:** num e-mail claramente urgente, a urgência veio 3,55 com confiança 0,62, mas a ação "responder" contra "decidir" ficou 0,49 contra 0,45 (confiança 0,36). Por isso a regra da 6.3: confiança baixa vira "sem opinião" e não preenche campo.
+- **Aceitação do `provider` pela Decisions API** não prova que a retenção zero é aplicada ali (o endpoint consta como ZDR na página do OpenRouter, e o provedor declara não reter); anotar como declaração do provedor.
+- **Cuidado de custo:** modelos com raciocínio gastam tokens invisíveis mesmo num "ok" (o Kimi custou 10 vezes o Sonnet num pedido igual). Na triagem e nos planos mandar `reasoning` no esforço mínimo e `max_tokens` justo, e deixar o benchmark (6.7) medir.
+
+---
+
 ## 7. Invariantes novas (`internal/invariantes_test.go`, só acrescentar)
 
 - Nenhum arquivo fora de `internal/ia` importa `net/http` para chamar `openrouter.ai`.
