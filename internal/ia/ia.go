@@ -1,0 +1,320 @@
+// Package ia é a única porta do TARS para modelos de linguagem. Só fala com
+// openrouter.ai, só por provedores de retenção zero, com o texto mascarado,
+// e registra cada chamada (modelo, custo, resultado) em chamada_ia.
+//
+// A IA aqui não executa nada: recebe texto (ou perguntas tipadas) e devolve
+// texto (ou respostas tipadas). Nenhum pedido leva ferramentas nesta etapa.
+package ia
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"tars/internal/dados"
+)
+
+// Hospedagem e caminhos: nada além disto é chamado.
+const (
+	HostOpenRouter  = "openrouter.ai"
+	BaseOpenRouter  = "https://" + HostOpenRouter
+	CaminhoChat     = "/api/v1/chat/completions"
+	CaminhoDecisoes = "/api/alpha/decisions"
+)
+
+// Erros que a tela mostra com texto próprio.
+var (
+	ErrDesligada      = errors.New("a IA está desligada")
+	ErrSemChave       = errors.New("falta a chave do OpenRouter")
+	ErrModeloFora     = errors.New("modelo fora da lista aprovada")
+	ErrTeto           = errors.New("teto de gasto atingido")
+	ErrHostNaoPermite = errors.New("host não permitido")
+)
+
+// Cliente faz as chamadas. Uma por vez no programa todo.
+type Cliente struct {
+	db      *sql.DB
+	http    *http.Client
+	chave   func() (string, error)
+	agora   func() time.Time
+	esperas []time.Duration
+	mu      sync.Mutex
+}
+
+// transporteSeguro recusa qualquer host diferente de openrouter.ai.
+type transporteSeguro struct{ base http.RoundTripper }
+
+func (t transporteSeguro) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.URL.Hostname() != HostOpenRouter && !permitirTeste(r) {
+		return nil, fmt.Errorf("%w: %s", ErrHostNaoPermite, r.URL.Host)
+	}
+	return t.base.RoundTrip(r)
+}
+
+// permitirTeste é falso em produção; os testes trocam o Transport inteiro, nunca a URL.
+func permitirTeste(*http.Request) bool { return false }
+
+// Novo cria o cliente; chave devolve a chave do OpenRouter (do cofre).
+func Novo(db *sql.DB, chave func() (string, error)) *Cliente {
+	return &Cliente{
+		db:      db,
+		http:    &http.Client{Timeout: 90 * time.Second, Transport: transporteSeguro{base: http.DefaultTransport}},
+		chave:   chave,
+		agora:   time.Now,
+		esperas: []time.Duration{5 * time.Second, 20 * time.Second},
+	}
+}
+
+// UsarTransporte troca o transporte de rede (só para testes).
+func (c *Cliente) UsarTransporte(rt http.RoundTripper) {
+	c.http.Transport = rt
+}
+
+// UsarEsperas troca as esperas entre tentativas (só para testes).
+func (c *Cliente) UsarEsperas(e []time.Duration) { c.esperas = e }
+
+// UsarRelogio troca o relógio (só para testes).
+func (c *Cliente) UsarRelogio(f func() time.Time) { c.agora = f }
+
+func (c *Cliente) cfg() map[string]string {
+	m, err := dados.ObterConfig(c.db)
+	if err != nil {
+		return map[string]string{}
+	}
+	return m
+}
+
+// Ativa diz se a IA está ligada.
+func (c *Cliente) Ativa() bool { return c.cfg()["ia.ativa"] == "true" }
+
+// Aprovados devolve a lista de modelos aprovados, um por linha na configuração.
+func Aprovados(cfg map[string]string) []string {
+	var out []string
+	for _, l := range strings.Split(cfg["ia.modelos_aprovados"], "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func aprovado(cfg map[string]string, modelo string) bool {
+	for _, m := range Aprovados(cfg) {
+		if m == modelo {
+			return true
+		}
+	}
+	return false
+}
+
+// Pedido é o que quem chama informa.
+type Pedido struct {
+	Finalidade string // teste, triagem, prompt, biblioteca, avaliacao, agente
+	Modelo     string
+	Sistema    string
+	Usuario    string
+	MaxTokens  int
+	ItemID     *int64
+	PromptID   *int64
+}
+
+// Resposta é o que volta de uma chamada de texto.
+type Resposta struct {
+	Texto     string
+	Provedor  string
+	Modelo    string
+	TokensIn  int
+	TokensOut int
+	CustoUSD  float64
+	Duracao   time.Duration
+}
+
+type usoResp struct {
+	PromptTokens     int     `json:"prompt_tokens"`
+	CompletionTokens int     `json:"completion_tokens"`
+	InputTokens      int     `json:"input_tokens"`
+	OutputTokens     int     `json:"output_tokens"`
+	Cost             float64 `json:"cost"`
+}
+
+func (u usoResp) entrada() int {
+	if u.PromptTokens > 0 {
+		return u.PromptTokens
+	}
+	return u.InputTokens
+}
+
+func (u usoResp) saida() int {
+	if u.CompletionTokens > 0 {
+		return u.CompletionTokens
+	}
+	return u.OutputTokens
+}
+
+// provedorRetencaoZero é o bloco que vai em todo pedido: só provedores que não guardam o texto.
+func provedorRetencaoZero() map[string]any {
+	return map[string]any{"zdr": true, "data_collection": "deny", "require_parameters": true, "allow_fallbacks": true}
+}
+
+// prepara confere tudo o que vale antes de gastar: ligada, chave, modelo aprovado, teto.
+func (c *Cliente) prepara(finalidade, modelo string, itemID, promptID *int64) (string, map[string]string, error) {
+	cfg := c.cfg()
+	if cfg["ia.ativa"] != "true" && finalidade != "teste" && finalidade != "avaliacao" {
+		return "", cfg, ErrDesligada
+	}
+	chave, err := c.chave()
+	if err != nil {
+		return "", cfg, err
+	}
+	if chave == "" {
+		return "", cfg, ErrSemChave
+	}
+	if !aprovado(cfg, modelo) {
+		return "", cfg, fmt.Errorf("%w: %s", ErrModeloFora, modelo)
+	}
+	if dia, mes := c.Gasto(); excedeu(cfg, dia, mes) != "" {
+		c.registrar(finalidade, modelo, "", usoResp{}, 0, "teto", excedeu(cfg, dia, mes), itemID, promptID)
+		return "", cfg, fmt.Errorf("%w (%s)", ErrTeto, excedeu(cfg, dia, mes))
+	}
+	return chave, cfg, nil
+}
+
+func excedeu(cfg map[string]string, dia, mes float64) string {
+	if t, err := strconv.ParseFloat(cfg["ia.teto_dia_usd"], 64); err == nil && t > 0 && dia >= t {
+		return fmt.Sprintf("dia: US$ %.2f", t)
+	}
+	if t, err := strconv.ParseFloat(cfg["ia.teto_mes_usd"], 64); err == nil && t > 0 && mes >= t {
+		return fmt.Sprintf("mês: US$ %.2f", t)
+	}
+	return ""
+}
+
+// Chat faz uma chamada de texto.
+func (c *Cliente) Chat(ctx context.Context, p Pedido) (*Resposta, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	chave, cfg, err := c.prepara(p.Finalidade, p.Modelo, p.ItemID, p.PromptID)
+	if err != nil {
+		return nil, err
+	}
+	usuario, sistema := p.Usuario, p.Sistema
+	if cfg["ia.mascarar"] != "false" {
+		usuario, sistema = Mascarar(usuario), Mascarar(sistema)
+	}
+	max := p.MaxTokens
+	if max <= 0 {
+		max = 800
+	}
+	msgs := []map[string]string{}
+	if sistema != "" {
+		msgs = append(msgs, map[string]string{"role": "system", "content": sistema})
+	}
+	msgs = append(msgs, map[string]string{"role": "user", "content": usuario})
+	corpo := map[string]any{
+		"model": p.Modelo, "messages": msgs, "temperature": 0.2, "max_tokens": max,
+		"provider": provedorRetencaoZero(), "usage": map[string]any{"include": true},
+	}
+	if r := cfg["ia.raciocinio"]; r != "" {
+		corpo["reasoning"] = map[string]any{"effort": r}
+	}
+	var saida struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+		Provider string  `json:"provider"`
+		Model    string  `json:"model"`
+		Usage    usoResp `json:"usage"`
+	}
+	ini := c.agora()
+	if err := c.enviar(ctx, CaminhoChat, chave, corpo, &saida); err != nil {
+		c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), p.ItemID, p.PromptID)
+		return nil, err
+	}
+	dur := c.agora().Sub(ini)
+	if len(saida.Choices) == 0 {
+		c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", p.ItemID, p.PromptID)
+		return nil, errors.New("resposta sem conteúdo")
+	}
+	c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "ok", "", p.ItemID, p.PromptID)
+	return &Resposta{
+		Texto: saida.Choices[0].Message.Content, Provedor: saida.Provider, Modelo: saida.Model,
+		TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur,
+	}, nil
+}
+
+// enviar faz o POST com até 2 novas tentativas em 429 e 5xx (4xx não repete).
+func (c *Cliente) enviar(ctx context.Context, caminho, chave string, corpo any, saida any) error {
+	b, err := json.Marshal(corpo)
+	if err != nil {
+		return err
+	}
+	var ultimo error
+	for tentativa := 0; tentativa <= len(c.esperas); tentativa++ {
+		if tentativa > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(c.esperas[tentativa-1]):
+			}
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, BaseOpenRouter+caminho, bytes.NewReader(b))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Authorization", "Bearer "+chave)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Title", "TARS")
+		resp, err := c.http.Do(req)
+		if err != nil {
+			if errors.Is(err, ErrHostNaoPermite) {
+				return err
+			}
+			ultimo = fmt.Errorf("rede: %w", err)
+			continue
+		}
+		dados, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
+			ultimo = fmt.Errorf("OpenRouter respondeu %d: %s", resp.StatusCode, resumo(dados))
+			continue
+		}
+		if resp.StatusCode != http.StatusOK {
+			return fmt.Errorf("OpenRouter respondeu %d: %s", resp.StatusCode, resumo(dados))
+		}
+		if err := json.Unmarshal(dados, saida); err != nil {
+			return fmt.Errorf("resposta ilegível: %w", err)
+		}
+		return nil
+	}
+	return ultimo
+}
+
+func resumo(b []byte) string {
+	s := strings.Join(strings.Fields(string(b)), " ")
+	if len(s) > 240 {
+		s = s[:240] + "…"
+	}
+	return s
+}
+
+// registrar grava a chamada. Nunca guarda o texto enviado nem o recebido.
+func (c *Cliente) registrar(finalidade, modelo, provedor string, u usoResp, dur time.Duration, status, erro string, itemID, promptID *int64) {
+	var e any
+	if erro != "" {
+		e = erro
+	}
+	_, _ = c.db.Exec(`INSERT INTO chamada_ia(em, finalidade, modelo, provedor, tokens_entrada, tokens_saida, custo_usd, duracao_ms, status, erro, item_id, prompt_id)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+		c.agora().UTC().Format(time.RFC3339), finalidade, modelo, provedor, u.entrada(), u.saida(), u.Cost, dur.Milliseconds(), status, e, itemID, promptID)
+}

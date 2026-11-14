@@ -164,6 +164,15 @@ var configPadrao = [][2]string{
 	{"painel.porta", "7879"},
 	{"painel.mostrar_titulos", "false"},
 	{"atualizacao.modo", "automatico"},
+	{"ia.ativa", "false"},
+	{"ia.modelo_triagem", ""},
+	{"ia.modelo_forte", ""},
+	{"ia.modelos_aprovados", "~typesafe/jev-latest\n~anthropic/claude-haiku-latest\n~anthropic/claude-sonnet-latest\n~anthropic/claude-opus-latest\n~openai/gpt-luna-latest\n~openai/gpt-sol-latest\n~openai/gpt-terra-latest\nmoonshotai/kimi-k3.1-pro\ngoogle/gemini-4-argon\ngoogle/gemini-4-carbon\ngoogle/gemini-4-hydrogen\ngoogle/gemini-3.8-flash"},
+	{"ia.teto_dia_usd", "1.00"},
+	{"ia.teto_mes_usd", "20.00"},
+	{"ia.mascarar", "true"},
+	{"ia.raciocinio", ""},
+	{"ia.testado_em", ""},
 }
 
 func fatiar(sql string) []string {

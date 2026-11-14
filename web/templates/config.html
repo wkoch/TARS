@@ -138,6 +138,35 @@
 </section>
 {{end}}
 
+{{if eq .Aba "ia"}}
+<section class="cartao" id="ia">
+ <h2>IA</h2>
+ <p class="mudo">A IA lê texto e devolve texto: não executa nada. Todo pedido sai mascarado (CPF, CNPJ, e-mail, telefone) e só por provedores de <b>retenção zero</b> do OpenRouter. O custo do dia e do mês fica sempre no rodapé; falha de modelo aparece numa faixa, nunca em silêncio.</p>
+ <form hx-post="/config/ia" hx-target="find .status" hx-swap="outerHTML">
+  <label class="campo">Chave do OpenRouter <span class="mudo">({{.IAChave}})</span><input type="password" name="chave" autocomplete="off" placeholder="sk-or-… (só preencha para trocar)"></label>
+  <label class="campo">Modelos aprovados (um id por linha; só estes podem ser usados)<textarea name="aprovados" rows="8" spellcheck="false">{{.IAAprovadosTexto}}</textarea></label>
+  <div class="grade-campos">
+   <label class="campo">Modelo da triagem (barato e rápido)<select name="modelo_triagem"><option value="">Nenhum</option>{{range .IAAprovados}}<option value="{{.}}" {{if eq . $.Cfg.ia_modelo_triagem}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+   <label class="campo">Modelo forte (planos e textos)<select name="modelo_forte"><option value="">Nenhum</option>{{range .IAAprovados}}<option value="{{.}}" {{if eq . $.Cfg.ia_modelo_forte}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+   <label class="campo">Teto por dia (US$)<input name="teto_dia" value="{{.Cfg.ia_teto_dia_usd}}" size="6" inputmode="decimal"></label>
+   <label class="campo">Teto por mês (US$)<input name="teto_mes" value="{{.Cfg.ia_teto_mes_usd}}" size="6" inputmode="decimal"></label>
+   <label class="campo">Esforço de raciocínio<select name="raciocinio"><option value="" {{if eq .Cfg.ia_raciocinio ""}}selected{{end}}>Padrão do modelo</option><option value="minimal" {{if eq .Cfg.ia_raciocinio "minimal"}}selected{{end}}>Mínimo (mais barato)</option><option value="low" {{if eq .Cfg.ia_raciocinio "low"}}selected{{end}}>Baixo</option><option value="medium" {{if eq .Cfg.ia_raciocinio "medium"}}selected{{end}}>Médio</option></select></label>
+  </div>
+  <label class="marca-linha"><input type="checkbox" name="mascarar" value="true" {{if ne .Cfg.ia_mascarar "false"}}checked{{end}}> Mascarar CPF, CNPJ, e-mail e telefone antes de enviar</label>
+  <label class="marca-linha"><input type="checkbox" name="ativa" value="true" {{if eq .Cfg.ia_ativa "true"}}checked{{end}}> IA ligada {{if not .IATestadoEm}}<span class="mudo">(faça o teste antes)</span>{{end}}</label>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+<section class="cartao">
+ <h2>Testar conexão</h2>
+ <p class="mudo">Pede “Responda apenas: ok” ao modelo escolhido (ou faz uma pergunta curta ao Jev) e mostra quem atendeu, quanto custou e quanto demorou. Salve a chave antes.</p>
+ <form hx-post="/config/ia/testar" hx-target="find .status" hx-swap="outerHTML">
+  <label class="campo">Modelo<select name="modelo_teste">{{range .IAAprovados}}<option value="{{.}}" {{if eq . $.Cfg.ia_modelo_triagem}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+  <div class="form-linha"><button class="btn" type="submit">Testar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
+{{end}}
+
 {{if eq .Aba "acesso"}}
 <section class="cartao" id="senha">
  <h2>Sua senha</h2>

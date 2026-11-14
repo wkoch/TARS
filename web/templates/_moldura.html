@@ -18,6 +18,7 @@
 <a href="/triagem" {{if eq .Nav "triagem"}}aria-current="page"{{end}}>Triagem{{if .NovosNav}}<span class="n">{{.NovosNav}}</span>{{end}}</a>
 <a href="/faxina" {{if eq .Nav "faxina"}}aria-current="page"{{end}}>Faxina</a>
 <a href="/projetos" {{if eq .Nav "projetos"}}aria-current="page"{{end}}>Projetos</a>
+{{if .IAAtiva}}<a href="/ia" {{if eq .Nav "ia"}}aria-current="page"{{end}}>IA</a>{{end}}
 <a href="/config" {{if eq .Nav "config"}}aria-current="page"{{end}}>Configuração</a>
 </nav>
 <a class="frescor" href="/frescor" title="{{.FrescorDetalhe}}">
@@ -26,6 +27,7 @@
 <form class="sair" action="/sair" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">Sair</button></form>
 </div></header>
 {{if .AvisoAtualizacao}}<div class="aviso-versao" role="status"><span>Nova versão <b>{{.AvisoAtualizacao.Nova}}</b> disponível{{if .AvisoAtualizacao.Pronta}} e já baixada: reinicie o TARS para usar{{end}}.</span><a class="btn peq" href="/config?aba=atualizacao">Ver atualização</a></div>{{end}}
+{{if .AvisoIA}}<div class="aviso-ia {{.AvisoIA.Tipo}}" role="alert"><span>{{.AvisoIA.Texto}}</span><a class="btn peq" href="/ia">Ver em IA</a></div>{{end}}
 <main><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "inicio-simples"}}<!DOCTYPE html>
@@ -44,5 +46,6 @@
 <main><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "fim"}}</main>
+{{if .CustoIA}}<footer class="rodape-ia"><a href="/ia" class="{{.CustoIA.Tom}}" title="Gasto com a IA">IA hoje US$ {{.CustoIA.Dia}} · mês US$ {{.CustoIA.Mes}}</a></footer>{{end}}
 </body>
 </html>{{end}}

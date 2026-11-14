@@ -335,11 +335,41 @@ func TestSaidasParaARede(t *testing.T) {
 		if strings.Contains(c, "http.Post(") || strings.Contains(c, "http.PostForm(") {
 			t.Errorf("%s: o TARS não envia nada para fora", arq)
 		}
-		if strings.Contains(c, "http.NewRequest") && !strings.Contains(arq, "atualizacao") && !strings.Contains(arq, "fonte") {
+		if strings.Contains(c, "http.NewRequest") && !strings.Contains(arq, "atualizacao") && !strings.Contains(arq, "fonte") && !strings.Contains(filepath.ToSlash(arq), "internal/ia/") {
 			t.Errorf("%s: requisição HTTP de saída fora do atualizador", arq)
 		}
 		if strings.Contains(arq, "atualizacao") && strings.Contains(c, "http.MethodPost") {
 			t.Errorf("%s: o atualizador só faz GET", arq)
 		}
+	}
+}
+
+// A IA: openrouter.ai só aparece em internal/ia, e o código de produção de lá nunca pede
+// ferramentas ("tools", "tool_choice", "functions", "plugins") nem manda corpo sem retenção zero.
+func TestIASoFalaComOpenRouterESemFerramentas(t *testing.T) {
+	achou := false
+	for _, arq := range listarGo(t) {
+		c := codigoSemComentarios(conteudo(t, arq))
+		dentro := strings.Contains(filepath.ToSlash(arq), "internal/ia/")
+		if !dentro && strings.Contains(c, "openrouter.ai") {
+			t.Errorf("%s: o endereço do OpenRouter só pode aparecer em internal/ia", arq)
+		}
+		if !dentro {
+			continue
+		}
+		achou = true
+		for _, proibida := range []string{`"tools"`, `"tool_choice"`, `"functions"`, `"plugins"`} {
+			if strings.Contains(c, proibida) {
+				t.Errorf("%s: a IA não pode pedir %s nesta etapa", arq, proibida)
+			}
+		}
+		if strings.Contains(arq, "ia.go") || strings.Contains(arq, "decisoes.go") {
+			if !strings.Contains(c, `"zdr": true`) || !strings.Contains(c, `"data_collection"`) {
+				t.Errorf("%s: todo pedido tem de exigir retenção zero", arq)
+			}
+		}
+	}
+	if !achou {
+		t.Fatal("pacote internal/ia não encontrado")
 	}
 }

@@ -563,3 +563,16 @@ a.capa:active{background:var(--folha-2)}
 details.nao-feito summary{list-style:none}
 details.nao-feito summary::-webkit-details-marker{display:none}
 details.nao-feito[open] summary{margin-bottom:.75rem}
+
+/* ===== IA: faixa de falha, custo no rodapé, tela de uso ===== */
+.aviso-ia{display:flex;gap:1rem;align-items:center;justify-content:center;flex-wrap:wrap;padding:.5rem 1rem;font-size:var(--fs-1);background:var(--ocre-suave);color:var(--ocre)}
+.aviso-ia.teto{background:var(--vermelho-suave);color:var(--vermelho)}
+.aviso-ia .btn{border-color:currentColor;color:inherit;background:transparent}
+.rodape-ia{max-width:84rem;margin:0 auto;padding:0 2rem 1.5rem;text-align:right;font-size:var(--fs-0)}
+.rodape-ia a{color:var(--tinta-3);text-decoration:none}
+.rodape-ia a:hover{color:var(--tinta);text-decoration:underline}
+.rodape-ia a.aviso{color:var(--ocre)}
+.rodape-ia a.teto{color:var(--vermelho);font-weight:600}
+.ia-duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:1rem;margin-top:1rem}
+.cartao+.ia-duas,.ia-duas+.cartao{margin-top:1rem}
+textarea[name=aprovados]{font-family:var(--mono);font-size:var(--fs-0);min-height:9rem}

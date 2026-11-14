@@ -14,8 +14,10 @@ import (
 	"tars/internal/acesso"
 	"tars/internal/atualizacao"
 	"tars/internal/dados"
+	"tars/internal/ia"
 	"tars/internal/itens"
 	"tars/internal/painel"
+	"tars/internal/segredo"
 	webfs "tars/web"
 )
 
@@ -33,6 +35,7 @@ type Servidor struct {
 	exigirLogin bool
 	atualizador *atualizacao.Atualizador
 	painel      *painel.Painel
+	ia          *ia.Cliente
 }
 
 func (s *Servidor) Agendar(fn func() error) {
@@ -111,6 +114,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		tpls:     tpls,
 		tokenExt: &tokenExtensao{hex: carregarTokenExtensao()},
 		acesso:   acesso.Novo(db),
+		ia:       ia.Novo(db, segredo.LerOpenRouter),
 		// Sempre ligado em produção; só os testes que não tratam de login o desligam.
 		exigirLogin: true,
 	}
@@ -280,6 +284,15 @@ func (s *Servidor) dadosBase(pagina, titulo string) map[string]any {
 			d["AvisoAtualizacao"] = e
 		}
 	}
+	if s.ia != nil {
+		if a := s.ia.Aviso(); a != nil {
+			d["AvisoIA"] = a
+		}
+		if c := s.ia.Custo(); c != nil {
+			d["CustoIA"] = c
+			d["IAAtiva"] = true
+		}
+	}
 	return d
 }
 
@@ -308,6 +321,8 @@ func navDe(pagina string) string {
 		return "projetos"
 	case "config.html":
 		return "config"
+	case "ia.html":
+		return "ia"
 	}
 	return ""
 }

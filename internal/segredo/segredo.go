@@ -68,3 +68,26 @@ func LerExtensao() (string, error) {
 	}
 	return token, nil
 }
+
+// GuardarOpenRouter grava a chave do OpenRouter no cofre (serviço TARS, usuário "openrouter").
+func GuardarOpenRouter(chave string) error {
+	if chave == "" {
+		return fmt.Errorf("chave vazia")
+	}
+	if err := keyring.Set(Servico, "openrouter", chave); err != nil {
+		return fmt.Errorf("guardar chave no cofre: %w", err)
+	}
+	return nil
+}
+
+// LerOpenRouter lê a chave do cofre. Vazio = nunca guardada.
+func LerOpenRouter() (string, error) {
+	chave, err := keyring.Get(Servico, "openrouter")
+	if err == keyring.ErrNotFound {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("ler chave do cofre: %w", err)
+	}
+	return chave, nil
+}

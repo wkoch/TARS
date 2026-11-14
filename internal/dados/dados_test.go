@@ -14,7 +14,7 @@ func TestAbrirAplicaMigracaoEConfig(t *testing.T) {
 	}
 	defer db.Close()
 	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM fonte`).Scan(&n); err != nil || n != 5 {
+	if err := db.QueryRow(`SELECT COUNT(*) FROM fonte`).Scan(&n); err != nil || n != 6 { // imap, notas, manual, eprotocolo, workflow e ia
 		t.Fatalf("fontes = %d, err = %v", n, err)
 	}
 	cfg, err := ObterConfig(db)

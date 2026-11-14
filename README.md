@@ -91,6 +91,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
   escolheu para hoje, sem menu, fila nem frescor.
 - **Triagem** agora mostra os 25 mais importantes por vez, com filtro por tipo,
   busca e "Mostrar mais".
+- **IA (etapa 1).** Configuração → IA: chave do OpenRouter no cofre, lista de modelos aprovados, tetos de gasto e teste de conexão. Todo pedido sai mascarado e só por provedores de retenção zero. O custo do dia e do mês fica no rodapé, e falha de modelo aparece numa faixa até 3 acertos seguidos. Ainda não há triagem nem plano de ações (veja `docs/spec-v0.3-agente.md`).
 - **Atualização.** A cada 6 horas o TARS consulta a última release no GitHub;
   se houver versão mais nova, baixa, confere o SHA-256 e troca o executável
   (ou só avisa, à sua escolha). Reinicie para usar a nova versão. Ao publicar
