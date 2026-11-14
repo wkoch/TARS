@@ -29,8 +29,7 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 	}
 	rep := foco.Novo(s.db)
 	hoje := hojeLocal()
-	if pend := rep.FechamentoPendente(); pend != "" && pend != hoje {
-		http.Redirect(w, r, "/fechamento?data="+pend, http.StatusSeeOther)
+	if s.exigirFechamento(w, r) {
 		return
 	}
 	if !rep.DiaAberto(hoje) {
@@ -50,6 +49,23 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, "hoje.html", base{Titulo: "Hoje"}, d)
+}
+
+// exigirFechamento manda para o fechamento da folha esquecida mais antiga, se houver.
+// Só depois de fechá-la se chega à folha de hoje. Devolve true quando já respondeu.
+func (s *Servidor) exigirFechamento(w http.ResponseWriter, r *http.Request) bool {
+	pend := foco.Novo(s.db).FechamentoPendente(hojeLocal())
+	if pend == "" {
+		return false
+	}
+	destino := "/fechamento?data=" + pend
+	if HX(r) {
+		w.Header().Set("HX-Redirect", destino)
+		w.WriteHeader(http.StatusNoContent)
+		return true
+	}
+	http.Redirect(w, r, destino, http.StatusSeeOther)
+	return true
 }
 
 // HX diz se a requisição veio do HTMX.
@@ -160,6 +176,9 @@ func (s *Servidor) abrirTela(w http.ResponseWriter, r *http.Request, hoje string
 }
 
 func (s *Servidor) diaAbrir(w http.ResponseWriter, r *http.Request) {
+	if s.exigirFechamento(w, r) {
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "formulário inválido", http.StatusBadRequest)
 		return
@@ -245,6 +264,9 @@ func (s *Servidor) escolhaTrocar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Servidor) diaAdicionar(w http.ResponseWriter, r *http.Request) {
+	if s.exigirFechamento(w, r) {
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "formulário inválido", http.StatusBadRequest)
 		return
@@ -353,7 +375,8 @@ func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
 		}
 	}
 	return map[string]any{
-		"Data": data, "Folha": montarFolha(s.db, data), "FolhaExtra": "folha-sai",
+		"Atrasada": data < hojeLocal(),
+		"Data":     data, "Folha": montarFolha(s.db, data), "FolhaExtra": "folha-sai",
 		"Modo": "fech", "Linhas": fech, "Feitos": feitos, "Total": len(fech),
 		"Pendentes": pend, "Justificados": justif,
 		"ResumoTexto": textoFechResumo(feitos, justif, pend),
@@ -404,14 +427,10 @@ func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := hojeLocal()
-	if p := rep.FechamentoPendente(); p != "" {
-		data = p
-	} else {
-		var d string
-		_ = s.db.QueryRow(`SELECT data FROM escolha WHERE id = ?`, id).Scan(&d)
-		if d != "" {
-			data = d
-		}
+	var dataEscolha string
+	_ = s.db.QueryRow(`SELECT data FROM escolha WHERE id = ?`, id).Scan(&dataEscolha)
+	if dataEscolha != "" {
+		data = dataEscolha
 	}
 	_ = id
 	d, err := s.dadosFechamento(data)
@@ -434,20 +453,30 @@ func (s *Servidor) fragmentoFechamento(w http.ResponseWriter, d map[string]any) 
 	b.WriteString(`<h2>Como foi</h2><p class="mudo">` + templateEscape(d["ResumoTexto"].(string)) + `</p>`)
 	b.WriteString(`<div class="form-linha">`)
 	pend, _ := d["Pendentes"].(int)
+	dataStr, _ := d["Data"].(string)
+	atrasada, _ := d["Atrasada"].(bool)
 	if pend > 0 {
 		b.WriteString(`<button class="btn tinta" disabled>Fechar e destacar a folha</button>`)
 	} else {
-		b.WriteString(`<form action="/dia/fechar" method="post"><input type="hidden" name="csrf" value="` + s.csrf + `"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>`)
+		b.WriteString(`<form action="/dia/fechar" method="post"><input type="hidden" name="csrf" value="` + s.csrf + `"><input type="hidden" name="data" value="` + templateEscape(dataStr) + `"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>`)
 	}
-	b.WriteString(`<a class="btn leve" href="/">Voltar ao dia</a></div></div>`)
+	if !atrasada {
+		b.WriteString(`<a class="btn leve" href="/">Voltar ao dia</a>`)
+	}
+	b.WriteString(`</div></div>`)
 	w.Write([]byte(b.String()))
 }
 
 func (s *Servidor) diaFechar(w http.ResponseWriter, r *http.Request) {
 	rep := foco.Novo(s.db)
 	data := hojeLocal()
-	if p := rep.FechamentoPendente(); p != "" {
+	if p := rep.FechamentoPendente(data); p != "" {
 		data = p
+	}
+	if d := strings.TrimSpace(r.FormValue("data")); d != "" {
+		if _, err := time.Parse("2006-01-02", d); err == nil {
+			data = d
+		}
 	}
 	if err := rep.FecharDia(data); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

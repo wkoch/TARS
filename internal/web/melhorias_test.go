@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"tars/internal/foco"
 )
 
 func criarItens(t *testing.T, s *Servidor, n int, tipo string) []string {
@@ -410,5 +412,80 @@ func TestModoTrabalhoOfereceMaisQuandoTudoResolvido(t *testing.T) {
 	b := chama(t, s, "POST", fmt.Sprintf("/trabalho/%d/feito", e), nil, true).Body.String()
 	if !strings.Contains(b, "Puxar mais da fila") || !strings.Contains(b, "Fechar o dia") {
 		t.Fatalf("foco resolvido devia oferecer puxar mais ou fechar: %s", b)
+	}
+}
+
+// Esqueceu de fechar a folha: antes de qualquer coisa de hoje, fecha-se a antiga
+// (a mais velha primeiro), e só então a folha de hoje abre, sempre vazia.
+func TestFolhaEsquecidaVemAntesDeHoje(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := criarItens(t, s, 4, "chamado")
+	num := func(a ...string) []int64 {
+		var out []int64
+		for _, x := range a {
+			var n int64
+			fmt.Sscan(x, &n)
+			out = append(out, n)
+		}
+		return out
+	}
+	rep := foco.Novo(s.db)
+	if err := rep.AbrirDia("2020-01-06", num(ids[:2]...)); err != nil { // segunda
+		t.Fatal(err)
+	}
+	if err := rep.AbrirDia("2020-01-07", num(ids[2:3]...)); err != nil {
+		t.Fatal(err)
+	}
+	for _, alvo := range []string{"/", "/trabalho"} {
+		w := chama(t, s, "GET", alvo, nil, false)
+		if w.Code != 303 || w.Header().Get("Location") != "/fechamento?data=2020-01-06" {
+			t.Fatalf("GET %s = %d %q", alvo, w.Code, w.Header().Get("Location"))
+		}
+	}
+	if w := chama(t, s, "POST", "/dia/abrir", url.Values{"id": {ids[3]}}, false); w.Code != 303 || !strings.HasPrefix(w.Header().Get("Location"), "/fechamento") {
+		t.Fatalf("abrir hoje com folha esquecida = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	if w := chama(t, s, "POST", "/dia/adicionar", url.Values{"item_id": {ids[3]}}, true); w.Code != 204 || !strings.HasPrefix(w.Header().Get("HX-Redirect"), "/fechamento") {
+		t.Fatalf("adicionar com folha esquecida = %d", w.Code)
+	}
+	corpo := chama(t, s, "GET", "/fechamento?data=2020-01-06", nil, false).Body.String()
+	if !strings.Contains(corpo, "Esta folha ficou aberta") || !strings.Contains(corpo, "segunda-feira") || strings.Contains(corpo, "Voltar ao dia") {
+		t.Fatalf("o fechamento da folha esquecida devia explicar e não oferecer voltar ao dia")
+	}
+	// Uma feita, a outra justificada.
+	rows, _ := s.db.Query(`SELECT id FROM escolha WHERE data = '2020-01-06' ORDER BY posicao`)
+	var es []int64
+	for rows.Next() {
+		var id int64
+		rows.Scan(&id)
+		es = append(es, id)
+	}
+	rows.Close()
+	var cat int64
+	_ = s.db.QueryRow(`SELECT id FROM categoria_justificativa WHERE ativa = 1 AND nome <> 'Entrou urgente' LIMIT 1`).Scan(&cat)
+	chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[0]), url.Values{"resultado": {"feito"}}, true)
+	w := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[1]), url.Values{"resultado": {"nao_feito"}, "categoria_id": {fmt.Sprint(cat)}}, true)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `name="data" value="2020-01-06"`) {
+		t.Fatalf("resolver = %d, e o botão de fechar precisa levar a data da folha", w.Code)
+	}
+	w = chama(t, s, "POST", "/dia/fechar", url.Values{"data": {"2020-01-06"}}, false)
+	if w.Code != 303 {
+		t.Fatalf("fechar = %d", w.Code)
+	}
+	// A seguinte esquecida vem agora; fechar sem resolver é recusado.
+	if w := chama(t, s, "GET", "/", nil, false); w.Header().Get("Location") != "/fechamento?data=2020-01-07" {
+		t.Fatalf("depois de fechar vem a seguinte: %q", w.Header().Get("Location"))
+	}
+	if w := chama(t, s, "POST", "/dia/fechar", url.Values{"data": {"2020-01-07"}}, false); w.Code != 400 {
+		t.Fatalf("fechar com linha sem resultado = %d", w.Code)
+	}
+	var e3 int64
+	_ = s.db.QueryRow(`SELECT id FROM escolha WHERE data = '2020-01-07'`).Scan(&e3)
+	chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", e3), url.Values{"resultado": {"feito"}}, true)
+	chama(t, s, "POST", "/dia/fechar", url.Values{"data": {"2020-01-07"}}, false)
+	// Agora sim: a folha de hoje, vazia, para escolher.
+	w = chama(t, s, "GET", "/", nil, false)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Abrir o dia") || strings.Contains(w.Body.String(), "Item chamado") && strings.Contains(w.Body.String(), `class="slot feito"`) {
+		t.Fatalf("hoje devia abrir limpa: %d", w.Code)
 	}
 }

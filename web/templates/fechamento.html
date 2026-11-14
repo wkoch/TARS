@@ -2,6 +2,7 @@
 <div class="dia">
  <div class="bloco"><div class="pilha">{{template "folha-fech" .}}</div></div>
  <div>
+  {{if .Atrasada}}<div class="cartao aviso-modo"><p><b>Esta folha ficou aberta:</b> {{.Folha.Semana}}, {{.Folha.Numero}} de {{.Folha.MesAno}}. Marque o que foi feito e justifique o que não foi. Depois de fechá-la você abre a folha de hoje.</p></div>{{end}}
   <div class="cabeca"><div>
    <h1 class="h-tela">Fechar o dia</h1>
    <p>Diga o que ficou e por quê. Só você vê a justificativa; a chefe vê só a categoria.</p>
@@ -9,7 +10,7 @@
   <div class="cartao" id="fech-resumo">
    <h2>Como foi</h2>
    <p class="mudo" id="fech-texto">{{.ResumoTexto}}</p>
-   <div class="form-linha">{{if gt .Pendentes 0}}<button class="btn tinta" type="button" disabled>Fechar e destacar a folha</button>{{else}}<form action="/dia/fechar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>{{end}}<a class="btn leve" href="/">Voltar ao dia</a></div>
+   <div class="form-linha">{{if gt .Pendentes 0}}<button class="btn tinta" type="button" disabled>Fechar e destacar a folha</button>{{else}}<form action="/dia/fechar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="data" value="{{.Data}}"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>{{end}}{{if not .Atrasada}}<a class="btn leve" href="/">Voltar ao dia</a>{{end}}</div>
   </div>
  </div>
 </div>

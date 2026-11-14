@@ -44,18 +44,16 @@ func (r *Repositorio) DiaFechado(hoje string) bool {
 	return err == nil && f.Valid && f.String != ""
 }
 
-func (r *Repositorio) FechamentoPendente() string {
+// FechamentoPendente devolve a folha mais antiga, anterior a hoje, que ficou sem fechar
+// (esquecida por um dia, um fim de semana, férias). Enquanto existir, ela vem antes de
+// qualquer coisa: só depois de fechada se abre a folha de hoje.
+func (r *Repositorio) FechamentoPendente(hoje string) string {
 	var data string
-	err := r.db.QueryRow(`SELECT data FROM dia WHERE fechado_em IS NULL ORDER BY data DESC LIMIT 1`).Scan(&data)
+	err := r.db.QueryRow(`SELECT data FROM dia WHERE fechado_em IS NULL AND data < ? ORDER BY data ASC LIMIT 1`, hoje).Scan(&data)
 	if err != nil {
 		return ""
 	}
-	var n int
-	_ = r.db.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado IS NULL`, data).Scan(&n)
-	if n > 0 {
-		return data
-	}
-	return ""
+	return data
 }
 
 func (r *Repositorio) Sugestao(hoje string, limite int) ([]itens.LinhaFila, error) {

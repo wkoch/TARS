@@ -132,7 +132,7 @@ func TestConsultasDia(t *testing.T) {
 	if r.DiaFechado("2026-11-11") {
 		t.Fatal("dia some não é fechado")
 	}
-	if p := r.FechamentoPendente(); p != "" {
+	if p := r.FechamentoPendente("2026-11-12"); p != "" {
 		t.Fatalf("sem pendência, veio %q", p)
 	}
 	ids := []int64{criarAberto(t, it, "email"), criarAberto(t, it, "tarefa")}
@@ -149,7 +149,10 @@ func TestConsultasDia(t *testing.T) {
 	if r.DiaFechado("2026-11-11") {
 		t.Fatal("dia aberto não é fechado")
 	}
-	if p := r.FechamentoPendente(); p != "2026-11-11" {
+	if p := r.FechamentoPendente("2026-11-11"); p != "" {
+		t.Fatalf("o próprio dia ainda não é pendência, veio %q", p)
+	}
+	if p := r.FechamentoPendente("2026-11-12"); p != "2026-11-11" {
 		t.Fatalf("pendente = %q", p)
 	}
 	esc, _ := r.EscolhasDoDia("2026-11-11")
@@ -269,5 +272,35 @@ func TestFocoComplementar(t *testing.T) {
 	_ = db.QueryRow(`SELECT id FROM categoria_justificativa WHERE nome = 'Inativa'`).Scan(&catOff)
 	if err := r.Resolver(esc[0].ID, "nao_feito", &catOff, ""); err == nil {
 		t.Fatal("categoria inativa deveria falhar")
+	}
+}
+
+// Esqueceu de fechar: a folha antiga é pendência mesmo com todas as linhas resolvidas,
+// a mais antiga vem primeiro, e fechar libera a seguinte.
+func TestFechamentoPendenteDiasEsquecidos(t *testing.T) {
+	r, it := banco(t)
+	a := criarAberto(t, it, "email")
+	b := criarAberto(t, it, "tarefa")
+	if err := r.AbrirDia("2026-11-06", []int64{a}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.AbrirDia("2026-11-09", []int64{b}); err != nil {
+		t.Fatal(err)
+	}
+	if p := r.FechamentoPendente("2026-11-12"); p != "2026-11-06" {
+		t.Fatalf("a mais antiga primeiro, veio %q", p)
+	}
+	esc, _ := r.EscolhasDoDia("2026-11-06")
+	if err := r.MarcarFeito(esc[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if p := r.FechamentoPendente("2026-11-12"); p != "2026-11-06" {
+		t.Fatalf("tudo resolvido mas sem fechar continua pendente, veio %q", p)
+	}
+	if err := r.FecharDia("2026-11-06"); err != nil {
+		t.Fatal(err)
+	}
+	if p := r.FechamentoPendente("2026-11-12"); p != "2026-11-09" {
+		t.Fatalf("depois de fechar vem a seguinte, veio %q", p)
 	}
 }

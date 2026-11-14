@@ -48,6 +48,9 @@ func (s *Servidor) dadosTrabalho(hoje string) (map[string]any, error) {
 
 // trabalhoTela é a tela de foco: nada além das linhas que você escolheu para hoje.
 func (s *Servidor) trabalhoTela(w http.ResponseWriter, r *http.Request) {
+	if s.exigirFechamento(w, r) {
+		return
+	}
 	hoje := hojeLocal()
 	if !foco.Novo(s.db).DiaAberto(hoje) || foco.Novo(s.db).DiaFechado(hoje) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
