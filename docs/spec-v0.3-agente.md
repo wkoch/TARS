@@ -164,7 +164,16 @@ Uso no TARS, no lugar de pedir JSON a um modelo de texto, na triagem (spec 7.3):
 
 Limiares ficam em configuração (`ia.limiar_sim` 0,7; `ia.limiar_nao` 0,3; faixa do meio vira "sem opinião"); só ações destrutivas (lixeira) exigem confiança alta, e mesmo assim só entram como proposta.
 
-**Em aberto (pergunta ao dono):** como o Jev é chamado. A página `openrouter.ai/~typesafe/jev-latest` respondeu 404 a quem escreveu a spec, e as docs da TypeSafe só descrevem `POST https://api.typesafe.ai/v1/systemone`. Se o OpenRouter expõe o Jev, falta saber em que formato ele recebe as perguntas. Enquanto isso não estiver confirmado, **não implementar o Jev**: a triagem usa um modelo de texto da lista com `structured_outputs`.
+**Como chamar (confirmado pela página do OpenRouter, colada pelo dono em 2026-11-14):**
+
+- O Jev está no OpenRouter como `~typesafe/jev-latest` (alias para o Jev mais novo; hoje `typesafe/jev-1.14`, provedor TypeSafe). Não usa `chat/completions`: usa a **Decisions API**, `POST https://openrouter.ai/api/alpha/decisions`, mesma chave e mesmos cabeçalhos do resto.
+- Corpo: `{"model":"~typesafe/jev-latest","state":["<texto do item mascarado>"],"questions":{"<id>":{"type":"noul|choice|score","instructions":"<pergunta>","criteria":...}}}`. `criteria` do `noul` é `{true:"...",false:"..."}`; do `choice` é `{opcao:"descrição",...}`; do `score` é uma lista ordenada de níveis. Resposta: `answers.<id>` com `noul` (0 a 1), `choice` mais `probabilities`, ou `score`.
+- Preço: US$ 0,042 por milhão de tokens de entrada e **zero na saída**; contexto de até 262 144 tokens; latência mediana de cerca de 80 ms. Gasto desprezível frente aos modelos de texto.
+- Dados: o provedor declara `training=false` e `retainsPrompts=false`, e o endpoint consta como **ZDR** no OpenRouter. Mesmo assim o pedido leva `provider.zdr=true` e `data_collection="deny"` quando a Decisions API aceitar esses campos; se não aceitar, conferir na documentação antes de ligar e **parar e perguntar**.
+- Ressalva: o caminho é `/api/alpha/`, ou seja, pode mudar. O cliente trata resposta fora do formato como erro (`json_invalido`), grava a chamada e a triagem cai para o modelo de texto, sem travar nada. Testes com resposta falsa fixam o formato esperado.
+- Fora do alcance do Jev (não gera prosa): a data do prazo e o resumo continuam com o modelo de texto, e só quando o `Noul` do prazo passar do limiar.
+
+Isto altera a regra 1 só no detalhe: o cliente da IA fala com `openrouter.ai` em dois caminhos, `/api/v1/chat/completions` e `/api/alpha/decisions`. Nenhum outro host.
 
 ### 6.4 Gasto
 
