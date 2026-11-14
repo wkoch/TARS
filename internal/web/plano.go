@@ -1,0 +1,349 @@
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"tars/internal/dados"
+	"tars/internal/itens"
+	"tars/internal/projetos"
+)
+
+type acaoPlano struct {
+	ID         int64
+	Ordem      int
+	Ferramenta string
+	Args       map[string]any
+	Resumo     string
+	Motivo     string
+	Estado     string
+	Resultado  string
+}
+
+type planoVisao struct {
+	ID       int64
+	CriadoEm string
+	Pedido   string
+	Modelo   string
+	Estado   string
+	Resposta string
+	Acoes    []acaoPlano
+	Custo    string
+}
+
+const pedidoProjetos = "Olhe os itens abertos que ainda não pertencem a nenhum projeto (buscar_itens com sem_projeto) e os projetos existentes (listar_projetos). " +
+	"Proponha ligar itens aos projetos que já existem quando o assunto combinar. Para grupos de pelo menos 3 itens do mesmo assunto que não têm projeto, " +
+	"proponha um projeto novo com poucas tarefas concretas e ligue os itens a ele. Não invente nada: use só o que as ferramentas devolveram."
+
+func (s *Servidor) expirarPlanos() {
+	corte := time.Now().UTC().Add(-7 * 24 * time.Hour).Format(time.RFC3339)
+	_, _ = s.db.Exec(`UPDATE plano SET estado = 'expirado' WHERE estado = 'pendente' AND criado_em < ?`, corte)
+}
+
+func (s *Servidor) carregarPlano(id int64) (*planoVisao, error) {
+	var p planoVisao
+	var em string
+	if err := s.db.QueryRow(`SELECT id, criado_em, pedido, modelo, estado, resposta FROM plano WHERE id = ?`, id).
+		Scan(&p.ID, &em, &p.Pedido, &p.Modelo, &p.Estado, &p.Resposta); err != nil {
+		return nil, err
+	}
+	if t, err := time.Parse(time.RFC3339, em); err == nil {
+		p.CriadoEm = t.In(dados.Local()).Format("02/01 15:04")
+	}
+	var custo float64
+	_ = s.db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia WHERE plano_id = ?`, id).Scan(&custo)
+	p.Custo = fmt.Sprintf("%.4f", custo)
+	rows, err := s.db.Query(`SELECT id, ordem, ferramenta, argumentos, resumo, motivo, estado, resultado FROM plano_acao WHERE plano_id = ? ORDER BY ordem`, id)
+	if err != nil {
+		return &p, nil
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var a acaoPlano
+		var args string
+		if rows.Scan(&a.ID, &a.Ordem, &a.Ferramenta, &args, &a.Resumo, &a.Motivo, &a.Estado, &a.Resultado) == nil {
+			_ = json.Unmarshal([]byte(args), &a.Args)
+			p.Acoes = append(p.Acoes, a)
+		}
+	}
+	return &p, nil
+}
+
+// planosTela mostra o pedido ao TARS e os últimos planos.
+func (s *Servidor) planosTela(w http.ResponseWriter, r *http.Request) {
+	s.expirarPlanos()
+	cfg, _ := dados.ObterConfig(s.db)
+	rows, _ := s.db.Query(`SELECT p.id, p.criado_em, p.pedido, p.estado, (SELECT COUNT(*) FROM plano_acao a WHERE a.plano_id = p.id) FROM plano p ORDER BY p.id DESC LIMIT 20`)
+	type linha struct {
+		ID     int64
+		Quando string
+		Pedido string
+		Estado string
+		Acoes  int
+	}
+	var lista []linha
+	if rows != nil {
+		defer rows.Close()
+		for rows.Next() {
+			var l linha
+			var em string
+			if rows.Scan(&l.ID, &em, &l.Pedido, &l.Estado, &l.Acoes) == nil {
+				if t, err := time.Parse(time.RFC3339, em); err == nil {
+					l.Quando = t.In(dados.Local()).Format("02/01 15:04")
+				}
+				if r := []rune(l.Pedido); len(r) > 90 {
+					l.Pedido = string(r[:90]) + "…"
+				}
+				lista = append(lista, l)
+			}
+		}
+	}
+	var semProjeto int
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id IS NULL AND tipo <> 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`).Scan(&semProjeto)
+	s.render(w, "ia_planos.html", base{Titulo: "Pedir ao TARS"}, map[string]any{
+		"Planos": lista, "ModeloForte": cfg["ia.modelo_forte"], "IALigada": cfg["ia.ativa"] == "true", "SemProjeto": semProjeto,
+	})
+}
+
+// planoPedir roda o agente e leva ao plano gerado.
+func (s *Servidor) planoPedir(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	pedido := strings.TrimSpace(r.FormValue("pedido"))
+	if r.FormValue("atalho") == "projetos" {
+		pedido = pedidoProjetos
+	}
+	ctx, cancelar := context.WithTimeout(r.Context(), 180*time.Second)
+	defer cancelar()
+	id, err := s.agente.Pedir(ctx, pedido)
+	if err != nil {
+		s.paginaErro(w, http.StatusBadGateway, "Não saiu um plano", err.Error()+".")
+		return
+	}
+	http.Redirect(w, r, "/ia/plano/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}
+
+func (s *Servidor) planoTela(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		s.paginaErro(w, http.StatusBadRequest, "Endereço inválido", "O número do plano não é válido.")
+		return
+	}
+	s.expirarPlanos()
+	p, err := s.carregarPlano(id)
+	if err != nil {
+		s.naoEncontrado(w, r)
+		return
+	}
+	pendente := 0
+	for _, a := range p.Acoes {
+		if a.Estado == "pendente" {
+			pendente++
+		}
+	}
+	s.render(w, "ia_plano.html", base{Titulo: "Plano da IA"}, map[string]any{"Plano": p, "Pendente": p.Estado == "pendente" && pendente > 0})
+}
+
+func (s *Servidor) planoDescartar(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "plano inválido", http.StatusBadRequest)
+		return
+	}
+	_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'rejeitada' WHERE plano_id = ? AND estado = 'pendente'`, id)
+	_, _ = s.db.Exec(`UPDATE plano SET estado = 'descartado' WHERE id = ? AND estado = 'pendente'`, id)
+	http.Redirect(w, r, "/ia/plano", http.StatusSeeOther)
+}
+
+// planoAprovar é o ÚNICO caminho que executa ações propostas pela IA: só as marcadas, em ordem,
+// uma por vez, pelos mesmos repositórios das telas.
+func (s *Servidor) planoAprovar(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "plano inválido", http.StatusBadRequest)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	p, err := s.carregarPlano(id)
+	if err != nil {
+		s.naoEncontrado(w, r)
+		return
+	}
+	if p.Estado != "pendente" {
+		s.paginaErro(w, http.StatusBadRequest, "Este plano não está mais pendente", "Ele já foi aplicado, descartado ou expirou.")
+		return
+	}
+	marcadas := map[int64]bool{}
+	for _, v := range r.Form["acao"] {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+			marcadas[n] = true
+		}
+	}
+	if len(marcadas) == 0 {
+		s.paginaErro(w, http.StatusBadRequest, "Nenhuma ação marcada", "Marque o que você aprova, ou descarte o plano.")
+		return
+	}
+	aliases := map[string]int64{}
+	for _, a := range p.Acoes {
+		if a.Estado != "pendente" {
+			continue
+		}
+		if !marcadas[a.ID] {
+			_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'rejeitada' WHERE id = ?`, a.ID)
+			continue
+		}
+		res, err := s.executarAcaoPlano(a, aliases)
+		if err != nil {
+			_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'falhou', resultado = ? WHERE id = ?`, err.Error(), a.ID)
+			continue
+		}
+		_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'feita', resultado = ? WHERE id = ?`, res, a.ID)
+	}
+	_, _ = s.db.Exec(`UPDATE plano SET estado = 'aplicado' WHERE id = ?`, id)
+	http.Redirect(w, r, "/ia/plano/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}
+
+func resolverProjeto(ref string, aliases map[string]int64) (int64, error) {
+	if strings.HasPrefix(ref, "@") {
+		id, ok := aliases[ref]
+		if !ok {
+			return 0, fmt.Errorf("depende do projeto %s, que não foi criado", ref)
+		}
+		return id, nil
+	}
+	id, err := strconv.ParseInt(ref, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("projeto %q inválido", ref)
+	}
+	return id, nil
+}
+
+func str(m map[string]any, k string) string { s, _ := m[k].(string); return s }
+func num(m map[string]any, k string) int64 {
+	if f, ok := m[k].(float64); ok {
+		return int64(f)
+	}
+	return 0
+}
+
+// executarAcaoPlano faz uma ação aprovada. Cada ação deixa um evento com origem "ia".
+func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (string, error) {
+	rep, prj := itens.Novo(s.db), projetos.Novo(s.db)
+	var itemID, projID *int64
+	var res string
+	switch a.Ferramenta {
+	case "criar_projeto":
+		pid, err := prj.Criar(str(a.Args, "nome"), str(a.Args, "descricao"), "", str(a.Args, "prazo"))
+		if err != nil {
+			return "", err
+		}
+		aliases[str(a.Args, "alias")] = pid
+		projID = &pid
+		res = "Projeto criado (id " + strconv.FormatInt(pid, 10) + ")"
+	case "criar_tarefa":
+		pid, err := resolverProjeto(str(a.Args, "projeto"), aliases)
+		if err != nil {
+			return "", err
+		}
+		tid, err := rep.CriarTarefa(pid, str(a.Args, "titulo"), str(a.Args, "prazo"), str(a.Args, "pronto_quando"))
+		if err != nil {
+			return "", err
+		}
+		projID, itemID = &pid, &tid
+		res = "Tarefa criada (id " + strconv.FormatInt(tid, 10) + ")"
+	case "ligar_itens":
+		pid, err := resolverProjeto(str(a.Args, "projeto"), aliases)
+		if err != nil {
+			return "", err
+		}
+		feitos, falhas := 0, 0
+		brutos, _ := a.Args["item_ids"].([]any)
+		for _, b := range brutos {
+			f, _ := b.(float64)
+			if rep.EditarProjeto(int64(f), &pid) == nil {
+				feitos++
+			} else {
+				falhas++
+			}
+		}
+		projID = &pid
+		res = fmt.Sprintf("%d ligados", feitos)
+		if falhas > 0 {
+			res += fmt.Sprintf(", %d não deu", falhas)
+		}
+		if feitos == 0 {
+			return "", fmt.Errorf("nenhum item pôde ser ligado")
+		}
+	case "editar_projeto":
+		pid := num(a.Args, "id")
+		p, err := prj.Obter(pid)
+		if err != nil {
+			return "", err
+		}
+		nome, desc, estado, prazo := p.Nome, p.Descricao, p.Estado, p.Prazo
+		if v := str(a.Args, "nome"); v != "" {
+			nome = v
+		}
+		if v, ok := a.Args["descricao"].(string); ok {
+			desc = v
+		}
+		if v := str(a.Args, "estado"); v != "" {
+			estado = v
+		}
+		if v := str(a.Args, "prazo"); v != "" {
+			prazo = v
+		}
+		if estado == "concluido" && p.Estado != "concluido" {
+			if err := prj.ConcluirComDescarte(pid, false); err != nil {
+				return "", err
+			}
+		} else if err := prj.Atualizar(pid, nome, desc, p.Cor, estado, prazo); err != nil {
+			return "", err
+		}
+		projID = &pid
+		res = "Projeto atualizado"
+	case "editar_item":
+		id := num(a.Args, "id")
+		if v, ok := a.Args["prazo"].(string); ok {
+			if err := rep.EditarPrazo(id, v); err != nil {
+				return "", err
+			}
+		}
+		if v, ok := a.Args["pronto_quando"].(string); ok {
+			if err := rep.EditarProntoQuando(id, v); err != nil {
+				return "", err
+			}
+		}
+		itemID = &id
+		res = "Item atualizado"
+	case "mudar_estado":
+		id := num(a.Args, "id")
+		if err := rep.MudarEstado(id, str(a.Args, "estado"), "ia", "{}", str(a.Args, "aguardando_ate"), str(a.Args, "aguardando_quem")); err != nil {
+			return "", err
+		}
+		itemID = &id
+		res = "Estado mudado para " + str(a.Args, "estado")
+	default:
+		return "", fmt.Errorf("ferramenta desconhecida: %s", a.Ferramenta)
+	}
+	// Marca na história que foi uma ação aprovada de um plano da IA.
+	if tx, err := s.db.Begin(); err == nil {
+		b, _ := json.Marshal(a.Args)
+		if dados.RegistrarEvento(tx, "ia_acao", itemID, projID, "", a.Ferramenta, "ia", string(b)) == nil {
+			tx.Commit()
+		} else {
+			tx.Rollback()
+		}
+	}
+	return res, nil
+}

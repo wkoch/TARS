@@ -37,6 +37,7 @@ type Servidor struct {
 	painel      *painel.Painel
 	ia          *ia.Cliente
 	triador     *ia.Triador
+	agente      *ia.Agente
 }
 
 func (s *Servidor) Agendar(fn func() error) {
@@ -127,6 +128,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		exigirLogin: true,
 	}
 	s.triador = ia.NovoTriador(db, s.ia, log)
+	s.agente = ia.NovoAgente(s.ia)
 	s.rotas()
 	return s, nil
 }
@@ -330,7 +332,7 @@ func navDe(pagina string) string {
 		return "projetos"
 	case "config.html":
 		return "config"
-	case "ia.html":
+	case "ia.html", "ia_planos.html", "ia_plano.html":
 		return "ia"
 	}
 	return ""

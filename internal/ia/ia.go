@@ -309,12 +309,17 @@ func resumo(b []byte) string {
 }
 
 // registrar grava a chamada. Nunca guarda o texto enviado nem o recebido.
-func (c *Cliente) registrar(finalidade, modelo, provedor string, u usoResp, dur time.Duration, status, erro string, itemID, promptID *int64) {
+func (c *Cliente) registrar(finalidade, modelo, provedor string, u usoResp, dur time.Duration, status, erro string, itemID, promptID *int64) int64 {
 	var e any
 	if erro != "" {
 		e = erro
 	}
-	_, _ = c.db.Exec(`INSERT INTO chamada_ia(em, finalidade, modelo, provedor, tokens_entrada, tokens_saida, custo_usd, duracao_ms, status, erro, item_id, prompt_id)
+	r, err := c.db.Exec(`INSERT INTO chamada_ia(em, finalidade, modelo, provedor, tokens_entrada, tokens_saida, custo_usd, duracao_ms, status, erro, item_id, prompt_id)
 		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
 		c.agora().UTC().Format(time.RFC3339), finalidade, modelo, provedor, u.entrada(), u.saida(), u.Cost, dur.Milliseconds(), status, e, itemID, promptID)
+	if err != nil {
+		return 0
+	}
+	id, _ := r.LastInsertId()
+	return id
 }

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -248,5 +249,182 @@ func TestPedirSugestaoAgoraPelaTelaDoItem(t *testing.T) {
 		if !strings.Contains(corpo, quer) {
 			t.Errorf("a tela do item devia mostrar %q", quer)
 		}
+	}
+}
+
+func scriptado(respostas ...string) func(r *http.Request) *http.Response {
+	i := 0
+	return func(r *http.Request) *http.Response {
+		if i >= len(respostas) {
+			return respHTTP(200, `{"choices":[{"message":{"content":"fim"}}],"usage":{"cost":0.0001}}`)
+		}
+		x := respostas[i]
+		i++
+		return respHTTP(200, x)
+	}
+}
+
+func chamadasJSON(nomeArgs ...string) string {
+	var tcs []string
+	for i, na := range nomeArgs {
+		nome, args, _ := strings.Cut(na, "|")
+		a, _ := json.Marshal(args)
+		tcs = append(tcs, `{"id":"c`+strconv.Itoa(i)+`","type":"function","function":{"name":"`+nome+`","arguments":`+string(a)+`}}`)
+	}
+	return `{"choices":[{"message":{"content":"","tool_calls":[` + strings.Join(tcs, ",") + `]}}],"provider":"Amazon Bedrock","usage":{"cost":0.0003}}`
+}
+
+func ligarIAForte(s *Servidor) {
+	keyring.Set("TARS", "openrouter", chaveTeste)
+	s.db.Exec(`UPDATE config SET valor = 'true' WHERE chave = 'ia.ativa'`)
+	s.db.Exec(`UPDATE config SET valor = '~anthropic/claude-sonnet-latest' WHERE chave = 'ia.modelo_forte'`)
+}
+
+func TestPlanoDaIAPedirRevisarAprovar(t *testing.T) {
+	s := servidorIA(t, scriptado(
+		chamadasJSON(
+			`criar_projeto|{"alias":"portal","nome":"Migração do portal"}`,
+			`criar_tarefa|{"projeto":"@portal","titulo":"Levantar requisitos"}`,
+			`criar_tarefa|{"projeto":"@portal","titulo":"Montar protótipo"}`,
+			`ligar_itens|{"projeto":"@portal","item_ids":[1,2]}`,
+		),
+		`{"choices":[{"message":{"content":"Proponho um projeto para o portal."}}],"usage":{"cost":0.0002}}`,
+	))
+	ligarIAForte(s)
+	criarItens(t, s, 3, "chamado")
+	if !strings.Contains(chama(t, s, "GET", "/ia/plano", nil, false).Body.String(), "Propor projetos") {
+		t.Fatal("a tela devia oferecer o atalho de projetos")
+	}
+	w := chama(t, s, "POST", "/ia/plano", url.Values{"pedido": {"Organize o portal"}}, false)
+	if w.Code != 303 || w.Header().Get("Location") != "/ia/plano/1" {
+		t.Fatalf("pedir plano = %d %q %s", w.Code, w.Header().Get("Location"), w.Body.String())
+	}
+	var projAntes int
+	s.db.QueryRow(`SELECT COUNT(*) FROM projeto`).Scan(&projAntes)
+	if projAntes != 0 {
+		t.Fatal("pedir plano não executa nada")
+	}
+	corpo := chama(t, s, "GET", "/ia/plano/1", nil, false).Body.String()
+	for _, quer := range []string{"Criar o projeto “Migração do portal”", "Criar a tarefa “Levantar requisitos” no projeto Migração do portal", "Ligar 2 itens ao projeto Migração do portal", "Aprovar as marcadas", "Proponho um projeto para o portal.", "4 ações propostas"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("o plano devia mostrar %q", quer)
+		}
+	}
+	if strings.Count(corpo, `name="acao"`) != 4 {
+		t.Fatalf("uma caixa por ação")
+	}
+	// Aprova tudo menos a segunda tarefa.
+	var ids []string
+	rows, _ := s.db.Query(`SELECT id, resumo FROM plano_acao ORDER BY ordem`)
+	for rows.Next() {
+		var id int64
+		var res string
+		rows.Scan(&id, &res)
+		if !strings.Contains(res, "Montar protótipo") {
+			ids = append(ids, strconv.FormatInt(id, 10))
+		}
+	}
+	rows.Close()
+	w = chama(t, s, "POST", "/ia/plano/1/aprovar", url.Values{"acao": ids}, false)
+	if w.Code != 303 {
+		t.Fatalf("aprovar = %d %s", w.Code, w.Body.String())
+	}
+	var nomeProj string
+	var pid int64
+	s.db.QueryRow(`SELECT id, nome FROM projeto`).Scan(&pid, &nomeProj)
+	var tarefas, ligados int
+	s.db.QueryRow(`SELECT COUNT(*) FROM item WHERE tipo = 'tarefa' AND projeto_id = ?`, pid).Scan(&tarefas)
+	s.db.QueryRow(`SELECT COUNT(*) FROM item WHERE tipo = 'chamado' AND projeto_id = ?`, pid).Scan(&ligados)
+	if nomeProj != "Migração do portal" || tarefas != 1 || ligados != 2 {
+		t.Fatalf("depois de aprovar: %q, %d tarefa(s), %d ligados", nomeProj, tarefas, ligados)
+	}
+	var feitas, rejeitadas int
+	s.db.QueryRow(`SELECT COUNT(*) FROM plano_acao WHERE estado = 'feita'`).Scan(&feitas)
+	s.db.QueryRow(`SELECT COUNT(*) FROM plano_acao WHERE estado = 'rejeitada'`).Scan(&rejeitadas)
+	if feitas != 3 || rejeitadas != 1 {
+		t.Fatalf("feitas %d, rejeitadas %d", feitas, rejeitadas)
+	}
+	var origem string
+	s.db.QueryRow(`SELECT origem FROM evento WHERE tipo = 'ia_acao' ORDER BY id LIMIT 1`).Scan(&origem)
+	var nIA int
+	s.db.QueryRow(`SELECT COUNT(*) FROM evento WHERE tipo = 'ia_acao' AND origem = 'ia'`).Scan(&nIA)
+	if origem != "ia" || nIA != 3 {
+		t.Fatalf("cada ação aprovada deixa um evento da IA: %d", nIA)
+	}
+	var estado string
+	s.db.QueryRow(`SELECT estado FROM plano WHERE id = 1`).Scan(&estado)
+	if estado != "aplicado" {
+		t.Fatalf("plano = %s", estado)
+	}
+	// Aprovar de novo não executa nada.
+	if w := chama(t, s, "POST", "/ia/plano/1/aprovar", url.Values{"acao": ids}, false); w.Code != 400 {
+		t.Fatalf("aprovar duas vezes = %d", w.Code)
+	}
+	if !strings.Contains(chama(t, s, "GET", "/ia/plano/1", nil, false).Body.String(), "feita · Projeto criado") {
+		t.Fatal("o plano aplicado mostra o resultado")
+	}
+}
+
+func TestPlanoDependenciaNaoAprovadaFalhaSemQuebrarOResto(t *testing.T) {
+	s := servidorIA(t, scriptado(
+		chamadasJSON(`criar_projeto|{"alias":"x","nome":"Projeto X"}`, `criar_tarefa|{"projeto":"@x","titulo":"Tarefa do X"}`, `mudar_estado|{"id":1,"estado":"concluido"}`),
+		`{"choices":[{"message":{"content":"ok"}}],"usage":{"cost":0.0001}}`,
+	))
+	ligarIAForte(s)
+	criarItens(t, s, 1, "chamado")
+	chama(t, s, "POST", "/ia/plano", url.Values{"pedido": {"faça algo"}}, false)
+	rows, _ := s.db.Query(`SELECT id, ferramenta FROM plano_acao ORDER BY ordem`)
+	var marcar []string
+	for rows.Next() {
+		var id int64
+		var f string
+		rows.Scan(&id, &f)
+		if f != "criar_projeto" { // o projeto não é aprovado
+			marcar = append(marcar, strconv.FormatInt(id, 10))
+		}
+	}
+	rows.Close()
+	chama(t, s, "POST", "/ia/plano/1/aprovar", url.Values{"acao": marcar}, false)
+	var tarefa, concl string
+	s.db.QueryRow(`SELECT estado FROM plano_acao WHERE ferramenta = 'criar_tarefa'`).Scan(&tarefa)
+	s.db.QueryRow(`SELECT estado FROM plano_acao WHERE ferramenta = 'mudar_estado'`).Scan(&concl)
+	var proj int
+	s.db.QueryRow(`SELECT COUNT(*) FROM projeto`).Scan(&proj)
+	if tarefa != "falhou" || concl != "feita" || proj != 0 {
+		t.Fatalf("tarefa %s, estado %s, projetos %d", tarefa, concl, proj)
+	}
+	if !strings.Contains(chama(t, s, "GET", "/ia/plano/1", nil, false).Body.String(), "depende do projeto @x") {
+		t.Fatal("o motivo da falha aparece")
+	}
+}
+
+func TestPlanoDescartarExpirarERecusas(t *testing.T) {
+	s := servidorIA(t, scriptado(chamadasJSON(`criar_projeto|{"alias":"a","nome":"A"}`), `{"choices":[{"message":{"content":"ok"}}],"usage":{"cost":0.0001}}`))
+	ligarIAForte(s)
+	if w := chama(t, s, "POST", "/ia/plano", url.Values{"pedido": {""}}, false); w.Code != http.StatusBadGateway {
+		t.Fatalf("pedido vazio = %d", w.Code)
+	}
+	chama(t, s, "POST", "/ia/plano", url.Values{"pedido": {"crie A"}}, false)
+	if w := chama(t, s, "POST", "/ia/plano/1/aprovar", url.Values{}, false); w.Code != 400 {
+		t.Fatalf("sem marcar nada = %d", w.Code)
+	}
+	chama(t, s, "POST", "/ia/plano/1/descartar", nil, false)
+	var estado, acao string
+	s.db.QueryRow(`SELECT estado FROM plano WHERE id = 1`).Scan(&estado)
+	s.db.QueryRow(`SELECT estado FROM plano_acao`).Scan(&acao)
+	var proj int
+	s.db.QueryRow(`SELECT COUNT(*) FROM projeto`).Scan(&proj)
+	if estado != "descartado" || acao != "rejeitada" || proj != 0 {
+		t.Fatalf("descartar: %s %s %d", estado, acao, proj)
+	}
+	// Plano antigo expira.
+	s.db.Exec(`INSERT INTO plano(criado_em, pedido, modelo) VALUES ('2020-01-01T00:00:00Z','velho','m')`)
+	chama(t, s, "GET", "/ia/plano", nil, false)
+	s.db.QueryRow(`SELECT estado FROM plano WHERE id = 2`).Scan(&estado)
+	if estado != "expirado" {
+		t.Fatalf("plano antigo devia expirar: %s", estado)
+	}
+	if w := chama(t, s, "GET", "/ia/plano/999", nil, false); w.Code != 404 {
+		t.Fatalf("plano inexistente = %d", w.Code)
 	}
 }

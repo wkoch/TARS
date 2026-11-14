@@ -99,3 +99,43 @@ func TestRealTriagemCompleta(t *testing.T) {
 		}
 	}
 }
+
+func TestRealAgenteProjetosDosItensSoltos(t *testing.T) {
+	c := clienteReal(t)
+	dados.GravarConfig(c.db, map[string]string{"ia.modelo_forte": "~anthropic/claude-sonnet-latest"})
+	for i, tit := range []string{
+		"Portal do protocolo fora do ar", "Homologar nova versão do portal de protocolo", "Dúvida sobre o novo portal de protocolo", "Prazo da virada do portal de protocolo",
+		"Reunião de alinhamento do portal de protocolo", "Renovar licença do antivírus", "Atualizar o inventário de impressoras", "Convite para o almoço de fim de ano",
+	} {
+		c.db.Exec(`INSERT INTO item(tipo,fonte,chave_fonte,titulo,estado,entrou_em,ultimo_movimento,criado_em,atualizado_em) VALUES ('chamado','manual',?,?,'novo','x','x','x','x')`, "k"+string(rune('a'+i)), tit)
+	}
+	ctx, cancelar := context.WithTimeout(context.Background(), 150*time.Second)
+	defer cancelar()
+	id, err := NovoAgente(c).Pedir(ctx, "Olhe os itens abertos sem projeto e os projetos existentes. Para grupos de pelo menos 3 itens do mesmo assunto, proponha um projeto novo com poucas tarefas concretas e ligue os itens. Não invente nada.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var resposta string
+	c.db.QueryRow(`SELECT resposta FROM plano WHERE id = ?`, id).Scan(&resposta)
+	t.Logf("resposta: %s", resposta)
+	rows, _ := c.db.Query(`SELECT ferramenta, resumo FROM plano_acao WHERE plano_id = ? ORDER BY ordem`, id)
+	n := 0
+	for rows.Next() {
+		var f, r string
+		rows.Scan(&f, &r)
+		t.Logf("%s: %s", f, r)
+		n++
+	}
+	rows.Close()
+	var custo float64
+	c.db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia WHERE plano_id = ?`, id).Scan(&custo)
+	t.Logf("%d ações, custo US$%.4f", n, custo)
+	if n == 0 {
+		t.Error("o modelo devia propor um projeto para os 5 itens do portal")
+	}
+	var projs int
+	c.db.QueryRow(`SELECT COUNT(*) FROM projeto`).Scan(&projs)
+	if projs != 0 {
+		t.Fatal("nada pode ter sido executado")
+	}
+}

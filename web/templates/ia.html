@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>IA</h1><p>Quanto a IA gastou, quem respondeu e o que falhou. Nada aqui é enviado a ninguém: é o registro das chamadas.</p></div><a class="btn" href="/config?aba=ia">Configurar IA</a></div>
+<div class="cabeca"><div><h1>IA</h1><p>Quanto a IA gastou, quem respondeu e o que falhou. Nada aqui é enviado a ninguém: é o registro das chamadas.</p></div><div class="acoes-item"><a class="btn tinta" href="/ia/plano">Pedir ao TARS</a><a class="btn" href="/config?aba=ia">Configurar IA</a></div></div>
 {{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Quando ligada, o TARS usa modelos do OpenRouter com retenção zero e texto mascarado. Guarde a chave, escolha os modelos e faça o teste em Configuração → IA.</p><div class="form-linha"><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></div></section>{{end}}
 <div class="pn-cartoes">
  <div class="pn-cartao"><span class="pn-rot">Hoje</span><b class="pn-num">US$ {{.Uso.Dia}}</b><span class="mudo">teto US$ {{.Uso.TetoDia}}</span></div>

@@ -605,3 +605,10 @@ textarea[name=aprovados]{font-family:var(--mono);font-size:var(--fs-0);min-heigh
 .ia-sug b{color:var(--tinta)}
 .ia-lista{margin-bottom:.75rem}
 #ia-item form{margin-top:.5rem}
+
+/* ===== Planos da IA ===== */
+.pre-linha{white-space:pre-line}
+.plano-acoes{margin:1.25rem 0}
+.plano-acoes>h2{margin-bottom:.25rem}
+.acoes-lista{margin-top:.75rem}
+.acao-linha .t{font-weight:500}

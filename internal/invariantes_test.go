@@ -358,18 +358,51 @@ func TestIASoFalaComOpenRouterESemFerramentas(t *testing.T) {
 			continue
 		}
 		achou = true
-		for _, proibida := range []string{`"tools"`, `"tool_choice"`, `"functions"`, `"plugins"`} {
-			if strings.Contains(c, proibida) {
-				t.Errorf("%s: a IA não pode pedir %s nesta etapa", arq, proibida)
+		// Só o agente (docs/spec-v0.3-agente.md) pode pedir ferramentas; a triagem, os testes e o
+		// cliente de texto nunca enviam "tools".
+		if !strings.HasSuffix(filepath.ToSlash(arq), "internal/ia/agente.go") {
+			for _, proibida := range []string{`"tools"`, `"tool_choice"`, `"functions"`, `"plugins"`} {
+				if strings.Contains(c, proibida) {
+					t.Errorf("%s: só internal/ia/agente.go pode pedir %s", arq, proibida)
+				}
 			}
 		}
-		if strings.Contains(arq, "ia.go") || strings.Contains(arq, "decisoes.go") {
-			if !strings.Contains(c, `"zdr": true`) || !strings.Contains(c, `"data_collection"`) {
+		if strings.Contains(arq, "ia.go") || strings.Contains(arq, "decisoes.go") || strings.Contains(arq, "agente.go") {
+			if !(strings.Contains(c, `"zdr": true`) && strings.Contains(c, `"data_collection"`)) && !strings.Contains(c, "provedorRetencaoZero()") {
 				t.Errorf("%s: todo pedido tem de exigir retenção zero", arq)
 			}
 		}
 	}
 	if !achou {
 		t.Fatal("pacote internal/ia não encontrado")
+	}
+}
+
+// O executor das ações propostas pela IA só é chamado pelo handler de aprovação do plano.
+func TestExecutorDoPlanoSoNaAprovacao(t *testing.T) {
+	achou := false
+	for _, arq := range listarGo(t) {
+		c := codigoSemComentarios(conteudo(t, arq))
+		n := strings.Count(c, "executarAcaoPlano(")
+		if n == 0 {
+			continue
+		}
+		achou = true
+		if !strings.HasSuffix(filepath.ToSlash(arq), "internal/web/plano.go") {
+			t.Errorf("%s: executarAcaoPlano só pode ser usado em internal/web/plano.go", arq)
+			continue
+		}
+		// uma definição e uma chamada, dentro de planoAprovar
+		if n != 2 {
+			t.Errorf("%s: executarAcaoPlano aparece %d vezes; queria 2 (definição e a chamada de planoAprovar)", arq, n)
+		}
+		i := strings.Index(c, "func (s *Servidor) planoAprovar(")
+		j := strings.Index(c, "func resolverProjeto(")
+		if i < 0 || j < i || !strings.Contains(c[i:j], "executarAcaoPlano(") {
+			t.Errorf("%s: a chamada a executarAcaoPlano tem de estar em planoAprovar", arq)
+		}
+	}
+	if !achou {
+		t.Fatal("executarAcaoPlano não encontrado")
 	}
 }
