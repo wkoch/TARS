@@ -489,3 +489,80 @@ func TestFolhaEsquecidaVemAntesDeHoje(t *testing.T) {
 		t.Fatalf("hoje devia abrir limpa: %d", w.Code)
 	}
 }
+
+func TestMarcarItemComoDeUmProjeto(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/projetos", url.Values{"nome": {"Portal"}}, false)
+	chama(t, s, "POST", "/projetos", url.Values{"nome": {"Rotinas"}}, false)
+	ids := criarItens(t, s, 4, "chamado")
+	corpo := chama(t, s, "GET", "/triagem", nil, false).Body.String()
+	for _, quer := range []string{`class="menu-proj"`, "Novo projeto com este item", ">Portal<", `name="projeto"`, "Sem projeto", "Aplicar aos marcados", `form="f-lote"`} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("a Triagem devia conter %q", quer)
+		}
+	}
+	// Um clique: o menu volta já mostrando o projeto.
+	w := chama(t, s, "POST", "/item/"+ids[0]+"/projeto", url.Values{"projeto_id": {"1"}}, true)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `<span class="mp-nome">Portal</span>`) || !strings.Contains(w.Body.String(), "Tirar do projeto") || strings.Contains(w.Body.String(), "<html") {
+		t.Fatalf("ligar pelo menu: %d %s", w.Code, w.Body.String())
+	}
+	var pid int64
+	s.db.QueryRow(`SELECT projeto_id FROM item WHERE id = ?`, ids[0]).Scan(&pid)
+	if pid != 1 {
+		t.Fatalf("projeto_id = %d", pid)
+	}
+	w = chama(t, s, "POST", "/item/"+ids[0]+"/projeto", url.Values{"projeto_id": {""}}, true)
+	if strings.Contains(w.Body.String(), "mp-nome") || !strings.Contains(w.Body.String(), ">Projeto<") {
+		t.Fatalf("tirar do projeto: %s", w.Body.String())
+	}
+	// Em lote.
+	w = chama(t, s, "POST", "/itens/projeto", url.Values{"id": {ids[0], ids[1], ids[2]}, "projeto_id": {"2"}, "volta": {"/triagem?aba=fila"}}, false)
+	if w.Code != 303 || w.Header().Get("Location") != "/triagem?aba=fila" {
+		t.Fatalf("lote = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	var n int
+	s.db.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id = 2`).Scan(&n)
+	if n != 3 {
+		t.Fatalf("lote ligou %d, queria 3", n)
+	}
+	if w := chama(t, s, "POST", "/itens/projeto", url.Values{"projeto_id": {"2"}}, false); w.Code != 400 {
+		t.Fatalf("lote sem marcados = %d", w.Code)
+	}
+	// Filtro da Triagem por projeto.
+	if c := strings.Count(chama(t, s, "GET", "/triagem?projeto=2", nil, false).Body.String(), `<li class="item">`); c != 3 {
+		t.Fatalf("filtro por projeto: %d itens, queria 3", c)
+	}
+	if c := strings.Count(chama(t, s, "GET", "/triagem?projeto=sem", nil, false).Body.String(), `<li class="item">`); c != 1 {
+		t.Fatalf("filtro sem projeto: %d itens, queria 1", c)
+	}
+	if w := chama(t, s, "GET", "/triagem?projeto=abc", nil, false); w.Code != 400 {
+		t.Fatalf("projeto inválido = %d", w.Code)
+	}
+	// A página do projeto mostra os itens ligados; a capa conta.
+	pag := chama(t, s, "GET", "/projetos/2", nil, false).Body.String()
+	if !strings.Contains(pag, "Itens ligados") || !strings.Contains(pag, "Item chamado 000") || !strings.Contains(pag, "Tirar do projeto") {
+		t.Fatalf("a página do projeto devia listar os itens ligados")
+	}
+	if !strings.Contains(chama(t, s, "GET", "/projetos", nil, false).Body.String(), "3 itens ligados") {
+		t.Fatalf("a capa devia dizer 3 itens ligados")
+	}
+	// Tirar pela página do projeto volta para ela.
+	w = chama(t, s, "POST", "/item/"+ids[0]+"/projeto", url.Values{"projeto_id": {""}, "volta": {"/projetos/2"}}, false)
+	if w.Code != 303 || w.Header().Get("Location") != "/projetos/2" {
+		t.Fatalf("tirar pela página do projeto = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	// Novo projeto a partir do item: nome vem do título, item já fica ligado.
+	w = chama(t, s, "POST", "/item/"+ids[3]+"/projeto/novo", nil, true)
+	if w.Code != 204 || !strings.HasPrefix(w.Header().Get("HX-Redirect"), "/projetos/") {
+		t.Fatalf("novo projeto a partir do item = %d", w.Code)
+	}
+	var nome string
+	s.db.QueryRow(`SELECT p.nome FROM projeto p JOIN item i ON i.projeto_id = p.id WHERE i.id = ?`, ids[3]).Scan(&nome)
+	if nome != "Item chamado 003" {
+		t.Fatalf("nome do projeto = %q", nome)
+	}
+	// A tela do item mostra o menu rápido.
+	if !strings.Contains(chama(t, s, "GET", "/item/"+ids[1], nil, false).Body.String(), `class="menu-proj"`) {
+		t.Fatalf("a tela do item devia ter o menu de projeto")
+	}
+}

@@ -27,6 +27,8 @@
   <input type="hidden" name="aba" value="{{.Aba}}"><input type="hidden" name="dono" value="{{.Dono}}">
   <label class="sr" for="f-tipo">Tipo</label>
   <select id="f-tipo" name="tipo"><option value="">Todos os tipos</option>{{range .Tipos}}<option value="{{.Chave}}" {{if .Ativo}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
+  <label class="sr" for="f-proj">Projeto</label>
+  <select id="f-proj" name="projeto"><option value="">Todos os projetos</option><option value="sem" {{if eq .Projeto "sem"}}selected{{end}}>Sem projeto</option>{{range .Projetos}}<option value="{{.ID}}" {{if eq $.Projeto (printf "%d" .ID)}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
   <label class="sr" for="f-q">Buscar</label>
   <input id="f-q" name="q" value="{{.Busca}}" placeholder="Buscar título, número ou pessoa" maxlength="80">
   <button class="btn" type="submit">Filtrar</button>
@@ -49,6 +51,13 @@
  </form>
 {{end}}
 </div>
+{{if .Itens}}<form class="lote-proj" id="f-lote" action="/itens/projeto" method="post">
+ <input type="hidden" name="volta" value="{{.VoltaURL}}">
+ <label class="sr" for="lote-p">Projeto para os itens marcados</label>
+ <span class="mudo">Marcados vão para</span>
+ <select id="lote-p" name="projeto_id">{{range .Projetos}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}<option value="">(tirar do projeto)</option></select>
+ <button class="btn" type="submit">Aplicar aos marcados</button>
+</form>{{end}}
 <ul class="lista" id="lista-tri">{{template "tri-pagina" .}}</ul>
 <div class="gaveta">
  <form class="cartao" action="/nota" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
@@ -78,7 +87,7 @@
 <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .DoSetor}}<span class="selo">setor</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
 {{end}}
 <div class="porque">{{.PorqueTexto}}</div>
-<div class="lado"><span class="score">{{score .Score}}</span>
+<div class="lado"><label class="sel"><input type="checkbox" name="id" value="{{.ID}}" form="f-lote" aria-label="Marcar {{.Titulo}}"></label>{{template "menu-proj" (menuDe . $.Projetos)}}<span class="score">{{score .Score}}</span>
 {{if .SaiuDaFonte}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>
 {{if or (eq .Estado "novo") (eq .Estado "triado") (eq .Estado "aguardando")}}<button class="btn peq" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"concluido"}' hx-target="closest li" hx-swap="outerHTML swap:200ms">Concluir</button>{{end}}
 {{else if eq .Estado "novo"}}<button class="btn peq" hx-post="/item/{{.ID}}/estado" hx-vals='{"estado":"triado"}' hx-target="closest li" hx-swap="outerHTML swap:200ms">Triar</button>{{end}}

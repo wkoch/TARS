@@ -45,6 +45,21 @@
    <footer class="pe"><span class="conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}concluída{{else}}concluídas{{end}}</span></footer>
   </article>
  </section>
+ <section aria-label="Itens ligados" class="ligados">
+  <h2>Itens ligados <span class="mudo">e-mails, chamados, protocolos e outros que pertencem a este projeto</span></h2>
+  <ul class="lista">
+  {{range .Ligados}}
+   <li class="item"><div class="in"><div class="linha">
+    <span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span>
+    <span class="t"><a href="/item/{{.ID}}">{{.Titulo}}</a></span>
+    <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}<span class="selo">{{.Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
+    <div class="lado"><form action="/item/{{.ID}}/projeto" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="projeto_id" value=""><input type="hidden" name="volta" value="{{$.Volta}}"><button class="btn peq leve" type="submit">Tirar do projeto</button></form></div>
+   </div></div></li>
+  {{else}}
+   <li class="vazio"><strong>Nada ligado ainda</strong>Em qualquer e-mail, chamado ou protocolo, use o botão “Projeto” para ligá-lo aqui.</li>
+  {{end}}
+  </ul>
+ </section>
  <aside>
   <details class="secao editar">
    <summary>Editar projeto</summary>

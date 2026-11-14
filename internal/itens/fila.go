@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -72,6 +73,7 @@ func (r *Repositorio) ListarAbaDono(aba, dono string) ([]LinhaFila, error) {
 // Filtro descreve uma página da triagem. Limite 0 = sem limite.
 type Filtro struct {
 	Aba, Dono, Tipo, Busca string
+	Projeto                string // "" = todos, "sem" = sem projeto, ou o id do projeto
 	Limite, Deslocamento   int
 }
 
@@ -123,6 +125,18 @@ func (r *Repositorio) ListarFiltrado(f Filtro) ([]LinhaFila, int, error) {
 		}
 		onde += ` AND tipo = ?`
 		args = append(args, f.Tipo)
+	}
+	switch f.Projeto {
+	case "":
+	case "sem":
+		onde += ` AND projeto_id IS NULL`
+	default:
+		id, err := strconv.ParseInt(f.Projeto, 10, 64)
+		if err != nil {
+			return nil, 0, fmt.Errorf("projeto inválido")
+		}
+		onde += ` AND projeto_id = ?`
+		args = append(args, id)
 	}
 	if b := strings.TrimSpace(f.Busca); b != "" {
 		onde += ` AND (titulo LIKE '%' || ? || '%' COLLATE NOCASE OR COALESCE(referencia,'') LIKE '%' || ? || '%' COLLATE NOCASE OR solicitante LIKE '%' || ? || '%' COLLATE NOCASE)`

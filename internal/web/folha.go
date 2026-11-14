@@ -224,6 +224,8 @@ type linhaFilaVisao struct {
 	PrazoTexto  string
 	PrazoClasse string
 	TipoNome    string
+	ProjetoNome string
+	ProjetoCor  string
 }
 
 func visaoLinha(db *sql.DB, l itens.LinhaFila) linhaFilaVisao {
@@ -241,8 +243,23 @@ func visaoLinha(db *sql.DB, l itens.LinhaFila) linhaFilaVisao {
 
 func visaoLinhas(db *sql.DB, lista []itens.LinhaFila) []linhaFilaVisao {
 	out := make([]linhaFilaVisao, 0, len(lista))
+	nomes := map[int64][2]string{}
+	if rows, err := db.Query(`SELECT id, nome, cor FROM projeto`); err == nil {
+		for rows.Next() {
+			var id int64
+			var n, c string
+			if rows.Scan(&id, &n, &c) == nil {
+				nomes[id] = [2]string{n, c}
+			}
+		}
+		rows.Close()
+	}
 	for _, l := range lista {
-		out = append(out, visaoLinha(db, l))
+		v := visaoLinha(db, l)
+		if l.ProjetoID != nil {
+			v.ProjetoNome, v.ProjetoCor = nomes[*l.ProjetoID][0], nomes[*l.ProjetoID][1]
+		}
+		out = append(out, v)
 	}
 	return out
 }

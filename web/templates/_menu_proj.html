@@ -1,0 +1,8 @@
+{{define "menu-proj"}}<details class="menu-proj" id="mp-{{.ItemID}}">
+<summary class="btn peq leve" title="Projeto deste item">{{if .ProjetoNome}}<span class="cor cor-{{corClasse .ProjetoCor}}" aria-hidden="true"></span><span class="mp-nome">{{.ProjetoNome}}</span>{{else}}<svg class="ic"><use href="/static/icones.svg#mais"/></svg><span>Projeto</span>{{end}}</summary>
+<div class="mp-lista" role="menu">
+{{range .Projetos}}<button type="button" class="mp-op" role="menuitem" hx-post="/item/{{$.ItemID}}/projeto" hx-vals='{"projeto_id":"{{.ID}}"}' hx-target="#mp-{{$.ItemID}}" hx-swap="outerHTML"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span>{{.Nome}}</button>{{end}}
+{{if .ProjetoNome}}<button type="button" class="mp-op sai" role="menuitem" hx-post="/item/{{.ItemID}}/projeto" hx-vals='{"projeto_id":""}' hx-target="#mp-{{.ItemID}}" hx-swap="outerHTML">Tirar do projeto</button>{{end}}
+<button type="button" class="mp-op novo" role="menuitem" hx-post="/item/{{.ItemID}}/projeto/novo"><svg class="ic"><use href="/static/icones.svg#mais"/></svg>Novo projeto com este item</button>
+</div>
+</details>{{end}}

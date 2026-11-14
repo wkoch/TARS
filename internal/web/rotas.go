@@ -31,6 +31,8 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /itens/estado", s.itensEstadoLote)
 	s.Mux.HandleFunc("POST /item/{id}/prazo", s.itemPrazo)
 	s.Mux.HandleFunc("POST /item/{id}/projeto", s.itemProjeto)
+	s.Mux.HandleFunc("POST /item/{id}/projeto/novo", s.itemProjetoNovo)
+	s.Mux.HandleFunc("POST /itens/projeto", s.itensProjetoLote)
 	s.Mux.HandleFunc("POST /item/{id}/pronto", s.itemPronto)
 	s.Mux.HandleFunc("GET /item/{id}", s.itemDetalhe)
 	s.Mux.HandleFunc("POST /item/novo", s.itemNovo)
@@ -83,7 +85,7 @@ func (s *Servidor) rotas() {
 // primeiro, o resto sob demanda. Sem isso, centenas de e-mails viram uma lista sem fim.
 const paginaTriagem = 25
 
-func triagemURL(aba, dono, tipo, busca string, de int) string {
+func triagemURL(aba, dono, tipo, busca, projeto string, de int) string {
 	v := url.Values{}
 	v.Set("aba", aba)
 	v.Set("dono", dono)
@@ -92,6 +94,9 @@ func triagemURL(aba, dono, tipo, busca string, de int) string {
 	}
 	if busca != "" {
 		v.Set("q", busca)
+	}
+	if projeto != "" {
+		v.Set("projeto", projeto)
 	}
 	if de > 0 {
 		v.Set("de", strconv.Itoa(de))
@@ -110,6 +115,7 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 		dono = "todos"
 	}
 	tipo := q.Get("tipo")
+	projeto := q.Get("projeto")
 	busca := strings.TrimSpace(q.Get("q"))
 	if len(busca) > 80 {
 		busca = busca[:80]
@@ -119,7 +125,7 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 		de = 0
 	}
 	rep := itens.Novo(s.db)
-	lista, total, err := rep.ListarFiltrado(itens.Filtro{Aba: aba, Dono: dono, Tipo: tipo, Busca: busca, Limite: paginaTriagem, Deslocamento: de})
+	lista, total, err := rep.ListarFiltrado(itens.Filtro{Aba: aba, Dono: dono, Tipo: tipo, Projeto: projeto, Busca: busca, Limite: paginaTriagem, Deslocamento: de})
 	if err != nil {
 		s.paginaErro(w, http.StatusBadRequest, "Filtro inválido", "Essa aba ou esse filtro não existe na Triagem.")
 		return
@@ -140,15 +146,16 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 	}
 	extra := map[string]any{
 		"Aba": aba, "Dono": dono, "Tipo": tipo, "Busca": busca, "Tipos": tipos,
+		"Projeto": projeto, "Projetos": s.projetosAtivos(),
 		"Itens": visaoLinhas(s.db, lista),
 		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
 		"Sairam": sairam, "CSRF": s.csrf,
 		"Abas":   abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono),
 		"Resumo": resumoTriagem(len(lista), de, total),
 		"Total":  total, "Restam": restam, "Proximo": proximo,
-		"MaisURL":   triagemURL(aba, dono, tipo, busca, de+len(lista)),
-		"VoltaURL":  triagemURL(aba, dono, tipo, busca, 0),
-		"Filtrando": tipo != "" || busca != "",
+		"MaisURL":   triagemURL(aba, dono, tipo, busca, projeto, de+len(lista)),
+		"VoltaURL":  triagemURL(aba, dono, tipo, busca, projeto, 0),
+		"Filtrando": tipo != "" || busca != "" || projeto != "",
 	}
 	if HX(r) && q.Get("de") != "" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -364,11 +371,13 @@ func (s *Servidor) itemProjeto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !HX(r) {
-		http.Redirect(w, r, "/item/"+itoa(int(id)), http.StatusSeeOther)
+		http.Redirect(w, r, voltaSegura(r, "/item/"+itoa(int(id))), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write([]byte("<span>Projeto atualizado.</span>"))
+	if err := s.tpls.ExecuteTemplate(w, "menu-proj", s.menuDoItem(id)); err != nil {
+		s.erro(w, err)
+	}
 }
 
 func (s *Servidor) itemPronto(w http.ResponseWriter, r *http.Request) {
@@ -431,7 +440,7 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Acoes": acoesEstado(it.Estado), "PodeAguardar": itens.PodeIr(it.Estado, "aguardando"),
 		"Projetos": s.opcoesProjeto(it.ProjetoID), "PrazoValor": it.Prazo,
 		"EmailsOcultos": emailsTotal - len(emails), "EmailsTotal": emailsTotal,
-		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(),
+		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(), "MenuProj": s.menuDoItem(id),
 	})
 }
 
@@ -844,7 +853,7 @@ func (s *Servidor) projetoDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Projeto": p, "Tarefas": tarefas, "Cores": projetos.Cores, "CSRF": s.csrf,
 		"Feitas": feitas, "Total": len(tarefas), "Pct": pct,
 		"PrazoTexto": prazoTexto, "PrazoClasse": prazoClasse,
-		"Volta": "/projetos/" + itoa(int(id)),
+		"Volta": "/projetos/" + itoa(int(id)), "Ligados": s.itensLigados(id),
 	})
 }
 

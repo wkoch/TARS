@@ -8,6 +8,7 @@
    <span class="capa-topo"><span class="capa-nome">{{.Nome}}</span>{{if ne .Estado "ativo"}}<span class="selo">{{.Estado}}</span>{{end}}</span>
    {{if .Descricao}}<span class="capa-desc">{{.Descricao}}</span>{{end}}
    <span class="capa-prog"><meter min="0" max="{{if .NTarefas}}{{.NTarefas}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{.NTarefas}} tarefas"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.NTarefas}}</span></span>
+   {{if .Ligados}}<span class="capa-lig">{{.Ligados}} {{if eq .Ligados 1}}item ligado{{else}}itens ligados{{end}}</span>{{end}}
    <span class="capa-prox">{{if .ProxTarefa}}<span class="mudo">Próxima</span> {{.ProxTarefa}}{{else if eq .NTarefas 0}}<span class="mudo">Sem tarefas ainda</span>{{else if ne .Estado "ativo"}}<span class="mudo">Projeto {{.Estado}}</span>{{else}}<span class="mudo">Tudo concluído</span>{{end}}</span>
   </span>
  </a>

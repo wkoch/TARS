@@ -63,6 +63,7 @@
   </form>
   <form class="secao" action="/item/{{.Item.ID}}/projeto" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
    <h2>Projeto</h2>
+   <div class="mp-linha">{{template "menu-proj" .MenuProj}}</div>
    <select name="projeto_id"><option value="">Sem projeto</option>{{range .Projetos}}<option value="{{.ID}}" {{if .Atual}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
    <div class="form-linha"><button class="btn" type="submit">Salvar projeto</button></div>
   </form>

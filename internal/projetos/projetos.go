@@ -19,6 +19,7 @@ type Projeto struct {
 	ProxTarefa string
 	NTarefas   int
 	Feitas     int
+	Ligados    int // itens abertos (e-mails, chamados, protocolos…) ligados ao projeto, fora as tarefas
 }
 
 var Cores = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
@@ -117,6 +118,7 @@ func (r *Repositorio) Listar() ([]Projeto, error) {
 		lista[i].ProxTarefa = prox
 		lista[i].NTarefas = total
 		lista[i].Feitas = feitas
+		_ = r.db.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id = ? AND tipo <> 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`, lista[i].ID).Scan(&lista[i].Ligados)
 		lista[i].Progresso = progressoPct(total, feitas)
 	}
 	return lista, nil

@@ -67,6 +67,13 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		return nil, err
 	}
 	tpls, err := template.New("tars").Funcs(template.FuncMap{
+		"menuDe": func(l linhaFilaVisao, ps []opcaoMenu) menuProj {
+			m := menuProj{ItemID: l.ID, Projetos: ps, ProjetoNome: l.ProjetoNome, ProjetoCor: l.ProjetoCor}
+			if l.ProjetoID != nil {
+				m.ProjetoID = *l.ProjetoID
+			}
+			return m
+		},
 		"score": func(f float64) string { return formatarPts(f) },
 		"pts":   func(f float64) string { return formatarPts(f) },
 		"corClasse": func(cor string) string {
