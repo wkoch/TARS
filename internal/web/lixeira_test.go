@@ -1,0 +1,116 @@
+package web
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+
+	"tars/internal/fonte/imap"
+	"tars/internal/ia"
+)
+
+func emailsDescartaveis(t *testing.T, s *Servidor, n int) []string {
+	t.Helper()
+	var ids []string
+	for i := 0; i < n; i++ {
+		r, err := s.db.Exec(`INSERT INTO item(tipo,fonte,chave_fonte,titulo,estado,entrou_em,ultimo_movimento,criado_em,atualizado_em) VALUES ('email','imap',?,?, 'novo','x','x','x','x')`,
+			fmt.Sprintf("k%d", i), fmt.Sprintf("Newsletter %d", i))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := r.LastInsertId()
+		re, _ := s.db.Exec(`INSERT INTO email(pasta,uidvalidity,uid,de,data,sincronizado_em) VALUES ('INBOX',7,?, 'Loja <ofertas@loja.example>','2026-11-01T10:00:00Z','x')`, 100+i)
+		eid, _ := re.LastInsertId()
+		s.db.Exec(`INSERT INTO item_email(item_id,email_id) VALUES (?,?)`, id, eid)
+		ia.GravarSugestao(s.db, id, &ia.SugestaoIA{Modelo: "typesafe/jev-1.14", Descartavel: 0.97})
+		ids = append(ids, strconv.FormatInt(id, 10))
+	}
+	return ids
+}
+
+func TestLixeiraDesligadaPorPadraoENada(t *testing.T) {
+	s := servidorFluxo(t)
+	emailsDescartaveis(t, s, 2)
+	corpo := chama(t, s, "GET", "/triagem", nil, false).Body.String()
+	if strings.Contains(corpo, "Lixeira proposta") || strings.Contains(corpo, "para a lixeira") {
+		t.Fatal("desligada: a Triagem não oferece lixeira")
+	}
+	if !strings.Contains(chama(t, s, "GET", "/triagem/lixeira", nil, false).Body.String(), "desligado") {
+		t.Fatal("a página explica que está desligada")
+	}
+	if w := chama(t, s, "POST", "/triagem/lixeira/confirmar", url.Values{"id": {"1"}}, false); w.Code != 400 {
+		t.Fatalf("confirmar desligada = %d", w.Code)
+	}
+	if w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {"1"}, "confirmo": {"1"}}, false); w.Code != 502 {
+		t.Fatalf("mover desligada = %d (o executor também recusa)", w.Code)
+	}
+	// Liberar exige testar antes.
+	w := chama(t, s, "POST", "/config/imap/lixeira", url.Values{"ativa": {"true"}}, true)
+	if !strings.Contains(w.Body.String(), "Teste a lixeira") {
+		t.Fatalf("liberar sem teste: %s", w.Body.String())
+	}
+}
+
+func TestLixeiraFluxoComConfirmacao(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := emailsDescartaveis(t, s, 3)
+	s.testarLixeira = func() (string, error) { return "Trash", nil }
+	var movidos []int64
+	s.moverLixeira = func(ctx context.Context, ids []int64) (*imap.Resultado, error) {
+		movidos = ids
+		return &imap.Resultado{Destino: "Trash", Movidos: len(ids), Itens: len(ids)}, nil
+	}
+	w := chama(t, s, "POST", "/config/imap/lixeira/testar", nil, true)
+	if !strings.Contains(w.Body.String(), "Nada foi movido") || !strings.Contains(w.Body.String(), "Trash") {
+		t.Fatalf("testar: %s", w.Body.String())
+	}
+	if !strings.Contains(chama(t, s, "POST", "/config/imap/lixeira", url.Values{"ativa": {"true"}, "pasta": {"Trash"}}, true).Body.String(), "Salvo") {
+		t.Fatal("liberar depois do teste")
+	}
+	// A Triagem agora mostra a aba, com a contagem, e o botão no lote.
+	corpo := chama(t, s, "GET", "/triagem", nil, false).Body.String()
+	if !strings.Contains(corpo, `href="/triagem/lixeira">Lixeira proposta<span class="n">3</span>`) || !strings.Contains(corpo, "Marcados para a lixeira") {
+		t.Fatalf("a Triagem devia ter a aba com 3 e o botão do lote")
+	}
+	lista := chama(t, s, "GET", "/triagem/lixeira", nil, false).Body.String()
+	for _, quer := range []string{"Newsletter 0", "Loja &lt;ofertas@loja.example&gt;", "01/11/2026", "97% de chance", "Revisar os marcados", "data-marcar-todos"} {
+		if !strings.Contains(lista, quer) {
+			t.Errorf("a lista devia conter %q", quer)
+		}
+	}
+	if strings.Contains(lista, " checked") {
+		t.Fatal("nada vem marcado por padrão")
+	}
+	// Confirmar repete a contagem e nada foi movido ainda.
+	conf := chama(t, s, "POST", "/triagem/lixeira/confirmar", url.Values{"id": {ids[0], ids[1]}}, false).Body.String()
+	if !strings.Contains(conf, "<b>2</b> mensagens") || !strings.Contains(conf, "Sim, mover 2 para a lixeira") || !strings.Contains(conf, `name="confirmo" value="2"`) || movidos != nil {
+		t.Fatalf("confirmação: %s", conf)
+	}
+	// Sem a confirmação certa, nada é movido.
+	if w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[0], ids[1]}, "confirmo": {"5"}}, false); w.Code != 400 || movidos != nil {
+		t.Fatalf("contagem errada = %d", w.Code)
+	}
+	if w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[0], ids[1]}}, false); w.Code != 400 {
+		t.Fatalf("sem confirmação = %d", w.Code)
+	}
+	res := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[0], ids[1]}, "confirmo": {"2"}}, false)
+	if res.Code != 200 || !strings.Contains(res.Body.String(), "2 mensagens movidas para “Trash”") || !strings.Contains(res.Body.String(), "Nada foi apagado") || len(movidos) != 2 {
+		t.Fatalf("mover: %d %s %v", res.Code, res.Body.String(), movidos)
+	}
+	// Item que não é e-mail ou sem mensagem na caixa não entra na confirmação.
+	s.db.Exec(`UPDATE email SET removido = 1`)
+	if w := chama(t, s, "POST", "/triagem/lixeira/confirmar", url.Values{"id": {ids[2]}}, false); w.Code != 400 {
+		t.Fatalf("sem mensagem na caixa = %d", w.Code)
+	}
+	// Erro do servidor vira página com explicação.
+	s.moverLixeira = func(ctx context.Context, ids []int64) (*imap.Resultado, error) {
+		return nil, fmt.Errorf("o servidor não oferece o comando MOVE; nada foi movido")
+	}
+	w = chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[2]}, "confirmo": {"1"}}, false)
+	if w.Code != 502 || !strings.Contains(w.Body.String(), "não oferece o comando MOVE") {
+		t.Fatalf("erro do servidor: %d", w.Code)
+	}
+}

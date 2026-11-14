@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -14,6 +15,7 @@ import (
 	"tars/internal/acesso"
 	"tars/internal/atualizacao"
 	"tars/internal/dados"
+	"tars/internal/fonte/imap"
 	"tars/internal/ia"
 	"tars/internal/itens"
 	"tars/internal/painel"
@@ -38,6 +40,9 @@ type Servidor struct {
 	ia          *ia.Cliente
 	triador     *ia.Triador
 	agente      *ia.Agente
+	// moverLixeira e testarLixeira falam com o Expresso; os testes trocam por versões falsas.
+	moverLixeira  func(ctx context.Context, ids []int64) (*imap.Resultado, error)
+	testarLixeira func() (string, error)
 }
 
 func (s *Servidor) Agendar(fn func() error) {
@@ -129,6 +134,8 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	}
 	s.triador = ia.NovoTriador(db, s.ia, log)
 	s.agente = ia.NovoAgente(s.ia)
+	s.moverLixeira = s.moverLixeiraReal
+	s.testarLixeira = func() (string, error) { return imap.TestarLixeira(s.db) }
 	s.rotas()
 	return s, nil
 }

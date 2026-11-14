@@ -16,7 +16,7 @@
   <p>Só a Triagem mostra tudo. O dia de trabalho usa só os 6 que você escolher.</p>
  </div>
 </details>
-<div class="abas" id="abas" role="tablist">{{template "abas" .}}</div>
+<div class="abas" id="abas" role="tablist">{{template "abas" .}}{{if .LixeiraAtiva}}<a href="/triagem/lixeira">Lixeira proposta<span class="n">{{.LixeiraN}}</span></a>{{end}}</div>
 <div class="filtros">
  <div class="seg" role="group" aria-label="De quem">
   <a href="/triagem?aba={{.Aba}}&amp;dono=todos" {{if eq .Dono "todos"}}aria-current="true"{{end}}>Todos</a>
@@ -57,6 +57,7 @@
  <span class="mudo">Marcados vão para</span>
  <select id="lote-p" name="projeto_id">{{range .Projetos}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}<option value="">(tirar do projeto)</option></select>
  <button class="btn" type="submit">Aplicar aos marcados</button>
+ {{if .LixeiraAtiva}}<button class="btn leve" type="submit" formaction="/triagem/lixeira/confirmar">Marcados para a lixeira…</button>{{end}}
 </form>{{end}}
 <ul class="lista" id="lista-tri">{{template "tri-pagina" .}}</ul>
 <div class="gaveta">

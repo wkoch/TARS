@@ -154,3 +154,13 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-X tars/internal/atua
 ```
 
 Anexe `tars-linux` e `tars-windows.exe` à release (o GitHub calcula o SHA-256).
+
+## 12. Lixeira do Expresso (opcional)
+
+Desligada por padrão. Em **Configuração → E-mail → Lixeira do Expresso**:
+
+1. Clique em **Testar a lixeira**. O TARS conecta, confere se o servidor oferece o comando `MOVE` e descobre qual é a pasta de lixeira. **Não move nada.** Se o servidor não indicar a lixeira, informe o nome da pasta e teste de novo.
+2. Marque **Permitir mover e-mails marcados e confirmados para a lixeira** e salve.
+3. Na **Triagem**, a aba **Lixeira proposta** lista o que a IA acha descartável. Marque, clique em **Revisar os marcados**, confira a contagem e confirme. Também dá para marcar itens na lista da Triagem e usar **Marcados para a lixeira…**.
+
+O TARS só move, nunca apaga: o e-mail fica na lixeira do Expresso e pode ser recuperado lá. No máximo 50 mensagens por vez. Se a numeração da caixa (UIDVALIDITY) mudou desde a última sincronização, o lote daquela pasta é recusado: sincronize e tente de novo.

@@ -1,0 +1,18 @@
+{{template "inicio" .}}
+<a class="voltar" href="/triagem"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>Triagem</a>
+<div class="cabeca"><div><h1>Lixeira proposta</h1><p>E-mails que a IA acha descartáveis e que ainda estão na sua caixa. Nada sai do Expresso sem você marcar e confirmar.</p></div></div>
+{{if not .Ativa}}<section class="vazio-pagina"><h2>Mover para a lixeira está desligado</h2><p class="mudo">O TARS só lê a sua caixa. Para poder mandar e-mails para a lixeira (nunca apagar), faça o teste e libere em Configuração → E-mail.</p><a class="btn tinta" href="/config?aba=email">Configurar</a></section>
+{{else if not .Linhas}}<section class="vazio-pagina"><h2>Nada proposto</h2><p class="mudo">Quando a triagem da IA achar e-mails descartáveis (newsletter, aviso automático), eles aparecem aqui.</p></section>
+{{else}}
+<form action="/triagem/lixeira/confirmar" method="post">
+ <input type="hidden" name="csrf" value="{{.CSRF}}">
+ <div class="cartao">
+  <table class="pn-tabela">
+   <thead><tr><th scope="col"><label class="sel"><input type="checkbox" data-marcar-todos aria-label="Marcar todos"></label></th><th scope="col">Assunto</th><th scope="col">De</th><th scope="col">Data</th><th scope="col">Por quê</th></tr></thead>
+   <tbody>{{range .Linhas}}<tr><td><label class="sel"><input type="checkbox" name="id" value="{{.ItemID}}" aria-label="Marcar: {{.Titulo}}"></label></td><th scope="row"><a href="/item/{{.ItemID}}">{{.Titulo}}</a></th><td>{{.De}}</td><td class="ref">{{.Data}}</td><td class="mudo">{{.Motivo}}</td></tr>{{end}}</tbody>
+  </table>
+ </div>
+ <div class="form-linha"><button class="btn tinta" type="submit">Revisar os marcados</button><span class="mudo">No máximo {{.Max}} mensagens por vez. Vão para a lixeira do Expresso; você ainda poderá recuperá-las lá.</span></div>
+</form>
+{{end}}
+{{template "fim" .}}

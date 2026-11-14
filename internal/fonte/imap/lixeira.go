@@ -1,0 +1,297 @@
+package imap
+
+// Lixeira: a ÚNICA exceção da regra 2 do AGENTS.md (IMAP só leitura).
+//
+// Move mensagens que o dono mandou para a lixeira, só para a pasta de lixeira do servidor,
+// só depois da confirmação dele na tela, numa conexão própria (nunca a da sincronização).
+// Nunca apaga: sem expurgo, sem marcar flags, sem copiar, sem criar nem renomear pastas.
+// Se o servidor não oferece MOVE, o lote é recusado: a biblioteca tem um plano B que usaria
+// cópia, marca e expurgo, e ele nunca pode rodar aqui.
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log/slog"
+	"strings"
+
+	gimap "github.com/emersion/go-imap/v2"
+
+	"tars/internal/dados"
+	"tars/internal/itens"
+	"tars/internal/segredo"
+)
+
+// MaxLote é o máximo de mensagens movidas de uma vez.
+const MaxLote = 50
+
+// Escritor é a conexão de escrita, aberta só durante o lote.
+type Escritor interface {
+	TemMove() (bool, error)
+	PastaLixeira(nomeConfigurado string) (string, error)
+	SelecionarParaMover(pasta string) (uidValidity uint32, err error)
+	Mover(uids []uint32, destino string) error
+	Fechar() error
+}
+
+// abrirEscritor abre a conexão de escrita; os testes a trocam por uma falsa.
+var abrirEscritor = func(cfg map[string]string) (Escritor, error) {
+	senha, err := lerSenha(cfg["imap.usuario"])
+	if err != nil {
+		return nil, err
+	}
+	if senha == "" {
+		return nil, fmt.Errorf("sem senha no cofre; salve a senha em Configuração → E-mail")
+	}
+	cl, err := discar(cfg, senha)
+	if err != nil {
+		return nil, err
+	}
+	return &escritorReal{cl: cl}, nil
+}
+
+type escritorReal struct{ cl *clienteReal }
+
+func (e *escritorReal) TemMove() (bool, error) {
+	caps, err := e.cl.c.Capability().Wait()
+	if err != nil {
+		return false, err
+	}
+	return caps.Has(gimap.CapMove) || caps.Has(gimap.CapIMAP4rev2), nil
+}
+
+func (e *escritorReal) PastaLixeira(nome string) (string, error) {
+	lista, err := e.cl.c.List("", "*", &gimap.ListOptions{}).Collect()
+	if err != nil {
+		return "", fmt.Errorf("listar pastas: %w", err)
+	}
+	for _, m := range lista {
+		for _, a := range m.Attrs {
+			if a == gimap.MailboxAttrTrash {
+				return m.Mailbox, nil
+			}
+		}
+	}
+	if nome != "" {
+		for _, m := range lista {
+			if m.Mailbox == nome {
+				return m.Mailbox, nil
+			}
+		}
+		return "", fmt.Errorf("a pasta %q não existe no servidor", nome)
+	}
+	return "", fmt.Errorf("o servidor não indica qual é a lixeira; informe o nome da pasta em Configuração → E-mail")
+}
+
+func (e *escritorReal) SelecionarParaMover(pasta string) (uint32, error) {
+	d, err := e.cl.c.Select(pasta, &gimap.SelectOptions{ReadOnly: false}).Wait()
+	if err != nil {
+		return 0, fmt.Errorf("selecionar %s: %w", pasta, err)
+	}
+	return d.UIDValidity, nil
+}
+
+func (e *escritorReal) Mover(uids []uint32, destino string) error {
+	var set gimap.UIDSet
+	for _, u := range uids {
+		set.AddNum(gimap.UID(u))
+	}
+	if _, err := e.cl.c.Move(set, destino).Wait(); err != nil {
+		return fmt.Errorf("mover: %w", err)
+	}
+	return nil
+}
+
+func (e *escritorReal) Fechar() error { return e.cl.Fechar() }
+
+// Resultado resume um lote.
+type Resultado struct {
+	Destino   string
+	Movidos   int
+	Itens     int
+	Ignorados int
+	Falhas    []string
+}
+
+type msgAlvo struct {
+	EmailID, ItemID int64
+	Pasta           string
+	UIDValidity     uint32
+	UID             uint32
+}
+
+// Ativa diz se o dono liberou o uso da lixeira (desligado por padrão).
+func Ativa(cfg map[string]string) bool { return cfg["imap.lixeira_ativa"] == "true" }
+
+// TestarLixeira confere, sem mover nada, se o servidor oferece MOVE e qual é a lixeira.
+func TestarLixeira(db *sql.DB) (string, error) {
+	cfg, err := dados.ObterConfig(db)
+	if err != nil {
+		return "", err
+	}
+	e, err := abrirEscritor(cfg)
+	if err != nil {
+		return "", err
+	}
+	defer e.Fechar()
+	ok, err := e.TemMove()
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", fmt.Errorf("o servidor não oferece o comando MOVE; o TARS não move e-mails sem ele")
+	}
+	destino, err := e.PastaLixeira(strings.TrimSpace(cfg["imap.lixeira"]))
+	if err != nil {
+		return "", err
+	}
+	return destino, nil
+}
+
+// MoverItens move para a lixeira todas as mensagens ainda na caixa dos itens indicados.
+// Só e-mails e notas por e-mail; no máximo MaxLote mensagens; para na primeira recusa do servidor.
+func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int64) (*Resultado, error) {
+	cfg, err := dados.ObterConfig(db)
+	if err != nil {
+		return nil, err
+	}
+	if !Ativa(cfg) {
+		return nil, fmt.Errorf("mover para a lixeira está desligado em Configuração → E-mail")
+	}
+	alvos, ignorados, err := alvosDe(db, itemIDs)
+	if err != nil {
+		return nil, err
+	}
+	if len(alvos) == 0 {
+		return &Resultado{Ignorados: ignorados}, fmt.Errorf("nenhuma mensagem dos itens marcados está na caixa")
+	}
+	if len(alvos) > MaxLote {
+		return nil, fmt.Errorf("são %d mensagens; o máximo por vez é %d", len(alvos), MaxLote)
+	}
+	e, err := abrirEscritor(cfg)
+	if err != nil {
+		return nil, err
+	}
+	defer e.Fechar()
+	ok, err := e.TemMove()
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, fmt.Errorf("o servidor não oferece o comando MOVE; nada foi movido")
+	}
+	destino, err := e.PastaLixeira(strings.TrimSpace(cfg["imap.lixeira"]))
+	if err != nil {
+		return nil, err
+	}
+	res := &Resultado{Destino: destino, Ignorados: ignorados}
+	porPasta := map[string][]msgAlvo{}
+	var ordem []string
+	for _, a := range alvos {
+		if _, ok := porPasta[a.Pasta]; !ok {
+			ordem = append(ordem, a.Pasta)
+		}
+		porPasta[a.Pasta] = append(porPasta[a.Pasta], a)
+	}
+	itensTocados := map[int64]bool{}
+	for _, pasta := range ordem {
+		if err := ctx.Err(); err != nil {
+			return res, err
+		}
+		msgs := porPasta[pasta]
+		if pasta == destino {
+			res.Ignorados += len(msgs)
+			continue
+		}
+		uv, err := e.SelecionarParaMover(pasta)
+		if err != nil {
+			res.Falhas = append(res.Falhas, err.Error())
+			continue
+		}
+		var uids []uint32
+		for _, m := range msgs {
+			if m.UIDValidity != uv {
+				res.Falhas = append(res.Falhas, fmt.Sprintf("%s: a numeração da caixa mudou (UIDVALIDITY); sincronize e tente de novo", pasta))
+				uids = nil
+				break
+			}
+			uids = append(uids, m.UID)
+		}
+		if len(uids) == 0 {
+			continue
+		}
+		if err := e.Mover(uids, destino); err != nil {
+			res.Falhas = append(res.Falhas, err.Error())
+			continue
+		}
+		for _, m := range msgs {
+			registrarMovida(db, m, destino)
+			itensTocados[m.ItemID] = true
+			res.Movidos++
+		}
+	}
+	// O item sai da fila quando nenhuma das suas mensagens continua na caixa.
+	for id := range itensTocados {
+		var restantes int
+		_ = db.QueryRow(`SELECT COUNT(*) FROM item_email ie JOIN email e ON e.id = ie.email_id WHERE ie.item_id = ? AND e.removido = 0`, id).Scan(&restantes)
+		if restantes == 0 {
+			if err := itens.Novo(db).MudarEstado(id, "descartado", "usuario", `{"motivo":"lixeira"}`, "", ""); err == nil {
+				res.Itens++
+			}
+		}
+	}
+	if log != nil {
+		log.Info("lixeira", "movidos", res.Movidos, "itens", res.Itens, "destino", destino, "falhas", len(res.Falhas))
+	}
+	return res, nil
+}
+
+func registrarMovida(db *sql.DB, m msgAlvo, destino string) {
+	_, _ = db.Exec(`UPDATE email SET removido = 1 WHERE id = ?`, m.EmailID)
+	if tx, err := db.Begin(); err == nil {
+		item := m.ItemID
+		dado := fmt.Sprintf(`{"pasta":%q,"uid":%d,"destino":%q}`, m.Pasta, m.UID, destino)
+		if dados.RegistrarEvento(tx, "email_lixeira", &item, nil, m.Pasta, destino, "usuario", dado) == nil {
+			tx.Commit()
+		} else {
+			tx.Rollback()
+		}
+	}
+}
+
+// alvosDe lista as mensagens ainda na caixa dos itens abertos indicados (só e-mail e nota).
+func alvosDe(db *sql.DB, itemIDs []int64) ([]msgAlvo, int, error) {
+	var out []msgAlvo
+	ignorados := 0
+	for _, id := range itemIDs {
+		var tipo, estado string
+		if db.QueryRow(`SELECT tipo, estado FROM item WHERE id = ?`, id).Scan(&tipo, &estado) != nil {
+			ignorados++
+			continue
+		}
+		if (tipo != "email" && tipo != "nota") || !itens.Aberto(estado) {
+			ignorados++
+			continue
+		}
+		rows, err := db.Query(`SELECT e.id, e.pasta, e.uidvalidity, e.uid FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = ? AND e.removido = 0`, id)
+		if err != nil {
+			return nil, 0, err
+		}
+		achou := false
+		for rows.Next() {
+			var m msgAlvo
+			m.ItemID = id
+			if rows.Scan(&m.EmailID, &m.Pasta, &m.UIDValidity, &m.UID) == nil {
+				out = append(out, m)
+				achou = true
+			}
+		}
+		rows.Close()
+		if !achou {
+			ignorados++
+		}
+	}
+	return out, ignorados, nil
+}
+
+var _ = segredo.Servico

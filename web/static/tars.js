@@ -86,3 +86,11 @@ document.addEventListener("keydown", function (ev) {
   if (ev.key !== "Escape") return;
   document.querySelectorAll("details.menu-proj[open]").forEach(function (d) { d.removeAttribute("open"); });
 });
+
+document.addEventListener("change", function (ev) {
+  var t = ev.target;
+  if (!t.matches || !t.matches("input[data-marcar-todos]")) return;
+  var tabela = t.closest("table");
+  if (!tabela) return;
+  tabela.querySelectorAll("tbody input[type=checkbox]").forEach(function (c) { c.checked = t.checked; });
+});

@@ -34,6 +34,18 @@
   <button class="btn" type="button" hx-post="/config/imap/testar" hx-target="next .status" hx-swap="outerHTML">Testar conexão</button><span class="status" role="status"></span></div>
  </form>
 </section>
+<section class="cartao" id="lixeira-imap">
+ <h2>Lixeira do Expresso</h2>
+ <p class="mudo">Por padrão o TARS só lê a sua caixa. Se você liberar, ele passa a poder <b>mover</b> e-mails para a lixeira do servidor, só os que você marcar e confirmar na tela, sempre com contagem. Nunca apaga, nunca marca como lido. Exige que o servidor tenha o comando MOVE.</p>
+ <form hx-post="/config/imap/lixeira/testar" hx-target="find .status" hx-swap="outerHTML">
+  <div class="form-linha"><button class="btn" type="submit">Testar a lixeira (não move nada)</button><span class="status" role="status">{{if .Cfg.imap_lixeira_testada_em}}Testada com sucesso antes.{{end}}</span></div>
+ </form>
+ <form hx-post="/config/imap/lixeira" hx-target="find .status" hx-swap="outerHTML">
+  <label class="campo">Nome da pasta de lixeira (só se o servidor não indicar qual é)<input name="pasta" value="{{.Cfg.imap_lixeira}}" size="24" placeholder="ex.: Trash"></label>
+  <label class="marca-linha"><input type="checkbox" name="ativa" value="true" {{if eq .Cfg.imap_lixeira_ativa "true"}}checked{{end}}> Permitir mover e-mails marcados e confirmados para a lixeira</label>
+  <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
+ </form>
+</section>
 <section class="cartao">
  <h2>Notas por e-mail</h2>
  <p class="mudo">Um e-mail seu com o marcador no assunto vira uma nota na Triagem.</p>

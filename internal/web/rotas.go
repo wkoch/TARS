@@ -57,6 +57,11 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /item/{id}/sugestao/projeto", s.itemSugestaoProjeto)
 	s.Mux.HandleFunc("POST /item/{id}/sugestao/ignorar", s.itemSugestaoIgnorar)
 	s.Mux.HandleFunc("POST /item/{id}/sugestao/pedir", s.itemSugestaoPedir)
+	s.Mux.HandleFunc("GET /triagem/lixeira", s.lixeiraTela)
+	s.Mux.HandleFunc("POST /triagem/lixeira/confirmar", s.lixeiraConfirmar)
+	s.Mux.HandleFunc("POST /triagem/lixeira/mover", s.lixeiraMover)
+	s.Mux.HandleFunc("POST /config/imap/lixeira", s.configLixeira)
+	s.Mux.HandleFunc("POST /config/imap/lixeira/testar", s.configLixeiraTestar)
 	s.Mux.HandleFunc("GET /ia", s.iaTela)
 	s.Mux.HandleFunc("GET /ia/plano", s.planosTela)
 	s.Mux.HandleFunc("POST /ia/plano", s.planoPedir)
@@ -162,9 +167,10 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 		"Abas":   abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono),
 		"Resumo": resumoTriagem(len(lista), de, total),
 		"Total":  total, "Restam": restam, "Proximo": proximo,
-		"MaisURL":   triagemURL(aba, dono, tipo, busca, projeto, de+len(lista)),
-		"VoltaURL":  triagemURL(aba, dono, tipo, busca, projeto, 0),
-		"Filtrando": tipo != "" || busca != "" || projeto != "",
+		"MaisURL":      triagemURL(aba, dono, tipo, busca, projeto, de+len(lista)),
+		"VoltaURL":     triagemURL(aba, dono, tipo, busca, projeto, 0),
+		"Filtrando":    tipo != "" || busca != "" || projeto != "",
+		"LixeiraAtiva": s.lixeiraAtiva(), "LixeiraN": contaLixeira(s.db),
 	}
 	if HX(r) && q.Get("de") != "" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

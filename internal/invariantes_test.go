@@ -62,7 +62,12 @@ func TestImapSomenteLeitura(t *testing.T) {
 		}
 		c := conteudo(t, arq)
 		usaCliente := strings.Contains(c, "imapclient.")
+		// A única exceção: Move em lixeira.go (conferida a fundo em TestLixeiraEhAUnicaExcecao).
+		ehLixeira := strings.HasSuffix(filepath.ToSlash(arq), "internal/fonte/imap/lixeira.go")
 		for _, p := range proibidos {
+			if ehLixeira && p == ".Move(" {
+				continue
+			}
 			for _, linha := range strings.Split(c, "\n") {
 				l := strings.TrimSpace(linha)
 				if strings.HasPrefix(l, "//") {
@@ -71,14 +76,14 @@ func TestImapSomenteLeitura(t *testing.T) {
 				if !strings.Contains(l, p) {
 					continue
 				}
-				if usaCliente && (strings.Contains(l, "cl.c.") || strings.Contains(l, ".c.")) {
+				if strings.Contains(l, ".c.") || usaCliente && strings.Contains(l, "cl.c.") {
 					t.Errorf("%s: proibido %s (regra 2), linha: %s", arq, p, l)
 				} else if strings.Contains(l, "client.") || strings.Contains(l, "Client.") {
 					t.Errorf("%s: proibido %s (regra 2), linha: %s", arq, p, l)
 				}
 			}
 		}
-		if strings.Contains(c, "Select(") && !strings.Contains(c, "ReadOnly: true") {
+		if strings.Contains(c, "Select(") && !strings.Contains(c, "ReadOnly: true") && !ehLixeira {
 			t.Errorf("%s: Select sem ReadOnly: true (regra 2)", arq)
 		}
 	}
@@ -404,5 +409,47 @@ func TestExecutorDoPlanoSoNaAprovacao(t *testing.T) {
 	}
 	if !achou {
 		t.Fatal("executarAcaoPlano não encontrado")
+	}
+}
+
+// Regra 2, a exceção da lixeira: tudo o que o arquivo único pode e não pode fazer.
+func TestLixeiraEhAUnicaExcecao(t *testing.T) {
+	const alvo = "internal/fonte/imap/lixeira.go"
+	achou := false
+	for _, arq := range listarGo(t) {
+		c := codigoSemComentarios(conteudo(t, arq))
+		if !strings.HasSuffix(filepath.ToSlash(arq), alvo) {
+			if strings.Contains(c, ".Move(") && strings.Contains(filepath.ToSlash(arq), "internal/fonte/imap") {
+				t.Errorf("%s: Move só pode existir em %s", arq, alvo)
+			}
+			continue
+		}
+		achou = true
+		for _, proibido := range []string{".Store(", ".Copy(", ".Expunge(", ".Append(", ".Create(", ".Delete(", ".Rename(", ".Subscribe(", "UIDExpunge", "StoreFlags", "BODY[", "Fetch("} {
+			if strings.Contains(c, proibido) {
+				t.Errorf("%s: a exceção da lixeira só permite Move, e aqui há %s", arq, proibido)
+			}
+		}
+		if n := strings.Count(c, ".Move("); n != 1 {
+			t.Errorf("%s: queria exatamente uma chamada a Move, há %d", arq, n)
+		}
+		for _, exige := range []string{"CapMove", "ReadOnly: false", "MaxLote", "UIDValidity", "Ativa(cfg)"} {
+			if !strings.Contains(c, exige) {
+				t.Errorf("%s: faltou %q", arq, exige)
+			}
+		}
+		// A checagem de MOVE e a de ativação vêm antes de qualquer movimento.
+		i := strings.Index(c, "func MoverItens(")
+		if i < 0 {
+			t.Fatalf("%s: MoverItens não encontrado", arq)
+		}
+		corpo := c[i:]
+		pAtiva, pTem, pMover := strings.Index(corpo, "Ativa(cfg)"), strings.Index(corpo, "TemMove()"), strings.Index(corpo, "e.Mover(")
+		if pAtiva < 0 || pTem < 0 || pMover < 0 || !(pAtiva < pTem && pTem < pMover) {
+			t.Errorf("%s: MoverItens tem de checar Ativa e TemMove antes de mover", arq)
+		}
+	}
+	if !achou {
+		t.Fatal("lixeira.go não encontrado")
 	}
 }
