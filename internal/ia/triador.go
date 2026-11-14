@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"tars/internal/agendador"
 	"tars/internal/dados"
 	"tars/internal/itens"
 )
@@ -40,7 +41,7 @@ func (t *Triador) Iniciar(ctx context.Context) <-chan struct{} {
 				return
 			case <-time.After(espera):
 			}
-			espera = time.Minute
+			espera = 10 * time.Minute
 			if n, err := t.Ciclo(ctx); err != nil {
 				t.log.Warn("triagem pela IA", "erro", err)
 			} else if n > 0 {
@@ -78,7 +79,7 @@ func (t *Triador) candidatos(cfg map[string]string, limite int) []int64 {
 	}
 	args = append(args, limite*3)
 	rows, err := t.db.Query(`SELECT i.id FROM item i LEFT JOIN sugestao s ON s.item_id = i.id
-		WHERE i.estado = 'novo' AND s.id IS NULL AND i.tipo IN (`+strings.Join(marcas, ",")+`) ORDER BY i.id DESC LIMIT ?`, args...)
+		WHERE i.estado = 'novo' AND s.id IS NULL AND (SELECT COUNT(*) FROM chamada_ia ci WHERE ci.item_id=i.id AND ci.status='json_invalido')<2 AND i.tipo IN (`+strings.Join(marcas, ",")+`) ORDER BY i.id DESC LIMIT ?`, args...)
 	if err != nil {
 		return nil
 	}
@@ -107,11 +108,11 @@ func (t *Triador) candidatos(cfg map[string]string, limite int) []int64 {
 func (t *Triador) Ciclo(ctx context.Context) (int, error) {
 	cfg := t.cli.cfg()
 	modelo := t.modeloTriagem(cfg)
-	if modelo == "" {
+	if modelo == "" || agendador.EmSilencio(t.cli.agora().In(dados.Local()), cfg["silencio.inicio"], cfg["silencio.fim"]) {
 		return 0, nil
 	}
 	feitos, seguidas := 0, 0
-	for _, id := range t.candidatos(cfg, 10) {
+	for _, id := range t.candidatos(cfg, 30) {
 		err := t.TriarItem(ctx, id)
 		if err == nil {
 			feitos++
@@ -149,18 +150,46 @@ func (t *Triador) TriarItem(ctx context.Context, itemID int64) error {
 	}
 	e.ItemID = itemID
 	e.Corpo = resumo
-	var corpo sql.NullString
-	if t.db.QueryRow(`SELECT e.corpo_texto FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = ? ORDER BY e.data DESC LIMIT 1`, itemID).Scan(&corpo) == nil && corpo.Valid && strings.TrimSpace(corpo.String) != "" {
-		e.Corpo = corpo.String
+	e.Hoje = t.cli.agora().In(dados.Local()).Format("2006-01-02")
+	rows, err := t.db.Query(`SELECT e.corpo_texto FROM email e JOIN item_email ie ON ie.email_id=e.id WHERE ie.item_id=? ORDER BY e.data DESC,e.id DESC LIMIT 3`, itemID)
+	if err != nil {
+		return err
 	}
-	if rows, err := t.db.Query(`SELECT id, nome, descricao FROM projeto WHERE estado = 'ativo' ORDER BY nome LIMIT 12`); err == nil {
-		for rows.Next() {
-			var p ProjetoCand
-			if rows.Scan(&p.ID, &p.Nome, &p.Descricao) == nil {
-				e.Projetos = append(e.Projetos, p)
-			}
+	var corpos []string
+	for rows.Next() {
+		var corpo string
+		if err := rows.Scan(&corpo); err != nil {
+			rows.Close()
+			return err
 		}
-		rows.Close()
+		if strings.TrimSpace(corpo) != "" {
+			corpos = append(corpos, corpo)
+		}
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	if len(corpos) > 0 {
+		e.Corpo = strings.Join(corpos, "\n\n---\n\n")
+	}
+	rows, err = t.db.Query(`SELECT id,nome,descricao FROM projeto WHERE estado='ativo' ORDER BY nome`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var p ProjetoCand
+		if err := rows.Scan(&p.ID, &p.Nome, &p.Descricao); err != nil {
+			rows.Close()
+			return err
+		}
+		e.Projetos = append(e.Projetos, p)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
 	}
 	s, err := t.cli.Triar(ctx, modelo, e)
 	if err != nil {
@@ -193,6 +222,9 @@ func GravarSugestao(db *sql.DB, itemID int64, s *SugestaoIA) error {
 		 descartavel=excluded.descartavel, tem_prazo=excluded.tem_prazo, estado='pendente', projeto_estado=''`,
 		itemID, dados.Agora(), s.Modelo, s.Urgencia, s.UrgenciaConf, s.Acao, s.AcaoConf, proj, s.ProjetoConf, s.Descartavel, s.TemPrazo); err != nil {
 		return fmt.Errorf("gravar sugestão: %w", err)
+	}
+	if _, err := tx.Exec(`UPDATE sugestao SET contexto=?,prazo=?,prazo_trecho=?,resumo=?,urgencia_motivo=?,prazo_estado='' WHERE item_id=?`, s.Contexto, s.Prazo, s.PrazoTrecho, s.Resumo, s.UrgenciaMotivo, itemID); err != nil {
+		return err
 	}
 	if err := itens.RecalcularTx(tx, itemID); err != nil {
 		return err

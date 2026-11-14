@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -76,13 +77,17 @@ func CasosTriagem() []Caso {
 
 // Previsao é o que um modelo disse de um caso, já na forma comparável.
 type Previsao struct {
-	Urgencia    int
-	Prazo       bool
-	Descartavel bool
-	Acao        string
-	Projeto     int64
-	Custo       float64
-	Duracao     time.Duration
+	AcaoBruta                  string
+	ProjetoBruto               int64
+	ProbPrazo, ProbDescartavel float64
+	Confiancas                 map[string]float64
+	Urgencia                   int
+	Prazo                      bool
+	Descartavel                bool
+	Acao                       string
+	Projeto                    int64
+	Custo                      float64
+	Duracao                    time.Duration
 }
 
 func contem(l []string, s string) bool {
@@ -115,10 +120,14 @@ func Pontuar(p Previsao, e Esperado) (total int, campos map[string]bool) {
 func (c *Cliente) triarJev(ctx context.Context, modelo string, e EntradaTriagem) (Previsao, error) {
 	s, err := c.triar(ctx, "avaliacao", modelo, e)
 	if err != nil {
+		if s != nil {
+			return Previsao{Custo: s.CustoUSD, Duracao: s.Duracao}, err
+		}
 		return Previsao{}, err
 	}
-	return Previsao{Urgencia: int(math.Round(s.Urgencia * 4)), Prazo: s.TemPrazo >= 0.5, Descartavel: s.Descartavel >= 0.5,
-		Acao: s.Acao, Projeto: s.ProjetoID, Custo: s.CustoUSD, Duracao: s.Duracao}, nil
+	projetoBruto, _ := strconv.ParseInt(strings.TrimPrefix(s.ProjetoBruto, "p"), 10, 64)
+	return Previsao{AcaoBruta: s.AcaoBruta, ProjetoBruto: projetoBruto, ProbPrazo: s.TemPrazo, ProbDescartavel: s.Descartavel, Urgencia: int(math.Round(s.Urgencia * 4)), Prazo: s.TemPrazo >= 0.5, Descartavel: s.Descartavel >= 0.5,
+		Acao: s.Acao, Projeto: s.ProjetoID, Custo: s.CustoUSD, Duracao: s.Duracao, Confiancas: map[string]float64{"acao": s.AcaoProb, "projeto": s.ProjetoProb}}, nil
 }
 
 const sistemaTriagemTexto = `Você classifica itens de trabalho (e-mails, chamados, protocolos, assinaturas) de um servidor público.
@@ -138,6 +147,9 @@ func (c *Cliente) triarTexto(ctx context.Context, modelo string, e EntradaTriage
 	usuario := "Projetos:\n" + pj.String() + "\n" + montarEstado(e, 8000)
 	r, err := c.Chat(ctx, Pedido{Finalidade: "avaliacao", Modelo: modelo, Sistema: sistemaTriagemTexto, Usuario: usuario, MaxTokens: 400})
 	if err != nil {
+		if r != nil {
+			return Previsao{Custo: r.CustoUSD, Duracao: r.Duracao}, err
+		}
 		return Previsao{}, err
 	}
 	txt := r.Texto
@@ -186,6 +198,7 @@ func (c *Cliente) AvaliarTriagem(ctx context.Context, modelo string, teto float6
 	res := ResultadoModelo{Tarefa: "triagem", Modelo: modelo, PorCampo: map[string]float64{}}
 	var lats []time.Duration
 	pontos := 0.0
+	brier, nConf, erroUrg := 0.0, 0.0, 0.0
 	for _, k := range CasosTriagem() {
 		if ctx.Err() != nil || (teto > 0 && *gasto >= teto) {
 			break
@@ -200,13 +213,43 @@ func (c *Cliente) AvaliarTriagem(ctx context.Context, modelo string, teto float6
 		*gasto += p.Custo
 		res.N++
 		res.CustoTotal += p.Custo
+		if p.Duracao > 0 {
+			lats = append(lats, p.Duracao)
+		}
 		if err != nil {
 			res.Invalidas++
 			continue
 		}
-		lats = append(lats, p.Duracao)
 		tot, campos := Pontuar(p, k.Esp)
 		pontos += float64(tot) / 5
+		if p.Urgencia < k.Esp.UrgMin {
+			erroUrg += float64(k.Esp.UrgMin - p.Urgencia)
+		} else if p.Urgencia > k.Esp.UrgMax {
+			erroUrg += float64(p.Urgencia - k.Esp.UrgMax)
+		}
+		for campo, conf := range p.Confiancas {
+			if conf > 0 {
+				y := 0.0
+				if (campo == "acao" && contem(k.Esp.Acoes, p.AcaoBruta)) || (campo == "projeto" && p.ProjetoBruto == k.Esp.Projeto) {
+					y = 1
+				}
+				brier += (conf - y) * (conf - y)
+				nConf++
+			}
+		}
+		if ehModeloDecisoes(modelo) {
+			for _, par := range []struct {
+				p        float64
+				esperado bool
+			}{{p.ProbPrazo, k.Esp.Prazo}, {p.ProbDescartavel, k.Esp.Descartavel}} {
+				y := 0.0
+				if par.esperado {
+					y = 1
+				}
+				brier += (par.p - y) * (par.p - y)
+				nConf++
+			}
+		}
 		for f, ok := range campos {
 			if ok {
 				res.PorCampo[f]++
@@ -220,6 +263,12 @@ func (c *Cliente) AvaliarTriagem(ctx context.Context, modelo string, teto float6
 			res.PorCampo[f] /= float64(res.N)
 		}
 	}
+	if nConf > 0 {
+		res.PorCampo["calibracao_brier"] = brier / nConf
+	}
+	if res.N > 0 {
+		res.PorCampo["urgencia_erro_medio"] = erroUrg / float64(res.N)
+	}
 	res.P50, res.P95 = percentil(lats, 0.5), percentil(lats, 0.95)
 	return res
 }
@@ -228,6 +277,12 @@ func ehModeloDecisoes(m string) bool { return strings.Contains(m, "typesafe/jev"
 
 // GravarAvaliacao guarda uma linha do relatório.
 func GravarAvaliacao(db *sql.DB, rodada string, r ResultadoModelo) error {
+	if r.PorCampo == nil {
+		r.PorCampo = map[string]float64{}
+	}
+	if r.CustoTotal > 0 && r.N > 0 {
+		r.PorCampo["nota_por_dolar"] = r.Acerto / (r.CustoTotal / float64(r.N))
+	}
 	det, _ := json.Marshal(r.PorCampo)
 	_, err := db.Exec(`INSERT INTO avaliacao(rodada, tarefa, modelo, n, acerto, invalidas, lat_p50_ms, lat_p95_ms, custo_total, custo_mil, detalhe)
 		VALUES (?,?,?,?,?,?,?,?,?,?,?)`, rodada, r.Tarefa, r.Modelo, r.N, r.Acerto, r.Invalidas, r.P50.Milliseconds(), r.P95.Milliseconds(), r.CustoTotal, r.CustoMil, string(det))
@@ -236,6 +291,7 @@ func GravarAvaliacao(db *sql.DB, rodada string, r ResultadoModelo) error {
 
 // Rodada controla a execução em segundo plano (uma por vez).
 type Rodada struct {
+	DirDados  string
 	mu        sync.Mutex
 	Rodando   bool
 	Inicio    string
@@ -284,9 +340,22 @@ func (c *Cliente) IniciarBenchmark(r *Rodada, modelos []string) error {
 			r.mu.Lock()
 			r.Progresso = fmt.Sprintf("%d de %d: %s", i+1, len(modelos), m)
 			r.mu.Unlock()
-			res := c.AvaliarTriagem(ctx, m, teto, &gasto)
-			if res.N > 0 {
-				GravarAvaliacao(c.db, inicio, res)
+			resultados, err := c.avaliarModelo(ctx, m, teto, &gasto)
+			if err == nil {
+				for _, res := range resultados {
+					if res.N > 0 {
+						if e := GravarAvaliacao(c.db, inicio, res); e != nil {
+							err = e
+							break
+						}
+					}
+				}
+			}
+			if err != nil {
+				r.mu.Lock()
+				r.Erro = err.Error()
+				r.mu.Unlock()
+				break
 			}
 			if teto > 0 && gasto >= teto {
 				r.mu.Lock()
@@ -295,9 +364,75 @@ func (c *Cliente) IniciarBenchmark(r *Rodada, modelos []string) error {
 				break
 			}
 		}
+		if r.DirDados != "" {
+			if err := EscreverMarkdown(c.db, r.DirDados, inicio); err != nil {
+				r.mu.Lock()
+				r.Erro = err.Error()
+				r.mu.Unlock()
+			}
+		}
 		r.mu.Lock()
 		r.Rodando, r.Progresso = false, "terminou"
 		r.mu.Unlock()
 	}()
 	return nil
+}
+
+func (c *Cliente) avaliarModelo(ctx context.Context, m string, teto float64, gasto *float64) ([]ResultadoModelo, error) {
+	resultados := []ResultadoModelo{c.AvaliarTriagem(ctx, m, teto, gasto)}
+	if !ehModeloDecisoes(m) {
+		resultados = append(resultados, c.AvaliarPrazos(ctx, m, teto, gasto), c.AvaliarPlanos(ctx, m, teto, gasto))
+	}
+	if teto <= 0 || *gasto < teto {
+		cs, err := c.avaliarCasos(ctx, m, 50, teto, gasto)
+		if err != nil && !errors.Is(err, ErrTeto) {
+			return resultados, err
+		}
+		res := ResultadoModelo{Tarefa: "casos", Modelo: m, N: len(cs), PorCampo: map[string]float64{}}
+		for _, k := range cs {
+			res.CustoTotal += k.Custo
+			if k.Igual {
+				res.Acerto++
+			}
+			if k.Erro != "" {
+				res.Invalidas++
+			}
+		}
+		if res.N > 0 {
+			res.Acerto /= float64(res.N)
+			res.CustoMil = res.CustoTotal / float64(res.N) * 1000
+			resultados = append(resultados, res)
+		}
+	}
+	return resultados, nil
+}
+
+// Benchmark é a versão síncrona da CLI; nenhuma configuração é trocada.
+func (c *Cliente) Benchmark(ctx context.Context, modelos []string, dir string) error {
+	cfg := c.cfg()
+	for _, m := range modelos {
+		if !aprovado(cfg, m) {
+			return ErrModeloFora
+		}
+	}
+	rodada := c.agora().UTC().Format(time.RFC3339Nano)
+	gasto := 0.0
+	teto := numCfg(cfg, "ia.teto_benchmark_usd", 2)
+	for _, m := range modelos {
+		if teto > 0 && gasto >= teto {
+			break
+		}
+		rs, err := c.avaliarModelo(ctx, m, teto, &gasto)
+		if err != nil {
+			return err
+		}
+		for _, r := range rs {
+			if r.N > 0 {
+				if err := GravarAvaliacao(c.db, rodada, r); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return EscreverMarkdown(c.db, dir, rodada)
 }

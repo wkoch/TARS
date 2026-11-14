@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"tars/internal/biblioteca"
 	"tars/internal/dados"
 	"tars/internal/ia"
 )
@@ -222,5 +223,25 @@ func TestRodarAgora(t *testing.T) {
 	}
 	if _, err := c.ex.RodarAgora(context.Background(), 999); err == nil {
 		t.Fatal("prompt inexistente")
+	}
+}
+
+func TestContextoBibliotecaBuscaPeloTextoDoPrompt(t *testing.T) {
+	c := nova(t)
+	repo := biblioteca.Novo(c.db, t.TempDir())
+	if _, err := repo.Enviar(context.Background(), 0, biblioteca.Metadados{Tags: []string{"Normas"}}, "manual.txt", "", []byte("Entrega deve ser sexta-feira.")); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidarContexto(c.db, "biblioteca:Normas"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.db.Exec(`INSERT INTO prompt(nome,texto,recorrencia,contexto,criado_em,atualizado_em) VALUES ('Resumo','Entrega','0 8 * * *','biblioteca:Normas','x','x')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.ex.RodarAgora(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.pedidos) != 1 || !strings.Contains(c.pedidos[0], "[1]") || !strings.Contains(c.pedidos[0], "sexta-feira") {
+		t.Fatal(c.pedidos)
 	}
 }

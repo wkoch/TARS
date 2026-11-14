@@ -24,6 +24,8 @@ type acaoPlano struct {
 	Motivo     string
 	Estado     string
 	Resultado  string
+	Valores    string
+	Itens      []string
 }
 
 type planoVisao struct {
@@ -73,11 +75,37 @@ func (s *Servidor) carregarPlano(id int64) (*planoVisao, error) {
 		if err := json.Unmarshal([]byte(args), &a.Args); err != nil {
 			return nil, err
 		}
+		valores, err := json.MarshalIndent(a.Args, "", "  ")
+		if err != nil {
+			return nil, err
+		}
+		a.Valores = string(valores)
 		p.Acoes = append(p.Acoes, a)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	for i := range p.Acoes {
+		a := &p.Acoes[i]
+		if ids, ok := a.Args["item_ids"].([]any); ok {
+			for _, v := range ids {
+				id, ok := v.(float64)
+				if !ok {
+					return nil, fmt.Errorf("item inválido no plano")
+				}
+				var titulo string
+				if err := s.db.QueryRow(`SELECT titulo FROM item WHERE id = ?`, int64(id)).Scan(&titulo); err != nil {
+					titulo = "item indisponível"
+				}
+				a.Itens = append(a.Itens, fmt.Sprintf("%d · %s", int64(id), titulo))
+			}
+		}
+	}
+
 	return &p, nil
 }
 

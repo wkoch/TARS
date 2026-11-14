@@ -124,11 +124,10 @@ func migrar(db *sql.DB) error {
 		if err != nil {
 			return fmt.Errorf("migração %s: %w", nome, err)
 		}
-		for _, stmt := range fatiar(string(sqlBytes)) {
-			if _, err := tx.Exec(stmt); err != nil {
-				tx.Rollback()
-				return fmt.Errorf("aplicar migração %s: %w", nome, err)
-			}
+		// O driver SQLite interpreta o script inteiro, inclusive triggers com ponto e vírgula.
+		if _, err := tx.Exec(string(sqlBytes)); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("aplicar migração %s: %w", nome, err)
 		}
 		if _, err := tx.Exec(`INSERT INTO schema_migracao(versao, aplicada_em) VALUES (?, ?)`, versao, Agora()); err != nil {
 			tx.Rollback()

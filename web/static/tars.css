@@ -612,3 +612,6 @@ textarea[name=aprovados]{font-family:var(--mono);font-size:var(--fs-0);min-heigh
 .plano-acoes>h2{margin-bottom:.25rem}
 .acoes-lista{margin-top:.75rem}
 .acao-linha .t{font-weight:500}
+
+/* Trechos encontrados conservam contraste nos dois temas. */
+mark{background:var(--ocre-suave);color:var(--tinta)}

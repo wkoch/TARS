@@ -67,24 +67,29 @@ func (c *Cliente) Decidir(ctx context.Context, finalidade, modelo string, estado
 		Usage    usoResp         `json:"usage"`
 	}
 	ini := c.agora()
-	if err := c.enviar(ctx, CaminhoDecisoes, chave, corpo, &saida); err != nil {
-		_, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), itemID, nil)
-		return nil, errors.Join(err, registroErr)
-	}
+	chamadaErr := c.enviar(ctx, CaminhoDecisoes, chave, corpo, &saida)
 	dur := c.agora().Sub(ini)
-	for id, p := range perguntas {
-		r, ok := saida.Answers[id]
-		if !ok || r.Tipo != p.Tipo || !respostaCompleta(r) {
-			msg := fmt.Sprintf("pergunta %q sem resposta válida", id)
-			_, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "json_invalido", msg, itemID, nil)
-			return nil, errors.Join(errors.New(msg), registroErr)
+	res := &RespDecisoes{Respostas: saida.Answers, Provedor: saida.Provider, Modelo: saida.Model,
+		TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur}
+	status := "ok"
+	if chamadaErr != nil {
+		status = "erro"
+	} else {
+		for id, p := range perguntas {
+			r, ok := saida.Answers[id]
+			if !ok || r.Tipo != p.Tipo || !respostaCompleta(r) {
+				status = "json_invalido"
+				chamadaErr = fmt.Errorf("pergunta %q sem resposta válida", id)
+				break
+			}
 		}
 	}
-	if _, err := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "ok", "", itemID, nil); err != nil {
-		return nil, err
+	msg := ""
+	if chamadaErr != nil {
+		msg = chamadaErr.Error()
 	}
-	return &RespDecisoes{Respostas: saida.Answers, Provedor: saida.Provider, Modelo: saida.Model,
-		TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur}, nil
+	_, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, status, msg, itemID, nil)
+	return res, errors.Join(chamadaErr, registroErr)
 }
 
 func respostaCompleta(r Resp) bool {

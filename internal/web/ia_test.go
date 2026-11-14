@@ -226,7 +226,12 @@ func TestSugestoesDaIANaTriagemEAceiteComUmClique(t *testing.T) {
 func TestPedirSugestaoAgoraPelaTelaDoItem(t *testing.T) {
 	const jev = `{"answers":{"urgencia":{"type":"score","score":3.2,"confidence":0.7},"acao":{"type":"choice","choice":"responder","probabilities":{"responder":0.9},"confidence":0.8},
 	 "acao_cabe":{"type":"noul","noul":0.95},"descartavel":{"type":"noul","noul":0.05},"tem_prazo":{"type":"noul","noul":0.2}},"provider":"TypeSafe","model":"typesafe/jev-1.14","usage":{"input_tokens":400,"output_tokens":80,"cost":0.00002}}`
-	s := servidorIA(t, func(r *http.Request) *http.Response { return respHTTP(200, jev) })
+	s := servidorIA(t, func(r *http.Request) *http.Response {
+		if r.URL.Path == ia.CaminhoChat {
+			return respHTTP(200, `{"choices":[{"message":{"content":"{\"prazo\":null,\"prazo_trecho\":\"\",\"resumo\":\"Resumo sem prazo\",\"urgencia_motivo\":\"Providência necessária\"}"}}]}`)
+		}
+		return respHTTP(200, jev)
+	})
 	keyring.Set("TARS", "openrouter", chaveTeste)
 	ids := criarItens(t, s, 1, "chamado")
 	// Desligada: a tela do item não oferece, e pedir dá uma página de erro com explicação.
@@ -238,6 +243,7 @@ func TestPedirSugestaoAgoraPelaTelaDoItem(t *testing.T) {
 	}
 	s.db.Exec(`UPDATE config SET valor = 'true' WHERE chave = 'ia.ativa'`)
 	s.db.Exec(`UPDATE config SET valor = '~typesafe/jev-latest' WHERE chave = 'ia.modelo_triagem'`)
+	s.db.Exec(`UPDATE config SET valor = '~anthropic/claude-haiku-latest' WHERE chave = 'ia.modelo_forte'`)
 	if !strings.Contains(chama(t, s, "GET", "/item/"+ids[0], nil, false).Body.String(), "Pedir sugestão agora") {
 		t.Fatal("com a IA ligada a tela do item oferece pedir a sugestão")
 	}
@@ -246,7 +252,7 @@ func TestPedirSugestaoAgoraPelaTelaDoItem(t *testing.T) {
 		t.Fatalf("pedir = %d %s", w.Code, w.Body.String())
 	}
 	corpo := chama(t, s, "GET", "/item/"+ids[0], nil, false).Body.String()
-	for _, quer := range []string{"Urgência", "alta", "responder", "Ignorar as sugestões da IA"} {
+	for _, quer := range []string{"Urgência", "alta", "responder", "Resumo sem prazo", "Ignorar as sugestões da IA"} {
 		if !strings.Contains(corpo, quer) {
 			t.Errorf("a tela do item devia mostrar %q", quer)
 		}
@@ -573,7 +579,7 @@ func TestBenchmarkDeModelosPelaTela(t *testing.T) {
 	}
 	var n int
 	s.db.QueryRow(`SELECT COUNT(*) FROM chamada_ia WHERE finalidade = 'avaliacao'`).Scan(&n)
-	if n != 24 {
-		t.Fatalf("2 modelos x 12 casos = 24 chamadas de avaliação, vieram %d", n)
+	if n != 30 {
+		t.Fatalf("24 triagens + 3 prazos + 3 planos = 30 chamadas de avaliação, vieram %d", n)
 	}
 }

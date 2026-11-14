@@ -12,17 +12,18 @@
    <option value="fila" {{if and .Editar (eq .Editar.Contexto "fila")}}selected{{end}}>Os 30 itens abertos de maior score</option>
    <option value="novos_24h" {{if and .Editar (eq .Editar.Contexto "novos_24h")}}selected{{end}}>Itens novos das últimas 24 h</option>
    <option value="foco_7d" {{if and .Editar (eq .Editar.Contexto "foco_7d")}}selected{{end}}>O foco dos últimos 7 dias (com as justificativas)</option>
-   <option value="projeto" {{if .Editar}}{{if ne .Editar.Contexto "nenhum"}}{{if ne .Editar.Contexto "fila"}}{{if ne .Editar.Contexto "novos_24h"}}{{if ne .Editar.Contexto "foco_7d"}}selected{{end}}{{end}}{{end}}{{end}}{{end}}>Um projeto e suas tarefas…</option>
+   {{range .TagsBiblioteca}}<option value="biblioteca:{{.Nome}}" {{if and $.Editar (eq $.Editar.Contexto (printf "biblioteca:%s" .Nome))}}selected{{end}}>Biblioteca: {{.Nome}}</option>{{end}}
+   <option value="projeto" {{if .ContextoProjeto}}selected{{end}}>Um projeto e suas tarefas…</option>
   </select></label>
-  <label class="campo">Projeto (se escolheu “Um projeto…”)<select name="contexto_projeto">{{range .Projetos}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}</select></label>
+  <label class="campo">Projeto (se escolheu “Um projeto…”)<select name="contexto_projeto">{{range .Projetos}}<option value="{{.ID}}" {{if eq (printf "%d" .ID) $.ContextoProjeto}}selected{{end}}>{{.Nome}}</option>{{end}}</select></label>
   <fieldset class="cores"><legend>Quando roda</legend>
    <div class="grade-campos">
     <label class="campo">Recorrência<select name="quando" id="p-quando">
-     <option value="semana">Toda semana nos dias marcados</option><option value="dia">Todo dia</option><option value="uteis">Dias úteis</option><option value="mes">Todo mês em um dia</option><option value="uma">Uma vez, em uma data</option><option value="avancado">Avançado (cron)</option></select></label>
-    <label class="campo">Hora<input type="time" name="hora" value="08:00"></label>
-    <label class="campo">Data (para “uma vez”)<input type="date" name="data"></label>
+     <option value="semana" {{if eq .Agenda.Quando "semana"}}selected{{end}}>Toda semana nos dias marcados</option><option value="dia" {{if eq .Agenda.Quando "dia"}}selected{{end}}>Todo dia</option><option value="uteis" {{if eq .Agenda.Quando "uteis"}}selected{{end}}>Dias úteis</option><option value="mes" {{if eq .Agenda.Quando "mes"}}selected{{end}}>Todo mês em um dia</option><option value="uma" {{if eq .Agenda.Quando "uma"}}selected{{end}}>Uma vez, em uma data</option><option value="avancado" {{if eq .Agenda.Quando "avancado"}}selected{{end}}>Avançado (cron)</option></select></label>
+    <label class="campo">Hora<input type="time" name="hora" value="{{.Agenda.Hora}}"></label>
+    <label class="campo">Data (para “uma vez”)<input type="date" name="data" value="{{.Agenda.Data}}"></label>
     <label class="campo">Dia do mês<input name="dia_mes" size="3" inputmode="numeric" placeholder="1 a 31"></label>
-    <label class="campo">Cron avançado<input name="cron" placeholder="0 8 * * 1" size="14"></label>
+    <label class="campo">Cron avançado<input name="cron" value="{{.Agenda.Cron}}" placeholder="0 8 * * 1" size="14"></label>
    </div>
    <div class="form-linha dias-semana">{{range $i, $d := .DiasSemana}}<label class="marca-linha"><input type="checkbox" name="dia_semana" value="{{$i}}" {{if eq $i 1}}checked{{end}}> {{$d}}</label>{{end}}</div>
   </fieldset>
@@ -34,7 +35,7 @@
 <section class="cartao">
  <h2>Seus prompts</h2>
  {{if .Prompts}}
- <table class="pn-tabela"><thead><tr><th scope="col">Nome</th><th scope="col">Quando</th><th scope="col">Dados</th><th scope="col">Próxima</th><th scope="col">Última</th><th scope="col"></th></tr></thead>
+ <div class="rolagem" role="region" aria-label="Lista de prompts" tabindex="0"><table class="pn-tabela"><thead><tr><th scope="col">Nome</th><th scope="col">Quando</th><th scope="col">Dados</th><th scope="col">Próxima</th><th scope="col">Última</th><th scope="col"></th></tr></thead>
  <tbody>{{range .Prompts}}<tr>
   <th scope="row">{{.Nome}}{{if not .Ativo}} <span class="selo">pausado</span>{{end}}</th>
   <td>{{.Descricao}}</td><td class="mudo">{{.ContextoNome}}</td><td class="ref">{{if .Ativo}}{{.Proxima}}{{end}}</td>
@@ -44,7 +45,7 @@
    <a class="btn peq leve" href="/ia/prompts?editar={{.ID}}">Editar</a>
    <form action="/ia/prompts/{{.ID}}/ativo" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">{{if .Ativo}}Pausar{{else}}Ativar{{end}}</button></form>
    <form action="/ia/prompts/{{.ID}}/apagar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">Apagar</button></form>
-  </div></td></tr>{{end}}</tbody></table>
+  </div></td></tr>{{end}}</tbody></table></div>
  {{else}}<p class="mudo">Nenhum prompt ainda. Um bom primeiro: “Resuma o que ficou parado e o que tem prazo na próxima semana”, toda segunda às 08:00, com os 30 itens de maior score.</p>{{end}}
 </section>
 {{template "fim" .}}

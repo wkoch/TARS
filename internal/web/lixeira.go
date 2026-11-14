@@ -70,8 +70,23 @@ func contaLixeira(db *sql.DB) int {
 }
 
 func (s *Servidor) lixeiraTela(w http.ResponseWriter, r *http.Request) {
+	var pendentes int
+	err := imap.ReconciliarLixeira(s.db)
+	_ = s.db.QueryRow(`SELECT COUNT(*) FROM lixeira_operacao WHERE estado IN ('preparada','movida')`).Scan(&pendentes)
+	aviso := ""
+	if pendentes > 0 {
+		aviso = "Há operação incompleta na lixeira. Confira as mensagens no Expresso; o TARS não repete MOVE de resultado incerto."
+	}
+	if err != nil {
+		aviso = "Servidor alterado; registro local incompleto: " + err.Error()
+	}
+	operacoes, opErr := imap.OperacoesLixeira(s.db)
+	if opErr != nil {
+		s.erro(w, opErr)
+		return
+	}
 	s.render(w, "lixeira.html", base{Titulo: "Lixeira proposta"}, map[string]any{
-		"Linhas": s.candidatosLixeira(), "Ativa": s.lixeiraAtiva(), "Max": imap.MaxLote,
+		"Operacoes": operacoes, "Aviso": aviso, "Linhas": s.candidatosLixeira(), "Ativa": s.lixeiraAtiva(), "Max": imap.MaxLote,
 	})
 }
 
@@ -176,7 +191,11 @@ func (s *Servidor) lixeiraMover(w http.ResponseWriter, r *http.Request) {
 	defer cancelar()
 	res, err := s.moverLixeira(ctx, ids, partes[0])
 	if err != nil {
-		s.paginaErro(w, http.StatusBadGateway, "Não foi possível mover", err.Error()+".")
+		msg := err.Error()
+		if res != nil && len(res.Falhas) > 0 {
+			msg = strings.Join(res.Falhas, " ") + " " + msg
+		}
+		s.paginaErro(w, http.StatusBadGateway, "Não foi possível mover", msg)
 		return
 	}
 	s.render(w, "lixeira_resultado.html", base{Titulo: "Lixeira"}, map[string]any{"Res": res})
@@ -229,4 +248,27 @@ func (s *Servidor) assinarLote(ids []int64, assinatura string) string {
 	m.Write(b)
 	m.Write([]byte(assinatura))
 	return hex.EncodeToString(m.Sum(nil))
+}
+
+func (s *Servidor) lixeiraConferir(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.FormValue("operacao"), 10, 64)
+	if err != nil {
+		http.Error(w, "operação inválida", 400)
+		return
+	}
+	n, err := strconv.Atoi(r.FormValue("confirmo"))
+	if err != nil {
+		http.Error(w, "confirme a conferência das mensagens", 400)
+		return
+	}
+	resultado := r.FormValue("resultado")
+	if resultado != "movida" && resultado != "nao_movida" {
+		http.Error(w, "informe o resultado conferido", 400)
+		return
+	}
+	if err := imap.ConfirmarResultadoLixeira(s.db, id, resultado == "movida", n); err != nil {
+		s.paginaErro(w, 400, "Conferência não registrada", err.Error())
+		return
+	}
+	http.Redirect(w, r, "/triagem/lixeira", 303)
 }

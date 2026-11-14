@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"tars/internal/dados"
 	"time"
 )
 
@@ -17,6 +18,8 @@ type ProjetoCand struct {
 
 // EntradaTriagem é o que se sabe de um item novo (o texto é mascarado pelo cliente).
 type EntradaTriagem struct {
+	Hoje        string
+	Contexto    string
 	ItemID      int64
 	Tipo        string
 	Titulo      string
@@ -28,16 +31,19 @@ type EntradaTriagem struct {
 
 // SugestaoIA é o resultado já interpretado, pronto para gravar.
 type SugestaoIA struct {
-	Urgencia, UrgenciaConf float64 // 0 a 1
-	Acao                   string  // "" = sem opinião
-	AcaoConf               float64
-	ProjetoID              int64 // 0 = nenhum
-	ProjetoConf            float64
-	Descartavel            float64 // 0 a 1
-	TemPrazo               float64 // 0 a 1
-	Modelo                 string
-	CustoUSD               float64
-	Duracao                time.Duration
+	AcaoBruta, ProjetoBruto                              string
+	AcaoProb, ProjetoProb                                float64
+	Urgencia, UrgenciaConf                               float64 // 0 a 1
+	Acao                                                 string  // "" = sem opinião
+	AcaoConf                                             float64
+	ProjetoID                                            int64 // 0 = nenhum
+	ProjetoConf                                          float64
+	Descartavel                                          float64 // 0 a 1
+	TemPrazo                                             float64 // 0 a 1
+	Prazo, PrazoTrecho, Resumo, UrgenciaMotivo, Contexto string
+	Modelo                                               string
+	CustoUSD                                             float64
+	Duracao                                              time.Duration
 }
 
 var acoes = []struct{ Chave, Desc string }{
@@ -56,12 +62,23 @@ func numCfg(cfg map[string]string, chave string, padrao float64) float64 {
 }
 
 func montarEstado(e EntradaTriagem, max int) string {
+	if e.Contexto != "" {
+		return e.Contexto
+	}
 	var b strings.Builder
+	hoje := e.Hoje
+	if hoje == "" {
+		hoje = dados.Hoje()
+	}
+	fmt.Fprintf(&b, "Hoje: %s\n", hoje)
 	fmt.Fprintf(&b, "Tipo: %s\n", e.Tipo)
 	if e.Solicitante != "" {
 		fmt.Fprintf(&b, "De: %s\n", e.Solicitante)
 	}
 	fmt.Fprintf(&b, "Título: %s\n", e.Titulo)
+	for _, p := range e.Projetos {
+		fmt.Fprintf(&b, "Projeto ativo: %d=%s (%s)\n", p.ID, p.Nome, p.Descricao)
+	}
 	if e.Prazo != "" {
 		fmt.Fprintf(&b, "Prazo registrado: %s\n", e.Prazo)
 	}
@@ -71,6 +88,9 @@ func montarEstado(e EntradaTriagem, max int) string {
 			r = r[:max]
 		}
 		fmt.Fprintf(&b, "Texto:\n%s", string(r))
+	}
+	if max > 0 {
+		return cortarTexto(b.String(), max)
 	}
 	return b.String()
 }
@@ -96,9 +116,6 @@ func perguntasTriagem(e EntradaTriagem) map[string]Pergunta {
 	if len(e.Projetos) > 0 {
 		crit := map[string]string{}
 		ps := e.Projetos
-		if len(ps) > 12 {
-			ps = ps[:12]
-		}
 		for _, p := range ps {
 			d := p.Nome
 			if p.Descricao != "" {
@@ -120,7 +137,26 @@ func probEscolhida(r Resp) float64 {
 // Triar pergunta ao modelo de decisões (Jev) e interpreta as respostas com os limiares da
 // configuração. Confiança baixa vira "sem opinião": o campo fica vazio.
 func (c *Cliente) Triar(ctx context.Context, modelo string, e EntradaTriagem) (*SugestaoIA, error) {
-	return c.triar(ctx, "triagem", modelo, e)
+	cfg := c.cfg()
+	if cfg["ia.ativa"] != "true" {
+		return nil, ErrDesligada
+	}
+	if cfg["ia.modelo_forte"] == "" {
+		return nil, fmt.Errorf("escolha o modelo forte para resumir e extrair prazo com citação")
+	}
+	if !aprovado(cfg, cfg["ia.modelo_forte"]) {
+		return nil, ErrModeloFora
+	}
+
+	s, err := c.triar(ctx, "triagem", modelo, e)
+	if err != nil {
+		return s, err
+	}
+	s.Contexto = Mascarar(montarEstado(e, int(numCfg(c.cfg(), "ia.contexto_max", 8000))))
+	if err := c.completarTextoTriagem(ctx, "triagem", c.cfg()["ia.modelo_forte"], e, s, s.TemPrazo >= numCfg(c.cfg(), "ia.limiar_sim", 0.7)); err != nil {
+		return s, err
+	}
+	return s, nil
 }
 
 func (c *Cliente) triar(ctx context.Context, finalidade, modelo string, e EntradaTriagem) (*SugestaoIA, error) {
@@ -132,6 +168,9 @@ func (c *Cliente) triar(ctx context.Context, finalidade, modelo string, e Entrad
 	}
 	r, err := c.Decidir(ctx, finalidade, modelo, []string{montarEstado(e, max)}, perguntasTriagem(e), itemID)
 	if err != nil {
+		if r != nil {
+			return &SugestaoIA{CustoUSD: r.CustoUSD, Duracao: r.Duracao}, err
+		}
 		return nil, err
 	}
 	// Limiares medidos com o Jev real (2026-11-14): o Noul companheiro é o que separa o item
@@ -142,6 +181,10 @@ func (c *Cliente) triar(ctx context.Context, finalidade, modelo string, e Entrad
 	projCabe := numCfg(cfg, "ia.projeto_cabe_min", 0.4)
 	projProb := numCfg(cfg, "ia.projeto_prob_min", 0.8)
 	s := &SugestaoIA{Modelo: r.Modelo, CustoUSD: r.CustoUSD, Duracao: r.Duracao}
+	s.AcaoBruta = r.Respostas["acao"].Choice
+	s.ProjetoBruto = r.Respostas["projeto"].Choice
+	s.AcaoProb = probEscolhida(r.Respostas["acao"])
+	s.ProjetoProb = probEscolhida(r.Respostas["projeto"])
 	if u := r.Respostas["urgencia"]; u.Score != nil {
 		v := *u.Score / 4
 		if v < 0 {

@@ -42,10 +42,12 @@ v0.1.1 ─┬─ v0.2 (extensão) ──────────┐
 
 - v0.1.1: itens implementados; `uuid` permanece apenas como dependência indireta do SQLite.
 - v0.2: código implementado, com controle persistente da ordem das capturas (`0011`). Faltam a amostra real saneada do detalhe do Workflow e a validação no trabalho.
-- v0.3: cliente, Jev, planos, lixeira, prompts e benchmark implementados. A triagem atual sinaliza a presença provável de prazo; a extração da data e citação da spec original e a avaliação de casos por CLI continuam pendentes de fechamento do escopo. A fila da IA já prioriza prompts e permite cancelar a espera sem gastar.
+- v0.3: cliente, Jev, planos, lixeira, prompts, data com citação e aceite, contexto de três mensagens, avaliação de correções por CLI e benchmark por tarefa implementados. Resta o aceite operacional com a chave e os dados do dono.
 - Painel: implementado sem senha, conforme decisão de 13/11, com conexão somente leitura. Falta comprovar o acesso de outro PC no ambiente previsto.
-- Interface Folhinha: implementada; validação visual atual em navegador e teclado ainda pendente.
-- v0.5: biblioteca ainda não iniciada. Seguir a ordem da spec depois de fechar as entregas anteriores.
+- Interface Folhinha: validada nesta rodada em Chromium headless, temas claro/escuro, 1440 e 390 px, foco inicial por teclado e zoom de 200%. O aceite completo por teclado e em Windows continua pendente.
+- v0.5: biblioteca, conversores, versões, tags, busca FTS5, perguntas com fontes e backup implementados. Uso de pdftotext autorizado pelo dono em 14/11. Faltam os aceites com documentos reais e PDF no Windows.
+
+A implementação da revisão está em [implementacao-revisao-2026-11-14.md](implementacao-revisao-2026-11-14.md).
 
 A análise original e o andamento estão em [analise-2026-11-14.md](analise-2026-11-14.md). Não reutilizar o número de uma migração já aplicada.
 
@@ -56,7 +58,7 @@ A análise original e o andamento estão em [analise-2026-11-14.md](analise-2026
 | Antes da v0.2, etapa 0 | Abrir um chamado pela coluna **Processo** no Workflow, clicar com o botão direito dentro do quadro que expandiu, **Inspecionar**, e copiar o `<html>` do quadro | A amostra do detalhe do chamado (`testdata/workflow/detalhe_984_aproximado.html`) foi reconstruída; a v0.2 precisa da marcação real. A IA troca os valores por inventados antes de salvar |
 | Antes da v0.3 | Criar uma chave no OpenRouter e definir o teto de gasto mensal na conta | A IA do TARS usa só essa chave |
 | Antes da v0.4 | Rodar `docs/teste-porta-7879.ps1` e testar de outro PC | Decide entre o painel pela porta 7879 e o plano B (HTML numa pasta compartilhada) |
-| Antes da v0.5 | Dizer se o PC do trabalho pode ter o `pdftotext` (pacote poppler) | Sem ele, PDF entra só como texto colado |
+| Antes do aceite da v0.5 | Instalar e testar o `pdftotext` autorizado no PC do trabalho | Confirmar a conversão de PDF nesse ambiente |
 
 ## v0.1.1 — arrumação (fazer primeiro, é pequena)
 

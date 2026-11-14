@@ -24,7 +24,7 @@ type abaConfig struct {
 
 var abasConfig = [][2]string{
 	{"geral", "Geral"}, {"email", "E-mail"}, {"score", "Prioridade"}, {"dia", "Dia e feriados"},
-	{"fontes", "Fontes e extensão"}, {"ia", "IA"}, {"acesso", "Acesso e painel"}, {"atualizacao", "Atualização"},
+	{"biblioteca", "Biblioteca"}, {"fontes", "Fontes e extensão"}, {"ia", "IA"}, {"acesso", "Acesso e painel"}, {"atualizacao", "Atualização"},
 }
 
 func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
@@ -88,6 +88,15 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 		"Feriados": feriados, "TokenEstado": s.tokenEstado(), "Capturas": s.ultimasCapturas(),
 		"Versao": versaoAtual(s), "Atualizacao": s.estadoAtualizacao(),
 	}
+	if s.biblioteca != nil {
+		tags, err := s.biblioteca.Tags()
+		if err != nil {
+			s.erro(w, err)
+			return
+		}
+		d["TagsBiblioteca"] = tags
+	}
+	d["CoresBiblioteca"] = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
 	d["PainelEstado"], d["PainelURL"] = s.estadoPainel()
 	if aba == "ia" {
 		s.dadosConfigIA(d, cfg)

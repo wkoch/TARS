@@ -25,6 +25,9 @@ type cenario struct {
 func (c *cenario) rt(t *testing.T) http.RoundTripper {
 	return falso(func(r *http.Request) (*http.Response, error) {
 		c.pedidos++
+		if r.URL.Path == CaminhoChat {
+			return resp(200, `{"choices":[{"message":{"content":"{\"prazo\":null,\"prazo_trecho\":\"\",\"resumo\":\"Resumo\",\"urgencia_motivo\":\"Prioridade\"}"}}],"usage":{"cost":0}}`), nil
+		}
 		if c.falha {
 			return resp(400, `{"error":"quebrou"}`), nil
 		}
@@ -69,7 +72,7 @@ func (c *cenario) rt(t *testing.T) http.RoundTripper {
 func triadorDe(t *testing.T, c *cenario) (*Triador, *Cliente) {
 	t.Helper()
 	cli := novo(t, c.rt(t))
-	dados.GravarConfig(cli.db, map[string]string{"ia.modelo_triagem": "~typesafe/jev-latest"})
+	dados.GravarConfig(cli.db, map[string]string{"ia.modelo_triagem": "~typesafe/jev-latest", "ia.modelo_forte": modeloOK, "silencio.inicio": "", "silencio.fim": ""})
 	return NovoTriador(cli.db, cli, slog.New(slog.NewTextHandler(io.Discard, nil))), cli
 }
 
@@ -100,8 +103,8 @@ func TestTriagemGravaSugestaoENaoAplicaNada(t *testing.T) {
 	if err != nil || n != 3 {
 		t.Fatalf("ciclo: %d %v", n, err)
 	}
-	if c.pedidos != 3 {
-		t.Fatalf("um pedido por item, vieram %d", c.pedidos)
+	if c.pedidos != 6 {
+		t.Fatalf("decisão e extração por item, vieram %d", c.pedidos)
 	}
 	var acao string
 	var urg, conf float64

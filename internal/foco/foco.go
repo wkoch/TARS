@@ -164,18 +164,11 @@ func (r *Repositorio) AbrirDia(hoje string, ids []int64) error {
 			return err
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("abrir dia: %w", err)
-	}
-	tx2, err := r.db.Begin()
-	if err != nil {
+	if err := dados.RegistrarEvento(tx, "dia_aberto", nil, nil, "", hoje, "usuario", "{}"); err != nil {
+		tx.Rollback()
 		return err
 	}
-	if err := dados.RegistrarEvento(tx2, "dia_aberto", nil, nil, "", hoje, "usuario", "{}"); err != nil {
-		tx2.Rollback()
-		return err
-	}
-	return tx2.Commit()
+	return tx.Commit()
 }
 
 func mudarTx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSON string) error {
@@ -255,14 +248,6 @@ func (r *Repositorio) MarcarFeito(escolhaID int64) error {
 		return fmt.Errorf("escolha não encontrada ou já resolvida")
 	}
 	if err := mudarTx(tx, r.db, itemID, "concluido", "usuario", "{}"); err != nil {
-		tx.Rollback()
-		return err
-	}
-	if _, err := tx.Exec(`UPDATE escolha SET resultado = 'feito', resolvido_em = ? WHERE id = ?`, dados.Agora(), escolhaID); err != nil {
-		tx.Rollback()
-		return fmt.Errorf("marcar feito: %w", err)
-	}
-	if err := dados.RegistrarEvento(tx, "escolha_resultado", &itemID, nil, "", "feito", "usuario", "{}"); err != nil {
 		tx.Rollback()
 		return err
 	}
@@ -457,9 +442,11 @@ func (r *Repositorio) Resolver(escolhaID int64, resultado string, categoriaID *i
 		tx.Rollback()
 		return fmt.Errorf("resolver: %w", err)
 	}
-	if err := dados.RegistrarEvento(tx, "escolha_resultado", &itemID, nil, "", resultado, "usuario", "{}"); err != nil {
-		tx.Rollback()
-		return err
+	if resultado != "feito" {
+		if err := dados.RegistrarEvento(tx, "escolha_resultado", &itemID, nil, "", resultado, "usuario", "{}"); err != nil {
+			tx.Rollback()
+			return err
+		}
 	}
 	return tx.Commit()
 }

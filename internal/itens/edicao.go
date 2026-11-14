@@ -152,12 +152,19 @@ func (r *Repositorio) ColarNota(texto string) (int64, error) {
 func (r *Repositorio) EditarPrazo(id int64, prazo string) error {
 	tx, err := r.db.Begin()
 	if err != nil {
-		return fmt.Errorf("editar prazo: %w", err)
+		return err
 	}
+	defer tx.Rollback()
+	if err := EditarPrazoTx(tx, id, prazo, "usuario"); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func EditarPrazoTx(tx *sql.Tx, id int64, prazo string, origem string) error {
 	var atual sql.NullString
 	var extraAtual string
 	if err := tx.QueryRow(`SELECT prazo, COALESCE(extra,'{}') FROM item WHERE id = ?`, id).Scan(&atual, &extraAtual); err != nil {
-		tx.Rollback()
 		return fmt.Errorf("item não encontrado")
 	}
 	de := ""
@@ -171,28 +178,32 @@ func (r *Repositorio) EditarPrazo(id int64, prazo string) error {
 	extra["prazo_manual"] = true
 	nb, _ := json.Marshal(extra)
 	if _, err := tx.Exec(`UPDATE item SET prazo = NULLIF(?, ''), extra = ?, ultimo_movimento = ?, atualizado_em = ? WHERE id = ?`, prazo, string(nb), dados.Agora(), dados.Agora(), id); err != nil {
-		tx.Rollback()
 		return fmt.Errorf("editar prazo: %w", err)
 	}
-	if err := dados.RegistrarEvento(tx, "prazo", &id, nil, de, prazo, "usuario", "{}"); err != nil {
-		tx.Rollback()
+	if err := dados.RegistrarEvento(tx, "prazo", &id, nil, de, prazo, origem, "{}"); err != nil {
 		return err
 	}
 	if err := RecalcularTx(tx, id); err != nil {
-		tx.Rollback()
 		return err
 	}
-	return tx.Commit()
+	return nil
 }
 
 func (r *Repositorio) EditarProjeto(id int64, projetoID *int64) error {
 	tx, err := r.db.Begin()
 	if err != nil {
-		return fmt.Errorf("editar projeto: %w", err)
+		return err
 	}
+	defer tx.Rollback()
+	if err := EditarProjetoTx(tx, id, projetoID, "usuario"); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func EditarProjetoTx(tx *sql.Tx, id int64, projetoID *int64, origem string) error {
 	var atual sql.NullInt64
 	if err := tx.QueryRow(`SELECT projeto_id FROM item WHERE id = ?`, id).Scan(&atual); err != nil {
-		tx.Rollback()
 		return fmt.Errorf("item não encontrado")
 	}
 	de := ""
@@ -206,18 +217,15 @@ func (r *Repositorio) EditarProjeto(id int64, projetoID *int64) error {
 		para = fmt.Sprintf("%d", *projetoID)
 	}
 	if _, err := tx.Exec(`UPDATE item SET projeto_id = ?, ultimo_movimento = ?, atualizado_em = ? WHERE id = ?`, proj, dados.Agora(), dados.Agora(), id); err != nil {
-		tx.Rollback()
 		return fmt.Errorf("editar projeto: %w", err)
 	}
-	if err := dados.RegistrarEvento(tx, "projeto", &id, projetoID, de, para, "usuario", "{}"); err != nil {
-		tx.Rollback()
+	if err := dados.RegistrarEvento(tx, "projeto", &id, projetoID, de, para, origem, "{}"); err != nil {
 		return err
 	}
 	if err := RecalcularTx(tx, id); err != nil {
-		tx.Rollback()
 		return err
 	}
-	return tx.Commit()
+	return nil
 }
 
 func (r *Repositorio) EditarProntoQuando(id int64, texto string) error {

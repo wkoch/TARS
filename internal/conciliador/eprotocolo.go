@@ -38,7 +38,7 @@ func aplicarPendencias(tx *sql.Tx, eu string, l Leitura, agora string) (novos, a
 		extra := map[string]any{
 			"cod_pendencia": str(d, "CodPendencia"), "local": str(d, "Local"),
 			"finalidade": str(d, "Finalidade"), "situacao": str(d, "Situacao"),
-			"dias_no_local": num(d, "DiasNoLocal"),
+			"dias_no_local": num(d, "DiasNoLocal"), "envio": str(d, "Envio"),
 		}
 		if eu == "" {
 			continue
@@ -98,11 +98,16 @@ func aplicarPendencias(tx *sql.Tx, eu string, l Leitura, agora string) (novos, a
 			return nil
 		}
 		var curTitulo, curResumo, curSol, curRef string
-		_ = tx.QueryRow(`SELECT titulo, resumo, solicitante, referencia FROM item WHERE id = ?`, id).Scan(&curTitulo, &curResumo, &curSol, &curRef)
-		_ = atualiza("titulo", curTitulo, titulo, true)
-		_ = atualiza("resumo", curResumo, resumo, true)
-		_ = atualiza("solicitante", curSol, str(d, "Interessado"), true)
-		_ = atualiza("referencia", curRef, str(d, "NumeroFmt"), true)
+		if err := tx.QueryRow(`SELECT titulo, resumo, solicitante, referencia FROM item WHERE id = ?`, id).Scan(&curTitulo, &curResumo, &curSol, &curRef); err != nil {
+			return 0, 0, nil, err
+		}
+		for _, campo := range []struct{ nome, de, para string }{
+			{"titulo", curTitulo, titulo}, {"resumo", curResumo, resumo}, {"solicitante", curSol, str(d, "Interessado")}, {"referencia", curRef, str(d, "NumeroFmt")},
+		} {
+			if err := atualiza(campo.nome, campo.de, campo.para, true); err != nil {
+				return 0, 0, nil, err
+			}
+		}
 		// prazo só quando o usuário não definiu à mão (10.6).
 		extraMap := map[string]any{}
 		_ = json.Unmarshal([]byte(extraAtual), &extraMap)
@@ -131,7 +136,9 @@ func aplicarPendencias(tx *sql.Tx, eu string, l Leitura, agora string) (novos, a
 		}
 		// Envio mudou (protocolo voltou ao local): atualiza entrou_em/ultimo_movimento;
 		// concluido/descartado volta para triado com evento.
-		if envio != "" && len(entrouAtual) >= 10 && envio != entrouAtual[:10] {
+		envioAnterior, _ := extraMap["envio"].(string)
+		novoMovimento := str(d, "Envio") != "" && envioAnterior != "" && str(d, "Envio") != envioAnterior
+		if novoMovimento || (envio != "" && len(entrouAtual) >= 10 && envio != entrouAtual[:10]) {
 			if _, err := tx.Exec(`UPDATE item SET entrou_em = ?, ultimo_movimento = ?, atualizado_em = ? WHERE id = ?`, envio, agora, agora, id); err != nil {
 				return 0, 0, nil, err
 			}

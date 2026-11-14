@@ -319,7 +319,6 @@ func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32,
 				return rollback(err)
 			}
 		}
-		s.concluirEscolhaNoFoco(tx, itemID)
 		return tx.Commit()
 	}
 	if casaFiltro(tx, "de", campos.De+" "+campos.DeEndereco) || casaFiltro(tx, "assunto", campos.Assunto) {
@@ -459,19 +458,19 @@ func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta 
 	}
 	rows, err := s.db.Query(`SELECT e.uid, e.flags, ie.item_id FROM email e JOIN item_email ie ON ie.email_id = e.id
 		JOIN item i ON i.id = ie.item_id
-		WHERE e.pasta = ? AND e.uidvalidity = ? AND e.removido = 0 AND i.estado IN ('novo','triado','no_foco','aguardando')`, pasta, uidValidity)
+		WHERE e.pasta = ? AND e.uidvalidity = ? AND e.removido = 0 `, pasta, uidValidity)
 	if err != nil {
 		return err
 	}
 	type pend struct {
-		uid  uint32
-		item int64
+		uid   uint32
+		item  int64
+		flags string
 	}
 	var pendentes []pend
 	for rows.Next() {
 		var p pend
-		var fl string
-		if err := rows.Scan(&p.uid, &fl, &p.item); err != nil {
+		if err := rows.Scan(&p.uid, &p.flags, &p.item); err != nil {
 			rows.Close()
 			return err
 		}
@@ -492,22 +491,27 @@ func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta 
 		}
 		lote := pendentes[i:fim]
 		var uids []uint32
-		porUID := map[uint32]int64{}
+		porUID := map[uint32]pend{}
 		for _, p := range lote {
 			uids = append(uids, p.uid)
-			porUID[p.uid] = p.item
+			porUID[p.uid] = p
 		}
 		flags, err := dial.BuscarFlags(uids)
 		if err != nil {
 			return err
 		}
 		for uid, fl := range flags {
-			if !strings.Contains(fl, `\Answered`) {
+			p, ok := porUID[uid]
+			if !ok {
 				continue
 			}
-			itemID := porUID[uid]
+			itemID := p.item
 			tx, err := s.db.Begin()
 			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(`UPDATE email SET flags = ? WHERE pasta = ? AND uidvalidity = ? AND uid = ?`, fl, pasta, uidValidity, uid); err != nil {
+				tx.Rollback()
 				return err
 			}
 			var estado string
@@ -515,22 +519,15 @@ func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta 
 				tx.Rollback()
 				return err
 			}
-			if !itens.Aberto(estado) {
-				tx.Rollback()
-				continue
-			}
-			if err := itens.MudarEstado_tx(tx, s.db, itemID, "concluido", "imap", `{"motivo":"respondido"}`, "", ""); err != nil {
-				tx.Rollback()
-				return err
-			}
-			if _, err := tx.Exec(`UPDATE email SET flags = ? WHERE pasta = ? AND uidvalidity = ? AND uid = ?`, fl, pasta, uidValidity, uid); err != nil {
-				tx.Rollback()
-				return err
+			if strings.Contains(fl, `\Answered`) && !strings.Contains(p.flags, `\Answered`) && itens.Aberto(estado) {
+				if err := itens.MudarEstado_tx(tx, s.db, itemID, "concluido", "imap", `{"motivo":"respondido"}`, "", ""); err != nil {
+					tx.Rollback()
+					return err
+				}
 			}
 			if err := tx.Commit(); err != nil {
 				return err
 			}
-			s.concluirEscolhaNoFoco(nil, itemID)
 		}
 	}
 	return nil
@@ -608,18 +605,8 @@ func (s *Sincronizador) marcarRemovidos(cfg map[string]string, dial conexao, pas
 		if err := tx.Commit(); err != nil {
 			return err
 		}
-		s.concluirEscolhaNoFoco(nil, id)
 	}
 	return nil
-}
-
-func (s *Sincronizador) concluirEscolhaNoFoco(tx *sql.Tx, itemID int64) {
-	db := s.db
-	if tx != nil {
-		_, _ = tx.Exec(`UPDATE escolha SET resultado = 'feito', resolvido_em = ? WHERE item_id = ? AND resultado IS NULL`, dados.Agora(), itemID)
-		return
-	}
-	_, _ = db.Exec(`UPDATE escolha SET resultado = 'feito', resolvido_em = ? WHERE item_id = ? AND resultado IS NULL`, dados.Agora(), itemID)
 }
 
 // Cancelar interrompe I/O pendente antes de fechar o banco; o sincronizador não é reutilizado.

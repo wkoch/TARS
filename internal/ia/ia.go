@@ -127,11 +127,13 @@ type Pedido struct {
 	MaxTokens  int
 	ItemID     *int64
 	PromptID   *int64
+	Formato    map[string]any
 }
 
 // Resposta é o que volta de uma chamada de texto.
 type Resposta struct {
 	Texto     string
+	ChamadaID int64
 	Provedor  string
 	Modelo    string
 	TokensIn  int
@@ -253,6 +255,9 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 		"model": p.Modelo, "messages": msgs, "max_tokens": max,
 		"provider": provedorRetencaoZero(), "usage": map[string]any{"include": true},
 	}
+	if p.Formato != nil {
+		corpo["response_format"] = p.Formato
+	}
 	if r := cfg["ia.raciocinio"]; r != "" {
 		corpo["reasoning"] = map[string]any{"effort": r}
 	}
@@ -267,22 +272,25 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 		Usage    usoResp `json:"usage"`
 	}
 	ini := c.agora()
-	if err := c.enviar(ctx, CaminhoChat, chave, corpo, &saida); err != nil {
-		_, registroErr := c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), p.ItemID, p.PromptID)
-		return nil, errors.Join(err, registroErr)
-	}
+	chamadaErr := c.enviar(ctx, CaminhoChat, chave, corpo, &saida)
 	dur := c.agora().Sub(ini)
-	if len(saida.Choices) == 0 {
-		_, registroErr := c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", p.ItemID, p.PromptID)
-		return nil, errors.Join(errors.New("resposta sem conteúdo"), registroErr)
+	res := &Resposta{Provedor: saida.Provider, Modelo: saida.Model, TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur}
+	status := "ok"
+	if chamadaErr != nil {
+		status = "erro"
+	} else if len(saida.Choices) == 0 {
+		status = "json_invalido"
+		chamadaErr = errors.New("resposta sem conteúdo")
+	} else {
+		res.Texto = saida.Choices[0].Message.Content
 	}
-	if _, err := c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "ok", "", p.ItemID, p.PromptID); err != nil {
-		return nil, err
+	msg := ""
+	if chamadaErr != nil {
+		msg = chamadaErr.Error()
 	}
-	return &Resposta{
-		Texto: saida.Choices[0].Message.Content, Provedor: saida.Provider, Modelo: saida.Model,
-		TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur,
-	}, nil
+	id, registroErr := c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, status, msg, p.ItemID, p.PromptID)
+	res.ChamadaID = id
+	return res, errors.Join(chamadaErr, registroErr)
 }
 
 // enviar faz o POST com até 2 novas tentativas em 429 e 5xx (4xx não repete).

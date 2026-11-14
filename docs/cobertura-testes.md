@@ -3,7 +3,20 @@
 Medição local com testes reais de código, dados inventados, cofre simulado e
 transportes falsos. Nenhuma chamada paga ao OpenRouter foi necessária.
 
-## Resultado
+## Medição após implementar a revisão técnica
+
+A implementação da revisão acrescentou biblioteca, conversores, avaliação por CLI,
+extração/aceite de datas e regressões de domínio. A medição local ficou em cerca de
+**75,9%**, com os novos pacotes incluídos. Biblioteca: **62,3%**; conversores:
+**78,3%**; IA: **70,6%**; web: **76,1%**. Esses números são do Go por pacote;
+fluxos entre pacotes e a validação no Chromium são evidências separadas.
+
+O benchmark local de busca em 500 documentos sintéticos mediu 0,905 ms por consulta.
+Detalhes e limites em [implementacao-revisao-2026-11-14.md](implementacao-revisao-2026-11-14.md).
+
+Os números da seção abaixo preservam a rodada anterior à implementação.
+
+## Resultado anterior
 
 **Go: 79,4% das instruções cobertas**, contra 78,3% no começo desta rodada.
 A medição usa o mesmo comando e o mesmo critério nas duas execuções.

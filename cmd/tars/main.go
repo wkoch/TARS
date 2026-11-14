@@ -16,10 +16,13 @@ import (
 	"syscall"
 	"time"
 
+	"strings"
 	"tars/internal/agendador"
 	"tars/internal/atualizacao"
 	"tars/internal/dados"
+	"tars/internal/ia"
 	"tars/internal/painel"
+	"tars/internal/segredo"
 	"tars/internal/web"
 
 	_ "time/tzdata"
@@ -38,10 +41,18 @@ func executar(args []string) error {
 	return executarContexto(ctx, args)
 }
 func executarContexto(vida context.Context, args []string) error {
+	benchmark := false
+	if len(args) > 0 && args[0] == "ia-benchmark" {
+		benchmark = true
+		args = args[1:]
+	}
 	fs := flag.NewFlagSet("tars", flag.ContinueOnError)
 	dirDados := fs.String("dados", padraoDados(), "pasta de dados")
 	porta := fs.Int("porta", 7878, "porta local")
 	abrir := fs.Bool("abrir", false, "abrir o navegador após subir")
+	avaliar := fs.String("avaliar", "", "avaliar correções com o modelo informado")
+	limite := fs.Int("limite", 50, "máximo de casos de avaliação")
+	modelos := fs.String("modelos", "", "modelos do benchmark, separados por vírgula")
 	versao := fs.Bool("versao", false, "mostrar a versão e sair")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -52,6 +63,33 @@ func executarContexto(vida context.Context, args []string) error {
 	}
 	if err := vida.Err(); err != nil {
 		return err
+	}
+	if *avaliar != "" || benchmark {
+		if err := dados.DiretorioPrivado(*dirDados); err != nil {
+			return err
+		}
+		db, err := dados.Abrir(filepath.Join(*dirDados, "tars.db"))
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+		cli := ia.Novo(db, segredo.LerOpenRouter)
+		if *avaliar != "" {
+			rs, err := cli.AvaliarCasos(vida, *avaliar, *limite)
+			if e := ia.EscreverCasos(os.Stdout, rs); e != nil {
+				return e
+			}
+			return err
+		}
+		cfg, err := dados.ObterConfig(db)
+		if err != nil {
+			return err
+		}
+		ms := ia.Aprovados(cfg)
+		if *modelos != "" {
+			ms = strings.Split(*modelos, ",")
+		}
+		return cli.Benchmark(vida, ms, *dirDados)
 	}
 	endereco := fmt.Sprintf("127.0.0.1:%d", *porta)
 	// Reserva a porta antes de abrir o banco ou recuperar ações de uma execução anterior.
@@ -97,6 +135,7 @@ func executarContexto(vida context.Context, args []string) error {
 		return fmt.Errorf("preparar interface: %w", err)
 	}
 	srvWeb.Agendar(ag.SincronizarAgora)
+	srvWeb.UsarBiblioteca(*dirDados)
 
 	// Painel da chefe: servidor próprio, só leitura, com uma conexão de leitura ao banco.
 	dbPainel, err := painel.Abrir(filepath.Join(*dirDados, "tars.db"))

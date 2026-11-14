@@ -12,6 +12,7 @@ import (
 )
 
 type linhaBench struct {
+	Tarefa    string
 	Modelo    string
 	N         int
 	Acerto    int // %
@@ -57,15 +58,15 @@ func (s *Servidor) benchmarkTela(w http.ResponseWriter, r *http.Request) {
 	var rodada string
 	_ = s.db.QueryRow(`SELECT COALESCE(MAX(rodada),'') FROM avaliacao`).Scan(&rodada)
 	var linhas []linhaBench
-	var recomendacao string
+	var recomendacao, forte string
 	if rodada != "" {
-		rows, err := s.db.Query(`SELECT modelo, n, acerto, invalidas, lat_p50_ms, lat_p95_ms, custo_mil, detalhe FROM avaliacao WHERE rodada = ? AND tarefa = 'triagem' ORDER BY acerto DESC, custo_mil ASC`, rodada)
+		rows, err := s.db.Query(`SELECT tarefa, modelo, n, acerto, invalidas, lat_p50_ms, lat_p95_ms, custo_mil, detalhe FROM avaliacao WHERE rodada = ? ORDER BY tarefa, acerto DESC, custo_mil ASC`, rodada)
 		if err == nil {
 			for rows.Next() {
 				var l linhaBench
 				var acerto, custo float64
 				var det string
-				if rows.Scan(&l.Modelo, &l.N, &acerto, &l.Invalidas, &l.P50, &l.P95, &custo, &det) == nil {
+				if rows.Scan(&l.Tarefa, &l.Modelo, &l.N, &acerto, &l.Invalidas, &l.P50, &l.P95, &custo, &det) == nil {
 					l.Acerto, l.CustoMil = int(acerto*100+0.5), fmtUSD(custo)
 					l.Campos = camposTexto(det)
 					if pr, ok := precos[l.Modelo]; ok {
@@ -77,9 +78,16 @@ func (s *Servidor) benchmarkTela(w http.ResponseWriter, r *http.Request) {
 			rows.Close()
 		}
 		for i := range linhas {
-			if linhas[i].Invalidas*10 <= linhas[i].N { // até 10% de respostas inválidas
+			if linhas[i].Tarefa == "triagem" && linhas[i].Invalidas*10 <= linhas[i].N { // até 10% de respostas inválidas
 				linhas[i].Melhor = true
 				recomendacao = "Para a triagem: " + linhas[i].Modelo + ", com " + itoa(linhas[i].Acerto) + "% de acerto e US$ " + linhas[i].CustoMil + " por mil itens."
+				break
+			}
+		}
+		for i := range linhas {
+			if linhas[i].Tarefa == "plano" && linhas[i].Invalidas*10 <= linhas[i].N {
+				linhas[i].Melhor = true
+				forte = "Para planos: " + linhas[i].Modelo + ", com " + itoa(linhas[i].Acerto) + "% de acerto e US$ " + linhas[i].CustoMil + " por mil planos."
 				break
 			}
 		}
@@ -90,7 +98,7 @@ func (s *Servidor) benchmarkTela(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, "ia_benchmark.html", base{Titulo: "Benchmark de modelos"}, map[string]any{
 		"Opcoes": opcoes, "Linhas": linhas, "Rodada": fmtLocal(rodada), "Estado": est, "Recomendacao": recomendacao,
-		"Teto": cfg["ia.teto_benchmark_usd"], "IALigada": cfg["ia.ativa"] == "true", "Casos": len(ia.CasosTriagem()),
+		"RecomendacaoForte": forte, "Teto": cfg["ia.teto_benchmark_usd"], "IALigada": cfg["ia.ativa"] == "true", "Casos": len(ia.CasosTriagem()),
 	})
 }
 
@@ -103,6 +111,12 @@ func camposTexto(det string) string {
 	var p []string
 	for _, x := range nomes {
 		p = append(p, fmt.Sprintf("%s %d%%", x.n, int(m[x.k]*100+0.5)))
+	}
+	if v, ok := m["calibracao_brier"]; ok {
+		p = append(p, fmt.Sprintf("calibração Brier %.3f (menor é melhor)", v))
+	}
+	if v, ok := m["urgencia_erro_medio"]; ok {
+		p = append(p, fmt.Sprintf("erro médio urgência %.2f", v))
 	}
 	return strings.Join(p, " · ")
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"tars/internal/dados"
+	"tars/internal/itens"
 )
 
 type Projeto struct {
@@ -197,9 +198,38 @@ func (r *Repositorio) ConcluirComDescarte(id int64, descartar bool) error {
 		return fmt.Errorf("concluir projeto: %w", err)
 	}
 	if descartar {
-		if _, err := tx.Exec(`UPDATE item SET estado = 'descartado', atualizado_em = ? WHERE projeto_id = ? AND tipo = 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`, dados.Agora(), id); err != nil {
+		rows, err := tx.Query(`SELECT id, estado FROM item WHERE projeto_id = ? AND tipo = 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`, id)
+		if err != nil {
 			tx.Rollback()
-			return fmt.Errorf("descartar tarefas: %w", err)
+			return err
+		}
+		var tarefas []int64
+		for rows.Next() {
+			var itemID int64
+			var estado string
+			if err := rows.Scan(&itemID, &estado); err != nil {
+				rows.Close()
+				tx.Rollback()
+				return err
+			}
+			if estado == "no_foco" {
+				rows.Close()
+				tx.Rollback()
+				return fmt.Errorf("há tarefa no foco; resolva ou troque a escolha antes de descartar")
+			}
+			tarefas = append(tarefas, itemID)
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+		for _, itemID := range tarefas {
+			if err := itens.MudarEstado_tx(tx, r.db, itemID, "descartado", "usuario", `{"motivo":"projeto_concluido"}`, "", ""); err != nil {
+				tx.Rollback()
+				return err
+			}
 		}
 	} else {
 		var abertas int

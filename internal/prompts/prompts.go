@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"tars/internal/agendador"
+	"tars/internal/biblioteca"
 	"tars/internal/cron"
 	"tars/internal/dados"
 	"tars/internal/ia"
@@ -33,6 +34,16 @@ func ValidarContexto(db *sql.DB, c string) error {
 		if x == c {
 			return nil
 		}
+	}
+	if strings.HasPrefix(c, "biblioteca:") {
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM tag WHERE nome=?`, strings.TrimPrefix(c, "biblioteca:")).Scan(&n); err != nil {
+			return err
+		}
+		if n == 0 {
+			return fmt.Errorf("a tag da biblioteca não existe")
+		}
+		return nil
 	}
 	if strings.HasPrefix(c, "projeto:") {
 		id, err := strconv.ParseInt(strings.TrimPrefix(c, "projeto:"), 10, 64)
@@ -264,7 +275,12 @@ func (e *Executor) executar(ctx context.Context, p prompt, agendada string) (int
 	if modelo == "" {
 		return falha(fmt.Errorf("escolha o modelo forte em Configuração → IA"))
 	}
-	ctxTxt, err := Contexto(e.db, p.Contexto)
+	var ctxTxt string
+	if strings.HasPrefix(p.Contexto, "biblioteca:") {
+		ctxTxt, _, err = biblioteca.Contexto(e.db, p.Texto, strings.TrimPrefix(p.Contexto, "biblioteca:"))
+	} else {
+		ctxTxt, err = Contexto(e.db, p.Contexto)
+	}
 	if err != nil {
 		return falha(err)
 	}

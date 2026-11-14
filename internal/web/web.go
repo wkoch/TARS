@@ -14,6 +14,7 @@ import (
 
 	"tars/internal/acesso"
 	"tars/internal/atualizacao"
+	"tars/internal/biblioteca"
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
 	"tars/internal/ia"
@@ -25,15 +26,17 @@ import (
 )
 
 type Servidor struct {
-	Mux      *http.ServeMux
-	log      *slog.Logger
-	csrf     string
-	Porta    int
-	db       *sql.DB
-	tpls     *template.Template
-	sync     func() error
-	tokenExt *tokenExtensao
-	acesso   *acesso.Guarda
+	biblioteca *biblioteca.Repositorio
+	dirDados   string
+	Mux        *http.ServeMux
+	log        *slog.Logger
+	csrf       string
+	Porta      int
+	db         *sql.DB
+	tpls       *template.Template
+	sync       func() error
+	tokenExt   *tokenExtensao
+	acesso     *acesso.Guarda
 	// exigirLogin é sempre true em produção; só os testes antigos o desligam.
 	exigirLogin bool
 	atualizador *atualizacao.Atualizador
@@ -85,8 +88,12 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 			}
 			return m
 		},
-		"score": func(f float64) string { return formatarPts(f) },
-		"pts":   func(f float64) string { return formatarPts(f) },
+		"dataHora": fmtLocal, "nomeCor": func(c string) string {
+			return map[string]string{"#2a55b8": "Azul", "#22643e": "Verde", "#8f4d08": "Ocre", "#a3221b": "Vermelho", "#6d28a8": "Roxo", "#0e7482": "Petróleo"}[c]
+		},
+		"snippetBiblioteca": destacarBiblioteca,
+		"score":             func(f float64) string { return formatarPts(f) },
+		"pts":               func(f float64) string { return formatarPts(f) },
 		"corClasse": func(cor string) string {
 			cor = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(cor)), "#")
 			return cor
@@ -161,6 +168,16 @@ func (s *Servidor) Handler() http.Handler {
 		if !s.checarHost(r) {
 			http.Error(w, "origem recusada", http.StatusForbidden)
 			return
+		}
+		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/biblioteca") {
+			r.Body = http.MaxBytesReader(w, r.Body, 51<<20)
+			if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+				if err := r.ParseMultipartForm(1 << 20); err != nil {
+					http.Error(w, "envio inválido ou maior que 50 MB", 400)
+					return
+				}
+				defer r.MultipartForm.RemoveAll()
+			}
 		}
 		if r.Method != http.MethodGet {
 			if !s.checarCSRF(r) {
@@ -339,6 +356,8 @@ func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra
 // navDe deriva a aba da navegação a partir do nome do template.
 func navDe(pagina string) string {
 	switch pagina {
+	case "biblioteca.html", "documento.html", "biblioteca_pergunta.html":
+		return "biblioteca"
 	case "hoje.html", "abrir.html", "fechamento.html":
 		return "hoje"
 	case "triagem.html", "item.html":

@@ -17,7 +17,8 @@
 <a href="/" {{if eq .Nav "hoje"}}aria-current="page"{{end}}>Hoje</a>
 <a href="/triagem" {{if eq .Nav "triagem"}}aria-current="page"{{end}}>Triagem{{if .NovosNav}}<span class="n">{{.NovosNav}}</span>{{end}}</a>
 <a href="/faxina" {{if eq .Nav "faxina"}}aria-current="page"{{end}}>Faxina</a>
-<a href="/projetos" {{if eq .Nav "projetos"}}aria-current="page"{{end}}>Projetos</a>
+<a href="/biblioteca" {{if eq .Nav "biblioteca"}}aria-current="page"{{end}}>Biblioteca</a>
+ <a href="/projetos" {{if eq .Nav "projetos"}}aria-current="page"{{end}}>Projetos</a>
 {{if .IAAtiva}}<a href="/ia" {{if eq .Nav "ia"}}aria-current="page"{{end}}>IA</a>{{end}}
 <a href="/config" {{if eq .Nav "config"}}aria-current="page"{{end}}>Configuração</a>
 </nav>

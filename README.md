@@ -15,6 +15,15 @@ Binário Go único, SQLite e interface HTMX, rodando no próprio PC (Windows e L
 
 ## Estado
 
+Implementação da revisão técnica de 14/11: os 11 defeitos foram corrigidos,
+com regressões permanentes. A biblioteca v0.5 inclui conversores, versões,
+tags, busca FTS5, perguntas com fontes, contexto de prompts e backup dos arquivos.
+A IA ganhou prazo com citação e aceite, três mensagens de contexto, avaliação
+por CLI e benchmark de datas/planos/correções com calibração do Jev.
+Detalhes, evidências e aceites que dependem do ambiente estão em
+[docs/implementacao-revisao-2026-11-14.md](docs/implementacao-revisao-2026-11-14.md).
+
+
 Estabilização após a análise de 14/11/2026: corrigidos cursores IMAP,
 aprovação concorrente e expiração de planos, confirmação exata da lixeira,
 ordem das capturas, persistência da fila da extensão e tratamento de falhas no
@@ -23,7 +32,7 @@ versão aplicada das capturas; a atualização é automática na abertura do ban
 
 Validação automática: [workflow de Linux e Windows](.github/workflows/verificar.yml).
 Node é usado somente para testar a extensão, sem npm ou build de frontend.
-Cobertura Go atual: **79,4%**; o worker da extensão tem **90,86% das linhas**
+Cobertura Go medida após a implementação desta revisão: **75,9%** (novos fluxos incluídos); o worker da extensão tem **90,86% das linhas**
 cobertas. Veja [docs/cobertura-testes.md](docs/cobertura-testes.md) para a
 medição por pacote, os cenários e os limites. Prompts agora têm prioridade
 na fila da IA e pedidos cancelados na espera não disparam requisições.

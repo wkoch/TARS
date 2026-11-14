@@ -1,0 +1,18 @@
+{{template "inicio" .}}
+<div class="cabeca"><div><h1>Biblioteca</h1><p>Documentos de trabalho, versões e busca pelo conteúdo.</p></div><a class="btn" href="/biblioteca/perguntar">Perguntar à biblioteca</a></div>
+<form action="/biblioteca" method="get" role="search" class="form-linha">
+<label class="campo">Buscar<input name="q" value="{{.Busca}}" placeholder="Palavras ou frase entre aspas"></label>
+<label class="campo">Tag<select name="tag"><option value="">Todas</option>{{range .Tags}}<option value="{{.Nome}}" {{if eq $.Tag .Nome}}selected{{end}}>{{.Nome}}</option>{{end}}</select></label>
+<label class="campo">Cor<select name="cor"><option value="">Todas</option>{{range .Cores}}<option value="{{.}}" {{if eq $.Cor .}}selected{{end}}>{{nomeCor .}}</option>{{end}}</select></label>
+<label class="marca-linha"><input type="checkbox" name="arquivados" value="1" {{if .Arquivados}}checked{{end}}>Arquivados</label><button class="btn" type="submit">Buscar</button></form>
+{{if .Busca}}<section class="secao"><h2>Resultados</h2>{{range .Resultados}}<article><h3><a href="/biblioteca/{{.ID}}">{{.Titulo}}</a></h3>{{range .Trechos}}<p class="mudo">{{.Secao}}</p><p class="pre-linha">{{range snippetBiblioteca .Snippet}}{{if .Marca}}<mark>{{.Texto}}</mark>{{else}}{{.Texto}}{{end}}{{end}}</p>{{end}}</article>{{else}}<p>Nenhum documento encontrado.</p>{{end}}</section>
+{{else}}<section class="secao"><h2>{{if .Arquivados}}Arquivados{{else}}Documentos{{end}}</h2><ul class="lista">{{range .Documentos}}<li class="item"><div class="in"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span><a href="/biblioteca/{{.ID}}">{{.Titulo}}</a> <span class="mudo">versão {{.Numero}} · {{dataHora .AtualizadoEm}}</span><div>{{range .Tags}}<span class="selo"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span>{{.Nome}}</span>{{end}}{{if .Aviso}}<p class="status aviso">{{.Aviso}}</p>{{end}}</div></div></li>{{else}}<li class="item"><p>Nenhum documento aqui. Envie um arquivo ou cole um texto abaixo.</p></li>{{end}}</ul></section>{{end}}
+<section class="secao" id="novo"><h2>Novo documento</h2>
+<form action="/biblioteca" method="post" enctype="multipart/form-data" class="capa-form"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label class="campo">Arquivo (até 50 MB)<input type="file" name="arquivo" accept=".md,.markdown,.txt,.html,.htm,.docx,.pdf,.csv"></label>
+<label class="campo">Ou cole o texto do PDF<textarea name="texto" rows="4"></textarea></label>
+<label class="campo">Título (vazio usa o nome do arquivo)<input name="titulo"></label><label class="campo">Descrição<textarea name="descricao" rows="2"></textarea></label>
+<label class="campo">Cor<select name="cor">{{range .Cores}}<option value="{{.}}">{{nomeCor .}}</option>{{end}}</select></label>
+<label class="campo">Tags, separadas por vírgulas<input name="tags" list="tags-biblioteca"></label><datalist id="tags-biblioteca">{{range .Tags}}<option value="{{.Nome}}">{{end}}</datalist>
+<p class="mudo">Formatos: Markdown, texto, HTML, DOCX, PDF e CSV. PDF exige pdftotext; você também pode colar seu texto.</p><button class="btn tinta" type="submit">Guardar documento</button></form></section>
+{{template "fim" .}}

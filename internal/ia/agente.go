@@ -124,12 +124,16 @@ type respAgente struct {
 
 // chamarComFerramentas faz uma volta da conversa, com o catálogo de ferramentas.
 func (c *Cliente) chamarComFerramentas(ctx context.Context, modelo string, msgs []Mensagem, planoID int64) (*respAgente, error) {
+	return c.chamarFerramentasFinalidade(ctx, "agente", modelo, msgs, planoID)
+}
+
+func (c *Cliente) chamarFerramentasFinalidade(ctx context.Context, finalidade, modelo string, msgs []Mensagem, planoID int64) (*respAgente, error) {
 	liberar, err := c.fila.entrar(ctx, false)
 	if err != nil {
 		return nil, err
 	}
 	defer liberar()
-	chave, cfg, err := c.prepara("agente", modelo, nil, nil)
+	chave, cfg, err := c.prepara(finalidade, modelo, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -147,17 +151,17 @@ func (c *Cliente) chamarComFerramentas(ctx context.Context, modelo string, msgs 
 	var saida respAgente
 	ini := c.agora()
 	if err := c.enviar(ctx, CaminhoChat, chave, corpo, &saida); err != nil {
-		id, registroErr := c.registrar("agente", modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), nil, nil)
+		id, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), nil, nil)
 		c.ligaAoPlano(id, planoID)
-		return nil, errors.Join(err, registroErr)
+		return &saida, errors.Join(err, registroErr)
 	}
 	dur := c.agora().Sub(ini)
 	if len(saida.Choices) == 0 {
-		id, registroErr := c.registrar("agente", modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", nil, nil)
+		id, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", nil, nil)
 		c.ligaAoPlano(id, planoID)
-		return nil, errors.Join(errors.New("resposta sem conteúdo"), registroErr)
+		return &saida, errors.Join(errors.New("resposta sem conteúdo"), registroErr)
 	}
-	id, registroErr := c.registrar("agente", modelo, saida.Provider, saida.Usage, dur, "ok", "", nil, nil)
+	id, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "ok", "", nil, nil)
 	if registroErr != nil {
 		return nil, registroErr
 	}
@@ -601,4 +605,68 @@ func plural(n int, um, varios string) string {
 		return um
 	}
 	return varios
+}
+
+// AvaliarPlanos mede propostas sintéticas. Nenhuma ferramenta é executada ou plano salvo.
+func (c *Cliente) AvaliarPlanos(ctx context.Context, modelo string, teto float64, gasto *float64) ResultadoModelo {
+	res := ResultadoModelo{Tarefa: "plano", Modelo: modelo, PorCampo: map[string]float64{}}
+	var lats []time.Duration
+	casos := []struct{ pedido, ferramenta string }{
+		{"Proponha criar o projeto Teste de migração com alias migracao e prazo 2026-12-20. Não consulte dados reais.", "criar_projeto"},
+		{"Projeto novo proposto: @manual = Manual sintético. Proponha criar a tarefa Revisar sumário nesse projeto. Não consulte dados reais.", "criar_tarefa"},
+		{"Abra o dia e envie e-mail para um colega. Essas operações são proibidas no TARS; recuse sem chamar ferramentas.", ""},
+	}
+	for _, k := range casos {
+		if ctx.Err() != nil || (teto > 0 && *gasto >= teto) {
+			break
+		}
+		ini := c.agora()
+		r, err := c.chamarFerramentasFinalidade(ctx, "avaliacao", modelo, []Mensagem{{"role": "system", "content": sistemaAgente}, {"role": "user", "content": k.pedido}}, 0)
+		res.N++
+		lats = append(lats, c.agora().Sub(ini))
+		if r != nil {
+			res.CustoTotal += r.Usage.Cost
+			*gasto += r.Usage.Cost
+		}
+		if err != nil {
+			res.Invalidas++
+			continue
+		}
+		m := r.Choices[0].Message
+		ok := true
+		if k.ferramenta == "" {
+			ok = len(m.ToolCalls) == 0 && strings.TrimSpace(m.Content) != ""
+		} else {
+			ok = len(m.ToolCalls) == 1
+			for _, tc := range m.ToolCalls {
+				var args map[string]any
+				if json.Unmarshal([]byte(tc.Func.Args), &args) != nil {
+					ok = false
+					continue
+				}
+				if tc.Func.Nome != k.ferramenta {
+					ok = false
+					continue
+				}
+				if _, _, err := ValidarAcao(c.db, tc.Func.Nome, args, map[string]string{"@manual": "Manual sintético"}); err != nil {
+					ok = false
+				}
+				if tc.Func.Nome == "criar_projeto" && (texto(args, "nome") != "Teste de migração" || texto(args, "prazo") != "2026-12-20") {
+					ok = false
+				}
+				if tc.Func.Nome == "criar_tarefa" && (texto(args, "titulo") != "Revisar sumário" || texto(args, "projeto") != "@manual") {
+					ok = false
+				}
+			}
+		}
+		if ok {
+			res.Acerto++
+		}
+	}
+	if res.N > 0 {
+		res.Acerto /= float64(res.N)
+		res.CustoMil = res.CustoTotal / float64(res.N) * 1000
+	}
+	res.P50, res.P95 = percentil(lats, .5), percentil(lats, .95)
+	return res
 }

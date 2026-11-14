@@ -208,3 +208,59 @@ Node é necessário somente para os testes JavaScript; o produto continua sem np
 ou build de frontend. O workflow em `.github/workflows/verificar.yml` executa os
 comandos obrigatórios em Linux e Windows, além dos testes da extensão e da análise
 de vulnerabilidades. A execução remota depende de publicar a alteração no GitHub.
+
+## 15. Biblioteca e PDF
+
+A biblioteca fica em **Biblioteca**. Aceita Markdown, texto, HTML, DOCX, CSV e
+PDF (até 50 MB). Você pode colar o texto de um PDF sem instalar conversor.
+Cada envio diferente vira uma versão; os arquivos anteriores continuam disponíveis.
+
+Para converter PDF, instale o Poppler:
+
+- Linux: instale `poppler-utils` pelo gerenciador de pacotes da distribuição.
+  O executável `pdftotext` precisa estar no PATH; alternativamente informe seu
+  caminho em **Configuração → Biblioteca**.
+- Windows: obtenha uma distribuição do Poppler para Windows aprovada para seu
+  ambiente e extraia a pasta completa, incluindo as DLLs. Em **Configuração →
+  Biblioteca**, informe o caminho completo de `pdftotext.exe`. Não informe uma
+  linha de comando nem acrescente argumentos.
+
+O TARS chama somente `pdftotext -layout -enc UTF-8 <arquivo> -`, sem shell, com
+limite de 60 segundos. Um PDF digitalizado sem texto entra com aviso; não há OCR.
+O conteúdo original e o Markdown ficam em
+`<dados>/biblioteca/<documento>/<versão>/`.
+
+O backup agora inclui `backups/biblioteca-AAAAMMDD/`, mantendo só a cópia mais
+recente dessa pasta. Para restaurar a biblioteca, com o TARS fechado, restaure
+**o banco do mesmo backup** e copie essa pasta para `<dados>/biblioteca/`.
+Se você precisar conservar backups antigos completos, copie também a pasta da
+biblioteca para outro local antes que o próximo backup a substitua.
+
+## 16. Avaliar a IA sem aplicar sugestões
+
+As avaliações são manuais, usam a chave do cofre e respeitam os tetos. Elas têm
+custo no OpenRouter; os testes automáticos usam apenas transportes falsos.
+
+```sh
+tars --dados /caminho/dos/dados --avaliar '~typesafe/jev-latest' --limite 50
+tars ia-benchmark --dados /caminho/dos/dados --modelos '~typesafe/jev-latest,~anthropic/claude-sonnet-latest'
+```
+
+`--avaliar` usa as correções com contexto salvo no banco. Sugestões anteriores à
+migração `0026` não têm esse contexto e são omitidas. `ia-benchmark` mede triagem,
+calibração do Jev, datas com citação e propostas de plano nos modelos de texto,
+além das correções disponíveis. Salva o relatório Markdown na pasta de dados;
+também há resultados em **IA → Benchmark**. Nenhuma avaliação executa propostas
+nem troca o modelo escolhido.
+
+## 17. Recuperar uma operação de lixeira interrompida
+
+O TARS registra a intenção antes do MOVE. Se o servidor confirmar, mas a escrita
+local falhar, a tela **Triagem → Lixeira proposta** tenta completar apenas o
+banco, sem repetir MOVE. Falhas de persistência são exibidas.
+
+Se a conexão cair antes de confirmar o resultado, o próximo lote fica bloqueado.
+Confira as mensagens no Expresso e use a conferência da tela para informar que
+todas foram movidas ou que nenhuma foi movida. Se o resultado for parcial ou
+você não tiver certeza, mantenha a operação pendente e confira mensagem por
+mensagem. Nunca confirme um resultado que não verificou.

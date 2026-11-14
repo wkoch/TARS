@@ -15,16 +15,18 @@ import (
 
 // sugVisao é a sugestão da IA como a tela mostra.
 type sugVisao struct {
-	ItemID      int64
-	ProjetoID   int64
-	ProjetoNome string
-	PodeProjeto bool
-	AcaoNome    string
-	Descartavel bool
-	Urgencia    string
-	TemPrazo    bool
-	Estado      string
-	Ignorada    bool
+	Prazo, PrazoTrecho, Resumo, UrgenciaMotivo string
+	PodePrazo                                  bool
+	ItemID                                     int64
+	ProjetoID                                  int64
+	ProjetoNome                                string
+	PodeProjeto                                bool
+	AcaoNome                                   string
+	Descartavel                                bool
+	Urgencia                                   string
+	TemPrazo                                   bool
+	Estado                                     string
+	Ignorada                                   bool
 }
 
 var nomesAcaoIA = map[string]string{
@@ -56,7 +58,7 @@ func sugestoesDe(db *sql.DB, ids []int64) map[int64]*sugVisao {
 	for i, id := range ids {
 		args[i] = id
 	}
-	rows, err := db.Query(`SELECT g.item_id, g.projeto_id, COALESCE(p.nome,''), g.acao, g.descartavel, g.urgencia, g.tem_prazo, g.projeto_estado, g.estado, i.projeto_id
+	rows, err := db.Query(`SELECT g.item_id, g.projeto_id, COALESCE(p.nome,''), g.acao, g.descartavel, g.urgencia, g.tem_prazo, g.projeto_estado, g.estado, i.projeto_id, g.prazo, g.prazo_trecho, g.resumo, g.urgencia_motivo, g.prazo_estado
 		FROM sugestao g JOIN item i ON i.id = g.item_id LEFT JOIN projeto p ON p.id = g.projeto_id
 		WHERE g.item_id IN (`+marcas+`)`, args...)
 	if err != nil {
@@ -66,9 +68,9 @@ func sugestoesDe(db *sql.DB, ids []int64) map[int64]*sugVisao {
 	for rows.Next() {
 		var v sugVisao
 		var pid, ipid *int64
-		var acao, pest string
+		var acao, pest, prazoEstado string
 		var desc, urg, prazo float64
-		if rows.Scan(&v.ItemID, &pid, &v.ProjetoNome, &acao, &desc, &urg, &prazo, &pest, &v.Estado, &ipid) != nil {
+		if rows.Scan(&v.ItemID, &pid, &v.ProjetoNome, &acao, &desc, &urg, &prazo, &pest, &v.Estado, &ipid, &v.Prazo, &v.PrazoTrecho, &v.Resumo, &v.UrgenciaMotivo, &prazoEstado) != nil {
 			continue
 		}
 		v.Ignorada = v.Estado == "ignorada"
@@ -83,6 +85,7 @@ func sugestoesDe(db *sql.DB, ids []int64) map[int64]*sugVisao {
 		v.Descartavel = desc >= 0.8
 		v.Urgencia = nivelUrgenciaTexto(urg)
 		v.TemPrazo = prazo >= 0.7
+		v.PodePrazo = v.Prazo != "" && prazoEstado == ""
 		x := v
 		out[v.ItemID] = &x
 	}
@@ -109,15 +112,16 @@ func (s *Servidor) itemSugestaoProjeto(w http.ResponseWriter, r *http.Request) {
 		s.naoEncontrado(w, r)
 		return
 	}
-	pid := v.ProjetoID
 	if r.FormValue("decisao") == "aceitar" {
-		ia.RegistrarEscolhaProjeto(s.db, id, &pid, false)
-		if err := itens.Novo(s.db).EditarProjeto(id, &pid); err != nil {
+		if err := ia.AceitarProjeto(s.db, id); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 	} else {
-		ia.RegistrarEscolhaProjeto(s.db, id, nil, true)
+		if err := ia.RegistrarEscolhaProjeto(s.db, id, nil, true); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
 	}
 	if !HX(r) {
 		http.Redirect(w, r, voltaSegura(r, "/item/"+itoa(int(id))), http.StatusSeeOther)
@@ -174,3 +178,21 @@ func (s *Servidor) IniciarIA(ctx context.Context) func() {
 }
 
 var _ = dados.Hoje
+
+func (s *Servidor) itemSugestaoPrazo(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "item inválido", 400)
+		return
+	}
+	if err := ia.AceitarPrazo(s.db, id); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	if HX(r) {
+		w.Header().Set("HX-Redirect", "/item/"+strconv.FormatInt(id, 10))
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	http.Redirect(w, r, "/item/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}

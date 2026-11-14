@@ -163,6 +163,16 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 	if !Ativa(cfg) {
 		return nil, fmt.Errorf("mover para a lixeira está desligado em Configuração → E-mail")
 	}
+	if err := ReconciliarLixeira(db); err != nil {
+		return nil, err
+	}
+	var pendentes int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM lixeira_operacao WHERE estado IN ('preparada','movida')`).Scan(&pendentes); err != nil {
+		return nil, err
+	}
+	if pendentes > 0 {
+		return nil, fmt.Errorf("há operação de lixeira com resultado incerto; confira o Expresso antes de outro lote")
+	}
 	alvos, ignorados, err := alvosDe(db, itemIDs)
 	if err != nil {
 		return nil, err
@@ -201,7 +211,6 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 		}
 		porPasta[a.Pasta] = append(porPasta[a.Pasta], a)
 	}
-	itensTocados := map[int64]bool{}
 	for _, pasta := range ordem {
 		if err := ctx.Err(); err != nil {
 			return res, err
@@ -228,25 +237,33 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 		if len(uids) == 0 {
 			continue
 		}
+		alvoJSON, err := json.Marshal(msgs)
+		if err != nil {
+			return res, err
+		}
+		registro, err := db.Exec(`INSERT INTO lixeira_operacao(alvos,destino,estado,criado_em) VALUES (?,?,'preparada',?)`, string(alvoJSON), destino, dados.Agora())
+		if err != nil {
+			return res, fmt.Errorf("registrar intenção: %w", err)
+		}
+		opID, err := registro.LastInsertId()
+		if err != nil {
+			return res, err
+		}
 		if err := e.Mover(uids, destino); err != nil {
-			res.Falhas = append(res.Falhas, err.Error())
-			continue
+			res.Falhas = append(res.Falhas, "Resultado do MOVE incerto; confira o Expresso. "+err.Error())
+			return res, nil
 		}
-		for _, m := range msgs {
-			registrarMovida(db, m, destino)
-			itensTocados[m.ItemID] = true
-			res.Movidos++
+		if _, err := db.Exec(`UPDATE lixeira_operacao SET estado='movida' WHERE id=?`, opID); err != nil {
+			res.Falhas = append(res.Falhas, "Servidor alterado; registro local incompleto. Confira o Expresso antes de repetir.")
+			return res, err
 		}
-	}
-	// O item sai da fila quando nenhuma das suas mensagens continua na caixa.
-	for id := range itensTocados {
-		var restantes int
-		_ = db.QueryRow(`SELECT COUNT(*) FROM item_email ie JOIN email e ON e.id = ie.email_id WHERE ie.item_id = ? AND e.removido = 0`, id).Scan(&restantes)
-		if restantes == 0 {
-			if err := itens.Novo(db).MudarEstado(id, "descartado", "usuario", `{"motivo":"lixeira"}`, "", ""); err == nil {
-				res.Itens++
-			}
+		n, err := registrarMovidas(db, opID, msgs, destino)
+		if err != nil {
+			res.Falhas = append(res.Falhas, "Servidor alterado; registro local incompleto. A próxima reconciliação apenas completa o banco, sem repetir MOVE.")
+			return res, err
 		}
+		res.Movidos += len(msgs)
+		res.Itens += n
 	}
 	if log != nil {
 		log.Info("lixeira", "movidos", res.Movidos, "itens", res.Itens, "destino", destino, "falhas", len(res.Falhas))
@@ -254,17 +271,90 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 	return res, nil
 }
 
-func registrarMovida(db *sql.DB, m msgAlvo, destino string) {
-	_, _ = db.Exec(`UPDATE email SET removido = 1 WHERE id = ?`, m.EmailID)
-	if tx, err := db.Begin(); err == nil {
-		item := m.ItemID
-		dado := fmt.Sprintf(`{"pasta":%q,"uid":%d,"destino":%q}`, m.Pasta, m.UID, destino)
-		if dados.RegistrarEvento(tx, "email_lixeira", &item, nil, m.Pasta, destino, "usuario", dado) == nil {
-			tx.Commit()
-		} else {
-			tx.Rollback()
+// ReconciliarLixeira conclui apenas registros de MOVE com sucesso confirmado.
+// Uma intenção interrompida antes da confirmação exige conferência do dono.
+func ReconciliarLixeira(db *sql.DB) error {
+	rows, err := db.Query(`SELECT id,alvos,destino FROM lixeira_operacao WHERE estado='movida' ORDER BY id`)
+	if err != nil {
+		return err
+	}
+	type registro struct {
+		id             int64
+		alvos, destino string
+	}
+	var registros []registro
+	for rows.Next() {
+		var r registro
+		if err := rows.Scan(&r.id, &r.alvos, &r.destino); err != nil {
+			rows.Close()
+			return err
+		}
+		registros = append(registros, r)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	for _, r := range registros {
+		var alvos []msgAlvo
+		if err := json.Unmarshal([]byte(r.alvos), &alvos); err != nil {
+			return err
+		}
+		if _, err := registrarMovidas(db, r.id, alvos, r.destino); err != nil {
+			return err
 		}
 	}
+	return nil
+}
+func registrarMovidas(db *sql.DB, opID int64, msgs []msgAlvo, destino string) (int, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	var estadoOp string
+	if err := tx.QueryRow(`SELECT estado FROM lixeira_operacao WHERE id=?`, opID).Scan(&estadoOp); err != nil {
+		return 0, err
+	}
+	if estadoOp == "concluida" {
+		return 0, nil
+	}
+	if estadoOp != "movida" {
+		return 0, fmt.Errorf("MOVE sem confirmação")
+	}
+	tocados := map[int64]bool{}
+	for _, m := range msgs {
+		if _, err := tx.Exec(`UPDATE email SET removido=1 WHERE id=?`, m.EmailID); err != nil {
+			return 0, err
+		}
+		b, _ := json.Marshal(map[string]any{"pasta": m.Pasta, "uid": m.UID, "destino": destino})
+		if err := dados.RegistrarEvento(tx, "email_lixeira", &m.ItemID, nil, m.Pasta, destino, "usuario", string(b)); err != nil {
+			return 0, err
+		}
+		tocados[m.ItemID] = true
+	}
+	n := 0
+	for id := range tocados {
+		var restantes int
+		var estado string
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM item_email ie JOIN email e ON e.id=ie.email_id WHERE ie.item_id=? AND e.removido=0`, id).Scan(&restantes); err != nil {
+			return 0, err
+		}
+		if err := tx.QueryRow(`SELECT estado FROM item WHERE id=?`, id).Scan(&estado); err != nil {
+			return 0, err
+		}
+		if restantes == 0 && itens.Aberto(estado) {
+			if err := itens.MudarEstado_tx(tx, db, id, "descartado", "usuario", `{"motivo":"lixeira"}`, "", ""); err != nil {
+				return 0, err
+			}
+			n++
+		}
+	}
+	if _, err := tx.Exec(`UPDATE lixeira_operacao SET estado='concluida' WHERE id=?`, opID); err != nil {
+		return 0, err
+	}
+	return n, tx.Commit()
 }
 
 // alvosDe lista as mensagens ainda na caixa dos itens abertos indicados (só e-mail e nota).
@@ -280,6 +370,9 @@ func alvosDe(db *sql.DB, itemIDs []int64) ([]msgAlvo, int, error) {
 		}
 		if err != nil {
 			return nil, 0, err
+		}
+		if estado == "no_foco" {
+			return nil, 0, fmt.Errorf("item no foco; resolva ou troque a escolha antes de mover para a lixeira")
 		}
 		if (tipo != "email" && tipo != "nota") || !itens.Aberto(estado) {
 			ignorados++
@@ -336,4 +429,71 @@ func assinaturaAlvos(alvos []msgAlvo) string {
 	b, _ := json.Marshal(ordenados)
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
+}
+
+// OperacaoLixeira é uma intenção incompleta. A conferência é do dono no Expresso.
+type OperacaoLixeira struct {
+	ID              int64
+	Destino, Estado string
+	Mensagens       int
+}
+
+func OperacoesLixeira(db *sql.DB) ([]OperacaoLixeira, error) {
+	rows, err := db.Query(`SELECT id,destino,estado,alvos FROM lixeira_operacao WHERE estado IN ('preparada','movida') ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []OperacaoLixeira
+	for rows.Next() {
+		var o OperacaoLixeira
+		var b string
+		if err := rows.Scan(&o.ID, &o.Destino, &o.Estado, &b); err != nil {
+			return nil, err
+		}
+		var ms []msgAlvo
+		if err := json.Unmarshal([]byte(b), &ms); err != nil {
+			return nil, err
+		}
+		o.Mensagens = len(ms)
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+// ConfirmarResultadoLixeira só altera o banco após a conferência explícita do dono.
+func ConfirmarResultadoLixeira(db *sql.DB, id int64, movida bool, contagem int) error {
+	var b, estado string
+	if err := db.QueryRow(`SELECT alvos,estado FROM lixeira_operacao WHERE id=?`, id).Scan(&b, &estado); err != nil {
+		return err
+	}
+	if estado != "preparada" {
+		return fmt.Errorf("operação não está aguardando conferência")
+	}
+	var alvos []msgAlvo
+	if err := json.Unmarshal([]byte(b), &alvos); err != nil {
+		return err
+	}
+	if contagem != len(alvos) {
+		return fmt.Errorf("confira a contagem das mensagens")
+	}
+	novo := "cancelada"
+	if movida {
+		novo = "movida"
+	}
+	res, err := db.Exec(`UPDATE lixeira_operacao SET estado=? WHERE id=? AND estado='preparada'`, novo, id)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return fmt.Errorf("operação já conferida")
+	}
+	if movida {
+		return ReconciliarLixeira(db)
+	}
+	return nil
 }

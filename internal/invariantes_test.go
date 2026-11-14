@@ -318,7 +318,7 @@ func TestPainelSoLeitura(t *testing.T) {
 		}
 		for _, sigiloso := range []string{
 			`FROM email`, `JOIN email`, `item_email`, `corpo_texto`, `resumo`, `solicitante`,
-			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`,
+			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`,
 		} {
 			if regexp.MustCompile(`\b` + sigiloso + `\b`).MatchString(c) {
 				t.Errorf("%s: o painel não pode ler %q", arq, sigiloso)
@@ -451,5 +451,18 @@ func TestLixeiraEhAUnicaExcecao(t *testing.T) {
 	}
 	if !achou {
 		t.Fatal("lixeira.go não encontrado")
+	}
+}
+
+func TestComandosExternosRestritos(t *testing.T) {
+	for _, arq := range listarGo(t) {
+		c := codigoSemComentarios(conteudo(t, arq))
+		if !strings.Contains(c, "exec.Command") {
+			continue
+		}
+		p := filepath.ToSlash(arq)
+		if !strings.Contains(p, "internal/conversor/") && !strings.HasSuffix(p, "cmd/tars/main.go") {
+			t.Errorf("%s: comando externo fora do navegador ou conversor", arq)
+		}
 	}
 }

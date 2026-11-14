@@ -32,13 +32,15 @@
   {{if or .Sug .IALigada}}<div class="secao" id="ia-item">
    <h2>IA</h2>
    {{if .Sug}}
+   {{if .Sug.Resumo}}<p>{{.Sug.Resumo}}</p>{{end}}
    <ul class="plano ia-lista">
     {{if .Sug.Urgencia}}<li><span>Urgência</span><b>{{.Sug.Urgencia}}</b></li>{{end}}
     {{if .Sug.AcaoNome}}<li><span>Próxima providência</span><b>{{.Sug.AcaoNome}}</b></li>{{end}}
     {{if .Sug.ProjetoNome}}<li><span>Projeto</span><b>{{.Sug.ProjetoNome}}</b></li>{{end}}
-    {{if .Sug.TemPrazo}}<li><span>Prazo no texto</span><b>provável</b></li>{{end}}
+    {{if .Sug.Prazo}}<li><span>Prazo sugerido</span><b>{{.Sug.Prazo}}</b></li><li><q>{{.Sug.PrazoTrecho}}</q></li>{{else if .Sug.TemPrazo}}<li><span>Prazo no texto</span><b>provável</b></li>{{end}}
     {{if .Sug.Descartavel}}<li><span>Relevância</span><b>parece descartável</b></li>{{end}}
    </ul>
+   {{if .Sug.PodePrazo}}<form action="/item/{{.Item.ID}}/sugestao/prazo" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Aceitar prazo {{.Sug.Prazo}}</button></form>{{end}}
    {{if .Sug.PodeProjeto}}<div class="ia-sug">
     <button class="btn peq" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Aceitar o projeto {{.Sug.ProjetoNome}}</button>
     <button class="btn peq leve" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"ignorar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Ignorar</button>

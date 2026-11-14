@@ -14,7 +14,7 @@
    <span class="t">{{.Resumo}}</span>
    <div class="sob">{{if .Motivo}}<span class="mudo">{{.Motivo}}</span>{{end}}</div>
    <div class="lado">{{if eq .Estado "feita"}}<span class="selo">feita · {{.Resultado}}</span>{{else if eq .Estado "falhou"}}<span class="selo alerta">não deu: {{.Resultado}}</span>{{else if eq .Estado "rejeitada"}}<span class="selo">não aprovada</span>{{end}}</div>
-  </div></div></li>
+  </div><details><summary>Conferir todos os valores</summary><pre class="corpo">{{.Valores}}</pre>{{if .Itens}}<ul>{{range .Itens}}<li>{{.}}</li>{{end}}</ul>{{end}}</details></div></li>
  {{end}}
  </ol>
  {{if .Pendente}}<div class="form-linha"><button class="btn tinta" type="submit">Aprovar as marcadas</button></div>{{end}}

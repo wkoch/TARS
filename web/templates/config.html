@@ -233,6 +233,10 @@
 {{end}}
 
 </div>
+{{if eq .Aba "biblioteca"}}
+<section class="cartao"><h2>Biblioteca</h2><form action="/config/biblioteca" method="post" class="capa-form"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="campo">Caminho do pdftotext (vazio procura no sistema)<input name="pdftotext" value="{{.Cfg.biblioteca_pdftotext}}"></label><p class="mudo">Veja docs/instalar.md para instalar o Poppler no Windows ou Linux.</p><button class="btn" type="submit">Salvar conversor</button></form></section>
+<section class="cartao"><h2>Tags</h2>{{range .TagsBiblioteca}}<form action="/config/biblioteca/tag" method="post" class="form-linha"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><label class="campo">Nome<input name="nome" required value="{{.Nome}}"></label><label class="campo">Cor<select name="cor">{{$cor:=.Cor}}{{range $.CoresBiblioteca}}<option value="{{.}}" {{if eq $cor .}}selected{{end}}>{{nomeCor .}}</option>{{end}}</select></label><button class="btn" name="acao" value="salvar" type="submit">Salvar tag</button><button class="btn leve" name="acao" value="apagar" type="submit">Apagar tag sem documentos</button></form>{{else}}<p>Crie tags ao guardar um documento.</p>{{end}}</section>
+{{end}}
 {{template "fim" .}}
 
 {{define "cfg-atualizacao-estado"}}

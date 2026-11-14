@@ -10,6 +10,8 @@ import (
 )
 
 func Backup(db *sql.DB, dirDados string, manter int) error {
+	BibliotecaMu.Lock()
+	defer BibliotecaMu.Unlock()
 	dir := filepath.Join(dirDados, "backups")
 	if err := DiretorioPrivado(dir); err != nil {
 		return fmt.Errorf("criar pasta de backups: %w", err)
@@ -24,6 +26,9 @@ func Backup(db *sql.DB, dirDados string, manter int) error {
 		return fmt.Errorf("gerar backup: %w", err)
 	}
 	if err := RestringirArquivo(destino); err != nil {
+		return err
+	}
+	if err := backupBiblioteca(dirDados, dir); err != nil {
 		return err
 	}
 	return podar(dir, manter)

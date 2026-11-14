@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Benchmark de modelos</h1><p>Mede cada modelo aprovado em {{.Casos}} casos de triagem <b>inventados</b> (nenhum dado seu), com a resposta certa escrita à mão. Você escolhe; o TARS nunca troca de modelo sozinho.</p></div><a class="btn leve" href="/ia">Uso e custo</a></div>
+<div class="cabeca"><div><h1>Benchmark de modelos</h1><p>Mede cada modelo aprovado em {{.Casos}} casos de triagem <b>inventados</b> e nas correções que você registrou (quando houver), com a resposta certa escrita à mão. Você escolhe; o TARS nunca troca de modelo sozinho.</p></div><a class="btn leve" href="/ia">Uso e custo</a></div>
 {{if .Estado.Rodando}}<div class="cartao"><p><b>Rodando…</b> {{.Estado.Progresso}}. Esta página se atualiza sozinha.</p></div>{{end}}
 {{if .Estado.Erro}}<p class="status erro" role="alert">{{.Estado.Erro}}</p>{{end}}
 {{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Guarde a chave e ligue a IA em Configuração → IA. O benchmark usa a chave e respeita os tetos.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>
@@ -9,7 +9,7 @@
  <form action="/ia/benchmark" method="post" class="capa-form">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   {{range .Opcoes}}<label class="marca-linha"><input type="checkbox" name="modelo" value="{{.Modelo}}"> <span class="ref">{{.Modelo}}</span> <span class="mudo">{{.Preco}}</span></label>{{end}}
-  <p class="mudo">Cada modelo recebe os {{.Casos}} casos. Para ao chegar em US$ {{.Teto}} de gasto (teto do benchmark, em Configuração → IA). Os preços vêm do OpenRouter.</p>
+  <p class="mudo">Cada modelo recebe os {{.Casos}} casos de triagem; modelos de texto também medem prazo e planos. As correções recentes entram como avaliação própria. Para ao chegar em US$ {{.Teto}} de gasto (teto do benchmark, em Configuração → IA). Os preços vêm do OpenRouter.</p>
   <div class="form-linha"><button class="btn tinta" type="submit" {{if .Estado.Rodando}}disabled{{end}}>Rodar o benchmark</button></div>
  </form>
 </section>
@@ -17,9 +17,9 @@
 {{if .Linhas}}
 <section class="cartao">
  <h2>Resultado da última rodada <span class="mudo">({{.Rodada}})</span></h2>
- {{if .Recomendacao}}<p><b>{{.Recomendacao}}</b></p>{{end}}
- <div class="rolagem"><table class="pn-tabela"><thead><tr><th scope="col">Modelo</th><th scope="col" class="num-c">Acerto</th><th scope="col">Por campo</th><th scope="col" class="num-c">Inválidas</th><th scope="col" class="num-c">p50 / p95 (ms)</th><th scope="col" class="num-c">US$ por mil itens</th></tr></thead>
- <tbody>{{range .Linhas}}<tr><th scope="row" class="ref">{{.Modelo}}{{if .Melhor}} <span class="selo">melhor</span>{{end}}</th><td class="num-c"><b>{{.Acerto}}%</b></td><td class="mudo">{{.Campos}}</td><td class="num-c{{if .Invalidas}} vermelho{{end}}">{{.Invalidas}} de {{.N}}</td><td class="num-c">{{.P50}} / {{.P95}}</td><td class="num-c">{{.CustoMil}}</td></tr>{{end}}</tbody></table></div>
+ {{if .Recomendacao}}<p><b>{{.Recomendacao}}</b></p>{{end}}{{if .RecomendacaoForte}}<p><b>{{.RecomendacaoForte}}</b></p>{{end}}
+ <div class="rolagem"><table class="pn-tabela"><thead><tr><th scope="col">Tarefa</th><th scope="col">Modelo</th><th scope="col" class="num-c">Acerto</th><th scope="col">Por campo</th><th scope="col" class="num-c">Inválidas</th><th scope="col" class="num-c">p50 / p95 (ms)</th><th scope="col" class="num-c">US$ por mil itens</th></tr></thead>
+ <tbody>{{range .Linhas}}<tr><td>{{.Tarefa}}</td><th scope="row" class="ref">{{.Modelo}}{{if .Melhor}} <span class="selo">melhor</span>{{end}}</th><td class="num-c"><b>{{.Acerto}}%</b></td><td class="mudo">{{.Campos}}</td><td class="num-c{{if .Invalidas}} vermelho{{end}}">{{.Invalidas}} de {{.N}}</td><td class="num-c">{{.P50}} / {{.P95}}</td><td class="num-c">{{.CustoMil}}</td></tr>{{end}}</tbody></table></div>
  <p class="mudo">Acerto = média de cinco campos por caso (urgência dentro da faixa, prazo, descartável, ação e projeto). O Jev é medido do jeito que o app o usa de verdade, com os limiares de confiança da configuração; os modelos de texto respondem JSON. Resposta inválida conta como erro.</p>
 </section>
 {{end}}

@@ -172,6 +172,21 @@ func MudarEstado_tx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSO
 			return err
 		}
 	}
+	if novo == "concluido" {
+		res, err := tx.Exec(`UPDATE escolha SET resultado = 'feito', resolvido_em = ? WHERE item_id = ? AND resultado IS NULL`, dados.Agora(), itemID)
+		if err != nil {
+			return fmt.Errorf("resolver escolha: %w", err)
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		for i := int64(0); i < n; i++ {
+			if err := dados.RegistrarEvento(tx, "escolha_resultado", &itemID, nil, "", "feito", origem, "{}"); err != nil {
+				return err
+			}
+		}
+	}
 	return RecalcularTx(tx, itemID)
 }
 

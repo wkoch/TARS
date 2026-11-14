@@ -68,13 +68,13 @@ func (s *Servidor) listaPrompts() []linhaPrompt {
 		if rows.Scan(&l.ID, &l.Nome, &l.Texto, &l.Recorrencia, &l.Contexto, &l.Modelo, &ativo, &prox) == nil {
 			l.Ativo = ativo == 1
 			l.Descricao = cron.Descrever(l.Recorrencia)
-			l.ContextoNome = s.nomeContexto(l.Contexto)
 			l.Proxima = fmtLocal(prox)
 			out = append(out, l)
 		}
 	}
 	rows.Close()
 	for i := range out {
+		out[i].ContextoNome = s.nomeContexto(out[i].Contexto)
 		var st, em, erro string
 		var item *int64
 		var ini *string
@@ -148,7 +148,7 @@ func (s *Servidor) promptsTela(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	rows, _ := s.db.Query(`SELECT id, nome FROM projeto WHERE estado = 'ativo' ORDER BY nome`)
+	rows, _ := s.db.Query(`SELECT id, nome FROM projeto WHERE estado = 'ativo' OR id = ? ORDER BY nome`, contextoProjeto(editar))
 	type proj struct {
 		ID   int64
 		Nome string
@@ -169,9 +169,19 @@ func (s *Servidor) promptsTela(w http.ResponseWriter, r *http.Request) {
 			modelos = append(modelos, m)
 		}
 	}
+	var tags any
+	if s.biblioteca != nil {
+		ts, err := s.biblioteca.Tags()
+		if err != nil {
+			s.erro(w, err)
+			return
+		}
+		tags = ts
+	}
 	s.render(w, "ia_prompts.html", base{Titulo: "Prompts agendados"}, map[string]any{
 		"DiasSemana": []string{"domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"},
 		"Prompts":    s.listaPrompts(), "Editar": editar, "Projetos": projs, "Modelos": modelos,
+		"TagsBiblioteca": tags, "Agenda": agendaAtual(editar), "ContextoProjeto": contextoProjeto(editar),
 		"IALigada": cfg["ia.ativa"] == "true", "ModeloForte": cfg["ia.modelo_forte"],
 	})
 }
@@ -332,4 +342,30 @@ func (s *Servidor) promptApagar(w http.ResponseWriter, r *http.Request) {
 	}
 	_, _ = s.db.Exec(`DELETE FROM prompt WHERE id = ?`, id)
 	http.Redirect(w, r, "/ia/prompts", http.StatusSeeOther)
+}
+
+// A representação avançada preserva inclusive cron não montado pelos atalhos.
+func agendaAtual(p *linhaPrompt) map[string]string {
+	a := map[string]string{"Quando": "semana", "Hora": "08:00"}
+	if p == nil {
+		return a
+	}
+	if strings.HasPrefix(p.Recorrencia, "@uma ") {
+		a["Quando"] = "uma"
+		v := strings.TrimPrefix(p.Recorrencia, "@uma ")
+		if len(v) >= 16 {
+			a["Data"] = v[:10]
+			a["Hora"] = v[11:16]
+		}
+	} else {
+		a["Quando"] = "avancado"
+		a["Cron"] = p.Recorrencia
+	}
+	return a
+}
+func contextoProjeto(p *linhaPrompt) string {
+	if p == nil || !strings.HasPrefix(p.Contexto, "projeto:") {
+		return ""
+	}
+	return strings.TrimPrefix(p.Contexto, "projeto:")
 }

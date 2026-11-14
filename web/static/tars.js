@@ -40,12 +40,12 @@ document.addEventListener("change", function (ev) {
 function espelhar() {
   var f = document.getElementById("f-abrir"), folha = document.getElementById("folha");
   if (!f || !folha) return;
-  var chk = Array.prototype.slice.call(f.querySelectorAll("input:checked")), vagas = folha.querySelectorAll(".slot.vazia,.slot.chegou");
+  var chk = Array.prototype.slice.call(f.querySelectorAll('input[type=checkbox][name=id]:checked')), vagas = folha.querySelectorAll(".slot.vazia,.slot.chegou");
   var conta = folha.querySelector("[data-conta]");
   if (conta) conta.textContent = chk.length;
   var pinta = function () {
     for (var i = 0; i < vagas.length; i++) { mostra(vagas[i], chk[i]); }
-    var livres = f.querySelectorAll("input:not(:checked)"), lim = document.getElementById("limite"), cheia = chk.length >= 6;
+    var livres = f.querySelectorAll('input[type=checkbox][name=id]:not(:checked)'), lim = document.getElementById("limite"), cheia = chk.length >= 6;
     for (var j = 0; j < livres.length; j++) livres[j].disabled = cheia;
     if (lim) lim.textContent = cheia ? "A folha tem seis linhas. Desmarque um para trocar." : "";
   };
