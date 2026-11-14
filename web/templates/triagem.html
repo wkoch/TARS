@@ -57,7 +57,7 @@
  <span class="mudo">Marcados vão para</span>
  <select id="lote-p" name="projeto_id">{{range .Projetos}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}<option value="">(tirar do projeto)</option></select>
  <button class="btn" type="submit">Aplicar aos marcados</button>
- {{if .LixeiraAtiva}}<button class="btn leve" type="submit" formaction="/triagem/lixeira/confirmar">Marcados para a lixeira…</button>{{end}}
+ {{if .LixeiraAtiva}}<button class="btn leve" type="submit" formaction="/triagem/lixeira/confirmar" data-mover-lixeira disabled>Mover para a lixeira</button>{{end}}
 </form>{{end}}
 <ul class="lista" id="lista-tri">{{template "tri-pagina" .}}</ul>
 <div class="gaveta">

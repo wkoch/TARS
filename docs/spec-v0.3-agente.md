@@ -102,7 +102,7 @@ O esquema da resposta da triagem ganha o campo `descartavel` (`true|false`) e `d
 
 Pacote `internal/fonte/imap/lixeira.go`, **a única exceção** da regra 2.
 
-- Tela **Lixeira proposta** (aba da Triagem): lista de e-mails (remetente, assunto, data, motivo da IA), com caixa por linha. Botão **Mover para a lixeira (N)** com confirmação que repete a contagem.
+- Tela **Lixeira proposta** (aba da Triagem): lista de e-mails (remetente, assunto, data, motivo da IA), com caixa por linha. Botão **Mover para a lixeira**, com um único prompt que repete a quantidade de mensagens, sem outra tela de revisão (ajuste solicitado pelo dono em 14/11/2026). Após o aceite, move e atualiza a mesma lista. A preparação fixa as identidades antes do prompt e a execução confere a assinatura novamente.
 - Conexão **própria**, aberta só durante o lote: `Select` em modo de escrita só na caixa de origem do e-mail, depois `UID MOVE` (ou `COPY` + marca na própria implementação do servidor se `MOVE` não existir: **pare e pergunte** antes, porque `Copy` e `Store` seriam necessários).
 - Destino: a pasta com o atributo `\Trash`, ou `imap.lixeira` se o servidor não anunciar. Com configuração vazia, usa `INBOX/Lixeira`, padrão do Expresso confirmado pelo dono em 14/11/2026. O destino precisa existir na listagem do servidor; sem destino confirmado, o lote não roda.
 - Confere `UIDVALIDITY` guardado; mudou, recusa o lote.

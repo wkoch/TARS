@@ -102,24 +102,24 @@ func idsDoForm(r *http.Request) []int64 {
 	return ids
 }
 
-// lixeiraConfirmar mostra o que vai acontecer e pede a confirmação, repetindo a contagem.
+// lixeiraConfirmar prepara o lote assinado para a confirmação curta na própria lista.
 func (s *Servidor) lixeiraConfirmar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "formulário inválido", http.StatusBadRequest)
 		return
 	}
 	if !s.lixeiraAtiva() {
-		s.paginaErro(w, http.StatusBadRequest, "Mover para a lixeira está desligado", "Ligue em Configuração → E-mail, depois de testar a lixeira do servidor.")
+		s.falhaLixeira(w, r, http.StatusBadRequest, "Mover para a lixeira está desligado", "Ligue em Configuração → E-mail, depois de testar a lixeira do servidor.")
 		return
 	}
 	ids := idsDoForm(r)
 	if len(ids) == 0 {
-		s.paginaErro(w, http.StatusBadRequest, "Nada marcado", "Marque os e-mails que vão para a lixeira.")
+		s.falhaLixeira(w, r, http.StatusBadRequest, "Nada marcado", "Marque os e-mails que vão para a lixeira.")
 		return
 	}
 	lote, err := imap.PrepararLote(s.db, ids)
 	if err != nil {
-		s.erro(w, err)
+		s.falhaLixeira(w, r, http.StatusBadRequest, "Não foi possível conferir o lote", err.Error())
 		return
 	}
 	quantidades := map[int64]int{}
@@ -127,34 +127,25 @@ func (s *Servidor) lixeiraConfirmar(w http.ResponseWriter, r *http.Request) {
 		quantidades[alvo.ItemID]++
 	}
 	var confirmados []int64
-	var linhas []linhaLixeira
 	msgs := 0
 	for _, id := range ids {
-		var l linhaLixeira
-		l.ItemID = id
-		var tipo string
-		if s.db.QueryRow(`SELECT titulo, tipo FROM item WHERE id = ?`, id).Scan(&l.Titulo, &tipo) != nil || (tipo != "email" && tipo != "nota") {
-			continue
+		if n := quantidades[id]; n > 0 {
+			confirmados = append(confirmados, id)
+			msgs += n
 		}
-		l.NaCaixa = quantidades[id]
-		if l.NaCaixa == 0 {
-			continue
-		}
-		msgs += l.NaCaixa
-		linhas = append(linhas, l)
-		confirmados = append(confirmados, id)
 	}
-	if len(linhas) == 0 {
-		s.paginaErro(w, http.StatusBadRequest, "Nenhum e-mail na caixa", "Os itens marcados não têm mensagem na caixa do Expresso (já saíram de lá, ou não são e-mails).")
+	if len(confirmados) == 0 {
+		s.falhaLixeira(w, r, http.StatusBadRequest, "Nenhum e-mail na caixa", "Os itens marcados não têm mensagem na caixa do Expresso (já saíram de lá, ou não são e-mails).")
 		return
 	}
+
 	if msgs > imap.MaxLote {
-		s.paginaErro(w, http.StatusBadRequest, "Mensagens demais", "São "+itoa(msgs)+" mensagens; o máximo por vez é "+itoa(imap.MaxLote)+". Marque menos itens.")
+		s.falhaLixeira(w, r, http.StatusBadRequest, "Mensagens demais", "São "+itoa(msgs)+" mensagens; o máximo por vez é "+itoa(imap.MaxLote)+". Marque menos itens.")
 		return
 	}
-	s.render(w, "lixeira_confirmar.html", base{Titulo: "Confirmar lixeira"}, map[string]any{
-		"Linhas": linhas, "Itens": len(linhas), "Mensagens": msgs,
-		"Lote": lote.Assinatura() + "." + s.assinarLote(confirmados, lote.Assinatura()),
+	respostaLixeiraJSON(w, http.StatusOK, previaLixeira{
+		IDs: confirmados, Itens: len(confirmados), Mensagens: msgs,
+		Lote: lote.Assinatura() + "." + s.assinarLote(confirmados, lote.Assinatura()),
 	})
 }
 
@@ -166,25 +157,25 @@ func (s *Servidor) lixeiraMover(w http.ResponseWriter, r *http.Request) {
 	}
 	ids := idsDoForm(r)
 	if r.FormValue("confirmo") != strconv.Itoa(len(ids)) || len(ids) == 0 {
-		s.paginaErro(w, http.StatusBadRequest, "Confirmação inválida", "Volte e confirme de novo na tela anterior.")
+		s.falhaLixeira(w, r, http.StatusBadRequest, "Confirmação inválida", "Selecione os e-mails e confirme novamente.")
 		return
 	}
 	if !s.lixeiraAtiva() {
-		s.paginaErro(w, http.StatusBadGateway, "Não foi possível mover", "Mover para a lixeira está desligado.")
+		s.falhaLixeira(w, r, http.StatusBadGateway, "Não foi possível mover", "Mover para a lixeira está desligado.")
 		return
 	}
 	partes := strings.Split(r.FormValue("lote"), ".")
 	if len(partes) != 2 || !hmac.Equal([]byte(partes[1]), []byte(s.assinarLote(ids, partes[0]))) {
-		s.paginaErro(w, http.StatusBadRequest, "Confirmação inválida", "Volte e revise os e-mails antes de confirmar.")
+		s.falhaLixeira(w, r, http.StatusBadRequest, "Confirmação inválida", "Volte e revise os e-mails antes de confirmar.")
 		return
 	}
 	atual, err := imap.PrepararLote(s.db, ids)
 	if err != nil {
-		s.erro(w, err)
+		s.falhaLixeira(w, r, http.StatusConflict, "O lote não pode ser movido", err.Error())
 		return
 	}
 	if !hmac.Equal([]byte(partes[0]), []byte(atual.Assinatura())) {
-		s.paginaErro(w, http.StatusConflict, "O lote mudou", "Chegaram ou saíram mensagens. Revise os e-mails e confirme de novo.")
+		s.falhaLixeira(w, r, http.StatusConflict, "O lote mudou", "Chegaram ou saíram mensagens. Revise os e-mails e confirme de novo.")
 		return
 	}
 	ctx, cancelar := context.WithTimeout(r.Context(), 120*time.Second)
@@ -195,7 +186,11 @@ func (s *Servidor) lixeiraMover(w http.ResponseWriter, r *http.Request) {
 		if res != nil && len(res.Falhas) > 0 {
 			msg = strings.Join(res.Falhas, " ") + " " + msg
 		}
-		s.paginaErro(w, http.StatusBadGateway, "Não foi possível mover", msg)
+		s.falhaLixeira(w, r, http.StatusBadGateway, "Não foi possível mover", msg)
+		return
+	}
+	if strings.Contains(r.Header.Get("Accept"), "application/json") {
+		respostaLixeiraJSON(w, http.StatusOK, map[string]any{"movidos": res.Movidos, "itens": res.Itens, "ignorados": res.Ignorados, "falhas": res.Falhas})
 		return
 	}
 	s.render(w, "lixeira_resultado.html", base{Titulo: "Lixeira"}, map[string]any{"Res": res})
@@ -271,4 +266,26 @@ func (s *Servidor) lixeiraConferir(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/triagem/lixeira", 303)
+}
+
+// A confirmação transporta identidades fixas; nenhum MOVE acontece nesta etapa.
+type previaLixeira struct {
+	IDs       []int64 `json:"ids"`
+	Itens     int     `json:"itens"`
+	Mensagens int     `json:"mensagens"`
+	Lote      string  `json:"lote"`
+}
+
+func respostaLixeiraJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+func (s *Servidor) falhaLixeira(w http.ResponseWriter, r *http.Request, status int, titulo, texto string) {
+	if strings.Contains(r.Header.Get("Accept"), "application/json") {
+		respostaLixeiraJSON(w, status, map[string]string{"erro": titulo + ". " + texto})
+		return
+	}
+	s.paginaErro(w, status, titulo, texto)
 }

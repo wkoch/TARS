@@ -2,9 +2,10 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -39,7 +40,7 @@ func TestLixeiraDesligadaPorPadraoENada(t *testing.T) {
 	if !strings.Contains(corpo, `href="/triagem/lixeira">Lixeira proposta`) {
 		t.Fatal("a aba deve ser encontrável mesmo antes de liberar a função")
 	}
-	if strings.Contains(corpo, "Marcados para a lixeira") {
+	if strings.Contains(corpo, "Mover para a lixeira") {
 		t.Fatal("desligada: a Triagem não oferece a ação de mover")
 	}
 	if !strings.Contains(chama(t, s, "GET", "/triagem/lixeira", nil, false).Body.String(), "desligado") {
@@ -76,11 +77,11 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 	}
 	// A Triagem agora mostra a aba, com a contagem, e o botão no lote.
 	corpo := chama(t, s, "GET", "/triagem", nil, false).Body.String()
-	if !strings.Contains(corpo, `href="/triagem/lixeira">Lixeira proposta<span class="n">3</span>`) || !strings.Contains(corpo, "Marcados para a lixeira") {
+	if !strings.Contains(corpo, `href="/triagem/lixeira">Lixeira proposta<span class="n">3</span>`) || !strings.Contains(corpo, "Mover para a lixeira") {
 		t.Fatalf("a Triagem devia ter a aba com 3 e o botão do lote")
 	}
 	lista := chama(t, s, "GET", "/triagem/lixeira", nil, false).Body.String()
-	for _, quer := range []string{"Newsletter 0", "Loja &lt;ofertas@loja.example&gt;", "01/11/2026", "97% de chance", "Revisar os marcados", "data-marcar-todos"} {
+	for _, quer := range []string{"Newsletter 0", "Loja &lt;ofertas@loja.example&gt;", "01/11/2026", "97% de chance", "Mover para a lixeira", "data-marcar-todos"} {
 		if !strings.Contains(lista, quer) {
 			t.Errorf("a lista devia conter %q", quer)
 		}
@@ -88,10 +89,14 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 	if strings.Contains(lista, " checked") {
 		t.Fatal("nada vem marcado por padrão")
 	}
-	// Confirmar repete a contagem e nada foi movido ainda.
+	// A prévia para o prompt traz a contagem e nada foi movido ainda.
 	conf := chama(t, s, "POST", "/triagem/lixeira/confirmar", url.Values{"id": {ids[0], ids[1]}}, false).Body.String()
-	if !strings.Contains(conf, "<b>2</b> mensagens") || !strings.Contains(conf, "Sim, mover 2 para a lixeira") || !strings.Contains(conf, `name="confirmo" value="2"`) || movidos != nil {
-		t.Fatalf("confirmação: %s", conf)
+	var previa previaLixeira
+	if err := json.Unmarshal([]byte(conf), &previa); err != nil {
+		t.Fatal(err)
+	}
+	if previa.Mensagens != 2 || previa.Itens != 2 || len(previa.IDs) != 2 || previa.Lote == "" || movidos != nil {
+		t.Fatalf("prévia: %s", conf)
 	}
 	lote := tokenLote(t, conf)
 	// Sem a confirmação certa, nada é movido.
@@ -122,13 +127,16 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 	}
 }
 
-func tokenLote(t *testing.T, html string) string {
+func tokenLote(t *testing.T, resposta string) string {
 	t.Helper()
-	m := regexp.MustCompile(`name="lote" value="([^"]+)"`).FindStringSubmatch(html)
-	if len(m) != 2 {
-		t.Fatal("confirmação sem lote")
+	var p previaLixeira
+	if err := json.Unmarshal([]byte(resposta), &p); err != nil {
+		t.Fatal(err)
 	}
-	return m[1]
+	if p.Lote == "" {
+		t.Fatal("prévia sem lote")
+	}
+	return p.Lote
 }
 
 func TestLixeiraRecusaMudancaDoLoteMesmoComMesmaContagem(t *testing.T) {
@@ -171,5 +179,56 @@ func TestLixeiraNovaMensagemExigeConfirmacao(t *testing.T) {
 	w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": ids, "confirmo": {"1"}, "lote": {tokenLote(t, conf)}}, false)
 	if w.Code != 409 || chamou {
 		t.Fatalf("mensagem não revisada: %d executou=%t", w.Code, chamou)
+	}
+}
+
+func TestLixeiraJSONContaMensagensEExecutaSoComAceite(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := emailsDescartaveis(t, s, 1)
+	s.db.Exec(`UPDATE config SET valor='true' WHERE chave='imap.lixeira_ativa'`)
+	r, err := s.db.Exec(`INSERT INTO email(pasta,uidvalidity,uid,data,sincronizado_em) VALUES ('INBOX',7,999,'2026-11-14T10:00:00Z','x')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eid, _ := r.LastInsertId()
+	s.db.Exec(`INSERT INTO item_email(item_id,email_id) VALUES (?,?)`, ids[0], eid)
+	chamadas := 0
+	s.moverLixeira = func(context.Context, []int64, string) (*imap.Resultado, error) {
+		chamadas++
+		return &imap.Resultado{Movidos: 2, Itens: 1, Destino: "INBOX/Lixeira"}, nil
+	}
+	pedir := func(alvo string, form url.Values) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", alvo, strings.NewReader(form.Encode()))
+		req.Host = "127.0.0.1:7878"
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("X-CSRF-Token", s.csrf)
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, req)
+		return w
+	}
+	previa := pedir("/triagem/lixeira/confirmar", url.Values{"id": ids})
+	var p previaLixeira
+	if err = json.Unmarshal(previa.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if previa.Code != 200 || p.Itens != 1 || p.Mensagens != 2 || chamadas != 0 || strings.Contains(previa.Body.String(), "<html") {
+		t.Fatalf("prévia não é só dados: %d %s", previa.Code, previa.Body.String())
+	}
+	form := url.Values{"id": ids, "lote": {p.Lote}}
+	if w := pedir("/triagem/lixeira/mover", form); w.Code != 400 || chamadas != 0 || !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
+		t.Fatal("executou sem aceite ou retornou outra tela", w.Code)
+	}
+	form.Set("confirmo", "1")
+	w := pedir("/triagem/lixeira/mover", form)
+	var res struct {
+		Movidos int `json:"movidos"`
+		Itens   int `json:"itens"`
+	}
+	if err = json.Unmarshal(w.Body.Bytes(), &res); err != nil {
+		t.Fatal(err)
+	}
+	if w.Code != 200 || res.Movidos != 2 || res.Itens != 1 || chamadas != 1 {
+		t.Fatal(w.Code, w.Body.String(), chamadas)
 	}
 }

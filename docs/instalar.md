@@ -161,7 +161,7 @@ Desligada por padrão. Em **Configuração → E-mail → Lixeira do Expresso**:
 
 1. Clique em **Testar a lixeira**. O TARS conecta, confere se o servidor oferece o comando `MOVE` e descobre qual é a pasta de lixeira. **Não move nada.** Se o servidor não indicar a lixeira, informe o nome da pasta e teste de novo.
 2. Marque **Permitir mover e-mails marcados e confirmados para a lixeira** e salve.
-3. Na **Triagem**, a aba **Lixeira proposta** lista o que a IA acha descartável. Marque, clique em **Revisar os marcados**, confira a contagem e confirme. Também dá para marcar itens na lista da Triagem e usar **Marcados para a lixeira…**.
+3. Na **Triagem**, a aba **Lixeira proposta** lista o que a IA acha descartável. Marque e clique em **Mover para a lixeira**. Um prompt curto informa a quantidade de mensagens; confirme para mover e atualizar a própria lista. Não há uma segunda tela de revisão. A mesma ação está disponível para os itens marcados na lista da Triagem.
 
 A aba **Lixeira proposta** fica sempre visível na Triagem. Quando a função está desligada, ela explica como testar e liberar em Configuração → E-mail. Testar não ativa a permissão: é preciso ligar **Permitir mover…** e salvar.
 

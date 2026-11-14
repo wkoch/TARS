@@ -118,3 +118,91 @@ document.addEventListener("DOMContentLoaded",function(){
   if(atual && nav.scrollWidth>nav.clientWidth){nav.scrollLeft+=atual.getBoundingClientRect().left-nav.getBoundingClientRect().left-(nav.clientWidth-atual.clientWidth)/2;}
  });
 });
+
+// Lixeira: prepara identidades fixas, pede um único aceite e volta à mesma lista.
+function botoesLixeira() {
+  document.querySelectorAll('[data-mover-lixeira]').forEach(function(b) { b.disabled = false; });
+}
+function recadoLixeira(texto, erro) {
+  var alvo = document.getElementById('erro-acao');
+  if (!alvo) return;
+  alvo.className = erro ? 'status erro' : 'status';
+  alvo.setAttribute('role', erro ? 'alert' : 'status');
+  alvo.textContent = texto;
+}
+document.addEventListener('DOMContentLoaded', function() {
+  botoesLixeira();
+  try {
+    var salvo = JSON.parse(sessionStorage.getItem('tars-lixeira-recado') || 'null');
+    if (salvo && salvo.url === location.href) {
+      sessionStorage.removeItem('tars-lixeira-recado');
+      recadoLixeira(salvo.texto, salvo.erro);
+    }
+  } catch (_) { /* O movimento não depende do armazenamento do navegador. */ }
+});
+document.addEventListener('htmx:afterSwap', botoesLixeira);
+document.addEventListener('submit', async function(ev) {
+  var form = ev.target;
+  var botao = ev.submitter;
+  if (!form.matches('[data-lixeira]') && !(botao && botao.matches('[data-mover-lixeira]'))) return;
+  ev.preventDefault();
+  if (form.dataset.lixeiraOcupada) return;
+  var dados = new URLSearchParams(new FormData(form));
+  if (!dados.getAll('id').length) {
+    recadoLixeira('Marque pelo menos um e-mail para mover.', true);
+    return;
+  }
+  var controles = Array.from(form.elements).map(function(el) { return { el: el, disabled: el.disabled }; });
+  var rotulo = botao ? botao.textContent : '';
+  form.dataset.lixeiraOcupada = 'true';
+  form.setAttribute('aria-busy', 'true');
+  controles.forEach(function(c) { c.el.disabled = true; });
+  if (botao) botao.textContent = 'Conferindo…';
+  recadoLixeira('', false);
+  var executando = false;
+  var recarregando = false;
+  async function pedir(url, corpo) {
+    var headers = JSON.parse(document.body.getAttribute('hx-headers') || '{}');
+    headers.Accept = 'application/json';
+    headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    var resposta = await fetch(url, { method: 'POST', headers: headers, body: corpo });
+    if (resposta.status === 401) { location.assign('/entrar'); throw new Error('Entre novamente no TARS.'); }
+    var json = await resposta.json();
+    if (!resposta.ok) throw new Error(json.erro || 'Não foi possível completar a ação.');
+    return json;
+  }
+  try {
+    var previa = await pedir('/triagem/lixeira/confirmar', dados);
+    var quantidade = previa.mensagens + (previa.mensagens === 1 ? ' mensagem' : ' mensagens');
+    if (!window.confirm('Mover ' + quantidade + ' para a lixeira do Expresso?\nVocê poderá recuperá-las lá.')) return;
+    var lote = new URLSearchParams();
+    previa.ids.forEach(function(id) { lote.append('id', id); });
+    lote.set('confirmo', previa.itens);
+    lote.set('lote', previa.lote);
+    executando = true;
+    if (botao) botao.textContent = 'Movendo…';
+    recadoLixeira('Movendo para a lixeira…', false);
+    var resultado = await pedir('/triagem/lixeira/mover', lote);
+    var texto = resultado.movidos ? resultado.movidos + (resultado.movidos === 1 ? ' mensagem movida' : ' mensagens movidas') + ' para a lixeira do Expresso.' : 'Nenhuma mensagem foi movida.';
+    if (resultado.ignorados) texto += ' Ignoradas: ' + resultado.ignorados + '.';
+    var falhas = resultado.falhas || [];
+    if (falhas.length) texto += ' ' + falhas.join(' ');
+    try { sessionStorage.setItem('tars-lixeira-recado', JSON.stringify({ url: location.href, texto: texto, erro: falhas.length > 0 })); } catch (_) { /* Atualiza a lista mesmo sem armazenamento. */ }
+    recadoLixeira(texto, falhas.length > 0);
+    recarregando = true;
+    location.reload();
+  } catch (erro) {
+    var mensagem = erro.message;
+    if (erro instanceof TypeError || erro instanceof SyntaxError) {
+      mensagem = executando ? 'Não foi possível confirmar o resultado. Confira o Expresso e atualize esta lista antes de tentar novamente.' : 'Não foi possível conferir os e-mails. Tente novamente.';
+    }
+    recadoLixeira(mensagem, true);
+  } finally {
+    if (!recarregando) {
+      delete form.dataset.lixeiraOcupada;
+      form.removeAttribute('aria-busy');
+      controles.forEach(function(c) { c.el.disabled = c.disabled; });
+      if (botao) botao.textContent = rotulo;
+    }
+  }
+});
