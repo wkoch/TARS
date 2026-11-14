@@ -181,6 +181,39 @@ Isto altera a regra 1 só no detalhe: o cliente da IA fala com `openrouter.ai` e
 
 ---
 
+### 6.5 Falha de modelo nunca é silenciosa
+
+Decisão do dono em 2026-11-14: se um modelo falhar, ele precisa ficar sabendo, para não gastar mais sem saber.
+
+- **Sem troca automática de modelo.** Falhou, o item fica sem sugestão da IA (continua utilizável à mão) e a falha é registrada em `chamada_ia` (`status` `erro` ou `json_invalido`). Nada é reenviado a outro modelo por conta própria.
+- **Fallback só se o dono ligar** (`ia.fallback_modelo`, vazio por padrão), só para um modelo da lista aprovada e **nunca mais caro por token** que o principal, salvo escolha explícita. Quando roda, a tela diz qual modelo respondeu e quanto custou a mais.
+- **Aviso permanente enquanto durar:** faixa no topo de todas as telas, em âmbar, `IA: o modelo <id> falhou N vezes nas últimas 24 h (último erro: ...). Veja em /ia.` Some sozinha depois de 3 chamadas seguidas com sucesso. Com a IA pausada por teto, a faixa é a de teto (spec 4.5).
+- A tela `/ia` lista as últimas falhas com data, modelo, erro e item. Preço mudou no OpenRouter (comparado a cada atualização da lista de modelos): aviso na mesma faixa, `o preço do <id> subiu de X para Y`.
+
+### 6.6 Custo sempre à vista, sem destaque
+
+Uma linha discreta no rodapé de todas as telas e no cabeçalho do painel do dono (nunca no painel da chefe): `IA hoje US$ 0,03 · mês US$ 0,41`. Soma `chamada_ia.custo_usd` por dia e por mês no fuso de São Paulo. Clicar leva a `/ia`. Passou de 80% do teto, a linha ganha o tom âmbar; no teto, vermelho e a faixa da spec 4.5. Com a IA desligada, a linha não aparece.
+
+### 6.7 Benchmark para escolher modelo por tarefa
+
+Vale a pena, com custo desprezível, e é a forma de escolher `ia.modelo_triagem` e `ia.modelo_forte` por evidência. Comando `tars ia-benchmark` (e botão em `/ia`), sempre manual:
+
+- **Preços** vêm de `GET /models` do OpenRouter (`pricing.prompt` e `pricing.completion`), nunca de tabela fixa.
+- **Conjunto de casos:** primeiro, itens **inventados** com resposta esperada escrita à mão (nenhum dado real), de cada tipo (e-mail, chamado, protocolo, assinatura, nota), cobrindo urgência, ação, projeto, descartável e prazo. Depois, as correções reais do dono (`caso`, spec 7.5) entram no conjunto, sem sair do banco.
+- **Tarefas medidas por modelo da lista aprovada que a suporta:** triagem (acerto de ação, projeto e descartável; erro médio da urgência; prazo certo), plano de ações (ferramentas certas, argumento válido, nenhuma ferramenta proibida pedida), e para o Jev a calibração (a confiança acompanha o acerto?).
+- **Por modelo:** acerto, taxa de resposta inválida, latência mediana e p95, **custo por mil itens** (do uso real devolvido em `usage.cost`), e a nota por dólar.
+- **Relatório** em `/ia/benchmark` e em Markdown na pasta de dados: tabela por tarefa, o melhor por papel e uma recomendação (melhor acerto dentro do orçamento). O dono escolhe; o TARS nunca troca sozinho.
+- **Teto próprio:** `ia.teto_benchmark_usd` (padrão 2,00) por execução; passou, para e avisa. Todas as chamadas entram em `chamada_ia` com `finalidade='avaliacao'`.
+- Reexecutar quando entrar modelo novo na lista aprovada, comparando só os novos.
+
+### 6.8 Testes com chave real
+
+- Os testes automáticos continuam com transporte falso: nunca gastam dinheiro e nunca precisam de chave.
+- Testes reais ficam atrás de `TARS_OPENROUTER_TEST_KEY` (variável de ambiente, nunca arquivo nem repositório) e `-run Real`; sem a variável, `t.Skip`. A chave de teste deve ser descartável, com limite de crédito baixo (US$ 2 a 5) e apagada depois. Ela não passa pelo cofre do app nem pelo banco.
+- Usos: confirmar `provider.zdr` e `data_collection` aceitos em `chat/completions` e na Decisions API, medir o formato real da resposta do Jev, e rodar o benchmark da 6.7.
+
+---
+
 ## 7. Invariantes novas (`internal/invariantes_test.go`, só acrescentar)
 
 - Nenhum arquivo fora de `internal/ia` importa `net/http` para chamar `openrouter.ai`.
