@@ -1,6 +1,8 @@
 package imap
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -257,5 +259,97 @@ func TestSyncNotaPorEmail(t *testing.T) {
 	}
 	if titulo != "comprar pilhas" {
 		t.Fatalf("titulo=%q", titulo)
+	}
+}
+
+// As mensagens permanecem na caixa: a falha é só uma leitura temporária.
+type conexaoComFalha struct {
+	*conexaoFalsa
+	falharUID uint32
+}
+
+func (c *conexaoComFalha) BuscarCorpo(pasta string, uid, tamanho uint32) ([]byte, error) {
+	if c.falharUID == uid {
+		c.falharUID = 0
+		return nil, fmt.Errorf("falha temporária")
+	}
+	return c.conexaoFalsa.BuscarCorpo(pasta, uid, tamanho)
+}
+func TestSyncRetomaNoUIDQueFalhouAposReabrir(t *testing.T) {
+	db := bancoMemoria(t)
+	f := novaFalsa(1)
+	for i := 0; i < 3; i++ {
+		f.anexar(fmt.Sprint(i), "corpo", "", time.Now())
+	}
+	c := &conexaoComFalha{conexaoFalsa: f, falharUID: 2}
+	if n, err := Novo(db, nil).sincronizarPasta(c, cfgSync(), "INBOX"); n != 1 || err == nil {
+		t.Fatalf("primeiro ciclo: %d, %v", n, err)
+	}
+	var cursor int
+	db.QueryRow(`SELECT ultimo_uid FROM imap_estado WHERE pasta='INBOX'`).Scan(&cursor)
+	if cursor != 1 {
+		t.Fatalf("cursor ultrapassou falha: %d", cursor)
+	}
+	if n, err := Novo(db, nil).sincronizarPasta(c, cfgSync(), "INBOX"); n != 2 || err != nil {
+		t.Fatalf("retomada: %d, %v", n, err)
+	}
+	var total int
+	db.QueryRow(`SELECT COUNT(*) FROM email`).Scan(&total)
+	if total != 3 {
+		t.Fatalf("mensagens: %d", total)
+	}
+}
+func TestSyncReiniciaCursorAoMudarUIDValidity(t *testing.T) {
+	db := bancoMemoria(t)
+	db.Exec(`INSERT INTO imap_estado(pasta,uidvalidity,ultimo_uid) VALUES('INBOX',1,100)`)
+	f := novaFalsa(2)
+	f.anexar("A", "corpo", "", time.Now())
+	s := Novo(db, nil)
+	syncCom(t, s, f, cfgSync())
+	f.anexar("B", "corpo", "", time.Now())
+	if n := syncCom(t, s, f, cfgSync()); n != 1 {
+		t.Fatalf("nova mensagem ignorada: %d", n)
+	}
+	var cursor int
+	db.QueryRow(`SELECT ultimo_uid FROM imap_estado`).Scan(&cursor)
+	if cursor != 2 {
+		t.Fatalf("cursor antigo: %d", cursor)
+	}
+}
+
+type conexaoSemFlags struct{ *conexaoFalsa }
+
+func (c *conexaoSemFlags) BuscarFlags([]uint32) (map[uint32]string, error) {
+	return nil, fmt.Errorf("flags indisponíveis")
+}
+func TestFalhaDeFlagsNaoViraSyncBemSucedida(t *testing.T) {
+	db := bancoMemoria(t)
+	f := novaFalsa(1)
+	f.anexar("A", "corpo", "", time.Now())
+	s := Novo(db, nil)
+	if _, err := s.sincronizarPasta(&conexaoSemFlags{f}, cfgSync(), "INBOX"); err == nil {
+		t.Fatal("falha de flags ignorada")
+	}
+	if n := syncCom(t, s, f, cfgSync()); n != 0 {
+		t.Fatalf("mensagem já gravada foi repetida: %d", n)
+	}
+}
+
+type conexaoInterrompivel struct {
+	*conexaoFalsa
+	interrompida bool
+}
+
+func (c *conexaoInterrompivel) Interromper() error { c.interrompida = true; return nil }
+func TestCancelarSyncInterrompeTransporteENaoAbreOutro(t *testing.T) {
+	s := Novo(bancoMemoria(t), nil)
+	c := &conexaoInterrompivel{conexaoFalsa: novaFalsa(1)}
+	s.ativa = c
+	s.Cancelar()
+	if !c.interrompida {
+		t.Fatal("I/O não foi interrompido")
+	}
+	if err := s.SincronizarAgora(); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
 	}
 }

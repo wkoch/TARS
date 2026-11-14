@@ -105,7 +105,7 @@ Configuração nova:
 | `ia.modelo` | `` | id do modelo no OpenRouter; obrigatório para ligar |
 | `ia.teto_dia_usd` | `1.00` | |
 | `ia.teto_mes_usd` | `20.00` | |
-| `ia.mascarar` | `true` | 4.4 |
+| `ia.mascarar` | `true` | Legada; o mascaramento de 4.4 é obrigatório, inclusive se um banco antigo contiver `false` |
 | `ia.triagem` | `true` | 7 |
 | `ia.triagem_tipos` | `email,nota,protocolo,assinatura,chamado` | |
 | `ia.contexto_max` | `8000` | caracteres de texto do item enviados |
@@ -150,7 +150,7 @@ Chave do OpenRouter no cofre: serviço `TARS`, usuário `openrouter`.
 
 ### 4.4 Mascaramento
 
-Com `ia.mascarar=true`, antes de montar o pedido, trocar no texto enviado:
+O mascaramento é obrigatório pela regra 1 do AGENTS.md. Antes de enviar o pedido, inclusive mensagens e argumentos de ferramentas reapresentados ao modelo, trocar no texto enviado:
 
 | Padrão | Troca por |
 |---|---|
@@ -163,13 +163,20 @@ O número do protocolo (`99.001.234-5`) **não** pode virar CPF: aplicar CNPJ e 
 
 ### 4.5 Teto
 
+Falha ao somar ou registrar gastos não pode virar zero nem sucesso silencioso.
+A chamada devolve erro, novas chamadas do mesmo cliente são barradas e a IA é
+desligada na configuração para não retomar ciclos automaticamente após reiniciar.
+O custo de uma chamada já enviada pode exigir conferência no OpenRouter; só voltar
+a ligar a IA após essa conferência e depois de resolver a falha de armazenamento.
+
+
 Antes de cada chamada: somar `custo_usd` de hoje e do mês (fuso de referência). Passou de algum teto → não chama, grava `chamada_ia` com `status='teto'`, e o layout mostra a faixa `IA pausada: teto do dia atingido (US$ 1,00)`. Avaliação (7.4) também respeita o teto.
 
 ---
 
 ## 5. Configuração → IA
 
-- Ligar/desligar, modelo (campo de texto com a dica `ex.: anthropic/claude-haiku-4.5`), chave (vai para o cofre; depois só `guardada no cofre`), tetos, mascarar, triagem e tipos.
+- Ligar/desligar, modelo (campo de texto com a dica `ex.: anthropic/claude-haiku-4.5`), chave (vai para o cofre; depois só `guardada no cofre`), tetos, triagem e tipos. A tela informa o mascaramento obrigatório, sem opção de desligá-lo.
 - **Testar:** pedido curto (`Responda apenas: ok`), mostra o modelo, o provedor que atendeu, o custo e o tempo. Só com teste ok a chave `ia.ativa` pode virar `true`.
 
 ---

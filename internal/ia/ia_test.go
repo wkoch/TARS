@@ -329,7 +329,7 @@ func TestReservaSoSeConfiguradaESemFicarMaisCara(t *testing.T) {
 	}
 	// Mais barata que o principal: entra sem liberação (principal = sonnet, reserva = flash).
 	dados.GravarConfig(c.db, map[string]string{"ia.fallback_mais_caro": "false", "ia.fallback_modelo": "google/gemini-3.8-flash"})
-	c.registrar("x", "x", "", usoResp{}, 0, "ok", "", nil, nil)
+	c.registrar("teste", "x", "", usoResp{}, 0, "ok", "", nil, nil)
 	rt2 := novo(t, falso(func(r *http.Request) (*http.Response, error) {
 		if r.URL.Path == CaminhoModelos {
 			return resp(200, `{"data":[{"id":"~anthropic/claude-sonnet-latest","pricing":{"prompt":"0.000002","completion":"0.00001"}},{"id":"google/gemini-3.8-flash","pricing":{"prompt":"0.0000008","completion":"0.000004"}}]}`), nil
@@ -351,7 +351,7 @@ func TestReservaSoSeConfiguradaESemFicarMaisCara(t *testing.T) {
 	}
 	// Teto não aciona a reserva.
 	dados.GravarConfig(rt2.db, map[string]string{"ia.teto_dia_usd": "0.000001"})
-	rt2.registrar("t", modeloOK, "x", usoResp{Cost: 1}, 0, "ok", "", nil, nil)
+	rt2.registrar("teste", modeloOK, "x", usoResp{Cost: 1}, 0, "ok", "", nil, nil)
 	if _, err := rt2.Chat(context.Background(), Pedido{Finalidade: "prompt", Modelo: "~anthropic/claude-sonnet-latest", Usuario: "x"}); !errors.Is(err, ErrTeto) {
 		t.Fatalf("teto: %v", err)
 	}

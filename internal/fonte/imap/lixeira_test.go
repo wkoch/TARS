@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"testing"
 
 	"tars/internal/dados"
@@ -86,7 +87,7 @@ func TestLixeiraMoveSoParaALixeiraERegistra(t *testing.T) {
 	c := novoEmail(t, db, "Projetos", 3, 5)
 	e := &escritorFalso{move: true, lixeira: "Trash", uidvalidity: map[string]uint32{"INBOX": 7, "Projetos": 3}}
 	usarEscritor(t, e)
-	res, err := MoverItens(context.Background(), db, nil, []int64{a, b, c})
+	res, err := moverItensConfirmados(context.Background(), db, nil, []int64{a, b, c})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +108,7 @@ func TestLixeiraMoveSoParaALixeiraERegistra(t *testing.T) {
 	// Repetir não move de novo (os itens já saíram da fila e as mensagens já foram).
 	e2 := &escritorFalso{move: true, lixeira: "Trash", uidvalidity: map[string]uint32{"INBOX": 7}}
 	usarEscritor(t, e2)
-	if _, err := MoverItens(context.Background(), db, nil, []int64{a}); err == nil || len(e2.movidos) != 0 {
+	if _, err := moverItensConfirmados(context.Background(), db, nil, []int64{a}); err == nil || len(e2.movidos) != 0 {
 		t.Fatalf("segunda vez devia recusar sem mover: %v %v", err, e2.movidos)
 	}
 }
@@ -119,26 +120,26 @@ func TestLixeiraRecusas(t *testing.T) {
 	dados.GravarConfig(db, map[string]string{"imap.lixeira_ativa": "false"})
 	e := &escritorFalso{move: true, lixeira: "Trash", uidvalidity: map[string]uint32{"INBOX": 7}}
 	usarEscritor(t, e)
-	if _, err := MoverItens(context.Background(), db, nil, []int64{a}); err == nil || len(e.selecionadas) != 0 {
+	if _, err := moverItensConfirmados(context.Background(), db, nil, []int64{a}); err == nil || len(e.selecionadas) != 0 {
 		t.Fatalf("desligada: %v", err)
 	}
 	dados.GravarConfig(db, map[string]string{"imap.lixeira_ativa": "true"})
 	// Servidor sem MOVE: nada é movido, e a biblioteca nunca recebe o pedido.
 	e = &escritorFalso{move: false, lixeira: "Trash", uidvalidity: map[string]uint32{"INBOX": 7}}
 	usarEscritor(t, e)
-	if _, err := MoverItens(context.Background(), db, nil, []int64{a}); err == nil || len(e.selecionadas) != 0 || len(e.movidos) != 0 {
+	if _, err := moverItensConfirmados(context.Background(), db, nil, []int64{a}); err == nil || len(e.selecionadas) != 0 || len(e.movidos) != 0 {
 		t.Fatalf("sem MOVE: %v", err)
 	}
 	// Sem lixeira conhecida.
 	e = &escritorFalso{move: true, erroLixeira: fmt.Errorf("o servidor não indica qual é a lixeira"), uidvalidity: map[string]uint32{"INBOX": 7}}
 	usarEscritor(t, e)
-	if _, err := MoverItens(context.Background(), db, nil, []int64{a}); err == nil || len(e.movidos) != 0 {
+	if _, err := moverItensConfirmados(context.Background(), db, nil, []int64{a}); err == nil || len(e.movidos) != 0 {
 		t.Fatalf("sem lixeira: %v", err)
 	}
 	// UIDVALIDITY mudou: recusa a pasta inteira, nada é movido, o item continua.
 	e = &escritorFalso{move: true, lixeira: "Trash", uidvalidity: map[string]uint32{"INBOX": 999}}
 	usarEscritor(t, e)
-	res, err := MoverItens(context.Background(), db, nil, []int64{a})
+	res, err := moverItensConfirmados(context.Background(), db, nil, []int64{a})
 	if err != nil || res.Movidos != 0 || len(res.Falhas) != 1 || len(e.movidos) != 0 {
 		t.Fatalf("UIDVALIDITY: %+v %v", res, err)
 	}
@@ -150,7 +151,7 @@ func TestLixeiraRecusas(t *testing.T) {
 	// Erro do servidor ao mover: nada é marcado.
 	e = &escritorFalso{move: true, lixeira: "Trash", uidvalidity: map[string]uint32{"INBOX": 7}, erroMover: fmt.Errorf("NO quota")}
 	usarEscritor(t, e)
-	res, _ = MoverItens(context.Background(), db, nil, []int64{a})
+	res, _ = moverItensConfirmados(context.Background(), db, nil, []int64{a})
 	var rem int
 	db.QueryRow(`SELECT COUNT(*) FROM email WHERE removido = 1`).Scan(&rem)
 	if res.Movidos != 0 || rem != 0 || len(res.Falhas) != 1 {
@@ -166,7 +167,7 @@ func TestLixeiraLimiteTiposEJaNaLixeira(t *testing.T) {
 	}
 	e := &escritorFalso{move: true, lixeira: "Trash", uidvalidity: map[string]uint32{"INBOX": 7, "Trash": 1}}
 	usarEscritor(t, e)
-	if _, err := MoverItens(context.Background(), db, nil, ids); err == nil || len(e.selecionadas) != 0 {
+	if _, err := moverItensConfirmados(context.Background(), db, nil, ids); err == nil || len(e.selecionadas) != 0 {
 		t.Fatalf("mais de %d mensagens: %v", MaxLote, err)
 	}
 	// Chamado não é e-mail: ignorado. Mensagem que já está na lixeira: ignorada.
@@ -175,7 +176,7 @@ func TestLixeiraLimiteTiposEJaNaLixeira(t *testing.T) {
 	db.QueryRow(`SELECT id FROM item WHERE tipo = 'chamado'`).Scan(&chamado)
 	naLixeira := novoEmail(t, db, "Trash", 1, 5)
 	um := ids[0]
-	res, err := MoverItens(context.Background(), db, nil, []int64{um, chamado, naLixeira})
+	res, err := moverItensConfirmados(context.Background(), db, nil, []int64{um, chamado, naLixeira})
 	if err != nil || res.Movidos != 1 || res.Ignorados != 2 {
 		t.Fatalf("resultado: %+v %v", res, err)
 	}
@@ -196,5 +197,33 @@ func TestTestarLixeiraNaoMoveNada(t *testing.T) {
 	usarEscritor(t, e)
 	if _, err := TestarLixeira(db); err == nil {
 		t.Fatal("sem MOVE o teste devia avisar")
+	}
+}
+
+func moverItensConfirmados(ctx context.Context, db *sql.DB, log *slog.Logger, ids []int64) (*Resultado, error) {
+	lote, err := PrepararLote(db, ids)
+	if err != nil {
+		return nil, err
+	}
+	return MoverItens(ctx, db, log, ids, lote.Assinatura())
+}
+
+func TestLixeiraConfereLoteNovamenteAntesDaConexao(t *testing.T) {
+	db := bancoLixeira(t)
+	id := novoEmail(t, db, "INBOX", 7, 10)
+	lote, err := PrepararLote(db, []int64{id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(`UPDATE email SET uid=11`)
+	antiga := abrirEscritor
+	defer func() { abrirEscritor = antiga }()
+	abriu := false
+	abrirEscritor = func(map[string]string) (Escritor, error) {
+		abriu = true
+		return nil, fmt.Errorf("não deveria conectar")
+	}
+	if _, err := MoverItens(context.Background(), db, nil, []int64{id}, lote.Assinatura()); err == nil || abriu {
+		t.Fatalf("lote mudou: erro=%v abriu=%t", err, abriu)
 	}
 }

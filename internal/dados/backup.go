@@ -11,7 +11,7 @@ import (
 
 func Backup(db *sql.DB, dirDados string, manter int) error {
 	dir := filepath.Join(dirDados, "backups")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := DiretorioPrivado(dir); err != nil {
 		return fmt.Errorf("criar pasta de backups: %w", err)
 	}
 	nome := strings.NewReplacer("-", "", ":", "").Replace(Agora()[:16])
@@ -22,6 +22,9 @@ func Backup(db *sql.DB, dirDados string, manter int) error {
 	}
 	if _, err := db.Exec(`VACUUM INTO ?`, destino); err != nil {
 		return fmt.Errorf("gerar backup: %w", err)
+	}
+	if err := RestringirArquivo(destino); err != nil {
+		return err
 	}
 	return podar(dir, manter)
 }

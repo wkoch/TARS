@@ -9,7 +9,7 @@ A v0.1 está pronta e validada no Windows (e-mail, notas `[TARS]`, projetos e ta
 | **v0.1.1** | Arrumação da v0.1 (seção abaixo) | este arquivo | — |
 | **v0.2** | Extensão do navegador: protocolos e assinaturas do eProtocolo, chamados do Workflow, Faxina | [spec-v0.2.md](spec-v0.2.md) | v0.1.1 |
 | **v0.3** | IA pelo OpenRouter (triagem com prazo e urgência) e prompts agendados | [spec-v0.3.md](spec-v0.3.md) | v0.1.1 |
-| **v0.4** | Painel da chefe na rede interna, com login próprio e só leitura | [spec-v0.4.md](spec-v0.4.md) | v0.1.1; usa dados da v0.2 se já existirem |
+| **v0.4** | Painel da chefe na rede interna, sem senha e só leitura (decisão do dono) | [spec-v0.4.md](spec-v0.4.md) | v0.1.1; usa dados da v0.2 se já existirem |
 | **v0.5** | Biblioteca: arquivos em Markdown, tags, cores, versões, busca e perguntas à IA | [spec-v0.5.md](spec-v0.5.md) | v0.3 só para a parte de perguntas (5.6) |
 
 **Interface "Folhinha"** ([spec-interface.md](spec-interface.md), gabarito em [prototipo-interface.html](prototipo-interface.html)): troca o visual de todas as telas sem mudar regra de produto. Não usa migração nem pacote novo; mexe em `web/` e `internal/web/`. Pode entrar a qualquer momento depois da v0.2, num branch próprio; se correr junto com v0.3–v0.5, a versão que entrar depois usa a moldura e os componentes novos nas suas telas.
@@ -35,8 +35,19 @@ v0.1.1 ─┬─ v0.2 (extensão) ──────────┐
 | v0.1.1 | `0003`–`0009` | — |
 | v0.2 | `0010`–`0019` | `internal/captura`, `internal/fonte/eprotocolo`, `internal/fonte/workflow`, `internal/conciliador`, `internal/faxina`, `extensao/` |
 | v0.3 | `0020`–`0029` | `internal/ia`, `internal/prompts`, `internal/cron` |
-| v0.4 | `0030`–`0039` | `internal/painel`, `internal/acesso` |
+| v0.4 | `0031`–`0039` (`0030` já usada pelo foco rolante) | `internal/painel`, `internal/acesso` |
 | v0.5 | `0040`–`0049` | `internal/biblioteca`, `internal/conversor` |
+
+## Estado após a estabilização de 14/11/2026
+
+- v0.1.1: itens implementados; `uuid` permanece apenas como dependência indireta do SQLite.
+- v0.2: código implementado, com controle persistente da ordem das capturas (`0011`). Faltam a amostra real saneada do detalhe do Workflow e a validação no trabalho.
+- v0.3: cliente, Jev, planos, lixeira, prompts e benchmark implementados. A triagem atual sinaliza a presença provável de prazo; a extração da data e citação da spec original e a avaliação de casos por CLI continuam pendentes de fechamento do escopo. A prioridade explícita dos prompts na fila da IA também continua pendente.
+- Painel: implementado sem senha, conforme decisão de 13/11, com conexão somente leitura. Falta comprovar o acesso de outro PC no ambiente previsto.
+- Interface Folhinha: implementada; validação visual atual em navegador e teclado ainda pendente.
+- v0.5: biblioteca ainda não iniciada. Seguir a ordem da spec depois de fechar as entregas anteriores.
+
+A análise original e o andamento estão em [analise-2026-11-14.md](analise-2026-11-14.md). Não reutilizar o número de uma migração já aplicada.
 
 ## O que só você pode fazer (sem isso a versão não fecha)
 
@@ -76,6 +87,6 @@ Pronta quando: os 7 itens feitos, `go vet`, `go test` e os dois builds passando,
 2. A fila bate com as telas do Expresso e do eProtocolo na última captura (o TARS avisa quando não bate ou quando a captura está velha).
 3. A IA sugere prazo e urgência nos itens novos, você aceita ou corrige, e o gasto do mês aparece na tela.
 4. Pelo menos um prompt agendado roda sozinho toda semana e o resultado aparece como nota.
-5. A chefe abre o painel de outro PC com o próprio login e vê projetos, tarefas, atrasos e números, sem acesso a e-mails nem à biblioteca.
+5. A chefe abre o painel de outro PC, sem senha, na rede configurada e vê projetos, tarefas, atrasos e números, sem acesso a e-mails nem à biblioteca.
 6. Um documento carregado na biblioteca é achado pela busca e citado numa resposta da IA.
 7. Uma semana de uso sem nenhuma ação feita pelo TARS em nome do usuário: nenhum e-mail marcado como lido, nenhum protocolo recebido ou encaminhado, nenhum chamado executado.

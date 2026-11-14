@@ -15,14 +15,15 @@ import (
 )
 
 type Agendador struct {
-	db     *sql.DB
-	log    *slog.Logger
-	dir    string
-	sync   *imapfonte.Sincronizador
-	mu     sync.Mutex
-	parar  chan struct{}
-	pronto chan struct{}
-	ultDia string
+	db       *sql.DB
+	log      *slog.Logger
+	dir      string
+	sync     *imapfonte.Sincronizador
+	mu       sync.Mutex
+	parar    chan struct{}
+	pronto   chan struct{}
+	encerrar sync.Once
+	ultDia   string
 }
 
 func Novo(db *sql.DB, log *slog.Logger, dir string) *Agendador {
@@ -40,8 +41,11 @@ func (a *Agendador) Iniciar() {
 }
 
 func (a *Agendador) Parar() {
-	close(a.parar)
+	a.encerrar.Do(func() { close(a.parar); a.sync.Cancelar() })
 	<-a.pronto
+	// Inclui uma sincronização manual que já estava no handler HTTP.
+	a.mu.Lock()
+	a.mu.Unlock()
 }
 
 func (a *Agendador) laco() {

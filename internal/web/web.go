@@ -44,8 +44,9 @@ type Servidor struct {
 	prompts     *prompts.Executor
 	benchmark   *ia.Rodada
 	// moverLixeira e testarLixeira falam com o Expresso; os testes trocam por versões falsas.
-	moverLixeira  func(ctx context.Context, ids []int64) (*imap.Resultado, error)
+	moverLixeira  func(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error)
 	testarLixeira func() (string, error)
+	lixeiraChave  []byte
 }
 
 func (s *Servidor) Agendar(fn func() error) {
@@ -72,7 +73,7 @@ func (s *Servidor) syncAgora(w http.ResponseWriter, r *http.Request) {
 }
 
 func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
-	var b [32]byte
+	var b [64]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		return nil, err
 	}
@@ -122,16 +123,20 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := recuperarPlanos(db); err != nil {
+		return nil, fmt.Errorf("recuperar planos: %w", err)
+	}
 	s := &Servidor{
-		Mux:      http.NewServeMux(),
-		log:      log,
-		csrf:     hex.EncodeToString(b[:]),
-		Porta:    porta,
-		db:       db,
-		tpls:     tpls,
-		tokenExt: &tokenExtensao{hex: carregarTokenExtensao()},
-		acesso:   acesso.Novo(db),
-		ia:       ia.Novo(db, segredo.LerOpenRouter),
+		Mux:          http.NewServeMux(),
+		log:          log,
+		csrf:         hex.EncodeToString(b[:32]),
+		Porta:        porta,
+		lixeiraChave: append([]byte(nil), b[32:]...),
+		db:           db,
+		tpls:         tpls,
+		tokenExt:     &tokenExtensao{hex: carregarTokenExtensao()},
+		acesso:       acesso.Novo(db),
+		ia:           ia.Novo(db, segredo.LerOpenRouter),
 		// Sempre ligado em produção; só os testes que não tratam de login o desligam.
 		exigirLogin: true,
 	}

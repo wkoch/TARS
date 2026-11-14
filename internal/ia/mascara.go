@@ -1,6 +1,7 @@
 package ia
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -31,4 +32,36 @@ func Mascarar(texto string) string {
 		texto = strings.Replace(texto, fmt.Sprintf("\x00P%d\x00", i), g, 1)
 	}
 	return texto
+}
+
+// Mantém identificadores do protocolo de ferramentas e mascara o texto e seus argumentos.
+func mascararSaida(v any) any {
+	switch x := v.(type) {
+	case string:
+		return Mascarar(x)
+	case []any:
+		for i, e := range x {
+			x[i] = mascararSaida(e)
+		}
+	case map[string]any:
+		for k, e := range x {
+			switch k {
+			case "model", "id", "tool_call_id", "name", "type":
+				continue
+			case "arguments":
+				if texto, ok := e.(string); ok {
+					var args any
+					if json.Unmarshal([]byte(texto), &args) == nil {
+						b, err := json.Marshal(mascararSaida(args))
+						if err == nil {
+							x[k] = string(b)
+							continue
+						}
+					}
+				}
+			}
+			x[k] = mascararSaida(e)
+		}
+	}
+	return v
 }

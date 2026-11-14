@@ -168,7 +168,7 @@
   <label class="campo">Modelo de reserva (opcional; só entra se o principal falhar)<select name="fallback_modelo"><option value="">Nenhum (recomendado: a falha aparece e você decide)</option>{{range .IAAprovados}}<option value="{{.}}" {{if eq . $.Cfg.ia_fallback_modelo}}selected{{end}}>{{.}}</option>{{end}}</select></label>
   <label class="marca-linha"><input type="checkbox" name="fallback_mais_caro" value="true" {{if eq .Cfg.ia_fallback_mais_caro "true"}}checked{{end}}> Permitir que a reserva seja mais cara que o principal (por padrão nunca é)</label>
   <label class="marca-linha"><input type="checkbox" name="triagem" value="true" {{if eq .Cfg.ia_triagem "true"}}checked{{end}}> Triar sozinha os itens novos (urgência, próxima providência, projeto, descartável) com o Jev</label>
-  <label class="marca-linha"><input type="checkbox" name="mascarar" value="true" {{if ne .Cfg.ia_mascarar "false"}}checked{{end}}> Mascarar CPF, CNPJ, e-mail e telefone antes de enviar</label>
+  <p class="mudo">CPF, CNPJ, e-mail e telefone são sempre mascarados antes de enviar.</p>
   <label class="marca-linha"><input type="checkbox" name="ativa" value="true" {{if eq .Cfg.ia_ativa "true"}}checked{{end}}> IA ligada {{if not .IATestadoEm}}<span class="mudo">(faça o teste antes)</span>{{end}}</label>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
  </form>

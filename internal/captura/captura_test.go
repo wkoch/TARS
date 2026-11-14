@@ -181,3 +181,47 @@ func TestProcessarParteLimpaHTMLAntigo(t *testing.T) {
 		t.Error("HTML com mais de 7 dias não foi apagado")
 	}
 }
+
+func TestCapturaAntigaNaoAlteraRegistrosNemFrescor(t *testing.T) {
+	db, err := dados.Abrir(t.TempDir() + "/ordem.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	chamadas := 0
+	aplicar := func(tx *sql.Tx, l Leitura, em string) (int, int, int, []int64, error) {
+		chamadas++
+		return 0, 0, 0, nil, nil
+	}
+	corpo := Corpo{Fonte: "workflow", URL: "https://x", CapturadoEm: "2026-11-12T10:00:00.500Z"}
+	html := `<table id="table_elements_inbox"></table>`
+	if _, _, _, err := ProcessarParte(db, corpo, "table_elements_inbox", html, agoraFixo(), aplicar); err != nil {
+		t.Fatal(err)
+	}
+	corpo.CapturadoEm = "2026-11-12T07:00:00.499-03:00"
+	r, _, _, err := ProcessarParte(db, corpo, "table_elements_inbox", html, agoraFixo(), aplicar)
+	if err != nil || !r.Ignorada || chamadas != 1 {
+		t.Fatalf("antiga: %+v chamadas=%d erro=%v", r, chamadas, err)
+	}
+	var em string
+	db.QueryRow(`SELECT ultima_sync FROM fonte WHERE id='workflow'`).Scan(&em)
+	if em != "2026-11-12T10:00:00.5Z" {
+		t.Fatalf("frescor recuou: %s", em)
+	}
+	var n int
+	db.QueryRow(`SELECT COUNT(*) FROM captura`).Scan(&n)
+	if n != 1 {
+		t.Fatalf("capturas: %d", n)
+	}
+}
+func TestCapturaDataInvalidaNaoAplica(t *testing.T) {
+	db, err := dados.Abrir(t.TempDir() + "/invalida.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, _, _, err = ProcessarParte(db, Corpo{Fonte: "workflow", CapturadoEm: "ontem"}, "table_elements_inbox", `<table id="table_elements_inbox"></table>`, agoraFixo(), aplicarNulo)
+	if err == nil {
+		t.Fatal("aceitou data inválida")
+	}
+}

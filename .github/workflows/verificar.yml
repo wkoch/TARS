@@ -1,0 +1,47 @@
+name: Verificar
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Análise estática
+        run: go vet ./...
+      - name: Testes e invariantes
+        run: go test ./...
+      - name: Fila da extensão
+        run: node --test extensao/servico_test.cjs
+      - name: Concorrência
+        if: runner.os == 'Linux'
+        run: go test -race ./...
+      - name: Build Linux
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o tars ./cmd/tars
+      - name: Build Windows
+        run: CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o tars.exe ./cmd/tars
+      - name: Vulnerabilidades
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...

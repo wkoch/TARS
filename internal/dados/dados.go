@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"embed"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -33,6 +34,29 @@ func Agora() string {
 }
 
 func Abrir(caminho string) (*sql.DB, error) {
+	if caminho != ":memory:" {
+		f, err := os.OpenFile(caminho, os.O_CREATE|os.O_RDWR, 0o600)
+		if err != nil {
+			return nil, fmt.Errorf("preparar banco: %w", err)
+		}
+		if err := f.Close(); err != nil {
+			return nil, err
+		}
+		if err := RestringirArquivo(caminho); err != nil {
+			return nil, err
+		}
+		for _, sufixo := range []string{"-wal", "-shm"} {
+			p := caminho + sufixo
+			if _, err := os.Stat(p); err == nil {
+				if err := RestringirArquivo(p); err != nil {
+					return nil, err
+				}
+			} else if !os.IsNotExist(err) {
+				return nil, err
+			}
+		}
+	}
+
 	dsn := "file:" + caminho + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {

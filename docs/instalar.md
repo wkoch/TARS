@@ -175,3 +175,36 @@ A IA usa o OpenRouter, só por provedores de **retenção zero**, com CPF, CNPJ,
 4. Use: a triagem sugere urgência, providência, projeto e "descartável" nos itens novos (**Triagem**); **IA → Pedir ao TARS** monta planos que você aprova; **IA → Prompts agendados** roda textos seus numa recorrência e devolve notas; **IA → Benchmark** compara modelos com casos inventados.
 
 Nada disso funciona sem a chave, e com a IA desligada o TARS é o mesmo de antes.
+
+## 14. Estabilização de 14/11/2026
+
+- Ao iniciar, a migração `0011` cria o controle de ordem das capturas. Capturas
+  atrasadas são ignoradas por lista/escopo e por chamado, sem recuar o estado.
+  A primeira captura aplicada depois da migração estabelece essa referência;
+  bancos antigos não guardavam esse horário por escopo.
+- A confirmação da lixeira é vinculada às mensagens revisadas. Se uma mensagem
+  chegar, sair ou mudar de numeração, revise e confirme de novo. Reiniciar o TARS
+  também exige uma nova confirmação.
+- Planos aprovados não são repetidos por dois cliques ou requisições simultâneas.
+  Uma execução interrompida aparece como falha ao reiniciar: confira o resultado
+  antes de propor outra ação. Planos com mais de sete dias não são executados.
+- O mascaramento da IA é obrigatório. Se o gasto não puder ser somado ou registrado,
+  a IA desliga e a tela avisa. Confira o uso no OpenRouter, resolva a falha do banco,
+  reinicie e só então ligue novamente. Reiniciar sozinho não liga a IA.
+- No Linux, a pasta de dados e backups fica privada (0700), e banco, log e novos
+  backups usam 0600. No Windows, continuam valendo as permissões da pasta do usuário.
+- A fila da extensão é persistida antes do envio e só é removida após confirmação
+  do servidor. Recarregue a extensão no navegador para usar o código atualizado.
+
+Verificações adicionais para desenvolvimento:
+
+```
+node --test extensao/servico_test.cjs
+go test -race ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+```
+
+Node é necessário somente para os testes JavaScript; o produto continua sem npm
+ou build de frontend. O workflow em `.github/workflows/verificar.yml` executa os
+comandos obrigatórios em Linux e Windows, além dos testes da extensão e da análise
+de vulnerabilidades. A execução remota depende de publicar a alteração no GitHub.

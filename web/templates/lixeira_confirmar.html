@@ -1,7 +1,7 @@
 {{template "inicio" .}}
 <div class="cabeca"><div><h1>Confirmar</h1><p>Você vai mandar <b>{{.Mensagens}}</b> {{if eq .Mensagens 1}}mensagem{{else}}mensagens{{end}} ({{.Itens}} {{if eq .Itens 1}}item{{else}}itens{{end}}) para a <b>lixeira do Expresso</b>. O TARS não apaga nada: só move, e você pode recuperar lá.</p></div></div>
 <form action="/triagem/lixeira/mover" method="post" class="cartao">
- <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="confirmo" value="{{.Itens}}">
+ <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="confirmo" value="{{.Itens}}"><input type="hidden" name="lote" value="{{.Lote}}">
  <ul class="plano">{{range .Linhas}}<li><span>{{.Titulo}}</span><span class="mudo">{{.NaCaixa}} {{if eq .NaCaixa 1}}mensagem{{else}}mensagens{{end}}</span><input type="hidden" name="id" value="{{.ItemID}}"></li>{{end}}</ul>
  <div class="form-linha"><button class="btn tinta" type="submit">Sim, mover {{.Mensagens}} para a lixeira</button><a class="btn leve" href="/triagem/lixeira">Voltar</a></div>
 </form>

@@ -15,6 +15,18 @@ Binário Go único, SQLite e interface HTMX, rodando no próprio PC (Windows e L
 
 ## Estado
 
+Estabilização após a análise de 14/11/2026: corrigidos cursores IMAP,
+aprovação concorrente e expiração de planos, confirmação exata da lixeira,
+ordem das capturas, persistência da fila da extensão e tratamento de falhas no
+gasto da IA. O mascaramento passou a ser obrigatório. A migração `0011` guarda a
+versão aplicada das capturas; a atualização é automática na abertura do banco.
+
+Validação automática: [workflow de Linux e Windows](.github/workflows/verificar.yml).
+Node é usado somente para testar a extensão, sem npm ou build de frontend.
+O relatório [docs/analise-2026-11-14.md](docs/analise-2026-11-14.md) preserva os
+achados originais e registra o andamento das correções.
+
+
 v0.1 fechada e validada (etapas 1–9 da spec). Testes: `go vet` limpo,
 suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
@@ -22,11 +34,11 @@ lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
 Release atual: v0.3.0 (ver Releases no GitHub): login, painel da chefe, atualização automática, projetos nascendo da Triagem, lixeira do Expresso e a IA (triagem, planos, prompts agendados, benchmark).
 
-## Estado da v0.2 (código pronto, faltam 3 ações suas)
+## Validação pendente da v0.2
 
-O código está pronto (`go vet` limpo, `go test ./...` verde, builds Linux +
-Windows, cobertura 80%). A v0.2 só fecha com estas 3 ações, que só você pode
-fazer no PC do trabalho. Faça nesta ordem:
+Extensão, leitores, conciliação e Faxina estão implementados. A validação
+completa depende das duas ações abaixo no PC do trabalho. Os testes com dados
+inventados não substituem essa validação.
 
 ### 1. Amostra real do detalhe do chamado (etapa 0, ~10 min)
 
@@ -70,10 +82,11 @@ continua validado contra marcação reconstruída, não a real.
    - **nada muda nos sistemas**: nada recebido, capturado, encaminhado,
      assinado ou executado (confira no eProtocolo/Workflow).
 
-### 3. Release v0.2
+### Publicação
 
-Depois do item 2 validado: eu atualizo este README, gero `tars` e `tars.exe`
-(`CGO_ENABLED=0`, sem `tars.db` junto) e publico a release v0.2 no GitHub.
+O README registra v0.3.0 como release atual. A próxima publicação deve levar as
+correções de estabilidade e registrar quais integrações foram validadas no PC do
+trabalho. Uma release publicada não encerra automaticamente o aceite da v0.2.
 
 Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 
@@ -92,7 +105,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 - **Triagem** agora mostra os 25 mais importantes por vez, com filtro por tipo,
   busca e "Mostrar mais".
 - **Itens e projetos.** Em qualquer e-mail, chamado ou protocolo (na Triagem e na tela do item) o botão **Projeto** liga o item a um projeto com um clique, ou cria um projeto novo a partir dele. Na Triagem dá para marcar vários e ligar em lote, e filtrar por projeto. A página do projeto lista os itens ligados.
-- **IA (etapa 1).** Configuração → IA: chave do OpenRouter no cofre, lista de modelos aprovados, tetos de gasto e teste de conexão. Todo pedido sai mascarado e só por provedores de retenção zero. O custo do dia e do mês fica no rodapé, e falha de modelo aparece numa faixa até 3 acertos seguidos. 
+- **IA.** Configuração → IA: chave do OpenRouter no cofre, lista de modelos aprovados, tetos de gasto e teste de conexão. Todo pedido sai mascarado e só por provedores de retenção zero. O custo do dia e do mês fica no rodapé, e falha de modelo aparece numa faixa até 3 acertos seguidos.
 - **Triagem pela IA.** Com a IA ligada e o Jev como modelo da triagem, cada item novo (e-mail, nota, protocolo, assinatura, chamado) recebe, em segundo plano, urgência, próxima providência, projeto sugerido, "parece descartável" e "tem prazo". A urgência entra no score (peso `sinal_ia`); o projeto só vale com o seu aceite (botão Aceitar na linha). Confiança baixa vira "sem opinião". O que você aceita ou corrige fica registrado para medir o acerto. 
 - **Pedir ao TARS (plano de ações).** Em IA → Pedir ao TARS você descreve o que quer (ou usa o atalho "Propor projetos" para os itens soltos) e o modelo forte olha seus dados e monta um plano: criar projeto, criar tarefas, ligar itens, mudar prazo ou estado. **Nada muda até você marcar o que aprova**; o texto de cada ação é escrito pelo TARS a partir do que será feito, e cada ação aprovada deixa um evento "ia" no histórico. A IA nunca abre nem fecha o dia, não marca linha feita, não mexe em configuração nem escreve no Expresso. Cada plano custa alguns centavos (o custo aparece nele).
 - **Prompts agendados.** Em IA → Prompts agendados: textos seus que rodam numa recorrência (uma vez, todo dia, dias úteis, dias da semana, todo mês, ou cron), com um contexto dos seus dados (a fila, os itens novos, um projeto ou o foco da semana). A resposta vira uma **nota nova** na Triagem. Não rodam no horário de silêncio (rodam quando acabar); execução perdida há mais de 24 h é pulada; nunca acumulam. "Rodar agora" testa na hora.
@@ -105,7 +118,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 
 ## Testar a release no Windows
 
-1. Baixe o `tars-windows.exe` na release v0.1 (ver Releases no GitHub),
+1. Baixe o `tars-windows.exe` na release mais recente (ver Releases no GitHub),
    renomeie para `tars.exe` se quiser e coloque em `C:\TARS\`.
 2. Rode `tars.exe --abrir` — abre `http://127.0.0.1:7878`. Na primeira
    execução ele cria a pasta `%APPDATA%\TARS` com `tars.db`, `backups/` e

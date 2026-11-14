@@ -38,6 +38,6 @@ func (c *Cliente) modeloDeReserva(ctx context.Context, principal string) string 
 
 // vale diz se o erro justifica tentar a reserva (falha do modelo ou do provedor, não do TARS).
 func justificaReserva(err error) bool {
-	return err != nil && !errors.Is(err, ErrTeto) && !errors.Is(err, ErrDesligada) && !errors.Is(err, ErrSemChave) &&
+	return err != nil && !errors.Is(err, ErrContabilizacao) && !errors.Is(err, ErrTeto) && !errors.Is(err, ErrDesligada) && !errors.Is(err, ErrSemChave) &&
 		!errors.Is(err, ErrModeloFora) && !errors.Is(err, context.Canceled)
 }

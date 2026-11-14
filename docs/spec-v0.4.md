@@ -6,6 +6,27 @@ Ordem de serviço para quem escreve o código. Siga sem tomar decisões de produ
 
 ---
 
+## Decisão vigente — 13/11/2026
+
+O dono decidiu que o painel fica **aberto na rede sem senha**, com somente rotas
+GET e conexão SQLite `mode=ro`/`query_only`. A senha é exclusivamente do dono,
+na interface local da porta 7878. Essa decisão substitui as seções históricas
+abaixo relativas a usuário da chefe, login, sessões e visões SQL.
+
+A implementação usa consultas diretas limitadas aos campos permitidos, conforme
+AGENTS.md e `TestPainelSoLeitura`. Não criar `painel_usuario`, rotas POST nem
+login no painel. A configuração e o firewall estão em `docs/instalar.md`.
+
+O número `0030` já foi usado por `0030_foco_rolante.sql`. Não criar outra migração
+com esse número; mudanças futuras desta faixa começam em `0031`.
+
+Aceite vigente: a chefe acessa de outro PC sem senha e vê somente os dados
+permitidos; o painel não muda o banco; desligá-lo fecha a porta. A validação no
+ambiente real continua necessária.
+
+O texto a seguir é o planejamento original, preservado como histórico. As
+exigências substituídas acima não são trabalho pendente.
+
 ## 1. O que a v0.4 entrega
 
 Um painel **só de leitura** para a chefe, em outra porta, com login próprio, que mostra andamento e atrasos sem mostrar o conteúdo do seu trabalho.

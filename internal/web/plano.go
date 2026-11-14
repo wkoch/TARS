@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -60,16 +61,22 @@ func (s *Servidor) carregarPlano(id int64) (*planoVisao, error) {
 	p.Custo = fmt.Sprintf("%.4f", custo)
 	rows, err := s.db.Query(`SELECT id, ordem, ferramenta, argumentos, resumo, motivo, estado, resultado FROM plano_acao WHERE plano_id = ? ORDER BY ordem`, id)
 	if err != nil {
-		return &p, nil
+		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var a acaoPlano
 		var args string
-		if rows.Scan(&a.ID, &a.Ordem, &a.Ferramenta, &args, &a.Resumo, &a.Motivo, &a.Estado, &a.Resultado) == nil {
-			_ = json.Unmarshal([]byte(args), &a.Args)
-			p.Acoes = append(p.Acoes, a)
+		if err := rows.Scan(&a.ID, &a.Ordem, &a.Ferramenta, &args, &a.Resumo, &a.Motivo, &a.Estado, &a.Resultado); err != nil {
+			return nil, err
 		}
+		if err := json.Unmarshal([]byte(args), &a.Args); err != nil {
+			return nil, err
+		}
+		p.Acoes = append(p.Acoes, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return &p, nil
 }
@@ -157,8 +164,32 @@ func (s *Servidor) planoDescartar(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "plano inválido", http.StatusBadRequest)
 		return
 	}
-	_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'rejeitada' WHERE plano_id = ? AND estado = 'pendente'`, id)
-	_, _ = s.db.Exec(`UPDATE plano SET estado = 'descartado' WHERE id = ? AND estado = 'pendente'`, id)
+	tx, err := s.db.Begin()
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`UPDATE plano SET estado = 'descartado' WHERE id = ? AND estado = 'pendente'`, id)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	if n == 1 {
+		if _, err := tx.Exec(`UPDATE plano_acao SET estado = 'rejeitada' WHERE plano_id = ? AND estado = 'pendente'`, id); err != nil {
+			s.erro(w, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		s.erro(w, err)
+		return
+	}
 	http.Redirect(w, r, "/ia/plano", http.StatusSeeOther)
 }
 
@@ -193,23 +224,78 @@ func (s *Servidor) planoAprovar(w http.ResponseWriter, r *http.Request) {
 		s.paginaErro(w, http.StatusBadRequest, "Nenhuma ação marcada", "Marque o que você aprova, ou descarte o plano.")
 		return
 	}
+	// A reserva persistente e a validade são verificadas antes de qualquer efeito.
+	tx, err := s.db.Begin()
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	defer tx.Rollback()
+	corte := time.Now().UTC().Add(-7 * 24 * time.Hour).Format(time.RFC3339)
+	res, err := tx.Exec(`UPDATE plano SET estado = 'aplicado' WHERE id = ? AND estado = 'pendente' AND criado_em >= ?`, id, corte)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	if n != 1 {
+		if _, err := tx.Exec(`UPDATE plano SET estado = 'expirado' WHERE id = ? AND estado = 'pendente' AND criado_em < ?`, id, corte); err != nil {
+			s.erro(w, err)
+			return
+		}
+		if err := tx.Commit(); err != nil {
+			s.erro(w, err)
+			return
+		}
+		s.paginaErro(w, http.StatusBadRequest, "Este plano não está mais pendente", "Ele já foi aplicado, descartado ou expirou.")
+		return
+	}
+	validas := 0
+	for _, a := range p.Acoes {
+		if a.Estado != "pendente" {
+			continue
+		}
+		estado := "rejeitada"
+		if marcadas[a.ID] {
+			estado = "aprovada"
+			validas++
+		}
+		if _, err := tx.Exec(`UPDATE plano_acao SET estado = ? WHERE id = ? AND plano_id = ? AND estado = 'pendente'`, estado, a.ID, id); err != nil {
+			s.erro(w, err)
+			return
+		}
+	}
+	if validas == 0 {
+		tx.Rollback()
+		s.paginaErro(w, http.StatusBadRequest, "Nenhuma ação marcada", "Marque uma ação pendente deste plano.")
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		s.erro(w, err)
+		return
+	}
 	aliases := map[string]int64{}
 	for _, a := range p.Acoes {
 		if a.Estado != "pendente" {
 			continue
 		}
 		if !marcadas[a.ID] {
-			_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'rejeitada' WHERE id = ?`, a.ID)
 			continue
 		}
-		res, err := s.executarAcaoPlano(a, aliases)
-		if err != nil {
-			_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'falhou', resultado = ? WHERE id = ?`, err.Error(), a.ID)
-			continue
+		resultado, execErr := s.executarAcaoPlano(a, aliases)
+		estado := "feita"
+		if execErr != nil {
+			estado, resultado = "falhou", execErr.Error()
 		}
-		_, _ = s.db.Exec(`UPDATE plano_acao SET estado = 'feita', resultado = ? WHERE id = ?`, res, a.ID)
+		if _, err := s.db.Exec(`UPDATE plano_acao SET estado = ?, resultado = ? WHERE id = ? AND estado = 'aprovada'`, estado, resultado, a.ID); err != nil {
+			s.erro(w, err)
+			return
+		}
 	}
-	_, _ = s.db.Exec(`UPDATE plano SET estado = 'aplicado' WHERE id = ?`, id)
 	http.Redirect(w, r, "/ia/plano/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
 }
 
@@ -337,13 +423,26 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 		return "", fmt.Errorf("ferramenta desconhecida: %s", a.Ferramenta)
 	}
 	// Marca na história que foi uma ação aprovada de um plano da IA.
-	if tx, err := s.db.Begin(); err == nil {
-		b, _ := json.Marshal(a.Args)
-		if dados.RegistrarEvento(tx, "ia_acao", itemID, projID, "", a.Ferramenta, "ia", string(b)) == nil {
-			tx.Commit()
-		} else {
-			tx.Rollback()
-		}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return "", fmt.Errorf("ação aplicada, mas não foi possível registrar o evento: %w", err)
+	}
+	defer tx.Rollback()
+	b, err := json.Marshal(a.Args)
+	if err != nil {
+		return "", err
+	}
+	if err := dados.RegistrarEvento(tx, "ia_acao", itemID, projID, "", a.Ferramenta, "ia", string(b)); err != nil {
+		return "", fmt.Errorf("ação aplicada, mas o evento falhou: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return "", err
 	}
 	return res, nil
+}
+
+// Não é seguro repetir uma escrita após interrupção: ela pode já ter sido aplicada.
+func recuperarPlanos(db *sql.DB) error {
+	_, err := db.Exec(`UPDATE plano_acao SET estado = 'falhou', resultado = 'Execução interrompida. Confira o resultado antes de propor outra ação.' WHERE estado = 'aprovada'`)
+	return err
 }

@@ -115,6 +115,7 @@ type Resultado struct {
 	Sairam      int    `json:"sairam"`
 	Completa    bool   `json:"completa"`
 	Divergente  bool   `json:"divergente"`
+	Ignorada    bool   `json:"ignorada,omitempty"`
 }
 
 // ProcessarParte limpa, lê e aplica uma parte numa transação.
@@ -140,9 +141,33 @@ func ProcessarParte(db *sql.DB, corpo Corpo, parte, htmlBruto string, agora func
 	if capturadoEm == "" {
 		capturadoEm = agora().UTC().Format(time.RFC3339)
 	}
+	instante, err := time.Parse(time.RFC3339Nano, capturadoEm)
+	if err != nil {
+		return Resultado{}, nil, "", fmt.Errorf("capturado_em inválido: %w", err)
+	}
+	capturadoEm = instante.UTC().Format(time.RFC3339Nano)
 	tx, err := db.Begin()
 	if err != nil {
 		return Resultado{}, nil, "", err
+	}
+	defer tx.Rollback()
+	chave := ""
+	if lista == "chamado_detalhe" && len(leitura.Linhas) == 1 {
+		chave = leitura.Linhas[0].Chave
+	}
+	var ultima string
+	err = tx.QueryRow(`SELECT capturada_em FROM captura_versao WHERE fonte=? AND lista=? AND escopo=? AND chave=?`, leitura.Fonte, lista, leitura.Escopo, chave).Scan(&ultima)
+	if err != nil && err != sql.ErrNoRows {
+		return Resultado{}, nil, "", err
+	}
+	if err == nil {
+		anterior, err := time.Parse(time.RFC3339Nano, ultima)
+		if err != nil {
+			return Resultado{}, nil, "", err
+		}
+		if instante.Before(anterior) {
+			return Resultado{Lista: lista, Linhas: len(leitura.Linhas), Completa: leitura.Completa, Divergente: leitura.Divergente, Ignorada: true}, nil, "", nil
+		}
 	}
 	novos, atualizados, sairam, tocados, err := aplicar(tx, leitura, capturadoEm)
 	if err != nil {
@@ -153,6 +178,9 @@ func ProcessarParte(db *sql.DB, corpo Corpo, parte, htmlBruto string, agora func
 	res, err := gravarCapturaTx(tx, leitura, parte, limpo, capturadoEm, recEm)
 	if err != nil {
 		tx.Rollback()
+		return Resultado{}, nil, "", err
+	}
+	if _, err := tx.Exec(`INSERT INTO captura_versao(fonte,lista,escopo,chave,capturada_em) VALUES(?,?,?,?,?) ON CONFLICT(fonte,lista,escopo,chave) DO UPDATE SET capturada_em=excluded.capturada_em`, leitura.Fonte, lista, leitura.Escopo, chave, capturadoEm); err != nil {
 		return Resultado{}, nil, "", err
 	}
 	res.Novos, res.Atualizados, res.Sairam = novos, atualizados, sairam

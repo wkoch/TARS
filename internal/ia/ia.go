@@ -42,19 +42,21 @@ var (
 
 // Cliente faz as chamadas. Uma por vez no programa todo.
 type Cliente struct {
-	db      *sql.DB
-	http    *http.Client
-	chave   func() (string, error)
-	agora   func() time.Time
-	esperas []time.Duration
-	mu      sync.Mutex
+	db                  *sql.DB
+	http                *http.Client
+	chave               func() (string, error)
+	agora               func() time.Time
+	esperas             []time.Duration
+	mu                  sync.Mutex
+	falhaMu             sync.RWMutex
+	falhaContabilizacao error
 }
 
 // transporteSeguro recusa qualquer host diferente de openrouter.ai.
 type transporteSeguro struct{ base http.RoundTripper }
 
 func (t transporteSeguro) RoundTrip(r *http.Request) (*http.Response, error) {
-	if r.URL.Hostname() != HostOpenRouter && !permitirTeste(r) {
+	if (r.URL.Hostname() != HostOpenRouter || r.URL.Scheme != "https" || (r.URL.Port() != "" && r.URL.Port() != "443") || r.URL.User != nil) && !permitirTeste(r) {
 		return nil, fmt.Errorf("%w: %s", ErrHostNaoPermite, r.URL.Host)
 	}
 	return t.base.RoundTrip(r)
@@ -168,7 +170,13 @@ func provedorRetencaoZero() map[string]any {
 
 // prepara confere tudo o que vale antes de gastar: ligada, chave, modelo aprovado, teto.
 func (c *Cliente) prepara(finalidade, modelo string, itemID, promptID *int64) (string, map[string]string, error) {
-	cfg := c.cfg()
+	if err := c.erroContabilizacao(); err != nil {
+		return "", nil, err
+	}
+	cfg, err := dados.ObterConfig(c.db)
+	if err != nil {
+		return "", nil, c.pausarContabilizacao(err)
+	}
 	if cfg["ia.ativa"] != "true" && finalidade != "teste" && finalidade != "avaliacao" {
 		return "", cfg, ErrDesligada
 	}
@@ -182,9 +190,15 @@ func (c *Cliente) prepara(finalidade, modelo string, itemID, promptID *int64) (s
 	if !aprovado(cfg, modelo) {
 		return "", cfg, fmt.Errorf("%w: %s", ErrModeloFora, modelo)
 	}
-	if dia, mes := c.Gasto(); excedeu(cfg, dia, mes) != "" {
-		c.registrar(finalidade, modelo, "", usoResp{}, 0, "teto", excedeu(cfg, dia, mes), itemID, promptID)
-		return "", cfg, fmt.Errorf("%w (%s)", ErrTeto, excedeu(cfg, dia, mes))
+	dia, mes, err := c.Gasto()
+	if err != nil {
+		return "", cfg, c.pausarContabilizacao(err)
+	}
+	if motivo := excedeu(cfg, dia, mes); motivo != "" {
+		if _, err := c.registrar(finalidade, modelo, "", usoResp{}, 0, "teto", motivo, itemID, promptID); err != nil {
+			return "", cfg, err
+		}
+		return "", cfg, fmt.Errorf("%w (%s)", ErrTeto, motivo)
 	}
 	return chave, cfg, nil
 }
@@ -222,10 +236,7 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 	if err != nil {
 		return nil, err
 	}
-	usuario, sistema := p.Usuario, p.Sistema
-	if cfg["ia.mascarar"] != "false" {
-		usuario, sistema = Mascarar(usuario), Mascarar(sistema)
-	}
+	usuario, sistema := Mascarar(p.Usuario), Mascarar(p.Sistema)
 	max := p.MaxTokens
 	if max <= 0 {
 		max = 800
@@ -254,15 +265,17 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 	}
 	ini := c.agora()
 	if err := c.enviar(ctx, CaminhoChat, chave, corpo, &saida); err != nil {
-		c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), p.ItemID, p.PromptID)
-		return nil, err
+		_, registroErr := c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), p.ItemID, p.PromptID)
+		return nil, errors.Join(err, registroErr)
 	}
 	dur := c.agora().Sub(ini)
 	if len(saida.Choices) == 0 {
-		c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", p.ItemID, p.PromptID)
-		return nil, errors.New("resposta sem conteúdo")
+		_, registroErr := c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", p.ItemID, p.PromptID)
+		return nil, errors.Join(errors.New("resposta sem conteúdo"), registroErr)
 	}
-	c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "ok", "", p.ItemID, p.PromptID)
+	if _, err := c.registrar(p.Finalidade, p.Modelo, saida.Provider, saida.Usage, dur, "ok", "", p.ItemID, p.PromptID); err != nil {
+		return nil, err
+	}
 	return &Resposta{
 		Texto: saida.Choices[0].Message.Content, Provedor: saida.Provider, Modelo: saida.Model,
 		TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur,
@@ -272,6 +285,16 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 // enviar faz o POST com até 2 novas tentativas em 429 e 5xx (4xx não repete).
 func (c *Cliente) enviar(ctx context.Context, caminho, chave string, corpo any, saida any) error {
 	b, err := json.Marshal(corpo)
+	if err != nil {
+		return err
+	}
+	// A máscara é obrigatória na última fronteira de saída, inclusive em mensagens
+	// de ferramentas reapresentadas ao modelo. Não altera o contexto guardado localmente.
+	var seguro any
+	if err := json.Unmarshal(b, &seguro); err != nil {
+		return err
+	}
+	b, err = json.Marshal(mascararSaida(seguro))
 	if err != nil {
 		return err
 	}
@@ -325,7 +348,7 @@ func resumo(b []byte) string {
 }
 
 // registrar grava a chamada. Nunca guarda o texto enviado nem o recebido.
-func (c *Cliente) registrar(finalidade, modelo, provedor string, u usoResp, dur time.Duration, status, erro string, itemID, promptID *int64) int64 {
+func (c *Cliente) registrar(finalidade, modelo, provedor string, u usoResp, dur time.Duration, status, erro string, itemID, promptID *int64) (int64, error) {
 	var e any
 	if erro != "" {
 		e = erro
@@ -334,8 +357,31 @@ func (c *Cliente) registrar(finalidade, modelo, provedor string, u usoResp, dur 
 		VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
 		c.agora().UTC().Format(time.RFC3339), finalidade, modelo, provedor, u.entrada(), u.saida(), u.Cost, dur.Milliseconds(), status, e, itemID, promptID)
 	if err != nil {
-		return 0
+		return 0, c.pausarContabilizacao(err)
 	}
-	id, _ := r.LastInsertId()
-	return id
+	id, err := r.LastInsertId()
+	if err != nil {
+		return 0, c.pausarContabilizacao(err)
+	}
+	return id, nil
+}
+
+// ErrContabilizacao impede novas requisições quando o gasto local não é confiável.
+var ErrContabilizacao = errors.New("IA pausada: falha na contabilização; confira o uso no OpenRouter antes de ligar a IA novamente")
+
+func (c *Cliente) erroContabilizacao() error {
+	c.falhaMu.RLock()
+	defer c.falhaMu.RUnlock()
+	return c.falhaContabilizacao
+}
+func (c *Cliente) pausarContabilizacao(causa error) error {
+	err := fmt.Errorf("%w: %v", ErrContabilizacao, causa)
+	c.falhaMu.Lock()
+	c.falhaContabilizacao = err
+	c.falhaMu.Unlock()
+	// Mantém os ciclos automáticos desligados mesmo após reiniciar o processo.
+	if e := dados.GravarConfig(c.db, map[string]string{"ia.ativa": "false"}); e != nil {
+		return errors.Join(err, e)
+	}
+	return err
 }

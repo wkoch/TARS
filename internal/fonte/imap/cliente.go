@@ -78,6 +78,9 @@ func discar(cfg map[string]string, senha string) (*clienteReal, error) {
 	return &clienteReal{c: c}, nil
 }
 
+// Interromper fecha o transporte sem esperar um LOGOUT durante o encerramento.
+func (cl *clienteReal) Interromper() error { return cl.c.Close() }
+
 func (cl *clienteReal) Fechar() error {
 	_ = cl.c.Logout().Wait()
 	return cl.c.Close()

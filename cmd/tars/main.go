@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -32,6 +33,11 @@ func main() {
 }
 
 func executar(args []string) error {
+	ctx, parar := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer parar()
+	return executarContexto(ctx, args)
+}
+func executarContexto(vida context.Context, args []string) error {
 	fs := flag.NewFlagSet("tars", flag.ContinueOnError)
 	dirDados := fs.String("dados", padraoDados(), "pasta de dados")
 	porta := fs.Int("porta", 7878, "porta local")
@@ -44,20 +50,38 @@ func executar(args []string) error {
 		fmt.Println("TARS", atualizacao.Versao)
 		return nil
 	}
+	if err := vida.Err(); err != nil {
+		return err
+	}
+	endereco := fmt.Sprintf("127.0.0.1:%d", *porta)
+	// Reserva a porta antes de abrir o banco ou recuperar ações de uma execução anterior.
+	ouvinte, err := net.Listen("tcp", endereco)
+	if err != nil {
+		if isPortaEmUso(err) {
+			return fmt.Errorf("porta %d em uso; outro TARS já está rodando?", *porta)
+		}
+		return err
+	}
+	defer ouvinte.Close()
+	*porta = ouvinte.Addr().(*net.TCPAddr).Port
+	endereco = ouvinte.Addr().String()
 	atualizacao.LimparAntigo()
 
-	if err := os.MkdirAll(*dirDados, 0o755); err != nil {
+	if err := dados.DiretorioPrivado(*dirDados); err != nil {
 		return fmt.Errorf("criar pasta de dados: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Join(*dirDados, "backups"), 0o755); err != nil {
+	if err := dados.DiretorioPrivado(filepath.Join(*dirDados, "backups")); err != nil {
 		return fmt.Errorf("criar pasta de backups: %w", err)
 	}
 
-	arquivoLog, err := os.OpenFile(filepath.Join(*dirDados, "tars.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	arquivoLog, err := os.OpenFile(filepath.Join(*dirDados, "tars.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return fmt.Errorf("abrir log: %w", err)
 	}
 	defer arquivoLog.Close()
+	if err := dados.RestringirArquivo(arquivoLog.Name()); err != nil {
+		return err
+	}
 	log := slog.New(slog.NewTextHandler(io.MultiWriter(os.Stdout, arquivoLog), &slog.HandlerOptions{}))
 
 	db, err := dados.Abrir(filepath.Join(*dirDados, "tars.db"))
@@ -67,7 +91,6 @@ func executar(args []string) error {
 	defer db.Close()
 
 	ag := agendador.Novo(db, log, *dirDados)
-	ag.Iniciar()
 
 	srvWeb, err := web.Novo(log, *porta, db)
 	if err != nil {
@@ -93,21 +116,24 @@ func executar(args []string) error {
 	ctxAtual, cancelarAtual := context.WithCancel(context.Background())
 	defer cancelarAtual()
 	at := atualizacao.Novo(db, log, atualizacao.Versao, atualizacao.Repositorio)
-	at.Iniciar(ctxAtual)
+	fimAtual := at.Iniciar(ctxAtual)
 	srvWeb.UsarAtualizador(at)
-	srvWeb.IniciarIA(ctxAtual)
+	esperarIA := srvWeb.IniciarIA(ctxAtual)
+	ag.Iniciar()
+	defer func() { cancelarAtual(); <-fimAtual; esperarIA(); ag.Parar() }()
 
-	endereco := fmt.Sprintf("127.0.0.1:%d", *porta)
 	servidor := &http.Server{
 		Addr:              endereco,
 		Handler:           srvWeb.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
+	defer servidor.Close()
 	parar := make(chan error, 1)
 	go func() {
 		log.Info("tars no ar", "endereco", "http://"+endereco)
-		if err := servidor.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := servidor.Serve(ouvinte); err != nil && err != http.ErrServerClosed {
 			if isPortaEmUso(err) {
 				parar <- fmt.Errorf("porta %d em uso; outro TARS já está rodando?", *porta)
 				return
@@ -120,26 +146,15 @@ func executar(args []string) error {
 		abrirNavegador("http://" + endereco)
 	}
 
-	sinais := make(chan os.Signal, 1)
-	signal.Notify(sinais, syscall.SIGINT, syscall.SIGTERM)
 	select {
-	case sig := <-sinais:
-		log.Info("encerrando", "sinal", sig.String())
+	case <-vida.Done():
+		log.Info("encerrando")
 	case err := <-parar:
 		return err
 	}
 
-	parado := make(chan struct{})
-	go func() {
-		ag.Parar()
-		close(parado)
-	}()
-	select {
-	case <-parado:
-	case <-time.After(10 * time.Second):
-		log.Warn("sync em andamento excedeu 10s; seguindo mesmo assim")
-	}
-
+	cancelarAtual()
+	ag.Parar()
 	ctx, cancelar := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancelar()
 	if err := servidor.Shutdown(ctx); err != nil {

@@ -128,8 +128,10 @@ func (a *Atualizador) modo() string {
 }
 
 // Iniciar roda a verificação em segundo plano, a cada 6 horas, até o contexto acabar.
-func (a *Atualizador) Iniciar(ctx context.Context) {
+func (a *Atualizador) Iniciar(ctx context.Context) <-chan struct{} {
+	pronto := make(chan struct{})
 	go func() {
+		defer close(pronto)
 		espera := 45 * time.Second
 		for {
 			select {
@@ -154,6 +156,7 @@ func (a *Atualizador) Iniciar(ctx context.Context) {
 			}
 		}
 	}()
+	return pronto
 }
 
 // versaoNum lê "v1.2.3" (ou "1.2.3-rc1") como três números.

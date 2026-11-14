@@ -41,16 +41,13 @@ type RespDecisoes struct {
 func (c *Cliente) Decidir(ctx context.Context, finalidade, modelo string, estado []string, perguntas map[string]Pergunta, itemID *int64) (*RespDecisoes, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	chave, cfg, err := c.prepara(finalidade, modelo, itemID, nil)
+	chave, _, err := c.prepara(finalidade, modelo, itemID, nil)
 	if err != nil {
 		return nil, err
 	}
 	est := make([]string, len(estado))
 	for i, e := range estado {
-		if cfg["ia.mascarar"] != "false" {
-			e = Mascarar(e)
-		}
-		est[i] = e
+		est[i] = Mascarar(e)
 	}
 	qs := map[string]any{}
 	for id, p := range perguntas {
@@ -68,19 +65,21 @@ func (c *Cliente) Decidir(ctx context.Context, finalidade, modelo string, estado
 	}
 	ini := c.agora()
 	if err := c.enviar(ctx, CaminhoDecisoes, chave, corpo, &saida); err != nil {
-		c.registrar(finalidade, modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), itemID, nil)
-		return nil, err
+		_, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), itemID, nil)
+		return nil, errors.Join(err, registroErr)
 	}
 	dur := c.agora().Sub(ini)
 	for id, p := range perguntas {
 		r, ok := saida.Answers[id]
 		if !ok || r.Tipo != p.Tipo || !respostaCompleta(r) {
 			msg := fmt.Sprintf("pergunta %q sem resposta válida", id)
-			c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "json_invalido", msg, itemID, nil)
-			return nil, errors.New(msg)
+			_, registroErr := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "json_invalido", msg, itemID, nil)
+			return nil, errors.Join(errors.New(msg), registroErr)
 		}
 	}
-	c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "ok", "", itemID, nil)
+	if _, err := c.registrar(finalidade, modelo, saida.Provider, saida.Usage, dur, "ok", "", itemID, nil); err != nil {
+		return nil, err
+	}
 	return &RespDecisoes{Respostas: saida.Answers, Provedor: saida.Provider, Modelo: saida.Model,
 		TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur}, nil
 }

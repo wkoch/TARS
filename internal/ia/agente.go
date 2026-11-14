@@ -144,17 +144,20 @@ func (c *Cliente) chamarComFerramentas(ctx context.Context, modelo string, msgs 
 	var saida respAgente
 	ini := c.agora()
 	if err := c.enviar(ctx, CaminhoChat, chave, corpo, &saida); err != nil {
-		id := c.registrar("agente", modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), nil, nil)
+		id, registroErr := c.registrar("agente", modelo, saida.Provider, saida.Usage, c.agora().Sub(ini), "erro", err.Error(), nil, nil)
 		c.ligaAoPlano(id, planoID)
-		return nil, err
+		return nil, errors.Join(err, registroErr)
 	}
 	dur := c.agora().Sub(ini)
 	if len(saida.Choices) == 0 {
-		id := c.registrar("agente", modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", nil, nil)
+		id, registroErr := c.registrar("agente", modelo, saida.Provider, saida.Usage, dur, "json_invalido", "resposta sem choices", nil, nil)
 		c.ligaAoPlano(id, planoID)
-		return nil, errors.New("resposta sem conteúdo")
+		return nil, errors.Join(errors.New("resposta sem conteúdo"), registroErr)
 	}
-	id := c.registrar("agente", modelo, saida.Provider, saida.Usage, dur, "ok", "", nil, nil)
+	id, registroErr := c.registrar("agente", modelo, saida.Provider, saida.Usage, dur, "ok", "", nil, nil)
+	if registroErr != nil {
+		return nil, registroErr
+	}
 	c.ligaAoPlano(id, planoID)
 	return &saida, nil
 }

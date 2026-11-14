@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -59,7 +60,7 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 	ids := emailsDescartaveis(t, s, 3)
 	s.testarLixeira = func() (string, error) { return "Trash", nil }
 	var movidos []int64
-	s.moverLixeira = func(ctx context.Context, ids []int64) (*imap.Resultado, error) {
+	s.moverLixeira = func(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error) {
 		movidos = ids
 		return &imap.Resultado{Destino: "Trash", Movidos: len(ids), Itens: len(ids)}, nil
 	}
@@ -89,6 +90,7 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 	if !strings.Contains(conf, "<b>2</b> mensagens") || !strings.Contains(conf, "Sim, mover 2 para a lixeira") || !strings.Contains(conf, `name="confirmo" value="2"`) || movidos != nil {
 		t.Fatalf("confirmação: %s", conf)
 	}
+	lote := tokenLote(t, conf)
 	// Sem a confirmação certa, nada é movido.
 	if w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[0], ids[1]}, "confirmo": {"5"}}, false); w.Code != 400 || movidos != nil {
 		t.Fatalf("contagem errada = %d", w.Code)
@@ -96,7 +98,7 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 	if w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[0], ids[1]}}, false); w.Code != 400 {
 		t.Fatalf("sem confirmação = %d", w.Code)
 	}
-	res := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[0], ids[1]}, "confirmo": {"2"}}, false)
+	res := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[0], ids[1]}, "confirmo": {"2"}, "lote": {lote}}, false)
 	if res.Code != 200 || !strings.Contains(res.Body.String(), "2 mensagens movidas para “Trash”") || !strings.Contains(res.Body.String(), "Nada foi apagado") || len(movidos) != 2 {
 		t.Fatalf("mover: %d %s %v", res.Code, res.Body.String(), movidos)
 	}
@@ -106,11 +108,65 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 		t.Fatalf("sem mensagem na caixa = %d", w.Code)
 	}
 	// Erro do servidor vira página com explicação.
-	s.moverLixeira = func(ctx context.Context, ids []int64) (*imap.Resultado, error) {
+	s.moverLixeira = func(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error) {
 		return nil, fmt.Errorf("o servidor não oferece o comando MOVE; nada foi movido")
 	}
-	w = chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[2]}, "confirmo": {"1"}}, false)
+	s.db.Exec(`UPDATE email SET removido=0`)
+	conf = chama(t, s, "POST", "/triagem/lixeira/confirmar", url.Values{"id": {ids[2]}}, false).Body.String()
+	w = chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": {ids[2]}, "confirmo": {"1"}, "lote": {tokenLote(t, conf)}}, false)
 	if w.Code != 502 || !strings.Contains(w.Body.String(), "não oferece o comando MOVE") {
 		t.Fatalf("erro do servidor: %d", w.Code)
+	}
+}
+
+func tokenLote(t *testing.T, html string) string {
+	t.Helper()
+	m := regexp.MustCompile(`name="lote" value="([^"]+)"`).FindStringSubmatch(html)
+	if len(m) != 2 {
+		t.Fatal("confirmação sem lote")
+	}
+	return m[1]
+}
+
+func TestLixeiraRecusaMudancaDoLoteMesmoComMesmaContagem(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := emailsDescartaveis(t, s, 1)
+	s.db.Exec(`UPDATE config SET valor='true' WHERE chave='imap.lixeira_ativa'`)
+	conf := chama(t, s, "POST", "/triagem/lixeira/confirmar", url.Values{"id": ids}, false).Body.String()
+	token := tokenLote(t, conf)
+	chamou := false
+	s.moverLixeira = func(context.Context, []int64, string) (*imap.Resultado, error) {
+		chamou = true
+		return &imap.Resultado{}, nil
+	}
+	s.db.Exec(`UPDATE email SET uid=uid+1`)
+	w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": ids, "confirmo": {"1"}, "lote": {token}}, false)
+	if w.Code != 409 || chamou {
+		t.Fatalf("lote substituído: %d executou=%t", w.Code, chamou)
+	}
+	w = chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": ids, "confirmo": {"1"}, "lote": {token + "alterado"}}, false)
+	if w.Code != 400 || chamou {
+		t.Fatal("aceitou confirmação adulterada")
+	}
+}
+func TestLixeiraNovaMensagemExigeConfirmacao(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := emailsDescartaveis(t, s, 1)
+	s.db.Exec(`UPDATE config SET valor='true' WHERE chave='imap.lixeira_ativa'`)
+	conf := chama(t, s, "POST", "/triagem/lixeira/confirmar", url.Values{"id": ids}, false).Body.String()
+	r, err := s.db.Exec(`INSERT INTO email(pasta,uidvalidity,uid,data,sincronizado_em) VALUES('INBOX',7,999,'2026-11-14T10:00:00Z','x')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eid, _ := r.LastInsertId()
+	s.db.Exec(`INSERT INTO item_email(item_id,email_id) VALUES(?,?)`, ids[0], eid)
+	chamou := false
+	s.moverLixeira = func(context.Context, []int64, string) (*imap.Resultado, error) {
+		chamou = true
+		return &imap.Resultado{}, nil
+	}
+	w := chama(t, s, "POST", "/triagem/lixeira/mover", url.Values{"id": ids, "confirmo": {"1"}, "lote": {tokenLote(t, conf)}}, false)
+	if w.Code != 409 || chamou {
+		t.Fatalf("mensagem não revisada: %d executou=%t", w.Code, chamou)
 	}
 }

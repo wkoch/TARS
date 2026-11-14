@@ -2,7 +2,11 @@ package web
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -98,6 +102,16 @@ func (s *Servidor) lixeiraConfirmar(w http.ResponseWriter, r *http.Request) {
 		s.paginaErro(w, http.StatusBadRequest, "Nada marcado", "Marque os e-mails que vão para a lixeira.")
 		return
 	}
+	lote, err := imap.PrepararLote(s.db, ids)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	quantidades := map[int64]int{}
+	for _, alvo := range lote.Alvos {
+		quantidades[alvo.ItemID]++
+	}
+	var confirmados []int64
 	var linhas []linhaLixeira
 	msgs := 0
 	for _, id := range ids {
@@ -107,12 +121,13 @@ func (s *Servidor) lixeiraConfirmar(w http.ResponseWriter, r *http.Request) {
 		if s.db.QueryRow(`SELECT titulo, tipo FROM item WHERE id = ?`, id).Scan(&l.Titulo, &tipo) != nil || (tipo != "email" && tipo != "nota") {
 			continue
 		}
-		_ = s.db.QueryRow(`SELECT COUNT(*) FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = ? AND e.removido = 0`, id).Scan(&l.NaCaixa)
+		l.NaCaixa = quantidades[id]
 		if l.NaCaixa == 0 {
 			continue
 		}
 		msgs += l.NaCaixa
 		linhas = append(linhas, l)
+		confirmados = append(confirmados, id)
 	}
 	if len(linhas) == 0 {
 		s.paginaErro(w, http.StatusBadRequest, "Nenhum e-mail na caixa", "Os itens marcados não têm mensagem na caixa do Expresso (já saíram de lá, ou não são e-mails).")
@@ -124,6 +139,7 @@ func (s *Servidor) lixeiraConfirmar(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, "lixeira_confirmar.html", base{Titulo: "Confirmar lixeira"}, map[string]any{
 		"Linhas": linhas, "Itens": len(linhas), "Mensagens": msgs,
+		"Lote": lote.Assinatura() + "." + s.assinarLote(confirmados, lote.Assinatura()),
 	})
 }
 
@@ -138,9 +154,27 @@ func (s *Servidor) lixeiraMover(w http.ResponseWriter, r *http.Request) {
 		s.paginaErro(w, http.StatusBadRequest, "Confirmação inválida", "Volte e confirme de novo na tela anterior.")
 		return
 	}
+	if !s.lixeiraAtiva() {
+		s.paginaErro(w, http.StatusBadGateway, "Não foi possível mover", "Mover para a lixeira está desligado.")
+		return
+	}
+	partes := strings.Split(r.FormValue("lote"), ".")
+	if len(partes) != 2 || !hmac.Equal([]byte(partes[1]), []byte(s.assinarLote(ids, partes[0]))) {
+		s.paginaErro(w, http.StatusBadRequest, "Confirmação inválida", "Volte e revise os e-mails antes de confirmar.")
+		return
+	}
+	atual, err := imap.PrepararLote(s.db, ids)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	if !hmac.Equal([]byte(partes[0]), []byte(atual.Assinatura())) {
+		s.paginaErro(w, http.StatusConflict, "O lote mudou", "Chegaram ou saíram mensagens. Revise os e-mails e confirme de novo.")
+		return
+	}
 	ctx, cancelar := context.WithTimeout(r.Context(), 120*time.Second)
 	defer cancelar()
-	res, err := s.moverLixeira(ctx, ids)
+	res, err := s.moverLixeira(ctx, ids, partes[0])
 	if err != nil {
 		s.paginaErro(w, http.StatusBadGateway, "Não foi possível mover", err.Error()+".")
 		return
@@ -148,8 +182,8 @@ func (s *Servidor) lixeiraMover(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "lixeira_resultado.html", base{Titulo: "Lixeira"}, map[string]any{"Res": res})
 }
 
-func (s *Servidor) moverLixeiraReal(ctx context.Context, ids []int64) (*imap.Resultado, error) {
-	return imap.MoverItens(ctx, s.db, s.log, ids)
+func (s *Servidor) moverLixeiraReal(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error) {
+	return imap.MoverItens(ctx, s.db, s.log, ids, assinatura)
 }
 
 // configLixeira salva a liberação e o nome da pasta de lixeira.
@@ -187,4 +221,12 @@ func (s *Servidor) configLixeiraTestar(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = dados.GravarConfig(s.db, map[string]string{"imap.lixeira_testada_em": dados.Agora()})
 	s.status(w, "ok", "O servidor aceita MOVE e a lixeira é “"+destino+"”. Nada foi movido. Agora você pode liberar.")
+}
+
+func (s *Servidor) assinarLote(ids []int64, assinatura string) string {
+	m := hmac.New(sha256.New, s.lixeiraChave)
+	b, _ := json.Marshal(ids)
+	m.Write(b)
+	m.Write([]byte(assinatura))
+	return hex.EncodeToString(m.Sum(nil))
 }

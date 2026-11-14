@@ -13,12 +13,14 @@ func inicioUTC(t time.Time) string {
 }
 
 // Gasto soma o custo de hoje e do mês, no fuso de São Paulo.
-func (c *Cliente) Gasto() (dia, mes float64) {
+func (c *Cliente) Gasto() (dia, mes float64, err error) {
 	agora := c.agora().In(dados.Local())
 	hoje := time.Date(agora.Year(), agora.Month(), agora.Day(), 0, 0, 0, 0, agora.Location())
 	primeiro := time.Date(agora.Year(), agora.Month(), 1, 0, 0, 0, 0, agora.Location())
-	_ = c.db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia WHERE em >= ?`, inicioUTC(hoje)).Scan(&dia)
-	_ = c.db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia WHERE em >= ?`, inicioUTC(primeiro)).Scan(&mes)
+	if err = c.db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia WHERE em >= ?`, inicioUTC(hoje)).Scan(&dia); err != nil {
+		return
+	}
+	err = c.db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia WHERE em >= ?`, inicioUTC(primeiro)).Scan(&mes)
 	return
 }
 
@@ -49,10 +51,14 @@ func (c *Cliente) Custo() *Custo {
 	if cfg["ia.ativa"] != "true" {
 		return nil
 	}
-	dia, mes := c.Gasto()
+	dia, mes, gastoErr := c.Gasto()
 	td, _ := strconv.ParseFloat(cfg["ia.teto_dia_usd"], 64)
 	tm, _ := strconv.ParseFloat(cfg["ia.teto_mes_usd"], 64)
 	cu := &Custo{Dia: usd(dia), Mes: usd(mes), TetoDia: td, TetoMes: tm}
+	if gastoErr != nil {
+		cu.Dia, cu.Mes, cu.Tom = "indisponível", "indisponível", "teto"
+		return cu
+	}
 	switch {
 	case (td > 0 && dia >= td) || (tm > 0 && mes >= tm):
 		cu.Tom = "teto"
@@ -72,9 +78,15 @@ type Aviso struct {
 // Aviso devolve a faixa de falha ou de teto; nil quando está tudo bem.
 // Falha de modelo nunca é silenciosa: a faixa fica até 3 chamadas seguidas darem certo.
 func (c *Cliente) Aviso() *Aviso {
+	if c.erroContabilizacao() != nil {
+		return &Aviso{Tipo: "falha", Texto: ErrContabilizacao.Error()}
+	}
 	cfg := c.cfg()
 	if cfg["ia.ativa"] != "true" {
 		return nil
+	}
+	if _, _, err := c.Gasto(); err != nil {
+		return &Aviso{Tipo: "falha", Texto: ErrContabilizacao.Error()}
 	}
 	if cu := c.Custo(); cu != nil && cu.Tom == "teto" {
 		return &Aviso{Tipo: "teto", Texto: "IA pausada: teto de gasto atingido (dia US$ " + usd(cu.TetoDia) + ", mês US$ " + usd(cu.TetoMes) + ")."}
@@ -203,13 +215,17 @@ func (c *Cliente) chamadas(onde string, limite int) []Chamada {
 // Uso monta a tela de uso: custo do dia e do mês, por finalidade e por modelo no mês, últimas chamadas e falhas.
 func (c *Cliente) Uso() Uso {
 	cfg := c.cfg()
-	dia, mes := c.Gasto()
+	dia, mes, gastoErr := c.Gasto()
 	agora := c.agora().In(dados.Local())
 	primeiro := inicioUTC(time.Date(agora.Year(), agora.Month(), 1, 0, 0, 0, 0, agora.Location()))
 	td, _ := strconv.ParseFloat(cfg["ia.teto_dia_usd"], 64)
 	tm, _ := strconv.ParseFloat(cfg["ia.teto_mes_usd"], 64)
+	diaTexto, mesTexto := usd(dia), usd(mes)
+	if gastoErr != nil {
+		diaTexto, mesTexto = "indisponível", "indisponível"
+	}
 	return Uso{
-		Dia: usd(dia), Mes: usd(mes), TetoDia: usd(td), TetoMes: usd(tm),
+		Dia: diaTexto, Mes: mesTexto, TetoDia: usd(td), TetoMes: usd(tm),
 		PorFinalidade: c.agrupa("finalidade", primeiro), PorModelo: c.agrupa("modelo", primeiro),
 		Ultimas: c.chamadas("", 50), Falhas: c.chamadas("WHERE status IN ('erro','json_invalido')", 20),
 	}

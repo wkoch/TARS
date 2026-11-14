@@ -148,8 +148,10 @@ func NovoExecutor(db *sql.DB, cli *ia.Cliente, log *slog.Logger) *Executor {
 func (e *Executor) UsarRelogio(f func() time.Time) { e.agora = f }
 
 // Iniciar verifica os prompts a cada minuto até o contexto acabar.
-func (e *Executor) Iniciar(ctx context.Context) {
+func (e *Executor) Iniciar(ctx context.Context) <-chan struct{} {
+	pronto := make(chan struct{})
 	go func() {
+		defer close(pronto)
 		espera := 30 * time.Second
 		for {
 			select {
@@ -165,6 +167,7 @@ func (e *Executor) Iniciar(ctx context.Context) {
 			}
 		}
 	}()
+	return pronto
 }
 
 func (e *Executor) cfg() map[string]string {

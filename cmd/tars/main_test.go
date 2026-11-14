@@ -1,8 +1,13 @@
 package main
 
 import (
+	"context"
 	"errors"
+	"net"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -76,5 +81,33 @@ func TestAbrirNavegadorMontaOComando(t *testing.T) {
 	abrirNavegador("http://127.0.0.1:7878/")
 	if len(args) == 0 || args[len(args)-1] != "http://127.0.0.1:7878/" {
 		t.Fatalf("comando inesperado: %v", args)
+	}
+}
+
+func TestPortaOcupadaNaoAbreBancoNemRecuperaPlanos(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	dir := filepath.Join(t.TempDir(), "dados")
+	porta := ln.Addr().(*net.TCPAddr).Port
+	err = executarContexto(context.Background(), []string{"--dados", dir, "--porta", strconv.Itoa(porta)})
+	if err == nil || !isPortaEmUso(err) {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("inicializou dados com outro servidor ativo: %v", err)
+	}
+}
+func TestInicioCanceladoNaoCriaDados(t *testing.T) {
+	ctx, cancelar := context.WithCancel(context.Background())
+	cancelar()
+	dir := filepath.Join(t.TempDir(), "dados")
+	if err := executarContexto(ctx, []string{"--dados", dir, "--porta", "0"}); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatal("criou dados após cancelamento")
 	}
 }

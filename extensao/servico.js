@@ -17,13 +17,21 @@ async function lerFila() {
   return cfg.fila || [];
 }
 
-async function enfileirar(corpo) {
+// Serializa leitura/alteração/gravação, inclusive entre mensagens de frames e alarmes.
+let filaOperacoes = Promise.resolve();
+function serializarFila(operacao) {
+  const resultado = filaOperacoes.then(operacao);
+  filaOperacoes = resultado.catch(function () {});
+  return resultado;
+}
+async function guardarNaFila(corpo) {
   const fila = await lerFila();
-  fila.push({ corpo: corpo, em: new Date().toISOString() });
-  while (fila.length > FILA_MAX) {
-    fila.shift();
-  }
+  fila.push({ id: crypto.randomUUID(), corpo: corpo, em: new Date().toISOString() });
+  while (fila.length > FILA_MAX) fila.shift();
   await chrome.storage.local.set({ fila: fila, filaN: fila.length });
+}
+function enfileirar(corpo) {
+  return serializarFila(function () { return guardarNaFila(corpo); });
 }
 
 async function guardarUltimos(capturas) {
@@ -31,36 +39,38 @@ async function guardarUltimos(capturas) {
   const ultimos = cfg.ultimos || {};
   const agora = new Date().toISOString();
   for (const cap of capturas || []) {
+    if (cap.ignorada) continue;
     ultimos[cap.lista] = { quando: agora, linhas: cap.linhas, erro: null };
   }
   await chrome.storage.local.set({ ultimos: ultimos });
 }
 
-async function enviarAoTars(corpo) {
+async function transmitirAoTars(corpo) {
   const token = await lerToken();
   if (!token) {
     await chrome.storage.local.set({ detalheStatus: "configure o token na página de opções" });
-    await enfileirar(corpo);
     return { ok: false, erro: "sem token" };
   }
-  let resp;
+  const controle = new AbortController();
+  const limite = setTimeout(function () { controle.abort(); }, 30000);
   try {
-    resp = await fetch("http://127.0.0.1:7878/captura", {
+    const resp = await fetch("http://127.0.0.1:7878/captura", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-TARS-Token": token },
-      body: JSON.stringify(corpo)
+      body: JSON.stringify(corpo), signal: controle.signal
     });
+    if (!resp.ok) return { ok: false, erro: "TARS respondeu " + resp.status };
+    const dados = await resp.json();
+    await guardarUltimos(dados.capturas);
+    return { ok: true, dados: dados };
   } catch (erroRede) {
-    await enfileirar(corpo);
     return { ok: false, erro: "TARS não respondeu; captura guardada na fila" };
-  }
-  if (!resp.ok) {
-    await enfileirar(corpo);
-    return { ok: false, erro: "TARS respondeu " + resp.status };
-  }
-  const dados = await resp.json();
-  await guardarUltimos(dados.capturas);
-  return { ok: true, dados: dados };
+  } finally { clearTimeout(limite); }
+}
+// Persiste antes de enviar; uma interrupção deixa a captura disponível para nova tentativa.
+async function enviarAoTars(corpo) {
+  await enfileirar(corpo);
+  return descarregarFila();
 }
 
 async function buscarDetalheChamado(iid) {
@@ -89,15 +99,34 @@ async function buscarDetalheChamado(iid) {
   });
 }
 
-async function descarregarFila() {
-  const fila = await lerFila();
-  if (fila.length === 0) {
-    return;
+async function drenarFila() {
+  let resultado = { ok: true };
+  while (true) {
+    const item = await serializarFila(async function () {
+      const fila = await lerFila();
+      if (fila.length === 0) return null;
+      // Migra também as capturas guardadas por versões anteriores da extensão.
+      if (!fila[0].id) {
+        fila[0].id = crypto.randomUUID();
+        await chrome.storage.local.set({ fila: fila, filaN: fila.length });
+      }
+      return fila[0];
+    });
+    if (!item) return resultado;
+    resultado = await transmitirAoTars(item.corpo);
+    if (!resultado.ok) return resultado;
+    await serializarFila(async function () {
+      const fila = (await lerFila()).filter(function (v) { return v.id !== item.id; });
+      await chrome.storage.local.set({ fila: fila, filaN: fila.length });
+    });
   }
-  await chrome.storage.local.set({ fila: [], filaN: 0 });
-  for (const item of fila) {
-    await enviarAoTars(item.corpo);
-  }
+}
+// A rede tem sua própria fila: esperar resposta não impede persistir uma nova captura.
+let filaEnvios = Promise.resolve();
+function descarregarFila() {
+  const resultado = filaEnvios.then(drenarFila);
+  filaEnvios = resultado.catch(function () {});
+  return resultado;
 }
 
 async function rotinaDetalhe() {

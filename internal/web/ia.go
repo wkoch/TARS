@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -72,7 +73,7 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 	teto := func(nome string) (string, bool) {
 		v := strings.TrimSpace(strings.ReplaceAll(r.FormValue(nome), ",", "."))
 		f, err := strconv.ParseFloat(v, 64)
-		if err != nil || f < 0 || f > 1000 {
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || f < 0 || f > 1000 {
 			return "", false
 		}
 		return strconv.FormatFloat(f, 'f', 2, 64), true
@@ -131,7 +132,7 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 	if err := dados.GravarConfig(s.db, map[string]string{
 		"ia.ativa": strconv.FormatBool(ativa), "ia.modelos_aprovados": strings.Join(aprov, "\n"),
 		"ia.modelo_triagem": triagem, "ia.modelo_forte": forte, "ia.teto_dia_usd": td, "ia.teto_mes_usd": tm,
-		"ia.mascarar": strconv.FormatBool(r.FormValue("mascarar") == "true"), "ia.raciocinio": rac,
+		"ia.mascarar": "true", "ia.raciocinio": rac,
 		"ia.triagem": strconv.FormatBool(r.FormValue("triagem") == "true"), "ia.teto_benchmark_usd": tb, "ia.fallback_modelo": reserva, "ia.fallback_mais_caro": strconv.FormatBool(r.FormValue("fallback_mais_caro") == "true"),
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

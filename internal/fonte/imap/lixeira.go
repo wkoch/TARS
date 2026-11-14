@@ -10,9 +10,14 @@ package imap
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"database/sql"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 
 	gimap "github.com/emersion/go-imap/v2"
@@ -150,7 +155,7 @@ func TestarLixeira(db *sql.DB) (string, error) {
 
 // MoverItens move para a lixeira todas as mensagens ainda na caixa dos itens indicados.
 // Só e-mails e notas por e-mail; no máximo MaxLote mensagens; para na primeira recusa do servidor.
-func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int64) (*Resultado, error) {
+func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int64, assinatura string) (*Resultado, error) {
 	cfg, err := dados.ObterConfig(db)
 	if err != nil {
 		return nil, err
@@ -164,6 +169,9 @@ func MoverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 	}
 	if len(alvos) == 0 {
 		return &Resultado{Ignorados: ignorados}, fmt.Errorf("nenhuma mensagem dos itens marcados está na caixa")
+	}
+	if assinatura == "" || subtle.ConstantTimeCompare([]byte(assinatura), []byte(assinaturaAlvos(alvos))) != 1 {
+		return nil, fmt.Errorf("o lote mudou desde a confirmação; revise os e-mails e confirme de novo")
 	}
 	if len(alvos) > MaxLote {
 		return nil, fmt.Errorf("são %d mensagens; o máximo por vez é %d", len(alvos), MaxLote)
@@ -265,9 +273,13 @@ func alvosDe(db *sql.DB, itemIDs []int64) ([]msgAlvo, int, error) {
 	ignorados := 0
 	for _, id := range itemIDs {
 		var tipo, estado string
-		if db.QueryRow(`SELECT tipo, estado FROM item WHERE id = ?`, id).Scan(&tipo, &estado) != nil {
+		err := db.QueryRow(`SELECT tipo, estado FROM item WHERE id = ?`, id).Scan(&tipo, &estado)
+		if err == sql.ErrNoRows {
 			ignorados++
 			continue
+		}
+		if err != nil {
+			return nil, 0, err
 		}
 		if (tipo != "email" && tipo != "nota") || !itens.Aberto(estado) {
 			ignorados++
@@ -281,10 +293,16 @@ func alvosDe(db *sql.DB, itemIDs []int64) ([]msgAlvo, int, error) {
 		for rows.Next() {
 			var m msgAlvo
 			m.ItemID = id
-			if rows.Scan(&m.EmailID, &m.Pasta, &m.UIDValidity, &m.UID) == nil {
-				out = append(out, m)
-				achou = true
+			if err := rows.Scan(&m.EmailID, &m.Pasta, &m.UIDValidity, &m.UID); err != nil {
+				rows.Close()
+				return nil, 0, err
 			}
+			out = append(out, m)
+			achou = true
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return nil, 0, err
 		}
 		rows.Close()
 		if !achou {
@@ -295,3 +313,27 @@ func alvosDe(db *sql.DB, itemIDs []int64) ([]msgAlvo, int, error) {
 }
 
 var _ = segredo.Servico
+
+// LoteLixeira fixa as mensagens vistas na confirmação. Nunca resolve novos UIDs na execução.
+type LoteLixeira struct{ Alvos []msgAlvo }
+
+func PrepararLote(db *sql.DB, ids []int64) (*LoteLixeira, error) {
+	alvos, _, err := alvosDe(db, ids)
+	if err != nil {
+		return nil, err
+	}
+	return &LoteLixeira{Alvos: alvos}, nil
+}
+func (l *LoteLixeira) Assinatura() string { return assinaturaAlvos(l.Alvos) }
+func assinaturaAlvos(alvos []msgAlvo) string {
+	ordenados := append([]msgAlvo(nil), alvos...)
+	sort.Slice(ordenados, func(i, j int) bool {
+		if ordenados[i].EmailID == ordenados[j].EmailID {
+			return ordenados[i].ItemID < ordenados[j].ItemID
+		}
+		return ordenados[i].EmailID < ordenados[j].EmailID
+	})
+	b, _ := json.Marshal(ordenados)
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
+}

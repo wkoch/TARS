@@ -29,8 +29,10 @@ func NovoTriador(db *sql.DB, cli *Cliente, log *slog.Logger) *Triador {
 }
 
 // Iniciar roda um ciclo por minuto até o contexto acabar.
-func (t *Triador) Iniciar(ctx context.Context) {
+func (t *Triador) Iniciar(ctx context.Context) <-chan struct{} {
+	pronto := make(chan struct{})
 	go func() {
+		defer close(pronto)
 		espera := 20 * time.Second
 		for {
 			select {
@@ -46,6 +48,7 @@ func (t *Triador) Iniciar(ctx context.Context) {
 			}
 		}
 	}()
+	return pronto
 }
 
 // modeloTriagem devolve o modelo de decisões configurado, ou "" se a triagem está desligada.

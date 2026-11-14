@@ -1,9 +1,12 @@
 package imap
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -15,10 +18,13 @@ import (
 const tamanhoMaxCorpo = 5 * 1024 * 1024
 
 type Sincronizador struct {
-	db     *sql.DB
-	log    *slog.Logger
-	mu     sync.Mutex
-	discar func(cfg map[string]string, senha string) (conexao, error)
+	db        *sql.DB
+	log       *slog.Logger
+	mu        sync.Mutex
+	conexaoMu sync.Mutex
+	ativa     conexao
+	cancelada bool
+	discar    func(cfg map[string]string, senha string) (conexao, error)
 }
 
 func Novo(db *sql.DB, log *slog.Logger) *Sincronizador {
@@ -33,6 +39,12 @@ func Novo(db *sql.DB, log *slog.Logger) *Sincronizador {
 func (s *Sincronizador) SincronizarAgora() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.conexaoMu.Lock()
+	cancelada := s.cancelada
+	s.conexaoMu.Unlock()
+	if cancelada {
+		return context.Canceled
+	}
 	cfg, err := dados.ObterConfig(s.db)
 	if err != nil {
 		return err
@@ -52,16 +64,29 @@ func (s *Sincronizador) SincronizarAgora() error {
 	if err != nil {
 		return s.falhar("falha de conexão", err)
 	}
-	defer dial.Fechar()
+	s.conexaoMu.Lock()
+	if s.cancelada {
+		s.conexaoMu.Unlock()
+		dial.Fechar()
+		return context.Canceled
+	}
+	s.ativa = dial
+	s.conexaoMu.Unlock()
+	defer func() { s.conexaoMu.Lock(); s.ativa = nil; s.conexaoMu.Unlock(); dial.Fechar() }()
 	totalNovos := 0
+	var falhas []error
 	pastas := dividirPastas(cfg["imap.pastas"])
 	for _, pasta := range pastas {
 		novos, err := s.sincronizarPasta(dial, cfg, pasta)
 		if err != nil {
 			s.log.Error("sincronizar pasta", "pasta", pasta, "erro", err)
+			falhas = append(falhas, fmt.Errorf("%s: %w", pasta, err))
 			continue
 		}
 		totalNovos += novos
+	}
+	if len(falhas) > 0 {
+		return s.falhar("sincronização incompleta", errors.Join(falhas...))
 	}
 	return s.ok(totalNovos)
 }
@@ -120,21 +145,22 @@ type metaMsg struct {
 	Tamanho      uint32
 }
 
-func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pasta string) (int, error) {
+func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pasta string) (novos int, err error) {
 	uidValidity, err := dial.Selecionar(pasta)
 	if err != nil {
 		return 0, err
 	}
-	var ultimoUID uint32
-	var guardadoValidity uint32
-	var existe bool
+	var ultimoUID, guardadoValidity uint32
 	err = s.db.QueryRow(`SELECT uidvalidity, ultimo_uid FROM imap_estado WHERE pasta = ?`, pasta).Scan(&guardadoValidity, &ultimoUID)
 	if err != nil && err != sql.ErrNoRows {
 		return 0, err
 	}
-	existe = err == nil
+	inicial := err == sql.ErrNoRows || guardadoValidity != uidValidity
+	if inicial {
+		ultimoUID = 0
+	}
 	var uids []uint32
-	if !existe || guardadoValidity != uidValidity {
+	if inicial {
 		dias := 30
 		fmt.Sscanf(cfg["imap.dias_iniciais"], "%d", &dias)
 		uids, err = dial.BuscarNovos(pasta, time.Now().AddDate(0, 0, -dias), 0)
@@ -144,57 +170,78 @@ func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pa
 	if err != nil {
 		return 0, err
 	}
+	// Persiste apenas o prefixo processado. Uma falha nunca fica atrás do cursor.
+	defer func() {
+		_, e := s.db.Exec(`INSERT INTO imap_estado(pasta, uidvalidity, ultimo_uid) VALUES (?, ?, ?)
+   ON CONFLICT(pasta) DO UPDATE SET uidvalidity=excluded.uidvalidity, ultimo_uid=excluded.ultimo_uid`, pasta, uidValidity, ultimoUID)
+		if e != nil {
+			err = errors.Join(err, fmt.Errorf("guardar cursor: %w", e))
+		}
+	}()
 	filtrados := uids[:0]
 	for _, u := range uids {
-		if u > ultimoUID || !existe || guardadoValidity != uidValidity {
+		if u > ultimoUID {
 			filtrados = append(filtrados, u)
 		}
 	}
 	uids = filtrados
-	novos := 0
+	sort.Slice(uids, func(i, j int) bool { return uids[i] < uids[j] })
 	for i := 0; i < len(uids); i += 50 {
 		fim := i + 50
 		if fim > len(uids) {
 			fim = len(uids)
 		}
 		lote := uids[i:fim]
-		metas, err := dial.BuscarMetadados(lote)
-		if err != nil {
-			s.log.Error("buscar metadados", "erro", err)
-			continue
+		metas, e := dial.BuscarMetadados(lote)
+		if e != nil {
+			return novos, fmt.Errorf("buscar metadados: %w", e)
 		}
+		porUID := make(map[uint32]metaMsg, len(metas))
 		for _, m := range metas {
-			var corpo []byte
-			if m.Tamanho > tamanhoMaxCorpo {
-				h, err := dial.BuscarCorpo(pasta, m.UID, 0)
-				if err != nil {
-					s.log.Error("buscar cabeçalho", "uid", m.UID, "erro", err)
-					continue
+			porUID[m.UID] = m
+		}
+		for _, uid := range lote {
+			m, ok := porUID[uid]
+			if !ok {
+				// Pode ter sido expurgada entre SEARCH e FETCH. Só avança com ausência confirmada.
+				vivos, e := dial.BuscarTodos(pasta)
+				if e != nil {
+					return novos, fmt.Errorf("conferir UID %d: %w", uid, e)
 				}
-				corpo = h
-			} else {
-				b, err := dial.BuscarCorpo(pasta, m.UID, m.Tamanho)
-				if err != nil {
-					s.log.Error("buscar corpo", "uid", m.UID, "erro", err)
-					continue
+				presente := false
+				for _, v := range vivos {
+					if v == uid {
+						presente = true
+						break
+					}
 				}
-				corpo = b
-			}
-			if err := s.processarMensagem(pasta, uidValidity, m.UID, m.Flags, m.InternalDate, int64(m.Tamanho), corpo, cfg); err != nil {
-				s.log.Error("processar mensagem", "uid", m.UID, "erro", err)
+				if presente {
+					return novos, fmt.Errorf("metadados ausentes para UID %d", uid)
+				}
+				ultimoUID = uid
 				continue
 			}
-			novos++
-			if m.UID > ultimoUID {
-				ultimoUID = m.UID
+			tamanho := m.Tamanho
+			if tamanho > tamanhoMaxCorpo {
+				tamanho = 0
 			}
+			corpo, e := dial.BuscarCorpo(pasta, uid, tamanho)
+			if e != nil {
+				return novos, fmt.Errorf("buscar corpo UID %d: %w", uid, e)
+			}
+			if e := s.processarMensagem(pasta, uidValidity, uid, m.Flags, m.InternalDate, int64(m.Tamanho), corpo, cfg); e != nil {
+				return novos, fmt.Errorf("processar UID %d: %w", uid, e)
+			}
+			novos++
+			ultimoUID = uid
 		}
 	}
-	s.aplicarFlags(cfg, dial, pasta, uidValidity)
-	s.marcarRemovidos(cfg, dial, pasta, uidValidity)
-	_, _ = s.db.Exec(`INSERT INTO imap_estado(pasta, uidvalidity, ultimo_uid) VALUES (?, ?, ?)
-		ON CONFLICT(pasta) DO UPDATE SET uidvalidity=excluded.uidvalidity, ultimo_uid=excluded.ultimo_uid`,
-		pasta, uidValidity, ultimoUID)
+	if err := s.aplicarFlags(cfg, dial, pasta, uidValidity); err != nil {
+		return novos, fmt.Errorf("conferir flags: %w", err)
+	}
+	if err := s.marcarRemovidos(cfg, dial, pasta, uidValidity); err != nil {
+		return novos, fmt.Errorf("conferir removidos: %w", err)
+	}
 	return novos, nil
 }
 
@@ -406,15 +453,15 @@ func casaFiltro(tx *sql.Tx, campo, valor string) bool {
 func recalcular(tx *sql.Tx, itemID int64) error {
 	return itens.RecalcularTx(tx, itemID)
 }
-func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta string, uidValidity uint32) {
+func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta string, uidValidity uint32) error {
 	if cfg["imap.respondido_conclui"] != "true" {
-		return
+		return nil
 	}
 	rows, err := s.db.Query(`SELECT e.uid, e.flags, ie.item_id FROM email e JOIN item_email ie ON ie.email_id = e.id
 		JOIN item i ON i.id = ie.item_id
 		WHERE e.pasta = ? AND e.uidvalidity = ? AND e.removido = 0 AND i.estado IN ('novo','triado','no_foco','aguardando')`, pasta, uidValidity)
 	if err != nil {
-		return
+		return err
 	}
 	type pend struct {
 		uid  uint32
@@ -424,12 +471,19 @@ func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta 
 	for rows.Next() {
 		var p pend
 		var fl string
-		rows.Scan(&p.uid, &fl, &p.item)
+		if err := rows.Scan(&p.uid, &fl, &p.item); err != nil {
+			rows.Close()
+			return err
+		}
 		pendentes = append(pendentes, p)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
 	}
 	rows.Close()
 	if len(pendentes) == 0 {
-		return
+		return nil
 	}
 	for i := 0; i < len(pendentes); i += 200 {
 		fim := i + 200
@@ -445,7 +499,7 @@ func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta 
 		}
 		flags, err := dial.BuscarFlags(uids)
 		if err != nil {
-			continue
+			return err
 		}
 		for uid, fl := range flags {
 			if !strings.Contains(fl, `\Answered`) {
@@ -454,26 +508,38 @@ func (s *Sincronizador) aplicarFlags(cfg map[string]string, dial conexao, pasta 
 			itemID := porUID[uid]
 			tx, err := s.db.Begin()
 			if err != nil {
+				return err
+			}
+			var estado string
+			if err := tx.QueryRow(`SELECT estado FROM item WHERE id=?`, itemID).Scan(&estado); err != nil {
+				tx.Rollback()
+				return err
+			}
+			if !itens.Aberto(estado) {
+				tx.Rollback()
 				continue
 			}
 			if err := itens.MudarEstado_tx(tx, s.db, itemID, "concluido", "imap", `{"motivo":"respondido"}`, "", ""); err != nil {
 				tx.Rollback()
-				continue
+				return err
 			}
 			if _, err := tx.Exec(`UPDATE email SET flags = ? WHERE pasta = ? AND uidvalidity = ? AND uid = ?`, fl, pasta, uidValidity, uid); err != nil {
 				tx.Rollback()
-				continue
+				return err
 			}
-			tx.Commit()
+			if err := tx.Commit(); err != nil {
+				return err
+			}
 			s.concluirEscolhaNoFoco(nil, itemID)
 		}
 	}
+	return nil
 }
 
-func (s *Sincronizador) marcarRemovidos(cfg map[string]string, dial conexao, pasta string, uidValidity uint32) {
+func (s *Sincronizador) marcarRemovidos(cfg map[string]string, dial conexao, pasta string, uidValidity uint32) error {
 	todos, err := dial.BuscarTodos(pasta)
 	if err != nil {
-		return
+		return err
 	}
 	vivos := map[uint32]bool{}
 	for _, u := range todos {
@@ -481,7 +547,7 @@ func (s *Sincronizador) marcarRemovidos(cfg map[string]string, dial conexao, pas
 	}
 	rows, err := s.db.Query(`SELECT id, uid FROM email WHERE pasta = ? AND uidvalidity = ? AND removido = 0`, pasta, uidValidity)
 	if err != nil {
-		return
+		return err
 	}
 	type reg struct {
 		id  int64
@@ -490,42 +556,61 @@ func (s *Sincronizador) marcarRemovidos(cfg map[string]string, dial conexao, pas
 	var sumidos []reg
 	for rows.Next() {
 		var r reg
-		rows.Scan(&r.id, &r.uid)
+		if err := rows.Scan(&r.id, &r.uid); err != nil {
+			rows.Close()
+			return err
+		}
 		if !vivos[r.uid] {
 			sumidos = append(sumidos, r)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
 	rows.Close()
 	for _, r := range sumidos {
-		_, _ = s.db.Exec(`UPDATE email SET removido = 1 WHERE id = ?`, r.id)
+		if _, err := s.db.Exec(`UPDATE email SET removido = 1 WHERE id = ?`, r.id); err != nil {
+			return err
+		}
 	}
 	if cfg["imap.removido_conclui"] != "true" {
-		return
+		return nil
 	}
 	rows2, err := s.db.Query(`SELECT i.id FROM item i WHERE i.fonte = 'imap' AND i.estado IN ('novo','triado','no_foco','aguardando')
 		AND NOT EXISTS (SELECT 1 FROM item_email ie JOIN email e ON e.id = ie.email_id WHERE ie.item_id = i.id AND e.removido = 0)`)
 	if err != nil {
-		return
+		return err
 	}
 	var concluir []int64
 	for rows2.Next() {
 		var id int64
-		rows2.Scan(&id)
+		if err := rows2.Scan(&id); err != nil {
+			rows2.Close()
+			return err
+		}
 		concluir = append(concluir, id)
+	}
+	if err := rows2.Err(); err != nil {
+		rows2.Close()
+		return err
 	}
 	rows2.Close()
 	for _, id := range concluir {
 		tx, err := s.db.Begin()
 		if err != nil {
-			continue
+			return err
 		}
 		if err := itens.MudarEstado_tx(tx, s.db, id, "concluido", "imap", `{"motivo":"saiu_da_caixa"}`, "", ""); err != nil {
 			tx.Rollback()
-			continue
+			return err
 		}
-		tx.Commit()
+		if err := tx.Commit(); err != nil {
+			return err
+		}
 		s.concluirEscolhaNoFoco(nil, id)
 	}
+	return nil
 }
 
 func (s *Sincronizador) concluirEscolhaNoFoco(tx *sql.Tx, itemID int64) {
@@ -535,4 +620,15 @@ func (s *Sincronizador) concluirEscolhaNoFoco(tx *sql.Tx, itemID int64) {
 		return
 	}
 	_, _ = db.Exec(`UPDATE escolha SET resultado = 'feito', resolvido_em = ? WHERE item_id = ? AND resultado IS NULL`, dados.Agora(), itemID)
+}
+
+// Cancelar interrompe I/O pendente antes de fechar o banco; o sincronizador não é reutilizado.
+func (s *Sincronizador) Cancelar() {
+	s.conexaoMu.Lock()
+	s.cancelada = true
+	ativa := s.ativa
+	s.conexaoMu.Unlock()
+	if c, ok := ativa.(interface{ Interromper() error }); ok {
+		_ = c.Interromper()
+	}
 }
