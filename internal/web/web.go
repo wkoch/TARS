@@ -42,6 +42,7 @@ type Servidor struct {
 	triador     *ia.Triador
 	agente      *ia.Agente
 	prompts     *prompts.Executor
+	benchmark   *ia.Rodada
 	// moverLixeira e testarLixeira falam com o Expresso; os testes trocam por versões falsas.
 	moverLixeira  func(ctx context.Context, ids []int64) (*imap.Resultado, error)
 	testarLixeira func() (string, error)
@@ -137,6 +138,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	s.triador = ia.NovoTriador(db, s.ia, log)
 	s.agente = ia.NovoAgente(s.ia)
 	s.prompts = prompts.NovoExecutor(db, s.ia, log)
+	s.benchmark = &ia.Rodada{}
 	s.moverLixeira = s.moverLixeiraReal
 	s.testarLixeira = func() (string, error) { return imap.TestarLixeira(s.db) }
 	s.rotas()
@@ -342,7 +344,7 @@ func navDe(pagina string) string {
 		return "projetos"
 	case "config.html":
 		return "config"
-	case "ia.html", "ia_planos.html", "ia_plano.html", "ia_prompts.html":
+	case "ia.html", "ia_planos.html", "ia_plano.html", "ia_prompts.html", "ia_benchmark.html":
 		return "ia"
 	}
 	return ""

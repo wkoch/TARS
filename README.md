@@ -20,7 +20,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release final: v0.2 (ver Releases no GitHub), com a interface "Folhinha".
+Release atual: v0.3.0 (ver Releases no GitHub): login, painel da chefe, atualização automática, projetos nascendo da Triagem, lixeira do Expresso e a IA (triagem, planos, prompts agendados, benchmark).
 
 ## Estado da v0.2 (código pronto, faltam 3 ações suas)
 

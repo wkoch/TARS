@@ -83,6 +83,20 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 		s.status(w, "erro", "Os tetos de gasto precisam ser números em dólar, como 1,00.")
 		return
 	}
+	tb := "2.00"
+	if strings.TrimSpace(r.FormValue("teto_benchmark")) != "" {
+		v, ok := teto("teto_benchmark")
+		if !ok {
+			s.status(w, "erro", "O teto do benchmark precisa ser um número em dólar.")
+			return
+		}
+		tb = v
+	}
+	reserva := strings.TrimSpace(r.FormValue("fallback_modelo"))
+	if reserva != "" && (!vistos[reserva] || ehJev(reserva)) {
+		s.status(w, "erro", "O modelo de reserva precisa estar na lista aprovada e ser de texto.")
+		return
+	}
 	rac := r.FormValue("raciocinio")
 	if rac != "" && rac != "minimal" && rac != "low" && rac != "medium" {
 		http.Error(w, "esforço de raciocínio inválido", http.StatusBadRequest)
@@ -118,7 +132,7 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 		"ia.ativa": strconv.FormatBool(ativa), "ia.modelos_aprovados": strings.Join(aprov, "\n"),
 		"ia.modelo_triagem": triagem, "ia.modelo_forte": forte, "ia.teto_dia_usd": td, "ia.teto_mes_usd": tm,
 		"ia.mascarar": strconv.FormatBool(r.FormValue("mascarar") == "true"), "ia.raciocinio": rac,
-		"ia.triagem": strconv.FormatBool(r.FormValue("triagem") == "true"),
+		"ia.triagem": strconv.FormatBool(r.FormValue("triagem") == "true"), "ia.teto_benchmark_usd": tb, "ia.fallback_modelo": reserva, "ia.fallback_mais_caro": strconv.FormatBool(r.FormValue("fallback_mais_caro") == "true"),
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

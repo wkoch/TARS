@@ -68,6 +68,8 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /ia/prompts/{id}/rodar", s.promptRodar)
 	s.Mux.HandleFunc("POST /ia/prompts/{id}/ativo", s.promptAtivo)
 	s.Mux.HandleFunc("POST /ia/prompts/{id}/apagar", s.promptApagar)
+	s.Mux.HandleFunc("GET /ia/benchmark", s.benchmarkTela)
+	s.Mux.HandleFunc("POST /ia/benchmark", s.benchmarkIniciar)
 	s.Mux.HandleFunc("GET /ia", s.iaTela)
 	s.Mux.HandleFunc("GET /ia/plano", s.planosTela)
 	s.Mux.HandleFunc("POST /ia/plano", s.planoPedir)

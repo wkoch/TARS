@@ -136,6 +136,7 @@ type Resposta struct {
 	TokensOut int
 	CustoUSD  float64
 	Duracao   time.Duration
+	Reserva   bool // respondeu o modelo de reserva, não o principal
 }
 
 type usoResp struct {
@@ -200,6 +201,21 @@ func excedeu(cfg map[string]string, dia, mes float64) string {
 
 // Chat faz uma chamada de texto.
 func (c *Cliente) Chat(ctx context.Context, p Pedido) (*Resposta, error) {
+	r, err := c.chat(ctx, p)
+	if justificaReserva(err) {
+		if reserva := c.modeloDeReserva(ctx, p.Modelo); reserva != "" {
+			p2 := p
+			p2.Modelo = reserva
+			if r2, err2 := c.chat(ctx, p2); err2 == nil {
+				r2.Reserva = true
+				return r2, nil
+			}
+		}
+	}
+	return r, err
+}
+
+func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	chave, cfg, err := c.prepara(p.Finalidade, p.Modelo, p.ItemID, p.PromptID)
@@ -220,7 +236,7 @@ func (c *Cliente) Chat(ctx context.Context, p Pedido) (*Resposta, error) {
 	}
 	msgs = append(msgs, map[string]string{"role": "user", "content": usuario})
 	corpo := map[string]any{
-		"model": p.Modelo, "messages": msgs, "temperature": 0.2, "max_tokens": max,
+		"model": p.Modelo, "messages": msgs, "max_tokens": max,
 		"provider": provedorRetencaoZero(), "usage": map[string]any{"include": true},
 	}
 	if r := cfg["ia.raciocinio"]; r != "" {

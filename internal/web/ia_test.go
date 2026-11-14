@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zalando/go-keyring"
 
@@ -506,5 +507,73 @@ func TestPromptsAgendadosTela(t *testing.T) {
 	s.db.QueryRow(`SELECT COUNT(*) FROM prompt`).Scan(&n)
 	if n != 0 {
 		t.Fatal("apagar")
+	}
+}
+
+func TestBenchmarkDeModelosPelaTela(t *testing.T) {
+	s := servidorIA(t, func(r *http.Request) *http.Response {
+		switch r.URL.Path {
+		case "/api/v1/models":
+			return respHTTP(200, `{"data":[{"id":"~anthropic/claude-haiku-latest","pricing":{"prompt":"0.0000001","completion":"0.0000005"}}]}`)
+		case "/api/alpha/decisions":
+			b, _ := io.ReadAll(r.Body)
+			var q struct {
+				Questions map[string]json.RawMessage `json:"questions"`
+			}
+			json.Unmarshal(b, &q)
+			ans := map[string]any{}
+			for id := range q.Questions {
+				switch id {
+				case "urgencia":
+					ans[id] = map[string]any{"type": "score", "score": 3.0, "confidence": .9}
+				case "acao":
+					ans[id] = map[string]any{"type": "choice", "choice": "decidir", "probabilities": map[string]float64{"decidir": .9}}
+				case "acao_cabe", "projeto_cabe":
+					ans[id] = map[string]any{"type": "noul", "noul": .95}
+				case "projeto":
+					ans[id] = map[string]any{"type": "choice", "choice": "p1", "probabilities": map[string]float64{"p1": .9}}
+				default:
+					ans[id] = map[string]any{"type": "noul", "noul": .1}
+				}
+			}
+			out, _ := json.Marshal(map[string]any{"answers": ans, "provider": "TypeSafe", "usage": map[string]any{"cost": 0.00003}})
+			return respHTTP(200, string(out))
+		}
+		return respHTTP(200, `{"choices":[{"message":{"content":"{\"urgencia\":3,\"tem_prazo\":true,\"descartavel\":false,\"acao\":\"decidir\",\"projeto\":1}"}}],"provider":"Amazon Bedrock","usage":{"cost":0.0002}}`)
+	})
+	keyring.Set("TARS", "openrouter", chaveTeste)
+	s.db.Exec(`UPDATE config SET valor = 'true' WHERE chave = 'ia.ativa'`)
+	corpo := chama(t, s, "GET", "/ia/benchmark", nil, false).Body.String()
+	for _, quer := range []string{"Benchmark de modelos", "casos de triagem <b>inventados</b>", "US$ 0,10 / 0,50 por milhão", "Decisões: US$ 0,042", "Rodar o benchmark"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("a tela devia conter %q", quer)
+		}
+	}
+	if w := chama(t, s, "POST", "/ia/benchmark", url.Values{}, false); w.Code != 400 {
+		t.Fatalf("sem modelo = %d", w.Code)
+	}
+	if w := chama(t, s, "POST", "/ia/benchmark", url.Values{"modelo": {"openai/fora"}}, false); w.Code != 400 {
+		t.Fatalf("modelo fora da lista = %d", w.Code)
+	}
+	w := chama(t, s, "POST", "/ia/benchmark", url.Values{"modelo": {"~typesafe/jev-latest", "~anthropic/claude-haiku-latest"}}, false)
+	if w.Code != 303 {
+		t.Fatalf("iniciar = %d %s", w.Code, w.Body.String())
+	}
+	for i := 0; i < 300 && s.benchmark.Estado().Rodando; i++ {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if s.benchmark.Estado().Rodando {
+		t.Fatal("o benchmark não terminou")
+	}
+	res := chama(t, s, "GET", "/ia/benchmark", nil, false).Body.String()
+	for _, quer := range []string{"Resultado da última rodada", "~typesafe/jev-latest", "~anthropic/claude-haiku-latest", "selo\">melhor", "Para a triagem:", "urgência"} {
+		if !strings.Contains(res, quer) {
+			t.Errorf("o resultado devia conter %q", quer)
+		}
+	}
+	var n int
+	s.db.QueryRow(`SELECT COUNT(*) FROM chamada_ia WHERE finalidade = 'avaliacao'`).Scan(&n)
+	if n != 24 {
+		t.Fatalf("2 modelos x 12 casos = 24 chamadas de avaliação, vieram %d", n)
 	}
 }

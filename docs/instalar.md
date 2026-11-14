@@ -164,3 +164,14 @@ Desligada por padrão. Em **Configuração → E-mail → Lixeira do Expresso**:
 3. Na **Triagem**, a aba **Lixeira proposta** lista o que a IA acha descartável. Marque, clique em **Revisar os marcados**, confira a contagem e confirme. Também dá para marcar itens na lista da Triagem e usar **Marcados para a lixeira…**.
 
 O TARS só move, nunca apaga: o e-mail fica na lixeira do Expresso e pode ser recuperado lá. No máximo 50 mensagens por vez. Se a numeração da caixa (UIDVALIDITY) mudou desde a última sincronização, o lote daquela pasta é recusado: sincronize e tente de novo.
+
+## 13. IA (opcional)
+
+A IA usa o OpenRouter, só por provedores de **retenção zero**, com CPF, CNPJ, e-mail e telefone mascarados antes de sair do PC. Ela só propõe; nada muda sem o seu clique (exceto a urgência sugerida, que entra no score).
+
+1. Crie uma chave em openrouter.ai/keys, **com limite de crédito** (comece com US$ 5).
+2. Em **Configuração → IA**: cole a chave (vai para o cofre do sistema, nunca para o banco), confira a lista de modelos aprovados (edite quando saírem versões novas), escolha o **modelo da triagem** (`~typesafe/jev-latest`, o Jev) e o **modelo forte** (para planos e prompts; veja `docs/benchmark-ia-2026-11-14.md`), defina os **tetos** de gasto por dia e por mês e clique em **Testar**.
+3. Depois do teste, marque **IA ligada**. O custo do dia e do mês aparece no rodapé de todas as telas; se um modelo falhar, uma faixa avisa em todas as telas (o TARS não troca de modelo sozinho, a menos que você configure um modelo de reserva).
+4. Use: a triagem sugere urgência, providência, projeto e "descartável" nos itens novos (**Triagem**); **IA → Pedir ao TARS** monta planos que você aprova; **IA → Prompts agendados** roda textos seus numa recorrência e devolve notas; **IA → Benchmark** compara modelos com casos inventados.
+
+Nada disso funciona sem a chave, e com a IA desligada o TARS é o mesmo de antes.

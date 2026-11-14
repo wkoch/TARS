@@ -134,7 +134,7 @@ func (c *Cliente) chamarComFerramentas(ctx context.Context, modelo string, msgs 
 		return nil, errors.New("o Jev não gera texto nem chama ferramentas; use um modelo forte")
 	}
 	corpo := map[string]any{
-		"model": modelo, "messages": msgs, "temperature": 0.2, "max_tokens": 1500,
+		"model": modelo, "messages": msgs, "max_tokens": 1500,
 		"tools": catalogo(), "tool_choice": "auto",
 		"provider": provedorRetencaoZero(), "usage": map[string]any{"include": true},
 	}

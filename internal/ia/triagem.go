@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // ProjetoCand é um projeto ativo que a IA pode sugerir.
@@ -36,6 +37,7 @@ type SugestaoIA struct {
 	TemPrazo               float64 // 0 a 1
 	Modelo                 string
 	CustoUSD               float64
+	Duracao                time.Duration
 }
 
 var acoes = []struct{ Chave, Desc string }{
@@ -118,10 +120,17 @@ func probEscolhida(r Resp) float64 {
 // Triar pergunta ao modelo de decisões (Jev) e interpreta as respostas com os limiares da
 // configuração. Confiança baixa vira "sem opinião": o campo fica vazio.
 func (c *Cliente) Triar(ctx context.Context, modelo string, e EntradaTriagem) (*SugestaoIA, error) {
+	return c.triar(ctx, "triagem", modelo, e)
+}
+
+func (c *Cliente) triar(ctx context.Context, finalidade, modelo string, e EntradaTriagem) (*SugestaoIA, error) {
 	cfg := c.cfg()
 	max := int(numCfg(cfg, "ia.contexto_max", 8000))
-	itemID := e.ItemID
-	r, err := c.Decidir(ctx, "triagem", modelo, []string{montarEstado(e, max)}, perguntasTriagem(e), &itemID)
+	var itemID *int64 // sem item (benchmark): a chamada é registrada sem ligar a nenhum item
+	if e.ItemID > 0 {
+		itemID = &e.ItemID
+	}
+	r, err := c.Decidir(ctx, finalidade, modelo, []string{montarEstado(e, max)}, perguntasTriagem(e), itemID)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +141,7 @@ func (c *Cliente) Triar(ctx context.Context, modelo string, e EntradaTriagem) (*
 	acaoProb := numCfg(cfg, "ia.acao_prob_min", 0.6)
 	projCabe := numCfg(cfg, "ia.projeto_cabe_min", 0.4)
 	projProb := numCfg(cfg, "ia.projeto_prob_min", 0.8)
-	s := &SugestaoIA{Modelo: r.Modelo, CustoUSD: r.CustoUSD}
+	s := &SugestaoIA{Modelo: r.Modelo, CustoUSD: r.CustoUSD, Duracao: r.Duracao}
 	if u := r.Respostas["urgencia"]; u.Score != nil {
 		v := *u.Score / 4
 		if v < 0 {

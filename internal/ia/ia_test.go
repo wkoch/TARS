@@ -285,3 +285,74 @@ func TestDecidirValidaFormato(t *testing.T) {
 		t.Fatal("devia registrar json_invalido")
 	}
 }
+
+func TestReservaSoSeConfiguradaESemFicarMaisCara(t *testing.T) {
+	const modeloReserva = "~anthropic/claude-sonnet-latest"
+	chamadas := map[string]int{}
+	rt := falso(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path == CaminhoModelos {
+			return resp(200, `{"data":[{"id":"~anthropic/claude-haiku-latest","pricing":{"prompt":"0.0000001","completion":"0.0000005"}},{"id":"~anthropic/claude-sonnet-latest","pricing":{"prompt":"0.000002","completion":"0.00001"}},{"id":"google/gemini-3.8-flash","pricing":{"prompt":"0.0000008","completion":"0.000004"}}]}`), nil
+		}
+		b, _ := io.ReadAll(r.Body)
+		var corpo map[string]any
+		json.Unmarshal(b, &corpo)
+		m := corpo["model"].(string)
+		chamadas[m]++
+		if m == modeloOK {
+			return resp(500, `{"error":"caiu"}`), nil
+		}
+		return resp(200, respChat), nil
+	})
+	cache := cachePrecos
+	cachePrecos = nil
+	defer func() { cachePrecos = cache }()
+	c := novo(t, rt)
+	c.UsarEsperas(nil)
+	p := Pedido{Finalidade: "teste", Modelo: modeloOK, Usuario: "x"}
+	// Sem reserva configurada: falha, e a falha fica registrada para a faixa.
+	if _, err := c.Chat(context.Background(), p); err == nil || chamadas[modeloReserva] != 0 {
+		t.Fatalf("sem reserva: %v %v", err, chamadas)
+	}
+	if a := c.Aviso(); a == nil || a.Tipo != "falha" {
+		t.Fatalf("a falha aparece na faixa: %+v", a)
+	}
+	// Reserva mais cara (sonnet > haiku): recusada por padrão.
+	dados.GravarConfig(c.db, map[string]string{"ia.fallback_modelo": modeloReserva})
+	if _, err := c.Chat(context.Background(), p); err == nil || chamadas[modeloReserva] != 0 {
+		t.Fatalf("reserva mais cara não entra: %v %v", err, chamadas)
+	}
+	// Liberada pelo dono: entra, e a resposta diz que foi a reserva.
+	dados.GravarConfig(c.db, map[string]string{"ia.fallback_mais_caro": "true"})
+	r, err := c.Chat(context.Background(), p)
+	if err != nil || !r.Reserva || chamadas[modeloReserva] != 1 {
+		t.Fatalf("liberada: %v %+v %v", err, r, chamadas)
+	}
+	// Mais barata que o principal: entra sem liberação (principal = sonnet, reserva = flash).
+	dados.GravarConfig(c.db, map[string]string{"ia.fallback_mais_caro": "false", "ia.fallback_modelo": "google/gemini-3.8-flash"})
+	c.registrar("x", "x", "", usoResp{}, 0, "ok", "", nil, nil)
+	rt2 := novo(t, falso(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path == CaminhoModelos {
+			return resp(200, `{"data":[{"id":"~anthropic/claude-sonnet-latest","pricing":{"prompt":"0.000002","completion":"0.00001"}},{"id":"google/gemini-3.8-flash","pricing":{"prompt":"0.0000008","completion":"0.000004"}}]}`), nil
+		}
+		b, _ := io.ReadAll(r.Body)
+		var corpo map[string]any
+		json.Unmarshal(b, &corpo)
+		if corpo["model"] == "~anthropic/claude-sonnet-latest" {
+			return resp(500, `{"error":"caiu"}`), nil
+		}
+		return resp(200, respChat), nil
+	}))
+	rt2.UsarEsperas(nil)
+	cachePrecos = nil
+	dados.GravarConfig(rt2.db, map[string]string{"ia.fallback_modelo": "google/gemini-3.8-flash"})
+	r2, err := rt2.Chat(context.Background(), Pedido{Finalidade: "teste", Modelo: "~anthropic/claude-sonnet-latest", Usuario: "x"})
+	if err != nil || !r2.Reserva {
+		t.Fatalf("reserva mais barata: %v %+v", err, r2)
+	}
+	// Teto não aciona a reserva.
+	dados.GravarConfig(rt2.db, map[string]string{"ia.teto_dia_usd": "0.000001"})
+	rt2.registrar("t", modeloOK, "x", usoResp{Cost: 1}, 0, "ok", "", nil, nil)
+	if _, err := rt2.Chat(context.Background(), Pedido{Finalidade: "prompt", Modelo: "~anthropic/claude-sonnet-latest", Usuario: "x"}); !errors.Is(err, ErrTeto) {
+		t.Fatalf("teto: %v", err)
+	}
+}

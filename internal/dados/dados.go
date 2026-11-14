@@ -183,6 +183,9 @@ var configPadrao = [][2]string{
 	{"ia.projeto_prob_min", "0.8"},
 	{"ia.confianca_min", "0.3"},
 	{"ia.contexto_max", "8000"},
+	{"ia.fallback_modelo", ""},
+	{"ia.fallback_mais_caro", "false"},
+	{"ia.teto_benchmark_usd", "2.00"},
 }
 
 func fatiar(sql string) []string {

@@ -2,6 +2,7 @@ package ia
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -138,4 +139,20 @@ func TestRealAgenteProjetosDosItensSoltos(t *testing.T) {
 	if projs != 0 {
 		t.Fatal("nada pode ter sido executado")
 	}
+}
+
+func TestRealBenchmarkDeTodosOsModelos(t *testing.T) {
+	c := clienteReal(t)
+	ctx, cancelar := context.WithTimeout(context.Background(), 12*time.Minute)
+	defer cancelar()
+	var gasto float64
+	for _, m := range Aprovados(c.cfg()) {
+		r := c.AvaliarTriagem(ctx, m, 2.0, &gasto)
+		t.Logf("%-38s acerto %3.0f%%  inválidas %2d/%d  p50 %5dms p95 %5dms  US$/mil %.4f  campos %v", m, r.Acerto*100, r.Invalidas, r.N, r.P50.Milliseconds(), r.P95.Milliseconds(), r.CustoMil, fmtCampos(r.PorCampo))
+	}
+	t.Logf("gasto total US$ %.4f", gasto)
+}
+
+func fmtCampos(m map[string]float64) string {
+	return fmt.Sprintf("urg %.0f%% acao %.0f%% proj %.0f%% desc %.0f%% prazo %.0f%%", m["urgencia"]*100, m["acao"]*100, m["projeto"]*100, m["descartavel"]*100, m["prazo"]*100)
 }
