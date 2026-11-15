@@ -3,6 +3,7 @@ package web
 // Testes da spec-interface (Folhinha), etapas 1–10.
 
 import (
+	"context"
 	"fmt"
 	"net/http/httptest"
 	"net/url"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"tars/internal/dados"
+	"tars/internal/fonte/imap"
 	"tars/internal/itens"
 	webfs "tars/web"
 )
@@ -383,5 +385,46 @@ func TestPrazosHojeSeparaVencidos(t *testing.T) {
 		if v.Classe != "vencido" {
 			t.Fatalf("vencido com classe %q", v.Classe)
 		}
+	}
+}
+
+// Mudar o estado pela Entrada devolve o endereço de desfazer; ele volta o item.
+func TestDesfazerEstadoPeloAviso(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"Desfazível"}}, false)
+	var id int64
+	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
+	_, _ = s.db.Exec(`UPDATE item SET estado = 'novo'`)
+	w := chama(t, s, "POST", fmt.Sprintf("/item/%d/estado", id), url.Values{"estado": {"descartado"}}, true)
+	d := w.Header().Get("X-Desfazer")
+	if !strings.HasPrefix(d, fmt.Sprintf("/item/%d/desfazer?evento=", id)) {
+		t.Fatalf("X-Desfazer = %q", d)
+	}
+	if w := chama(t, s, "POST", d, url.Values{}, true); w.Code != 204 {
+		t.Fatalf("desfazer = %d %s", w.Code, w.Body.String())
+	}
+	var estado string
+	_ = s.db.QueryRow(`SELECT estado FROM item WHERE id = ?`, id).Scan(&estado)
+	if estado != "novo" {
+		t.Fatalf("estado = %q", estado)
+	}
+	if w := chama(t, s, "POST", d, url.Values{}, true); w.Code != 409 {
+		t.Fatalf("segundo desfazer = %d", w.Code)
+	}
+}
+
+// O desfazer de e-mail só aceita números de operação e repassa o erro.
+func TestDesfazerEmailRota(t *testing.T) {
+	s := servidorFluxo(t)
+	var recebidas []int64
+	s.desfazerEmail = func(_ context.Context, ops []int64) (*imap.Resultado, error) {
+		recebidas = ops
+		return &imap.Resultado{Movidos: 1}, nil
+	}
+	if w := chama(t, s, "POST", "/triagem/email/desfazer?ops=3,4", url.Values{}, true); w.Code != 204 || len(recebidas) != 2 {
+		t.Fatalf("desfazer = %d %v", w.Code, recebidas)
+	}
+	if w := chama(t, s, "POST", "/triagem/email/desfazer?ops=x", url.Values{}, true); w.Code != 400 {
+		t.Fatalf("ops inválidas = %d", w.Code)
 	}
 }

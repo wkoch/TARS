@@ -18,10 +18,13 @@ import (
 	"fmt"
 	"log/slog"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	gimap "github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapclient"
 
 	"tars/internal/dados"
 	"tars/internal/itens"
@@ -39,8 +42,16 @@ type Escritor interface {
 	TemMove() (bool, error)
 	PastaLixeira(nomeConfigurado string) (string, error)
 	SelecionarParaMover(pasta string) (uidValidity uint32, err error)
-	Mover(uids []uint32, destino string) error
+	Mover(uids []uint32, destino string) (Movidos, error)
 	Fechar() error
+}
+
+// Movidos é o que o servidor informou sobre um MOVE (COPYUID, com UIDPLUS):
+// a UIDVALIDITY do destino e o UID novo de cada mensagem. Vazio quando o
+// servidor não informa; aí o desfazer não é oferecido.
+type Movidos struct {
+	UIDValidity uint32
+	Novos       map[uint32]uint32 // UID na origem → UID no destino
 }
 
 // abrirEscritor abre a conexão de escrita; os testes a trocam por uma falsa.
@@ -104,15 +115,38 @@ func (e *escritorReal) SelecionarParaMover(pasta string) (uint32, error) {
 	return d.UIDValidity, nil
 }
 
-func (e *escritorReal) Mover(uids []uint32, destino string) error {
+func (e *escritorReal) Mover(uids []uint32, destino string) (Movidos, error) {
 	var set gimap.UIDSet
 	for _, u := range uids {
 		set.AddNum(gimap.UID(u))
 	}
-	if _, err := e.cl.c.Move(set, destino).Wait(); err != nil {
-		return fmt.Errorf("mover: %w", err)
+	d, err := e.cl.c.Move(set, destino).Wait()
+	if err != nil {
+		return Movidos{}, fmt.Errorf("mover: %w", err)
 	}
-	return nil
+	return movidosDe(d), nil
+}
+
+// movidosDe casa origem e destino na ordem do COPYUID (RFC 4315).
+func movidosDe(d *imapclient.MoveData) Movidos {
+	if d == nil || d.SourceUIDs == nil || d.DestUIDs == nil {
+		return Movidos{}
+	}
+	orig, ok1 := d.SourceUIDs.(gimap.UIDSet)
+	dest, ok2 := d.DestUIDs.(gimap.UIDSet)
+	if !ok1 || !ok2 {
+		return Movidos{}
+	}
+	o, ok1 := orig.Nums()
+	n, ok2 := dest.Nums()
+	if !ok1 || !ok2 || len(o) != len(n) || len(o) == 0 {
+		return Movidos{}
+	}
+	m := Movidos{UIDValidity: d.UIDValidity, Novos: map[uint32]uint32{}}
+	for i := range o {
+		m.Novos[uint32(o[i])] = uint32(n[i])
+	}
+	return m
 }
 
 func (e *escritorReal) Fechar() error { return e.cl.Fechar() }
@@ -124,6 +158,9 @@ type Resultado struct {
 	Itens     int
 	Ignorados int
 	Falhas    []string
+	// Operacoes são os registros que podem ser desfeitos (o servidor informou
+	// para onde cada mensagem foi).
+	Operacoes []int64
 }
 
 type msgAlvo struct {
@@ -292,7 +329,8 @@ func moverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 				return res, fmt.Errorf("mensagens marcadas como lidas; registro local incompleto: %w", err)
 			}
 		}
-		if err := e.Mover(uids, destino); err != nil {
+		mv, err := e.Mover(uids, destino)
+		if err != nil {
 			mensagem := "Resultado do MOVE incerto; confira o Expresso. "
 			if acao == "arquivar" {
 				mensagem = "Mensagens marcadas como lidas. " + mensagem
@@ -300,7 +338,8 @@ func moverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 			res.Falhas = append(res.Falhas, mensagem+err.Error())
 			return res, nil
 		}
-		if _, err := db.Exec(`UPDATE lixeira_operacao SET estado='movida' WHERE id=?`, opID); err != nil {
+		volta := voltaDe(msgs, mv)
+		if _, err := db.Exec(`UPDATE lixeira_operacao SET estado='movida', volta=? WHERE id=?`, volta, opID); err != nil {
 			res.Falhas = append(res.Falhas, "Servidor alterado; registro local incompleto. Confira o Expresso antes de repetir.")
 			return res, err
 		}
@@ -311,6 +350,9 @@ func moverItens(ctx context.Context, db *sql.DB, log *slog.Logger, itemIDs []int
 		}
 		res.Movidos += len(msgs)
 		res.Itens += n
+		if volta != "" {
+			res.Operacoes = append(res.Operacoes, opID)
+		}
 	}
 	if log != nil {
 		log.Info("lixeira", "movidos", res.Movidos, "itens", res.Itens, "destino", destino, "falhas", len(res.Falhas))
@@ -569,4 +611,185 @@ func ConfirmarResultadoLixeira(db *sql.DB, id int64, movida bool, contagem int) 
 		return ReconciliarLixeira(db)
 	}
 	return nil
+}
+
+// voltaOp guarda, por mensagem, o UID que ela ganhou no destino do MOVE.
+type voltaOp struct {
+	UIDValidity uint32            `json:"uidvalidity"`
+	UIDs        map[string]uint32 `json:"uids"` // id do e-mail → UID no destino
+}
+
+// voltaDe só devolve algo quando o servidor informou o destino de todas.
+func voltaDe(msgs []msgAlvo, mv Movidos) string {
+	if mv.UIDValidity == 0 || len(mv.Novos) == 0 {
+		return ""
+	}
+	v := voltaOp{UIDValidity: mv.UIDValidity, UIDs: map[string]uint32{}}
+	for _, m := range msgs {
+		n, ok := mv.Novos[m.UID]
+		if !ok {
+			return ""
+		}
+		v.UIDs[strconv.FormatInt(m.EmailID, 10)] = n
+	}
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+type opDesfazer struct {
+	id                    int64
+	destino, acao, criado string
+	alvos                 []msgAlvo
+	volta                 voltaOp
+}
+
+// DesfazerMovimento devolve à pasta de origem as mensagens de operações
+// recentes (decisão do dono em 15/11/2026). Só operações concluídas há menos
+// de itens.JanelaDesfazer, ainda não desfeitas e com o UID de destino de cada
+// mensagem guardado. O destino do MOVE é sempre a pasta de onde a mensagem
+// saiu, registrada na operação. O \Seen acrescentado ao arquivar continua:
+// nenhuma flag é retirada.
+func DesfazerMovimento(ctx context.Context, db *sql.DB, log *slog.Logger, ops []int64) (*Resultado, error) {
+	movimentacaoMu.Lock()
+	defer movimentacaoMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	cfg, err := dados.ObterConfig(db)
+	if err != nil {
+		return nil, err
+	}
+	if !Ativa(cfg) {
+		return nil, fmt.Errorf("as ações de e-mail estão desligadas em Configuração → E-mail")
+	}
+	var lista []opDesfazer
+	for _, id := range ops {
+		var o opDesfazer
+		var alvos, volta, estado string
+		var desfeita int
+		o.id = id
+		err := db.QueryRow(`SELECT destino, acao, criado_em, alvos, volta, estado, desfeita FROM lixeira_operacao WHERE id=?`, id).
+			Scan(&o.destino, &o.acao, &o.criado, &alvos, &volta, &estado, &desfeita)
+		if err != nil {
+			return nil, fmt.Errorf("ação de e-mail não encontrada")
+		}
+		if estado != "concluida" || desfeita == 1 || volta == "" {
+			return nil, fmt.Errorf("essa ação de e-mail não pode mais ser desfeita")
+		}
+		quando, err := time.Parse(time.RFC3339, o.criado)
+		if err != nil || time.Since(quando) > itens.JanelaDesfazer {
+			return nil, fmt.Errorf("passou o tempo de desfazer")
+		}
+		if json.Unmarshal([]byte(alvos), &o.alvos) != nil || json.Unmarshal([]byte(volta), &o.volta) != nil || len(o.alvos) == 0 {
+			return nil, fmt.Errorf("registro da ação incompleto")
+		}
+		for _, a := range o.alvos {
+			if _, ok := o.volta.UIDs[strconv.FormatInt(a.EmailID, 10)]; !ok || a.Pasta != o.alvos[0].Pasta {
+				return nil, fmt.Errorf("registro da ação incompleto")
+			}
+		}
+		lista = append(lista, o)
+	}
+	if len(lista) == 0 {
+		return nil, fmt.Errorf("nada para desfazer")
+	}
+	e, err := abrirEscritor(cfg)
+	if err != nil {
+		return nil, err
+	}
+	defer e.Fechar()
+	ok, err := e.TemMove()
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, fmt.Errorf("o servidor não oferece o comando MOVE; nada foi movido")
+	}
+	res := &Resultado{}
+	for _, o := range lista {
+		pastaOrigem := o.alvos[0].Pasta
+		res.Destino = pastaOrigem
+		uv, err := e.SelecionarParaMover(o.destino)
+		if err != nil {
+			res.Falhas = append(res.Falhas, err.Error())
+			continue
+		}
+		if uv != o.volta.UIDValidity {
+			res.Falhas = append(res.Falhas, fmt.Sprintf("%s: a numeração da pasta mudou; devolva a mensagem pelo Expresso", o.destino))
+			continue
+		}
+		uids := make([]uint32, 0, len(o.alvos))
+		for _, a := range o.alvos {
+			uids = append(uids, o.volta.UIDs[strconv.FormatInt(a.EmailID, 10)])
+		}
+		marca, err := db.Exec(`UPDATE lixeira_operacao SET desfeita=1 WHERE id=? AND desfeita=0`, o.id)
+		if err != nil {
+			return res, err
+		}
+		if n, _ := marca.RowsAffected(); n != 1 {
+			continue
+		}
+		mv, err := e.Mover(uids, pastaOrigem)
+		if err != nil {
+			res.Falhas = append(res.Falhas, "Resultado da devolução incerto; confira o Expresso. "+err.Error())
+			return res, nil
+		}
+		n, aviso, err := registrarDevolvidas(db, o, uids, mv)
+		if err != nil {
+			res.Falhas = append(res.Falhas, "Mensagens devolvidas; registro local incompleto. A próxima sincronização traz a conversa de volta.")
+			return res, err
+		}
+		if aviso != "" {
+			res.Falhas = append(res.Falhas, aviso)
+		}
+		res.Movidos += len(o.alvos)
+		res.Itens += n
+	}
+	if log != nil {
+		log.Info("desfazer e-mail", "devolvidos", res.Movidos, "itens", res.Itens, "falhas", len(res.Falhas))
+	}
+	return res, nil
+}
+
+// registrarDevolvidas reabre os e-mails com o UID novo na pasta de origem e
+// desfaz a mudança de estado que a ação provocou no item.
+func registrarDevolvidas(db *sql.DB, o opDesfazer, uidsDestino []uint32, mv Movidos) (int, string, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return 0, "", err
+	}
+	defer tx.Rollback()
+	aviso := ""
+	tocados := map[int64]bool{}
+	for i, a := range o.alvos {
+		novo, ok := mv.Novos[uidsDestino[i]]
+		b, _ := json.Marshal(map[string]any{"pasta": a.Pasta, "de": o.destino, "op": o.id})
+		if !ok || mv.UIDValidity == 0 {
+			// Sem o número novo, a sincronização traz a mensagem como nova.
+			aviso = "O servidor não informou o novo número da mensagem; ela volta na próxima sincronização."
+		} else if _, err := tx.Exec(`UPDATE email SET uidvalidity=?, uid=?, removido=0 WHERE id=?`, mv.UIDValidity, novo, a.EmailID); err != nil {
+			return 0, "", err
+		}
+		if err := dados.RegistrarEvento(tx, "email_devolvido", &a.ItemID, nil, o.destino, a.Pasta, "usuario", string(b)); err != nil {
+			return 0, "", err
+		}
+		tocados[a.ItemID] = true
+	}
+	n := 0
+	for id := range tocados {
+		var ev int64
+		var origem, dadosEv, em string
+		err := tx.QueryRow(`SELECT id, origem, dados, em FROM evento WHERE item_id=? AND tipo='estado' ORDER BY id DESC LIMIT 1`, id).Scan(&ev, &origem, &dadosEv, &em)
+		if err != nil || origem != "usuario" || em < o.criado {
+			continue
+		}
+		var info map[string]any
+		if json.Unmarshal([]byte(dadosEv), &info) != nil || info["motivo"] != o.acao {
+			continue
+		}
+		if err := itens.DesfazerTx(tx, db, id, ev); err == nil {
+			n++
+		}
+	}
+	return n, aviso, tx.Commit()
 }

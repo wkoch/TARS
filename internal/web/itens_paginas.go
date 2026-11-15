@@ -236,6 +236,9 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if ev := rep.UltimaMudanca(id); ev != 0 {
+		w.Header().Set("X-Desfazer", fmt.Sprintf("/item/%d/desfazer?evento=%d", id, ev))
+	}
 	if HX(r) {
 		aba := r.URL.Query().Get("aba")
 		dono := r.URL.Query().Get("dono")
@@ -903,4 +906,23 @@ func (s *Servidor) buscaPaleta(w http.ResponseWriter, termo string) {
 // escaparLike protege % e _ de um termo usado em LIKE com ESCAPE '\'.
 func escaparLike(t string) string {
 	return strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(t)
+}
+
+// itemDesfazer volta a última mudança de estado do item (aviso "Desfazer").
+func (s *Servidor) itemDesfazer(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "item inválido", http.StatusBadRequest)
+		return
+	}
+	ev, err := strconv.ParseInt(r.URL.Query().Get("evento"), 10, 64)
+	if err != nil {
+		http.Error(w, "mudança inválida", http.StatusBadRequest)
+		return
+	}
+	if err := itens.Novo(s.db).Desfazer(id, ev); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

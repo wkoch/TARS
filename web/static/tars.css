@@ -1175,3 +1175,9 @@ body.painel .marca{color:var(--barra-tinta)}
 .vencidos[open]>summary .ic{transform:rotate(180deg)}
 .n-venc{display:inline-grid;place-items:center;min-width:1.5rem;height:1.375rem;padding:0 .4rem;border-radius:999px;background:var(--vermelho-suave);color:var(--vermelho);font-variant-numeric:tabular-nums}
 .vencidos .vazio-mini{font-size:.75rem;color:var(--tinta-2);margin:.25rem 0 0}
+/* Aviso com Desfazer: o botão só existe enquanto o aviso está à vista */
+.aviso-toast:not(.visivel){visibility:hidden;transition:transform var(--t-medio) var(--sair),visibility 0s linear var(--t-medio)}
+.aviso-toast.com-acao{display:flex;align-items:center;gap:1rem;pointer-events:auto}
+.aviso-toast.com-acao>span{flex:1;min-width:0}
+.aviso-toast .btn{flex:none;background:transparent;color:inherit;border-color:currentColor}
+.aviso-toast .btn:hover{background:rgb(255 255 255 / .12)}

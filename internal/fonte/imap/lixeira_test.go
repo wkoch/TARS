@@ -48,6 +48,10 @@ type escritorFalso struct {
 	pastaAtual   string
 	fechado      bool
 	erroMover    error
+	copyuid      bool            // o servidor informa o UID novo (UIDPLUS)
+	origens      map[string]bool // pastas aceitas como destino ao desfazer
+	proximo      uint32
+	destinos     []string
 }
 
 func (e *escritorFalso) TemMove() (bool, error) { return e.move, nil }
@@ -59,18 +63,27 @@ func (e *escritorFalso) SelecionarParaMover(p string) (uint32, error) {
 	e.pastaAtual = p
 	return e.uidvalidity[p], nil
 }
-func (e *escritorFalso) Mover(uids []uint32, destino string) error {
+func (e *escritorFalso) Mover(uids []uint32, destino string) (Movidos, error) {
 	if e.erroMover != nil {
-		return e.erroMover
+		return Movidos{}, e.erroMover
 	}
-	if destino != e.lixeira {
-		return fmt.Errorf("destino errado: %s", destino)
+	if destino != e.lixeira && !e.origens[destino] {
+		return Movidos{}, fmt.Errorf("destino errado: %s", destino)
 	}
 	if e.movidos == nil {
 		e.movidos = map[string][]uint32{}
 	}
 	e.movidos[e.pastaAtual] = append(e.movidos[e.pastaAtual], uids...)
-	return nil
+	e.destinos = append(e.destinos, destino)
+	if !e.copyuid {
+		return Movidos{}, nil
+	}
+	m := Movidos{UIDValidity: e.uidvalidity[destino], Novos: map[uint32]uint32{}}
+	for _, u := range uids {
+		e.proximo++
+		m.Novos[u] = 1000 + e.proximo
+	}
+	return m, nil
 }
 func (e *escritorFalso) Fechar() error { e.fechado = true; return nil }
 

@@ -50,6 +50,7 @@ type Servidor struct {
 	moverLixeira   func(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error)
 	testarLixeira  func() (string, error)
 	organizarEmail func(ctx context.Context, ids []int64, assinatura, acao string) (*imap.Resultado, error)
+	desfazerEmail  func(ctx context.Context, ops []int64) (*imap.Resultado, error)
 	lixeiraChave   []byte
 }
 
@@ -157,6 +158,9 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		return imap.OrganizarItens(ctx, s.db, s.log, ids, assinatura, acao)
 	}
 	s.testarLixeira = func() (string, error) { return imap.TestarLixeira(s.db) }
+	s.desfazerEmail = func(ctx context.Context, ops []int64) (*imap.Resultado, error) {
+		return imap.DesfazerMovimento(ctx, s.db, s.log, ops)
+	}
 	s.rotas()
 	return s, nil
 }

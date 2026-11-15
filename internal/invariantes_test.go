@@ -460,6 +460,42 @@ func TestLixeiraEhAUnicaExcecao(t *testing.T) {
 	}
 }
 
+// Regra 2, o desfazer de e-mail (decisão do dono em 15/11/2026): o único
+// outro MOVE devolve a mensagem à pasta de onde ela saiu, dentro da janela de
+// desfazer, depois de checar ativação e MOVE. Fora disso, só a ação aprovada.
+func TestDesfazerEmailSoDevolveAOrigem(t *testing.T) {
+	const alvo = "internal/fonte/imap/lixeira.go"
+	for _, arq := range listarGo(t) {
+		if !strings.HasSuffix(filepath.ToSlash(arq), alvo) {
+			continue
+		}
+		c := codigoSemComentarios(conteudo(t, arq))
+		if n := strings.Count(c, "e.Mover("); n != 2 {
+			t.Fatalf("%s: queria e.Mover só na ação aprovada e no desfazer, há %d", arq, n)
+		}
+		i := strings.Index(c, "func DesfazerMovimento(")
+		if i < 0 {
+			t.Fatalf("%s: DesfazerMovimento não encontrado", arq)
+		}
+		corpo := c[i:]
+		if j := strings.Index(corpo[1:], "\nfunc "); j >= 0 {
+			corpo = corpo[:j+1]
+		}
+		pAtiva, pJanela, pTem, pMover := strings.Index(corpo, "Ativa(cfg)"), strings.Index(corpo, "itens.JanelaDesfazer"), strings.Index(corpo, "TemMove()"), strings.Index(corpo, "e.Mover(uids, pastaOrigem)")
+		if pAtiva < 0 || pJanela < 0 || pTem < 0 || pMover < 0 || !(pAtiva < pTem && pJanela < pTem && pTem < pMover) {
+			t.Errorf("%s: o desfazer tem de checar ativação, janela e MOVE antes de devolver à origem", arq)
+		}
+		if !strings.Contains(corpo, "pastaOrigem := o.alvos[0].Pasta") || strings.Count(corpo, "pastaOrigem =") != 0 {
+			t.Errorf("%s: o destino do desfazer tem de ser a pasta de origem registrada na operação", arq)
+		}
+		if !strings.Contains(corpo, "desfeita=1 WHERE id=? AND desfeita=0") {
+			t.Errorf("%s: o desfazer tem de marcar a operação antes de mover, para não repetir", arq)
+		}
+		return
+	}
+	t.Fatal("lixeira.go não encontrado")
+}
+
 func TestComandosExternosRestritos(t *testing.T) {
 	for _, arq := range listarGo(t) {
 		c := codigoSemComentarios(conteudo(t, arq))

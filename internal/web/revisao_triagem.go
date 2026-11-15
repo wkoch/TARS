@@ -202,5 +202,42 @@ func (s *Servidor) triagemEmailAcao(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, voltaSegura(r, "/triagem"), 303)
 		return
 	}
-	respostaLixeiraJSON(w, 200, map[string]any{"movidos": res.Movidos, "itens": res.Itens, "ignorados": res.Ignorados, "acao": acao})
+	resposta := map[string]any{"movidos": res.Movidos, "itens": res.Itens, "ignorados": res.Ignorados, "acao": acao}
+	if len(res.Operacoes) > 0 {
+		ops := make([]string, len(res.Operacoes))
+		for i, o := range res.Operacoes {
+			ops[i] = strconv.FormatInt(o, 10)
+		}
+		resposta["desfazer"] = "/triagem/email/desfazer?ops=" + strings.Join(ops, ",")
+	}
+	respostaLixeiraJSON(w, 200, resposta)
+}
+
+// triagemEmailDesfazer devolve à caixa as mensagens de uma ação recente.
+func (s *Servidor) triagemEmailDesfazer(w http.ResponseWriter, r *http.Request) {
+	var ops []int64
+	for _, p := range strings.Split(r.URL.Query().Get("ops"), ",") {
+		id, err := strconv.ParseInt(strings.TrimSpace(p), 10, 64)
+		if err != nil {
+			http.Error(w, "ação inválida", http.StatusBadRequest)
+			return
+		}
+		ops = append(ops, id)
+	}
+	if len(ops) == 0 || len(ops) > 10 {
+		http.Error(w, "ação inválida", http.StatusBadRequest)
+		return
+	}
+	ctx, cancelar := context.WithTimeout(r.Context(), 120*time.Second)
+	defer cancelar()
+	res, err := s.desfazerEmail(ctx, ops)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	if len(res.Falhas) > 0 {
+		http.Error(w, strings.Join(res.Falhas, " "), http.StatusBadGateway)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

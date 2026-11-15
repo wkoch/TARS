@@ -8,7 +8,8 @@
  <div class="acoes-item">
   <button class="btn tinta" type="button" data-copiar="nums-{{.ID}}">Copiar números</button>
   <button class="btn" type="button" hx-post="/faxina/foco" hx-vals='{"lote":"{{.ID}}"}' hx-swap="outerHTML">Pôr no foco</button>
-  {{if .Descartar}}<button class="btn leve" type="button" hx-post="/faxina/descartar" hx-swap="outerHTML">Descartar todos</button>{{end}}
+  {{if .Descartar}}<span id="faxina-descartar-{{.ID}}"><button class="btn" type="button" popovertarget="pop-descartar-{{.ID}}">Descartar os {{.Contagem}}</button>
+  <div popover id="pop-descartar-{{.ID}}"><div class="pop-form"><p>Descartar os {{.Contagem}} e-mails antigos no TARS? Eles saem das listas; nada muda no Expresso.</p><div class="form-linha"><button class="btn tinta" type="button" hx-post="/faxina/descartar" hx-target="#faxina-descartar-{{.ID}}" hx-swap="outerHTML">Descartar os {{.Contagem}}</button><button class="btn leve" type="button" popovertarget="pop-descartar-{{.ID}}" popovertargetaction="hide">Cancelar</button></div></div></div></span>{{end}}
  </div>
 </article>
 {{else}}

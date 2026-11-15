@@ -393,7 +393,8 @@ document.addEventListener('submit', async function(ev) {
     var texto = res.acao === 'arquivar' ? 'E-mail arquivado e marcado como lido.' : res.acao === 'spam' ? 'E-mail movido para spam.' : 'E-mail movido para a Lixeira.';
     if (!res.itens) texto = res.movidos ? 'Mensagens movidas. A conversa ainda tem mensagens na Triagem.' : 'Nenhuma mensagem foi movida.';
     await atualizarTriagem(indice, res.itens ? null : form.dataset.itemId);
-    recadoLixeira(texto, false);
+    if (res.desfazer) avisar(texto, { url: res.desfazer, item: form.dataset.itemId, voltou: 'E-mail de volta à caixa de entrada.' });
+    else recadoLixeira(texto, false);
   } catch (erro) {
     var mensagem = erro.message;
     if (erro instanceof TypeError || erro instanceof SyntaxError) mensagem = concluida ? 'A ação terminou. Atualize a lista para conferir o resultado.' : 'Não foi possível confirmar o resultado. Confira o Expresso antes de repetir.';
@@ -493,12 +494,46 @@ document.addEventListener('submit',async function(ev){
 function guardar(chave, valor) { try { if (valor) localStorage.setItem(chave, valor); else localStorage.removeItem(chave); } catch (_) { /* opcional */ } }
 var app = document.getElementById("app");
 if (app && document.documentElement.classList.contains("lateral-recolhida")) app.classList.add("recolhida");
-function avisar(texto) {
+// avisar mostra o aviso; com `desfazer` ({url, item, voltou}) ganha o botão
+// Desfazer (e Ctrl+Z) por 8 s. O servidor só aceita dentro da janela de 2 min.
+function avisar(texto, desfazer) {
   var a = document.getElementById("aviso");
   if (!a || !texto) return;
-  a.textContent = texto; a.classList.add("visivel");
-  clearTimeout(avisar.t); avisar.t = setTimeout(function () { a.classList.remove("visivel"); }, 3200);
+  a.textContent = "";
+  var s = document.createElement("span"); s.textContent = texto; a.appendChild(s);
+  avisar.desfazer = desfazer || null;
+  a.classList.toggle("com-acao", !!desfazer);
+  if (desfazer) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn peq"; b.textContent = "Desfazer";
+    b.setAttribute("aria-keyshortcuts", "Control+Z");
+    b.addEventListener("click", function () { executarDesfazer(desfazer); });
+    a.appendChild(b);
+  }
+  a.classList.add("visivel");
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(function () { a.classList.remove("visivel"); avisar.desfazer = null; }, desfazer ? 8000 : 3200);
 }
+async function executarDesfazer(d) {
+  if (!d || executarDesfazer.ocupado) return;
+  executarDesfazer.ocupado = true; avisar.desfazer = null;
+  var headers = JSON.parse(document.body.getAttribute("hx-headers") || "{}");
+  try {
+    var r = await fetch(d.url, { method: "POST", headers: headers });
+    if (r.status === 401) { location.assign("/entrar"); return; }
+    if (!r.ok) { avisar((await r.text()).trim() || "Não deu para desfazer."); return; }
+    avisar(d.voltou || "Desfeito.");
+    if (document.getElementById("lista-tri")) await atualizarTriagem(0, d.item || null);
+    else location.reload();
+  } catch (_) {
+    avisar("Não deu para confirmar o desfazer. Atualize a página.");
+  } finally { executarDesfazer.ocupado = false; }
+}
+document.addEventListener("keydown", function (ev) {
+  if (!avisar.desfazer || ev.key.toLowerCase() !== "z" || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
+  ev.preventDefault(); executarDesfazer(avisar.desfazer);
+});
 document.body.addEventListener("aviso", function (ev) { avisar(ev.detail && ev.detail.value); });
 function abrirCamada(id) {
   var d = document.getElementById(id);
@@ -577,7 +612,10 @@ document.addEventListener("htmx:afterRequest", function (ev) {
     if (ev.detail.elt.closest("[data-recarrega]") && painelURL) abrirPainel(painelURL);
   }
   var fonte = ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest("[data-aviso]");
-  if (fonte) avisar(fonte.dataset.aviso);
+  if (fonte) {
+    var url = ev.detail.xhr && ev.detail.xhr.getResponseHeader("X-Desfazer"), m = url && url.match(/^\/item\/(\d+)\/desfazer\?evento=\d+$/);
+    avisar(fonte.dataset.aviso, m ? { url: url, item: m[1] } : null);
+  }
 });
 document.addEventListener("DOMContentLoaded", function () {
   var d = document.getElementById("painel");

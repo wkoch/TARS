@@ -25,7 +25,7 @@ func (e *organizadorFalso) MarcarLidos(uids []uint32) error {
 	e.lidos = append(e.lidos, append([]uint32(nil), uids...))
 	return e.erroLido
 }
-func (e *organizadorFalso) Mover(uids []uint32, destino string) error {
+func (e *organizadorFalso) Mover(uids []uint32, destino string) (Movidos, error) {
 	e.passos = append(e.passos, "move")
 	return e.escritorFalso.Mover(uids, destino)
 }
