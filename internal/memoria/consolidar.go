@@ -161,7 +161,7 @@ func (m *Motor) extrair(ctx context.Context, conv, desde, ate int64) (int, error
 		fmt.Fprintf(&b, "[%d] (%s, %s) %s\n", l.ID, l.Tipo, l.Escopo, l.Texto)
 	}
 	b.WriteString("\nConversa:\n" + conversa)
-	resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaExtracao, Usuario: b.String(), MaxTokens: 700})
+	resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaExtracao, Usuario: b.String(), MaxTokens: 700, SemRaciocinio: true})
 	if err != nil {
 		return 0, err
 	}

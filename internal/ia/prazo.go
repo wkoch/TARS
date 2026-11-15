@@ -22,7 +22,7 @@ func (c *Cliente) completarTextoTriagem(ctx context.Context, finalidade, modelo 
 	if !extrairPrazo {
 		sistema += " Neste pedido, produza somente resumo e motivo da urgência; mantenha prazo null e prazo_trecho vazio."
 	}
-	r, err := c.Chat(ctx, Pedido{Finalidade: finalidade, Modelo: modelo, ItemID: itemPositivo(e.ItemID), MaxTokens: 500,
+	r, err := c.Chat(ctx, Pedido{Finalidade: finalidade, Modelo: modelo, ItemID: itemPositivo(e.ItemID), MaxTokens: 500, SemRaciocinio: true,
 		Sistema: sistema, Usuario: usuario,
 		Formato: map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "prazo", "strict": true, "schema": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"prazo", "prazo_trecho", "resumo", "urgencia_motivo"}, "properties": map[string]any{"prazo": map[string]any{"type": []string{"string", "null"}}, "prazo_trecho": map[string]any{"type": "string"}, "resumo": map[string]any{"type": "string"}, "urgencia_motivo": map[string]any{"type": "string"}}}}}})
 	if r != nil {

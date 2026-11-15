@@ -17,14 +17,16 @@ type Rota struct {
 	TipoLembranca string
 }
 
-// Limiares do roteador. Errar para o lado do agente custa só o modelo forte;
-// errar para o lado da consulta dá uma resposta que não é a pedida. Por isso
-// são altos. Não foram medidos com a chave real (ver docs, etapa 7).
+// Limiares do roteador, medidos com o Jev real em 15/11/2026 (16 frases,
+// metade consultas e metade pedidos que só parecem consulta). A rota sai com
+// 0,9 a 1,0 e não separa nada sozinha; quem separa é o Noul "direta": 0,70 a
+// 0,97 nas consultas e no máximo 0,55 no resto ("quanto falta para terminar
+// o projeto?"). Errar para o lado do agente custa só o modelo forte.
 const (
 	rotaMin     = 0.8
-	diretaMin   = 0.8
-	consultaMin = 0.7
-	pedidoMax   = 300 // caracteres: pedido longo é conversa
+	diretaMin   = 0.65
+	consultaMin = 0.55 // tipo errado só mostra a lista errada; o Diário conta como refeita
+	pedidoMax   = 300  // caracteres: pedido longo é conversa
 )
 
 // prefixosNota são os começos que tornam um pedido uma nota para a memória.
@@ -56,8 +58,9 @@ var perguntasRota = map[string]Pergunta{
 		"conversa": "Conversar, explicar, opinar, escrever um texto ou responder algo que pede raciocínio",
 		"lembrar":  "Guardar uma informação, preferência ou decisão para o assistente saber depois",
 	}},
-	"direta": {Tipo: "noul", Instrucoes: "Dá para responder esta mensagem só mostrando uma lista pronta dos dados, sem raciocinar nem escrever texto?",
-		Criterios: map[string]string{"true": "Uma lista dos dados basta", "false": "Precisa de raciocínio ou texto"}},
+	// Redação medida em 15/11: a anterior ("uma lista pronta basta?") dava 0,2 a 0,6 às consultas.
+	"direta": {Tipo: "noul", Instrucoes: "A mensagem só pede para ver uma lista de itens do trabalho (prazos, o que falta hoje ou o que está com outras pessoas), sem pedir opinião, explicação, conselho, texto ou alguma mudança?",
+		Criterios: map[string]string{"true": "Só pede para ver a lista", "false": "Pede também opinião, explicação, conselho, texto ou mudança"}},
 	"consulta": {Tipo: "choice", Instrucoes: "Se a mensagem for uma consulta aos dados, qual destas ela pede?", Criterios: map[string]string{
 		"vence": "O que vence ou tem prazo nos próximos dias",
 		"falta": "O que ainda falta fazer hoje, na folha do dia",

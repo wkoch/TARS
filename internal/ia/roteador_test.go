@@ -208,3 +208,42 @@ func TestBibliotecaReordenaTrechosPeloJev(t *testing.T) {
 		t.Fatalf("o modelo forte devia receber o trecho certo como [1]: %s", contexto)
 	}
 }
+
+// As extrações curtas mandam o raciocínio desligado; o resto segue a configuração.
+func TestSemRaciocinioNoPedido(t *testing.T) {
+	var corpos []string
+	cli := novo(t, falso(func(r *http.Request) (*http.Response, error) {
+		b, _ := io.ReadAll(r.Body)
+		corpos = append(corpos, string(b))
+		return resp(200, respChat), nil
+	}))
+	dados.GravarConfig(cli.db, map[string]string{"ia.raciocinio": "high"})
+	cli.Chat(context.Background(), Pedido{Finalidade: "teste", Modelo: modeloOK, Usuario: "x", SemRaciocinio: true})
+	cli.Chat(context.Background(), Pedido{Finalidade: "teste", Modelo: modeloOK, Usuario: "x"})
+	if len(corpos) != 2 || !strings.Contains(corpos[0], `"reasoning":{"enabled":false}`) || !strings.Contains(corpos[1], `"reasoning":{"effort":"high"}`) {
+		t.Fatalf("raciocínio no pedido: %q", corpos)
+	}
+}
+
+// Modelo que exige raciocínio: uma nova tentativa com esforço baixo e o triplo de saída.
+func TestSemRaciocinioTentaDeNovoQuandoObrigatorio(t *testing.T) {
+	var corpos []string
+	cli := novo(t, falso(func(r *http.Request) (*http.Response, error) {
+		b, _ := io.ReadAll(r.Body)
+		corpos = append(corpos, string(b))
+		if len(corpos) == 1 {
+			return resp(400, `{"error":{"message":"Reasoning is mandatory for this endpoint and cannot be disabled.","code":400}}`), nil
+		}
+		return resp(200, respChat), nil
+	}))
+	r, err := cli.Chat(context.Background(), Pedido{Finalidade: "teste", Modelo: modeloOK, Usuario: "x", MaxTokens: 100, SemRaciocinio: true})
+	if err != nil || r.Texto != "ok" || len(corpos) != 2 {
+		t.Fatalf("%v %+v %d", err, r, len(corpos))
+	}
+	if !strings.Contains(corpos[1], `"reasoning":{"effort":"low"}`) || !strings.Contains(corpos[1], `"max_tokens":300`) {
+		t.Fatalf("segunda tentativa: %s", corpos[1])
+	}
+	if linhas(t, cli, `WHERE status='ok'`) != 1 {
+		t.Fatal("as duas tentativas são uma chamada só no registro")
+	}
+}

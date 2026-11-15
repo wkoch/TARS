@@ -4,7 +4,7 @@ A etapa 8 da [spec de memória](spec-memoria-aprendizado.md) é uma semana de us
 
 ## Antes: medir o Jev com a chave real (5 minutos, centavos)
 
-As etapas 6 e 7 só rodaram com respostas simuladas. Com uma chave descartável de limite baixo:
+**Feito em 15/11/2026**: os números e o que foi ajustado estão na etapa 8 da spec. Repita quando trocar a redação de uma pergunta ao Jev ou um modelo. Com uma chave descartável de limite baixo:
 
 ```
 TARS_OPENROUTER_TEST_KEY=sk-or-... go test ./internal/ia -run 'RealRoteador|RealBibliotecaTrechos|RealTriagemCompleta' -v

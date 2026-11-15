@@ -338,6 +338,12 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - **Preparado em 15/11/2026.** O guia é [aceite-memoria.md](aceite-memoria.md).
      - Testes com a chave real (`TestRealRoteador`, `TestRealBibliotecaTrechos`) medem os limiares da etapa 7 antes da semana.
      - O Diário passou a contar as respostas diretas do roteador e as que o dono refez em até 2 minutos. Cada resposta direta grava o evento `assistente_direto`.
+   - **Medido com a chave real em 15/11/2026** (chave descartável; cerca de US$ 0,45 em tudo).
+     - **Roteador.** A pergunta "uma lista pronta basta?" dava 0,2 a 0,6 às consultas de verdade e barrava todas. Foi trocada por "só pede para ver uma lista, sem opinião, explicação, conselho, texto ou mudança?". Agora dá 0,70 a 0,97 às consultas e no máximo 0,55 aos pedidos que só parecem consulta ("quanto falta para terminar o projeto?"). Limiares: rota 0,8, "direta" 0,65, tipo da consulta 0,55. Resultado: 19 a 20 de 21 certos, **nenhum desvio errado**. As perdidas ("o que está com a Ana?", às vezes "o que vence esta semana?") só custam o modelo forte.
+     - **Biblioteca.** O trecho que responde veio primeiro e o alheio saiu.
+     - **Triagem.** Os 3 casos passaram. Benchmark de todos os modelos: o Jev acerta 92% a US$ 0,04 por mil itens; os modelos de texto vão de 87% a 95%.
+     - **Modelo de memória.** 11 de 11 modelos aprovados no benchmark (5 casos). O mais barato, `~openai/gpt-luna-latest`, acertou 5 de 5 por US$ 0,0003 a rodada, e é o que o TARS usa sem `ia.modelo_memoria`.
+     - **Defeito achado e corrigido.** O Haiku 5.5 gastava os 500 tokens de saída raciocinando e cortava o JSON da triagem no meio. As extrações curtas com formato fixo (triagem, avaliação e todas as chamadas da memória) passaram a pedir o raciocínio desligado (`Pedido.SemRaciocinio`): JSON completo, com cerca de 60% a menos de custo. Os Gemini recusam o raciocínio desligado; para eles, o cliente tenta de novo uma vez, com esforço baixo e o triplo de saída.
    - **Falta:** a semana de uso e os números dela, a anotar aqui.
 
 ## 14. Testes que precisam existir

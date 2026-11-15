@@ -69,6 +69,13 @@ func TestRealJevDecisoes(t *testing.T) {
 
 func TestRealTriagemCompleta(t *testing.T) {
 	c := clienteReal(t)
+	dados.GravarConfig(c.db, map[string]string{"ia.modelo_forte": "~anthropic/claude-haiku-latest"})
+	// A chamada fica ligada ao item: os itens dos casos precisam existir.
+	for id := 1; id <= 3; id++ {
+		if _, err := c.db.Exec(`INSERT INTO item(id,tipo,fonte,chave_fonte,titulo,estado,entrou_em,ultimo_movimento,criado_em,atualizado_em) VALUES (?,'chamado','manual',?,'caso','novo','x','x','x','x')`, id, fmt.Sprint("real", id)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	ctx, cancelar := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancelar()
 	casos := []struct {
@@ -180,6 +187,11 @@ func TestRealRoteador(t *testing.T) {
 		{"Delegue o ofício 214 para a Marta", ""},
 		{"Abra o dia com o que for mais urgente", ""},
 		{"Me ajude a pensar em como organizar o projeto do portal", ""},
+		{"Me mostra os prazos da semana", "consulta:vence"},
+		{"O que vence esta semana e qual devo fazer primeiro?", ""},
+		{"Quanto falta para terminar o projeto do portal?", ""},
+		{"Quem eu devo cobrar primeiro?", ""},
+		{"Resuma o que aconteceu no projeto do portal esta semana", ""},
 		{"O que você acha do prazo que o fornecedor propôs?", ""},
 	}
 	ctx, cancelar := context.WithTimeout(context.Background(), 120*time.Second)

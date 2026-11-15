@@ -123,7 +123,7 @@ func (c *Cliente) ResumirConversa(ctx context.Context, anterior string, saindo [
 		}
 		fmt.Fprintf(&b, "%s: %s\n", quem, string(r))
 	}
-	resp, err := c.Chat(ctx, Pedido{Finalidade: "memoria", Modelo: c.ModeloMemoria(ctx), Sistema: sistemaResumo, Usuario: b.String(), MaxTokens: 300})
+	resp, err := c.Chat(ctx, Pedido{Finalidade: "memoria", Modelo: c.ModeloMemoria(ctx), Sistema: sistemaResumo, Usuario: b.String(), MaxTokens: 300, SemRaciocinio: true})
 	if err != nil {
 		return "", err
 	}

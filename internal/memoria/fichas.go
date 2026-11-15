@@ -450,7 +450,7 @@ func (m *Motor) atualizarFicha(ctx context.Context, projetoID int64, nome string
 		anterior = string(b)
 	}
 	usuario := "Projeto: " + nome + "\n\nFicha anterior:\n" + anterior + "\n\nNovidades:\n" + novidades
-	resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaFicha, Usuario: usuario, MaxTokens: 700})
+	resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaFicha, Usuario: usuario, MaxTokens: 700, SemRaciocinio: true})
 	if err != nil {
 		return false, err
 	}

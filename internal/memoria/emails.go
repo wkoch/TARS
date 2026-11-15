@@ -97,7 +97,7 @@ func (m *Motor) LerEmails(ctx context.Context) (int, error) {
 		validos[e.id] = e
 		b.WriteString(texto(e) + "\n\n")
 	}
-	resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaEmails, Usuario: b.String(), MaxTokens: 600})
+	resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaEmails, Usuario: b.String(), MaxTokens: 600, SemRaciocinio: true})
 	if err != nil {
 		for id := range resultado {
 			delete(resultado, id) // falhou: tenta de novo amanhã

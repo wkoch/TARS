@@ -299,7 +299,7 @@ func (m *Motor) Revisar(ctx context.Context, agora time.Time) (int, error) {
 		for _, i := range reescrever {
 			fmt.Fprintf(&b, "Par %d (%s). A: %s\nB: %s\n\n", i+1, tipo[i], pares[i].a.Texto, pares[i].b.Texto)
 		}
-		resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaRevisao, Usuario: b.String(), MaxTokens: 600})
+		resp, err := m.cli.Chat(ctx, ia.Pedido{Finalidade: "memoria", Modelo: m.cli.ModeloMemoria(ctx), Sistema: sistemaRevisao, Usuario: b.String(), MaxTokens: 600, SemRaciocinio: true})
 		if err == nil {
 			var out struct {
 				Notas []struct {

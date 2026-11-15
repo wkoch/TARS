@@ -130,6 +130,10 @@ type Pedido struct {
 	ItemID     *int64
 	PromptID   *int64
 	Formato    map[string]any
+	// SemRaciocinio desliga o raciocínio interno do modelo. Vale para as
+	// extrações curtas com formato fixo: medido em 15/11/2026, o Haiku 5.5
+	// gastava os 500 tokens de saída pensando e cortava o JSON no meio.
+	SemRaciocinio bool
 }
 
 // Resposta é o que volta de uma chamada de texto.
@@ -273,7 +277,9 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 	if p.Formato != nil {
 		corpo["response_format"] = p.Formato
 	}
-	if r := cfg["ia.raciocinio"]; r != "" {
+	if p.SemRaciocinio {
+		corpo["reasoning"] = map[string]any{"enabled": false}
+	} else if r := cfg["ia.raciocinio"]; r != "" {
 		corpo["reasoning"] = map[string]any{"effort": r}
 	}
 	var saida struct {
@@ -288,6 +294,13 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 	}
 	ini := c.agora()
 	chamadaErr := c.enviar(ctx, CaminhoChat, chave, corpo, &saida)
+	// Alguns modelos (os Gemini, medido em 15/11/2026) não aceitam o raciocínio
+	// desligado: uma nova tentativa com esforço baixo e o triplo de saída.
+	if p.SemRaciocinio && chamadaErr != nil && strings.Contains(chamadaErr.Error(), "Reasoning is mandatory") {
+		corpo["reasoning"] = map[string]any{"effort": "low"}
+		corpo["max_tokens"] = max * 3
+		chamadaErr = c.enviar(ctx, CaminhoChat, chave, corpo, &saida)
+	}
 	dur := c.agora().Sub(ini)
 	res := &Resposta{Provedor: saida.Provider, Modelo: saida.Model, TokensIn: saida.Usage.entrada(), TokensOut: saida.Usage.saida(), CustoUSD: saida.Usage.Cost, Duracao: dur}
 	status := "ok"

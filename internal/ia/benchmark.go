@@ -145,7 +145,7 @@ func (c *Cliente) triarTexto(ctx context.Context, modelo string, e EntradaTriage
 		fmt.Fprintf(&pj, "%d = %s (%s)\n", p.ID, p.Nome, p.Descricao)
 	}
 	usuario := "Projetos:\n" + pj.String() + "\n" + montarEstado(e, 8000)
-	r, err := c.Chat(ctx, Pedido{Finalidade: "avaliacao", Modelo: modelo, Sistema: sistemaTriagemTexto, Usuario: usuario, MaxTokens: 400})
+	r, err := c.Chat(ctx, Pedido{Finalidade: "avaliacao", Modelo: modelo, Sistema: sistemaTriagemTexto, Usuario: usuario, MaxTokens: 400, SemRaciocinio: true})
 	if err != nil {
 		if r != nil {
 			return Previsao{Custo: r.CustoUSD, Duracao: r.Duracao}, err

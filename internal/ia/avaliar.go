@@ -129,7 +129,7 @@ func projetosDoContexto(contexto string) []ProjetoCand {
 	return ps
 }
 func (c *Cliente) triarEstruturado(ctx context.Context, modelo string, e EntradaTriagem) (*SugestaoIA, error) {
-	r, err := c.Chat(ctx, Pedido{Finalidade: "avaliacao", Modelo: modelo, Sistema: sistemaTriagemTexto + ` Inclua prazo (AAAA-MM-DD ou null), prazo_trecho (citação literal), resumo, urgencia_motivo.`, Usuario: montarEstado(e, 8000), MaxTokens: 600})
+	r, err := c.Chat(ctx, Pedido{Finalidade: "avaliacao", Modelo: modelo, Sistema: sistemaTriagemTexto + ` Inclua prazo (AAAA-MM-DD ou null), prazo_trecho (citação literal), resumo, urgencia_motivo.`, Usuario: montarEstado(e, 8000), MaxTokens: 600, SemRaciocinio: true})
 	s := &SugestaoIA{}
 	if r != nil {
 		s.CustoUSD = r.CustoUSD

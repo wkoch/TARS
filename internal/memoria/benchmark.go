@@ -127,7 +127,7 @@ func RodarBenchmark(ctx context.Context, db *sql.DB, cli *ia.Cliente, modelos []
 				est.mu.Unlock()
 				break
 			}
-			resp, err := cli.Chat(ctx, ia.Pedido{Finalidade: "avaliacao", Modelo: m, Sistema: c.Sistema, Usuario: c.Usuario, MaxTokens: 700})
+			resp, err := cli.Chat(ctx, ia.Pedido{Finalidade: "avaliacao", Modelo: m, Sistema: c.Sistema, Usuario: c.Usuario, MaxTokens: 700, SemRaciocinio: true})
 			if resp != nil {
 				gasto += resp.CustoUSD
 				r.Custo += resp.CustoUSD
