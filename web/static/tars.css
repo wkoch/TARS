@@ -1098,3 +1098,21 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 #f-abrir .lista .linha input{margin-top:.2rem}
 #f-abrir .lista .sob,#f-abrir .lista .porque{grid-column:3}
 #f-abrir .lista .lado{grid-column:4}
+
+/* Hoje em tela larga: a folha à esquerda, a coluna de atenção ocupa o resto (sem vazio nas bordas) */
+.area main:has(.hoje-v2){max-width:110rem}
+.hoje-v2{grid-template-columns:minmax(30rem,42rem) minmax(20rem,1fr);justify-content:stretch;gap:2.5rem 3rem}
+.mini .t,#f-abrir .linha .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#f-abrir .linha .porque{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+#f-abrir .linha .sob{flex-wrap:nowrap;overflow:hidden}
+#f-abrir .linha .sob>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#f-abrir .linha .sob>.tipo,#f-abrir .linha .sob>.ref,#f-abrir .linha .sob>.prazo{flex:none}
+@media (min-width:1500px){
+  .lado-hoje:not(#f-abrir):not(.fech-lado){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:2.5rem}
+  .lado-hoje:not(#f-abrir):not(.fech-lado)>.chamada,.lado-hoje:not(#f-abrir):not(.fech-lado)>.dia-fechado{grid-column:1 / -1}
+  .lado-hoje:not(#f-abrir):not(.fech-lado)>.bloco-lado:only-of-type{grid-column:1 / -1}
+  #f-abrir .lista.sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #f-abrir .lista.sug>.item{border-right:1px solid var(--fio)}
+  #f-abrir .lista.sug>.item:nth-child(2n){border-right:0}
+}
+@media (max-width:1100px){.hoje-v2{grid-template-columns:minmax(0,1fr)}.area main:has(.hoje-v2) .pilha{max-width:42rem}}

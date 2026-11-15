@@ -1,6 +1,6 @@
 {{define "fila-linhas"}}
 {{range $i, $l := .Fila}}{{if or $.Troca (lt $i 3)}}
-<li class="fila-item"><a class="t" href="/item/{{.ID}}" data-painel>{{.Titulo}}</a>
+<li class="fila-item"><a class="t" href="/item/{{.ID}}" data-painel title="{{.Titulo}}">{{.Titulo}}</a>
 {{if $.Troca}}
 <form hx-post="/escolha/{{$.Troca}}/trocar" hx-target="body" hx-push-url="/"><input type="hidden" name="item_id" value="{{.ID}}"><button class="btn peq tinta" type="submit">Trocar por este</button></form>
 {{else}}

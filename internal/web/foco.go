@@ -444,9 +444,9 @@ func textoFechResumo(feitos, justif, pend int) string {
 	if pend > 0 {
 		s := un(feitos, "feito", "feitos") + ". "
 		if pend == 1 {
-			return s + "Falta 1 para decidir na folha ao lado."
+			return s + "Falta 1 para decidir na folha."
 		}
-		return s + "Faltam " + itoa(pend) + " para decidir na folha ao lado."
+		return s + "Faltam " + itoa(pend) + " para decidir na folha."
 	}
 	return un(feitos, "feito", "feitos") + ", " + un(justif, "justificado", "justificados") + ". Pode fechar."
 }

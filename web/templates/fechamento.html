@@ -1,12 +1,9 @@
 {{template "inicio" .}}
-<div class="dia">
- <div class="bloco"><div class="pilha">{{template "folha-fech" .}}</div></div>
- <div>
+<div class="cabeca-pag"><h1>Fechar o dia</h1><span class="sub">Diga o que ficou e por quê. Só você vê a justificativa; a chefe vê só a categoria.</span></div>
+<div class="hoje-v2">
+ <div class="pilha">{{template "folha-fech" .}}</div>
+ <div class="lado-hoje fech-lado">
   {{if .Atrasada}}<div class="cartao aviso-modo"><p><b>Esta folha ficou aberta:</b> {{.Folha.Semana}}, {{.Folha.Numero}} de {{.Folha.MesAno}}. Marque o que foi feito e justifique o que não foi. Depois de fechá-la você abre a folha de hoje.</p></div>{{end}}
-  <div class="cabeca"><div>
-   <h1 class="h-tela">Fechar o dia</h1>
-   <p>Diga o que ficou e por quê. Só você vê a justificativa; a chefe vê só a categoria.</p>
-  </div></div>
   <div class="cartao" id="fech-resumo">
    <h2>Como foi</h2>
    <p class="mudo" id="fech-texto">{{.ResumoTexto}}</p>

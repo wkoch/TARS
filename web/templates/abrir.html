@@ -8,7 +8,7 @@
   <ul class="lista sug">{{range .Sugestao}}
    <li class="item"><label class="linha">
     <input type="checkbox" name="id" value="{{.ID}}" data-titulo="{{.Titulo}}" data-tipo="{{.TipoNome}}">
-    <span class="mag m{{.Magnitude}}"></span><span class="t">{{.Titulo}}</span>
+    <span class="mag m{{.Magnitude}}"></span><span class="t" title="{{.Titulo}}">{{.Titulo}}</span>
     <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div><div class="porque">{{.PorqueTexto}}</div>
     <div class="lado"><span class="score">{{score .Score}}</span></div>
    </label></li>{{end}}</ul>
