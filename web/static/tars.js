@@ -527,7 +527,7 @@ document.addEventListener("click", function (ev) {
 // Clique no véu fecha a camada.
 document.addEventListener("click", function (ev) {
   var d = ev.target;
-  if (!(d instanceof HTMLDialogElement) || !d.matches(".painel,.janela,.paleta")) return;
+  if (!(d instanceof HTMLDialogElement) || !d.matches(".painel-lado,.janela,.paleta")) return;
   var r = d.getBoundingClientRect();
   if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) d.close();
 });

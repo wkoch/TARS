@@ -8,12 +8,14 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"tars/internal/dados"
 	"tars/internal/itens"
+	webfs "tars/web"
 )
 
 // 1. Sem estilo inline: nenhum template com style=, onclick= ou <script> com conteúdo.
@@ -300,5 +302,20 @@ func TestBuscaPaleta(t *testing.T) {
 	}
 	if v := chama(t, s, "GET", "/busca?formato=paleta&q=%25", nil, false).Body.String(); strings.Contains(v, "Inventário anual") && strings.Contains(v, ">Projetos<") {
 		t.Errorf("%% devia ser literal na busca de projetos")
+	}
+}
+
+// O <body> do painel da chefe tem a classe "painel"; nenhuma regra solta de .painel
+// pode existir no CSS, senão ela esconde ou deforma a página inteira do painel.
+func TestCSSSemRegraSoltaDePainel(t *testing.T) {
+	css, err := webfs.Static.ReadFile("static/tars.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	solta := regexp.MustCompile(`(^|[\s,}>+~])\.painel([\s,{:\[.>+~]|$)`)
+	for i, linha := range strings.Split(string(css), "\n") {
+		if solta.MatchString(linha) {
+			t.Errorf("tars.css:%d usa .painel fora de body.painel: %s", i+1, linha)
+		}
 	}
 }
