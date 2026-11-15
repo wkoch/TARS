@@ -23,3 +23,7 @@ Reprodução sintética do coletor: com mutações a cada 25 ms, o código antig
 Revisão Impeccable: vinte capturas válidas, composição correspondente aos contratos; uma correção material de retorno do foco após salvar foi solicitada. O verdict pass marcou essa correção resolvida e `ship`, restrito ao ajuste avaliado. O detector rodou uma vez; hierarquia da página de opções foi corrigida. Avisos sobre tokens anteriores e renderização isolada dos templates Go não motivaram reparo de drift.
 
 Os binários, ZIP da extensão e backup demonstrativo são artefatos locais ignorados em `dist/`, acompanhados de SHA256SUMS. Esta alteração não publica release nem reinicia a instalação em uso.
+
+## Compatibilidade de caminhos no Windows
+
+Antes da publicação do marco design-original, o CI Windows encontrou três diferenças entre o caminho curto 8.3 do diretório temporário e sua forma completa. A origem e os dados internos agora usam a mesma normalização, preservando o bloqueio de indexar os próprios dados. Pausar uma pasta ausente resolve seu ancestral disponível; ativar continua exigindo uma pasta real. A asserção de renomeação compara com a raiz canônica usada na operação. A regressão inclui uma origem ausente acessada pelo alias do ancestral, sem dispensar os testes no Windows.

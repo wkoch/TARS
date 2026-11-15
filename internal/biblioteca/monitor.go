@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"tars/internal/dados"
@@ -37,6 +38,36 @@ func dentro(raiz, p string) bool {
 	rel, err := filepath.Rel(raiz, p)
 	return err == nil && (rel == "." || rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel))
 }
+
+// caminhoCanonico normaliza aliases do sistema também para um caminho ausente,
+// resolvendo seu ancestral existente. No Windows, Temp pode usar o alias 8.3.
+func caminhoCanonico(p string) (string, error) {
+	base, err := filepath.Abs(p)
+	if err != nil {
+		return "", err
+	}
+	var faltantes []string
+	for {
+		real, e := filepath.EvalSymlinks(base)
+		if e == nil {
+			for i := len(faltantes) - 1; i >= 0; i-- {
+				real = filepath.Join(real, faltantes[i])
+			}
+			return filepath.Clean(real), nil
+		}
+		if !os.IsNotExist(e) || filepath.Dir(base) == base {
+			return "", e
+		}
+		faltantes = append(faltantes, filepath.Base(base))
+		base = filepath.Dir(base)
+	}
+}
+func mesmoCaminho(a, b string) bool {
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+	}
+	return filepath.Clean(a) == filepath.Clean(b)
+}
 func (r *Repositorio) ConfigurarOrigem(id int64, dir string, ativa bool) error {
 	monitorMu.Lock()
 	defer monitorMu.Unlock()
@@ -52,7 +83,13 @@ func (r *Repositorio) ConfigurarOrigem(id int64, dir string, ativa bool) error {
 		return e
 	}
 	// Pausar também funciona com uma unidade desconectada ou após restauração.
-	if !ativa && dir != "" && dir == anterior.Diretorio {
+	mesmaOrigem := dir != "" && anterior.Diretorio != "" && mesmoCaminho(dir, anterior.Diretorio)
+	if !ativa && !mesmaOrigem && dir != "" && anterior.Diretorio != "" {
+		if canonico, e := caminhoCanonico(dir); e == nil {
+			mesmaOrigem = mesmoCaminho(canonico, anterior.Diretorio)
+		}
+	}
+	if !ativa && mesmaOrigem {
 		_, e = r.DB.Exec(`UPDATE projeto_biblioteca SET ativa=0 WHERE projeto_id=?`, id)
 		return e
 	}
@@ -71,7 +108,7 @@ func (r *Repositorio) ConfigurarOrigem(id int64, dir string, ativa bool) error {
 	if err != nil || !info.IsDir() {
 		return fmt.Errorf("o caminho precisa ser uma pasta")
 	}
-	dadosDir, err := filepath.Abs(r.Dir)
+	dadosDir, err := caminhoCanonico(r.Dir)
 	if err != nil {
 		return err
 	}

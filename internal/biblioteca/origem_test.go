@@ -204,7 +204,7 @@ func TestPastasOrigemConfirmacaoRenomeiaMapeamentoEApagaSoVazia(t *testing.T) {
 		t.Fatal(e)
 	}
 	d, _ := r.Obter(id)
-	if d.Pasta != "Manuais" || d.Origem != filepath.Join(dir, "Manuais", "portal.md") {
+	if d.Pasta != "Manuais" || d.Origem != filepath.Join(a.Diretorio, "Manuais", "portal.md") {
 		t.Fatal(d)
 	}
 	a, _ = r.PrepararPastaOrigem(context.Background(), 1, "Manuais")
@@ -253,5 +253,32 @@ func TestPausarPastaDesconectada(t *testing.T) {
 	o, _ := r.OrigemProjeto(1)
 	if o.Ativa {
 		t.Fatal("pasta continuou ativa")
+	}
+}
+
+func TestPausarOrigemAusentePorAliasDoAncestral(t *testing.T) {
+	r := repoProjetosTeste(t)
+	pai := t.TempDir()
+	alias := filepath.Join(t.TempDir(), "atalho")
+	if e := os.Symlink(pai, alias); e != nil {
+		t.Skip("sistema não permite criar link simbólico", e)
+	}
+	real := filepath.Join(pai, "origem")
+	if e := os.Mkdir(real, 0700); e != nil {
+		t.Fatal(e)
+	}
+	informado := filepath.Join(alias, "origem")
+	if e := r.ConfigurarOrigem(1, informado, true); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.Rename(real, filepath.Join(pai, "fora")); e != nil {
+		t.Fatal(e)
+	}
+	if e := r.ConfigurarOrigem(1, informado, false); e != nil {
+		t.Fatal(e)
+	}
+	o, e := r.OrigemProjeto(1)
+	if e != nil || o.Ativa {
+		t.Fatal(o, e)
 	}
 }
