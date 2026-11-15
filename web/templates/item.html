@@ -6,7 +6,7 @@
  {{if .Painel}}<button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button>{{else}}<a class="fechar" href="{{if .Item.ProjetoID}}/projetos/{{.Item.ProjetoID}}{{else}}/triagem{{end}}" aria-label="{{if .Item.ProjetoID}}Voltar ao projeto{{else}}Voltar à Entrada{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></a>{{end}}</div>
 <div class="camada-corpo item-v2">
  <div>
-  <h2 id="item-titulo">{{.Item.Titulo}}</h2>
+  {{if .Painel}}<h2 id="item-titulo">{{.Item.Titulo}}</h2>{{else}}<h1 id="item-titulo">{{.Item.Titulo}}</h1>{{end}}
   <div class="sob-item"><span class="selo">{{.Item.Estado}}</span>{{if .SaiuEm}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>{{end}}{{if .NaFolha}}<span class="selo">na folha de hoje</span>{{end}}</div>
  </div>
  {{if .Aberto}}<div class="chips">

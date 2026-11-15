@@ -44,7 +44,7 @@
 {{define "tri-pagina"}}{{template "tri-linhas" .}}{{template "tri-mais" .}}{{end}}
 {{define "tri-mais"}}{{if gt .Restam 0}}<li class="mais"><button class="btn" type="button" hx-get="{{.MaisURL}}" hx-target="closest li" hx-swap="outerHTML">Mostrar mais {{.Proximo}}</button><span class="mudo">restam {{.Restam}}</span></li>{{end}}{{end}}
 {{define "ia-sug"}}{{with .Sug}}{{if or .PodeProjeto .PodePrazo .AcaoNome .Descartavel}}<div class="ia-sug">
- {{if .PodePrazo}}<span class="selo">Prazo {{.Prazo}} · <q>{{.PrazoTrecho}}</q></span><button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/prazo">Aceitar prazo</button>{{end}}
+ {{if .PodePrazo}}<span class="selo">Prazo {{data .Prazo}} · <q>{{.PrazoTrecho}}</q></span><button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/prazo">Aceitar prazo</button>{{end}}
  {{if .PodeProjeto}}<span class="ia-txt">IA sugere o projeto <b>{{.ProjetoNome}}</b></span>
  <button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Aceitar</button>
  <button class="btn peq leve" type="button" hx-post="/item/{{.ItemID}}/sugestao/projeto" hx-vals='{"decisao":"ignorar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Ignorar</button>{{end}}

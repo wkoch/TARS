@@ -161,3 +161,5 @@ Diferenças em relação às seções 2 a 7, decididas na implementação:
 - **Configuração mantém as abas horizontais** que já existiam (uma seção por vez via `?aba=`), em vez da sub-navegação lateral.
 - **Fechar o dia em diálogo** usa `POST /fechamento/{id}` com `painel=1`, que devolve o bloco `fech-dialogo`. Cada linha aberta tem o chip "Feito", um chip por motivo e o campo opcional de justificativa.
 - **Ícones novos:** `pontos` e `lista` em `web/static/icones.svg`.
+- **Documento sem painel lateral.** A página do documento também abre dentro da camada da Biblioteca (`documento-painel`), e um painel lateral por cima dela empilharia duas camadas. Em vez disso, o conteúdo da versão vem logo abaixo do título e todo o resto fica recolhido numa seção "Detalhes": editar conteúdo, editar dados e organização, enviar nova versão, histórico e arquivar ou apagar.
+- **Datas na tela em dd/mm/aaaa.** A função de template `data` (`dataLegivel` em `internal/web/prompts.go`) aceita RFC 3339, `AAAA-MM-DD HH:MM:SS` e `AAAA-MM-DD`. Valores de formulário (`value=`, `hx-vals`) continuam em ISO.

@@ -1,6 +1,6 @@
 {{template "inicio" .}}
 <div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "prompts"}}</div>
-<div class="cabeca"><div><h2>Prompts agendados</h2><p>Textos seus que rodam sozinhos numa recorrência, com um contexto dos seus dados. A resposta vira uma <b>nota nova</b> na Triagem.</p></div><div class="acoes-item"><a class="btn leve" href="/ia/plano">Pedir ao TARS</a><a class="btn leve" href="/ia">Uso e custo</a></div></div>
+<div class="cabeca"><div><h2>Prompts agendados</h2><p>Textos seus que rodam sozinhos numa recorrência, com um contexto dos seus dados. A resposta vira uma <b>nota nova</b> na Entrada.</p></div><div class="acoes-item"><a class="btn leve" href="/ia/plano">Pedir ao TARS</a><a class="btn leve" href="/ia">Uso e custo</a></div></div>
 {{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Ligue em Configuração → IA e escolha o modelo forte. Prompts só rodam com a IA ligada, fora do horário de silêncio.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>{{end}}
 <section class="cartao">
  <h2>{{if .Editar}}Editar prompt{{else}}Novo prompt{{end}}</h2>

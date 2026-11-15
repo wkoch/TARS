@@ -35,3 +35,20 @@ func TestAtalhosPrazo(t *testing.T) {
 		}
 	}
 }
+
+func TestDataLegivel(t *testing.T) {
+	casos := map[string]string{
+		"2026-10-03":          "03/10/2026",
+		"2026-10-03 14:05:00": "03/10/2026 14:05",
+		"":                    "",
+		"ontem":               "ontem",
+	}
+	for v, quer := range casos {
+		if got := dataLegivel(v); got != quer {
+			t.Errorf("dataLegivel(%q) = %q, quer %q", v, got, quer)
+		}
+	}
+	if got := dataLegivel("2026-10-03T14:05:00Z"); len(got) != 16 || got[:6] != "03/10/" && got[:6] != "02/10/" {
+		t.Errorf("RFC 3339: %q", got)
+	}
+}

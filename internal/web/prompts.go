@@ -55,6 +55,23 @@ func fmtLocal(rfc string) string {
 	return ""
 }
 
+// dataLegivel mostra uma data guardada em RFC 3339 ou AAAA-MM-DD como dd/mm/aaaa
+// (com hora, quando houver). Texto que não for data volta como está.
+func dataLegivel(v string) string {
+	if t, err := time.Parse(time.RFC3339, v); err == nil {
+		return t.In(dados.Local()).Format("02/01/2006 15:04")
+	}
+	if t, err := time.Parse("2006-01-02 15:04:05", v); err == nil {
+		return t.Format("02/01/2006 15:04")
+	}
+	if len(v) >= 10 {
+		if t, err := time.Parse("2006-01-02", v[:10]); err == nil {
+			return t.Format("02/01/2006")
+		}
+	}
+	return v
+}
+
 func (s *Servidor) listaPrompts() []linhaPrompt {
 	rows, err := s.db.Query(`SELECT id, nome, texto, recorrencia, contexto, modelo, ativo, COALESCE(proxima,'') FROM prompt ORDER BY nome`)
 	if err != nil {

@@ -4,6 +4,6 @@
  {{if .Res.Movidos}}<h2>{{.Res.Movidos}} {{if eq .Res.Movidos 1}}mensagem movida{{else}}mensagens movidas{{end}} para “{{.Res.Destino}}”</h2><p class="mudo">{{.Res.Itens}} {{if eq .Res.Itens 1}}item saiu{{else}}itens saíram{{end}} da fila. Nada foi apagado.</p>{{else}}<h2>Nada foi movido</h2>{{end}}
  {{if .Res.Ignorados}}<p class="mudo">{{.Res.Ignorados}} ignorados (já estavam na lixeira ou não são e-mails da caixa).</p>{{end}}
  {{if .Res.Falhas}}<ul class="plano">{{range .Res.Falhas}}<li><span class="status erro">{{.}}</span></li>{{end}}</ul>{{end}}
- <div class="form-linha"><a class="btn tinta" href="/triagem">Voltar à Triagem</a><a class="btn leve" href="/triagem/lixeira">Lixeira proposta</a></div>
+ <div class="form-linha"><a class="btn tinta" href="/triagem">Voltar à Entrada</a><a class="btn leve" href="/triagem/lixeira">Lixeira proposta</a></div>
 </section>
 {{template "fim" .}}
