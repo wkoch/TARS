@@ -67,7 +67,7 @@ Toda camada tem no topo a **faixa de picote** (1,75 rem, cor `--picote`, borda s
 | **Painel do item** | `<dialog class="painel" id="painel">` à direita, 38 rem (100 % no celular, subindo de baixo) | qualquer link de item que tenha `data-painel` | Picote: tipo + referência. Corpo: título; chips Prazo, Projeto, Solicitante; campo "Pronto quando" (salva ao sair do campo); frase "Score N. motivo"; `<details>` Como o score foi calculado, Na fonte (conversa de e-mail com corpo em `<pre>`, como hoje), Sugestão da IA, Histórico. Pé: Pôr no dia (tinta), Concluir, `Mais` → popover com Aguardando alguém, Pedir sugestão à IA, Abrir em página inteira, Descartar |
 | **Fechar o dia** | `<dialog class="janela" id="dlg-fechar">` | botão Fechar o dia; `/?fechar=1` | Linhas feitas com "Feito"; linhas abertas com chips dos motivos de "não feito" (vêm de `config` categorias). Pé: "Faltam N motivos" + Voltar + **Fechar e destacar a folha** (desabilitado até não faltar motivo). Cada chip faz o mesmo POST de hoje: `/fechamento/{id}` |
 | **Novo** | `<dialog class="janela" id="dlg-novo">` | botão Novo, tecla `N`, paleta | Segmentos Item / Colar nota / Tarefa de projeto. Item: título + chips Tipo, Prazo, Projeto + caixa "Já pôr no dia". Nota: textarea. Tarefa: projeto + título. Usa `POST /item/novo`, `POST /nota`, `POST /projetos/{id}/tarefas` |
-| **Paleta** | `<dialog class="paleta" id="dlg-paleta">` | Ctrl K / Cmd K, campo Buscar | Campo + resultados agrupados: Ações, Ir para, Itens, Projetos, Documentos. Setas escolhem, Enter abre, Tab manda o texto como pedido para `/ia/plano` (só se `IAAtiva`) |
+| **Paleta** | `<dialog class="paleta" id="dlg-paleta">` | Ctrl K / Cmd K, campo Buscar | Campo + resultados agrupados: Ações, Ir para, Itens, Projetos, Documentos. Setas escolhem, Enter abre, Tab prepara o texto como pedido à IA e pede confirmação (seção 9.3; só se `IAAtiva`) |
 | **Editar projeto**, **Adicionar documento** | `<dialog class="janela">` | botões das telas | Os formulários atuais (`projeto_editar.html`, `biblioteca_formulario.html`) dentro do diálogo |
 | **Popovers** | `<div popover>` nativo | `popovertarget` | Prazo (atalhos Hoje, Amanhã, Sexta, +5 dias úteis, campo data, Tirar o prazo), Projeto (lista + Novo projeto + Desligar), Tipo, Filtros, Fontes, Conta, menus `⋯` |
 
@@ -144,8 +144,8 @@ Uma etapa por vez; cada uma termina com os quatro comandos do `AGENTS.md` e `tra
 - `TestCSSBalanceado` continua.
 - `internal/invariantes_test.go` intacto.
 
-## 9. O que esta spec deixa em aberto (perguntar ao dono antes da etapa indicada)
+## 9. Decisões do dono (14/11/2026)
 
-1. **Etapa 7**: "Pôr no dia" direto da Entrada para um item **novo** (sem passar pela fila). O protótipo mostra o botão; a regra atual de `/dia/adicionar` pode exigir item triado. Se exigir, o botão some até o dono decidir.
-2. **Etapa 2**: quais 5 projetos aparecem na lateral (o protótipo usa "ativos, mais recentes"); o dono pode preferir fixar à mão.
-3. **Etapa 9**: Tab na paleta mandar o texto para a IA cria um plano (custa dinheiro). Confirmar se deve pedir confirmação antes.
+1. **Pôr no dia direto da Entrada: sim.** A barra de decisão tem "Pôr na fila" (tinta, tecla `T`) e "Pôr no dia" lado a lado. O botão chama `POST /dia/adicionar` com o `item_id`; `foco.Adicionar` já passa o item de `novo` para `triado` e recusa com folha cheia ou dia fechado. Com folha cheia ou dia fechado, o botão fica `disabled` com `title` "A folha está cheia" ou "O dia já foi fechado".
+2. **Projetos da lateral: os 5 ativos mais recentes**, `WHERE estado = 'ativo' ORDER BY atualizado_em DESC LIMIT 5`. Nada para configurar, sem coluna nova.
+3. **IA na paleta: confirmar antes.** Tab não envia: troca a lista da paleta por uma confirmação com o texto do pedido, o modelo forte configurado e o gasto do mês (`CustoIA.Mes`, de "US$ X de US$ teto"). Só um segundo Enter (ou o botão "Pedir ao TARS") faz `POST /ia/plano`; Esc volta à busca. Não existe estimativa de custo por pedido no TARS; não invente uma. Sem `IAAtiva`, a dica "Tab pedir à IA" não aparece.
