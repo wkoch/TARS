@@ -11,6 +11,7 @@ import (
 
 	"tars/internal/dados"
 	"tars/internal/ia"
+	"tars/internal/memoria"
 )
 
 // O roteador responde a consulta direta com SQL e guarda o "lembre que…"
@@ -23,6 +24,9 @@ func TestRoteadorRespondeSemModeloForte(t *testing.T) {
 		if r.URL.Path == ia.CaminhoChat {
 			chats++
 			return respHTTP(200, `{"choices":[{"message":{"content":"resposta do modelo forte"}}],"usage":{"cost":0.0002}}`)
+		}
+		if r.Body == nil || r.URL.Path != ia.CaminhoDecisoes {
+			return respHTTP(200, `{"data":[]}`)
 		}
 		io.Copy(io.Discard, r.Body)
 		out, _ := json.Marshal(map[string]any{"answers": map[string]any{
@@ -72,5 +76,11 @@ func TestRoteadorRespondeSemModeloForte(t *testing.T) {
 	chama(t, s, "POST", "/assistente", url.Values{"texto": {"me ajude a pensar no portal"}}, true)
 	if chats == 0 {
 		t.Fatal("conversa devia ir ao modelo forte")
+	}
+	// O Diário conta as diretas e as refeitas: cada uma aqui foi seguida de
+	// outra mensagem do dono no mesmo minuto.
+	m := memoria.CalcularMetricas(s.db, time.Now().Add(-time.Hour), time.Now().Add(time.Hour))
+	if m.Diretas != 3 || m.DiretasRefeitas != 3 || m.AcertoDiretas() != 0 {
+		t.Fatalf("métrica do roteador: %+v", m)
 	}
 }

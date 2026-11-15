@@ -208,8 +208,7 @@ func (s *Servidor) assistenteEnviar(w http.ResponseWriter, r *http.Request) {
 			resposta, ok = s.memorizarDireto(rota.Nota, rota.TipoLembranca)
 		}
 		if ok {
-			_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), "dono", texto)
-			_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), "tars", resposta)
+			s.gravarRespostaDireta(conv, texto, resposta, rota)
 			s.fragmentoAssistente(w, "")
 			s.resumos.Add(1)
 			go func() {

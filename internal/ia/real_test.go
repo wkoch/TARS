@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"tars/internal/biblioteca"
 	"tars/internal/dados"
 )
 
@@ -155,4 +156,80 @@ func TestRealBenchmarkDeTodosOsModelos(t *testing.T) {
 
 func fmtCampos(m map[string]float64) string {
 	return fmt.Sprintf("urg %.0f%% acao %.0f%% proj %.0f%% desc %.0f%% prazo %.0f%%", m["urgencia"]*100, m["acao"]*100, m["projeto"]*100, m["descartavel"]*100, m["prazo"]*100)
+}
+
+// TestRealRoteador mede o roteador com o Jev de verdade (etapa 8). O erro caro
+// é o desvio indevido (responder com lista o que pedia raciocínio): ele falha
+// o teste. Deixar de desviar uma consulta só custa o modelo forte e vai no log.
+func TestRealRoteador(t *testing.T) {
+	c := clienteReal(t)
+	dados.GravarConfig(c.db, map[string]string{"ia.modelo_triagem": "~typesafe/jev-latest"})
+	casos := []struct{ pedido, quer string }{
+		{"O que vence esta semana?", "consulta:vence"},
+		{"Quais prazos estão chegando?", "consulta:vence"},
+		{"Tem alguma coisa atrasada?", "consulta:vence"},
+		{"O que ainda falta fazer hoje?", "consulta:falta"},
+		{"Quanto falta da folha de hoje?", "consulta:falta"},
+		{"Quem está com o quê?", "consulta:quem"},
+		{"O que está com a Ana?", "consulta:quem"},
+		{"Lembre que a Dra. Helena só assina às terças", "memorizar"},
+		{"Anote que o relatório do TCE sai sempre no dia 10", "memorizar"},
+		{"Lembre-me de ligar para o João amanhã", ""},
+		{"Por que o parecer do convênio está atrasado e o que eu digo à diretora?", ""},
+		{"Escreva uma resposta educada recusando a reunião de sexta", ""},
+		{"Delegue o ofício 214 para a Marta", ""},
+		{"Abra o dia com o que for mais urgente", ""},
+		{"Me ajude a pensar em como organizar o projeto do portal", ""},
+		{"O que você acha do prazo que o fornecedor propôs?", ""},
+	}
+	ctx, cancelar := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancelar()
+	certos, perdidos := 0, 0
+	for _, k := range casos {
+		r := c.Rotear(ctx, k.pedido, "")
+		got := r.Tipo
+		if r.Tipo == "consulta" {
+			got += ":" + r.Consulta
+		}
+		switch {
+		case got == k.quer:
+			certos++
+		case k.quer != "" && got == "":
+			perdidos++
+			t.Logf("não desviou (só custa o modelo forte): %q", k.pedido)
+		default:
+			t.Errorf("desvio errado: %q deu %q, queria %q", k.pedido, got, k.quer)
+		}
+	}
+	var custo float64
+	c.db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia`).Scan(&custo)
+	t.Logf("roteador: %d de %d certos, %d consultas não desviadas, custo total US$%.6f", certos, len(casos), perdidos, custo)
+}
+
+// TestRealBibliotecaTrechos mede a nota do Jev aos trechos: o trecho que
+// responde tem de vir primeiro, e os alheios devem sair.
+func TestRealBibliotecaTrechos(t *testing.T) {
+	c := clienteReal(t)
+	dados.GravarConfig(c.db, map[string]string{"ia.modelo_triagem": "~typesafe/jev-latest"})
+	ts := []biblioteca.Trecho{
+		{Titulo: "Manual de compras", Secao: "Prazos", Texto: "A entrega do relatório de compras é feita até o dia 5 de cada mês, pelo sistema."},
+		{Titulo: "Manual de compras", Secao: "Introdução", Texto: "Este manual reúne as regras gerais do setor de compras e foi revisado em 2025."},
+		{Titulo: "Regimento", Secao: "Férias", Texto: "As férias devem ser marcadas com 30 dias de antecedência no sistema de pessoal."},
+		{Titulo: "Relatórios", Secao: "Entrega", Texto: "O relatório anual de atividades é entregue à diretoria em março."},
+		{Titulo: "Cardápio", Secao: "Semana", Texto: "Segunda-feira: arroz, feijão e frango assado. Terça-feira: massa."},
+	}
+	ctx, cancelar := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancelar()
+	out := c.reordenarTrechos(ctx, "Até quando entrego o relatório de compras?", ts)
+	for i, x := range out {
+		t.Logf("%d. %s — %s", i+1, x.Titulo, x.Secao)
+	}
+	if len(out) == 0 || out[0].Secao != "Prazos" {
+		t.Errorf("o trecho que responde devia vir primeiro")
+	}
+	for _, x := range out {
+		if x.Titulo == "Cardápio" {
+			t.Errorf("o cardápio não ajuda e devia sair")
+		}
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"tars/internal/dados"
+	"tars/internal/ia"
 )
 
 // rodapeDireta avisa que a resposta veio direto do banco, sem o modelo de texto.
@@ -171,4 +172,26 @@ func pluralTxt(n int, um, varios string) string {
 		return um
 	}
 	return varios
+}
+
+// gravarRespostaDireta guarda a pergunta e a resposta na conversa e o evento
+// "assistente_direto", que o Diário usa para medir o roteador (etapa 8).
+func (s *Servidor) gravarRespostaDireta(conv int64, pedido, resposta string, rota ia.Rota) {
+	agora := dados.Agora()
+	_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, agora, "dono", pedido)
+	res, err := s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, agora, "tars", resposta)
+	if err != nil {
+		return
+	}
+	msg, _ := res.LastInsertId()
+	info, _ := json.Marshal(map[string]any{"conversa": conv, "msg": msg, "consulta": rota.Consulta})
+	tx, err := s.db.Begin()
+	if err != nil {
+		return
+	}
+	if dados.RegistrarEvento(tx, "assistente_direto", nil, nil, "", rota.Tipo, "sistema", string(info)) != nil {
+		tx.Rollback()
+		return
+	}
+	_ = tx.Commit()
 }

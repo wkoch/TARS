@@ -335,6 +335,10 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - **Biblioteca.** O FTS traz até 16 trechos. O Jev dá uma nota a cada um, e vão ao modelo forte os 6 melhores, cortando os que não ajudam, mas nunca menos de 3. Sem o Jev, valem os 8 primeiros do FTS, como antes.
    - **Ainda não medido:** os limiares do roteador (0,8, 0,8 e 0,7) e o corte da Biblioteca (nota 0,5) são altos de propósito, mas não rodaram com a chave real. A etapa 8 mede.
 8. **Aceite.** Uma semana de uso real: medir tokens por chamada e aceite das propostas e ajustar os tetos.
+   - **Preparado em 15/11/2026.** O guia é [aceite-memoria.md](aceite-memoria.md).
+     - Testes com a chave real (`TestRealRoteador`, `TestRealBibliotecaTrechos`) medem os limiares da etapa 7 antes da semana.
+     - O Diário passou a contar as respostas diretas do roteador e as que o dono refez em até 2 minutos. Cada resposta direta grava o evento `assistente_direto`.
+   - **Falta:** a semana de uso e os números dela, a anotar aqui.
 
 ## 14. Testes que precisam existir
 

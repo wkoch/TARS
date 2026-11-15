@@ -363,26 +363,30 @@ func (m *Motor) substituir(antiga, nova int64, texto string) error {
 
 // Metricas da seção 9, num período.
 type Metricas struct {
-	De                 string         `json:"de"`
-	Ate                string         `json:"ate"`
-	HabitosAceitos     int            `json:"habitos_aceitos"`
-	HabitosDecididos   int            `json:"habitos_decididos"`
-	PlanosAprovados    int            `json:"planos_aprovados"`
-	PlanosDecididos    int            `json:"planos_decididos"`
-	TriagemAcertos     int            `json:"triagem_acertos"`
-	Correcoes          int            `json:"correcoes"`
-	EscolhasTop6       int            `json:"escolhas_top6"`
-	Escolhas           int            `json:"escolhas"`
-	TokensMemoriaMedia float64        `json:"tokens_memoria_media"`
-	CustoMemoria       float64        `json:"custo_memoria"`
-	CustoMemoriaDia    float64        `json:"custo_memoria_dia"`
-	Criadas            int            `json:"lembrancas_criadas"`
-	Substituidas       int            `json:"lembrancas_substituidas"`
-	Arquivadas         int            `json:"lembrancas_arquivadas"`
-	Fichas             int            `json:"fichas_novas"`
-	HabitosPropostos   int            `json:"habitos_propostos"`
-	HabitosPausados    int            `json:"habitos_pausados"`
-	Limiares           []AjusteLimiar `json:"limiares,omitempty"`
+	De                 string  `json:"de"`
+	Ate                string  `json:"ate"`
+	HabitosAceitos     int     `json:"habitos_aceitos"`
+	HabitosDecididos   int     `json:"habitos_decididos"`
+	PlanosAprovados    int     `json:"planos_aprovados"`
+	PlanosDecididos    int     `json:"planos_decididos"`
+	TriagemAcertos     int     `json:"triagem_acertos"`
+	Correcoes          int     `json:"correcoes"`
+	EscolhasTop6       int     `json:"escolhas_top6"`
+	Escolhas           int     `json:"escolhas"`
+	TokensMemoriaMedia float64 `json:"tokens_memoria_media"`
+	CustoMemoria       float64 `json:"custo_memoria"`
+	CustoMemoriaDia    float64 `json:"custo_memoria_dia"`
+	Criadas            int     `json:"lembrancas_criadas"`
+	Substituidas       int     `json:"lembrancas_substituidas"`
+	Arquivadas         int     `json:"lembrancas_arquivadas"`
+	Fichas             int     `json:"fichas_novas"`
+	HabitosPropostos   int     `json:"habitos_propostos"`
+	HabitosPausados    int     `json:"habitos_pausados"`
+	// Roteador do assistente (etapa 7): respostas sem o modelo forte e as
+	// que o dono refez em até 2 minutos (sinal de que erraram o alvo).
+	Diretas         int            `json:"diretas"`
+	DiretasRefeitas int            `json:"diretas_refeitas"`
+	Limiares        []AjusteLimiar `json:"limiares,omitempty"`
 }
 
 func pct(a, b int) int {
@@ -393,9 +397,12 @@ func pct(a, b int) int {
 }
 
 // Porcentagens para a tela (-1 quando não há dado).
-func (x Metricas) AceiteHabitos() int   { return pct(x.HabitosAceitos, x.HabitosDecididos) }
-func (x Metricas) AceitePlanos() int    { return pct(x.PlanosAprovados, x.PlanosDecididos) }
-func (x Metricas) AcertoTriagem() int   { return pct(x.TriagemAcertos, x.TriagemAcertos+x.Correcoes) }
+func (x Metricas) AceiteHabitos() int { return pct(x.HabitosAceitos, x.HabitosDecididos) }
+func (x Metricas) AceitePlanos() int  { return pct(x.PlanosAprovados, x.PlanosDecididos) }
+func (x Metricas) AcertoTriagem() int { return pct(x.TriagemAcertos, x.TriagemAcertos+x.Correcoes) }
+
+// AcertoDiretas é a parte das respostas diretas que o dono não refez.
+func (x Metricas) AcertoDiretas() int   { return pct(x.Diretas-x.DiretasRefeitas, x.Diretas) }
 func (x Metricas) PrioridadeCerta() int { return pct(x.EscolhasTop6, x.Escolhas) }
 
 // CalcularMetricas soma o período [de, ate).
@@ -420,6 +427,7 @@ func CalcularMetricas(db *sql.DB, de, ate time.Time) Metricas {
 	_ = db.QueryRow(`SELECT COALESCE(AVG(memoria_tokens),0) FROM chamada_ia WHERE memoria_tokens > 0 AND em >= ? AND em < ?`, d, a).Scan(&x.TokensMemoriaMedia)
 	_ = db.QueryRow(`SELECT COALESCE(SUM(custo_usd),0) FROM chamada_ia WHERE finalidade = 'memoria' AND em >= ? AND em < ?`, d, a).Scan(&x.CustoMemoria)
 	x.TokensMemoriaMedia = math.Round(x.TokensMemoriaMedia)
+	x.Diretas, x.DiretasRefeitas = diretas(db, d, a)
 	if dias := ate.Sub(de).Hours() / 24; dias > 0 {
 		x.CustoMemoriaDia = x.CustoMemoria / dias
 	}
@@ -445,6 +453,48 @@ func CalcularMetricas(db *sql.DB, de, ate time.Time) Metricas {
 		rows.Close()
 	}
 	return x
+}
+
+// JanelaRefeita é quanto tempo depois de uma resposta direta uma nova
+// mensagem do dono conta como "refez a pergunta".
+const JanelaRefeita = 2 * time.Minute
+
+func diretas(db *sql.DB, d, a string) (total, refeitas int) {
+	rows, err := db.Query(`SELECT dados FROM evento WHERE tipo = 'assistente_direto' AND em >= ? AND em < ?`, d, a)
+	if err != nil {
+		return 0, 0
+	}
+	type ref struct{ conversa, msg int64 }
+	var refs []ref
+	for rows.Next() {
+		var dj string
+		var info struct {
+			Conversa int64 `json:"conversa"`
+			Msg      int64 `json:"msg"`
+		}
+		if rows.Scan(&dj) == nil && json.Unmarshal([]byte(dj), &info) == nil {
+			refs = append(refs, ref{info.Conversa, info.Msg})
+		}
+	}
+	rows.Close()
+	for _, r := range refs {
+		total++
+		var em string
+		if db.QueryRow(`SELECT em FROM conversa_msg WHERE id = ?`, r.msg).Scan(&em) != nil {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339, em)
+		if err != nil {
+			continue
+		}
+		var n int
+		_ = db.QueryRow(`SELECT COUNT(*) FROM conversa_msg WHERE conversa_id = ? AND id > ? AND autor = 'dono' AND em <= ?`,
+			r.conversa, r.msg, t.Add(JanelaRefeita).Format(time.RFC3339)).Scan(&n)
+		if n > 0 {
+			refeitas++
+		}
+	}
+	return total, refeitas
 }
 
 // Semana é uma foto do Diário.
