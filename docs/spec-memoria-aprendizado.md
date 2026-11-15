@@ -15,7 +15,9 @@ Spec de 15/11/2026, com as decisões do dono dessa data (seção 11). Vale junto
 2. **Estatística antes de IA.** Hábitos são contagens sobre os eventos (custo zero). A IA só serve para **comprimir texto**: fichas, resumos de conversa e lembranças.
 3. **Incremental, nunca do zero.** Cada resumo novo nasce do resumo anterior mais o que mudou (o delta). O custo acompanha o que aconteceu, não o tamanho do histórico.
 4. **Puxar em vez de empurrar.** Cada chamada leva um bloco de memória pequeno e com teto. O resto, a IA busca quando precisa, com a ferramenta `lembrar`.
-5. **Tudo tem evidência e volta atrás.**
+5. **Guardar é de graça; resumir vem depois.** (ideia do paper do Memorilla, seção 15) O que acontece é guardado e indexado na hora, sem IA (os "episódios", 3.6). A IA só consolida mais tarde, no ciclo. A memória fica disponível no mesmo instante, e o custo de escrita é zero.
+6. **O Jev decide, o modelo de texto escreve.** Toda pergunta de sim ou não, de escolha ou de nota passa pelo Jev (seção 16), que é quase de graça e calibrado. O modelo de texto só é chamado quando o Jev diz que há algo para escrever.
+7. **Tudo tem evidência e volta atrás.**
    - Cada hábito mostra "12 de 13 vezes".
    - Cada lembrança diz de onde veio.
    - Cada mudança vira evento.
@@ -102,6 +104,18 @@ Spec de 15/11/2026, com as decisões do dono dessa data (seção 11). Vale junto
   - **Arquivada**: 180 dias sem uso. Sai da busca normal e só volta com `lembrar(..., incluir_arquivo=true)` ou na tela Memória. **Nunca é apagada** (decisão do dono). Só a duplicada ou contradita é marcada `substituida`, e continua guardada.
 - O recálculo é diário, em SQL puro.
 
+### 3.6 Episódios: o bruto, guardado na hora e sem IA
+
+- **O que é.** Um índice FTS5 único, `episodio_fts`, sobre o que já está no banco. Ele não copia o texto: guarda a origem e o id de cada coisa:
+  - as mensagens do assistente (`conversa_msg`);
+  - título e resumo dos itens e as notas;
+  - as decisões do dono que têm texto (motivo de "não feito" e anotação, nota de delegação);
+  - o assunto dos e-mails e os primeiros 800 caracteres limpos do corpo dos e-mails ligados a itens.
+  - Os trechos de documentos já têm o índice `trecho` da Biblioteca, que a busca usa junto.
+- **Quando é atualizado.** Por gatilhos nas tabelas de origem, ou no ciclo de sincronização para os e-mails. Custo de IA: zero.
+- **Como é usado.** É a segunda camada da ferramenta `lembrar`. Quando nenhuma lembrança consolidada responde, ela devolve até 4 trechos brutos de episódios, com a data e a origem. Assim, uma conversa de 5 minutos atrás já pode ser lembrada antes de o ciclo extrair lembranças dela.
+- **Esquecer.** Os episódios seguem a vida da origem: se o item ou a mensagem é apagado, o trecho sai do índice.
+
 ## 4. Aprendizados (hábitos)
 
 ### 4.1 Observação (custo zero, a cada sincronização)
@@ -116,6 +130,7 @@ Um cursor no `evento` (o último id processado) alimenta contadores por sinal e 
 | Prazo | tipo, solicitante | prazo sugerido aceito, corrigido (e por quanto) ou posto à mão |
 | Delegação | tipo, palavras do título, projeto | para quem; quanto tempo até voltar |
 | Correções da IA | já existem em `caso` | acerto por campo |
+| Destino por **significado** | as respostas que a triagem do Jev já dá a cada item novo: `acao`, `descartavel`, nível de urgência, projeto sugerido | o mesmo que "destino do e-mail" e "prioridade", agrupado pelo significado em vez do remetente. É assim que nasce "você apaga os avisos automáticos" quando cada aviso vem de um remetente diferente. Custo extra: zero, porque a triagem já roda. |
 
 **Estatística.** É Beta-Bernoulli com prior 1/1, e o limite inferior de Wilson (90%) mede a confiança. Uma chave só vira **candidata** quando:
 
@@ -148,6 +163,14 @@ Um cursor no `evento` (o último id processado) alimenta contadores por sinal e 
 
 ## 5. Como a memória chega à IA (o orçamento)
 
+**Leitura pela pergunta** (ideia do Memorilla, feita com o Jev):
+
+1. O FTS5 junta até 30 candidatas mornas, ligadas ao pedido e ao contexto.
+2. **Uma única** chamada ao Jev dá a cada candidata uma nota de relevância (`Score` de 4 níveis) para *este* pedido, com todas as perguntas na mesma requisição.
+3. Entram as de maior nota até completar o teto.
+
+O custo é de cerca de 2 mil tokens de entrada no Jev (≈ US$ 0,0001) por pedido, em ~80 ms. A troca é boa: entra menos texto irrelevante no modelo forte, que custa centenas de vezes mais por token. Sem o Jev (desligado ou com falha), vale a ordem do FTS5 × calor, como antes.
+
 **O empacotador.** Em toda chamada de texto das finalidades `agente`, `pergunta` e `prompt`, o `internal/memoria` monta um bloco "MEMÓRIA", nesta ordem e com estes tetos:
 
 | Parte | Teto |
@@ -155,7 +178,7 @@ Um cursor no `evento` (o último id processado) alimenta contadores por sinal e 
 | Lembranças quentes | 150 tokens |
 | Ficha do projeto em foco (da tela ou do item aberto), se houver | 250 |
 | Hábitos ativos ligados ao pedido | 100 |
-| Lembranças mornas mais relevantes (FTS5 bm25 sobre o pedido e o contexto, × calor) | 200 |
+| Lembranças mornas mais relevantes (FTS5, reordenadas pelo Jev) | 200 |
 | **Total** | **≤ 700 tokens** (`memoria.orcamento_tokens`) |
 
 - **Cache.** O bloco é guardado por hash dos ids, então não é recalculado dentro de uma conversa.
@@ -183,9 +206,9 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
 | Ritmo | O quê | Tokens |
 |---|---|---|
 | A cada sincronização (5 min) | Contadores de hábitos; propostas candidatas; pausa automática | zero |
-| Ocioso há 30 min | Extração de lembranças das conversas paradas | baixo |
-| Diário (primeiro momento ocioso fora do horário de silêncio) | Fichas de projeto com delta; lembranças vindas de e-mails; calor e faixas; mapa e fichas de pessoa | médio |
-| Semanal | Revisão: junta duplicadas (FTS e um lote único ao modelo), resolve contradições (a mais nova vence), compacta fichas que passaram do teto, escreve o Diário da semana | médio |
+| Ocioso há 30 min | Extração de lembranças das conversas paradas. Antes, o Jev responde "há algo durável aqui (preferência, decisão, fato sobre pessoa ou projeto)?" (`Noul`). Só com sim o modelo de texto é chamado. | baixo |
+| Diário (primeiro momento ocioso fora do horário de silêncio) | Fichas de projeto com delta, só onde o Jev disser que os eventos novos "mudam algo importante no projeto" (`Noul`); lembranças vindas de e-mails, só nos que o Jev marcar como "têm fato durável"; calor e faixas; mapa e fichas de pessoa | médio |
+| Semanal | Revisão: para cada par parecido (FTS), o Jev responde `Choice` igual, reforça, contradiz ou diferente. Só os pares "igual" e "contradiz" vão ao modelo de texto, que reescreve a nota (a mais nova vence). Também compacta as fichas que passaram do teto e escreve o Diário da semana. | médio |
 
 **Teto e falhas**:
 
@@ -226,6 +249,8 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
   - índice de texto: `lembranca_fts` (FTS5, com gatilhos).
 - `ficha_projeto`: projeto_id, versao, texto_json, criada_em, eventos_ate. Cada versão é uma linha nova, só acrescentada.
 - `habito`: id, sinal, chave_json, efeito_json, n, k, limite_inferior, estado (`observando`, `proposto`, `ativo`, `recusado`, `pausado`), proposto_em, decidido_em, ultima_evidencia, contrarias.
+- `episodio_fts`: FTS5 com (origem_tipo, origem_id, data, texto), alimentado por gatilhos e pelo ciclo (3.6).
+- `jev_limiar`: pergunta, limiar, atualizado_em e acerto medido (seção 16).
 - `memoria_cursor`: job, ultimo_id, rodou_em.
 - `conversa.resumo`, `conversa.extraida_ate`, `chamada_ia.memoria_tokens`.
 - Fichas de pessoa e mapa: **visões calculadas**, sem tabela.
@@ -251,17 +276,18 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
 
 ## 13. Ordem de trabalho (cada etapa entrega valor sozinha)
 
-1. **Hábitos sem IA.**
+1. **Hábitos sem IA**, já com as chaves de significado da triagem do Jev.
    - Migração `habito`.
    - Contadores, candidatas, proposta inline, regras ativas e fator "hábito" no score.
    - Aba Hábitos.
    - Benefício: o maior ganho percebido, sem gastar nada.
 2. **Curto prazo.** Resumo rolante da conversa e janela de 6 mensagens.
-3. **Lembranças.** Tabela, FTS, extração das conversas, calor e faixas, `lembrar`/`memorizar`/`esquecer`, empacotador com teto e aba Lembranças.
+3. **Episódios e lembranças.** O índice de episódios (3.6) entra primeiro. Tabela, FTS, extração das conversas, calor e faixas, `lembrar`/`memorizar`/`esquecer`, empacotador com teto e aba Lembranças.
 4. **Fichas de projeto e mapa.** Inclui os e-mails mascarados.
 5. **Fichas de pessoa e delegação inteligente.**
-6. **Revisão semanal, Diário e métricas,** e o benchmark do modelo de memória.
-7. **Aceite.** Uma semana de uso real: medir tokens por chamada e aceite das propostas e ajustar os tetos.
+6. **Revisão semanal, Diário e métricas,** com o benchmark do modelo de memória e as perguntas do Jev (seção 16), medidas com a chave real.
+7. **Jev no resto do app**: triagem personalizada, roteador do assistente e reordenação da Biblioteca.
+8. **Aceite.** Uma semana de uso real: medir tokens por chamada e aceite das propostas e ajustar os tetos.
 
 ## 14. Testes que precisam existir
 
@@ -273,3 +299,68 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
 - **Ficha de projeto.** É incremental (recebe só o delta). Uma versão nova não apaga a anterior.
 - **Orçamento.** A memória para no teto do dia e retoma no dia seguinte.
 - **Invariantes.** As da seção 12.
+- **Episódios.** Uma mensagem nova do assistente é encontrada por `lembrar` no mesmo instante, sem chamada à IA. Um item apagado sai do índice.
+- **Jev**, com respostas simuladas:
+  - o "não há nada durável" impede a chamada ao modelo de texto;
+  - a reordenação muda a ordem das candidatas;
+  - sem o Jev, vale a ordem do FTS5 × calor;
+  - o roteador responde uma consulta direta sem chamar o modelo forte.
+- **Limiares aprendidos.** Não mudam mais de 0,1 por semana nem saem de [0,5; 0,95].
+
+## 15. O que veio do Memorilla (avaliado em 15/11/2026)
+
+O Memorilla (Stanford, arXiv 2610.21375) **não** serve como a memória do TARS:
+
+- ele exige um modelo local com acesso às embeddings de entrada, GPU de 80 GB e Python;
+- o TARS só fala com a IA por texto, pelo OpenRouter;
+- a memória dele é latente, então não dá para mostrá-la, editá-la nem esquecê-la nota a nota;
+- e ele perde detalhe fino.
+
+Três ideias dele entram neste plano:
+
+1. **Escrita sem IA**: os episódios (3.6) e a consolidação depois.
+2. **Teto fixo de contexto, qualquer que seja o tamanho da memória**: o empacotador (5).
+3. **Leitura condicionada à pergunta**: a reordenação pelo Jev (5).
+
+O híbrido memória + busca, que os autores propõem como próximo passo, já é o desenho daqui: lembranças consolidadas mais episódios brutos.
+
+## 16. O Jev na memória, no aprendizado e no resto do app
+
+Por que o Jev serve aqui:
+
+- responde perguntas de escolha, de nota e de sim ou não sobre um texto, com probabilidade calibrada;
+- custa US$ 0,042 por milhão de tokens de entrada e **zero na saída**;
+- responde em ~80 ms, tem retenção zero e já está ligado (`/api/alpha/decisions`, spec v0.3 6.3);
+- **não escreve texto**.
+
+A regra de uso: o Jev filtra, classifica e ordena; o modelo de texto escreve só o que passou pelo filtro.
+
+**Onde entra**:
+
+| Parte | Pergunta ao Jev | Tipo | Ganho |
+|---|---|---|---|
+| Extração de lembranças (3.5) | "Há algo durável nesta conversa?" | `Noul` | evita chamar o modelo de texto em conversas sem nada novo (a maioria) |
+| Tipo e escopo da lembrança | tipo (preferência, fato, decisão, pessoa, procedimento) e projeto entre os ativos | `Choice` + `Noul` companheiro | o modelo de texto só escreve a frase |
+| Ficha de projeto (3.1) | "Os eventos novos mudam algo importante?" | `Noul` | pula reescritas inúteis |
+| Revisão semanal (6) | par parecido: igual, reforça, contradiz ou diferente | `Choice` | revisão quase de graça |
+| Leitura (5) | relevância de cada candidata para o pedido | `Score` | menos texto no modelo forte |
+| Hábitos (4.1) | nenhuma pergunta nova: usa as respostas que a triagem já dá como chave de significado | — | hábitos que generalizam além do remetente |
+| Triagem personalizada | o `state` do Jev passa a levar, antes do item, as linhas dos **hábitos ativos** e das lembranças quentes de escopo global ("pedidos da Diretoria são urgentes para o dono") | — | a triagem aprende o dono; custo de entrada desprezível |
+| Assistente: roteamento | antes do modelo forte: "é uma consulta direta aos dados (o que vence, quanto falta, quem está com o quê)?" | `Choice` (consulta, ação, conversa, lembrar/esquecer) + `Noul` | consultas diretas são respondidas por SQL pronto, sem o modelo forte; "lembre que…" vira `memorizar` direto |
+| Biblioteca: perguntar | relevância de cada trecho do FTS antes de ir ao modelo forte | `Score` | respostas com menos trechos e mais certos |
+| Delegação | tipo de tarefa (lista fixa) para casar com a ficha de pessoa | `Choice` | sugestão de pessoa melhor no popover |
+
+**Onde o Jev não entra** (e por quê):
+
+- **A decisão do hábito.** Quem diz "você faz isso 12 de 13 vezes" é a contagem do próprio dono, não um modelo que não o conhece. O Jev só dá as chaves de significado.
+- **Escrever lembrança, ficha ou resumo**: ele não gera texto.
+- **O motivo do fechamento do dia.** A prestação de contas é do dono: nem sugestão pré-selecionada.
+
+**Aprender os limiares sozinho.** Os limiares de hoje (projeto ≥ 0,8 com companheiro ≥ 0,4; ação com companheiro ≥ 0,8 e escolha ≥ 0,6) vieram de medição real em 14/11.
+
+- Com as correções do dono (`caso`), o ciclo semanal recalcula, **por pergunta**, o limiar que maximiza acertos nas últimas 200 decisões.
+- Ele só move o limiar até 0,1 por semana e dentro de [0,5; 0,95].
+- Cada mudança vai para o Diário.
+- Mesmo assim, ao mudar o pedido ao Jev, vale o aprendizado de 14/11: medir com a chave real antes de confiar.
+
+**Custo.** Todas as chamadas ao Jev da memória somadas ficam na ordem de US$ 0,01 por dia, dentro do teto de US$ 0,15 (finalidade `memoria`). As do assistente e da Biblioteca contam na finalidade de cada um.
