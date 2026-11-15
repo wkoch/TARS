@@ -48,7 +48,7 @@
 {{range .Linhas}}<li>
  <span class="t">{{.Titulo}}</span>
  {{if .Feito}}<span class="ok">Feito</span>{{else if .ResolvidaNao}}<span class="nao">Não feito{{if .CategoriaNome}}: {{.CategoriaNome}}{{end}}</span>{{else}}
- <form class="motivos" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#fech-corpo" aria-label="Por que ficou: {{.Titulo}}">
+ <form class="motivos" role="group" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#fech-corpo" aria-label="Por que ficou: {{.Titulo}}">
   <input type="hidden" name="painel" value="1"><input type="hidden" name="resultado" value="nao_feito">
   <button class="chip cheio" type="submit" name="resultado" value="feito">Feito</button>
   {{range $.Categorias}}<button class="chip" type="submit" name="categoria_id" value="{{.ID}}">{{.Nome}}</button>{{end}}

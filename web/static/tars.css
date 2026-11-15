@@ -1181,3 +1181,8 @@ body.painel .marca{color:var(--barra-tinta)}
 .aviso-toast.com-acao>span{flex:1;min-width:0}
 .aviso-toast .btn{flex:none;background:transparent;color:inherit;border-color:currentColor}
 .aviso-toast .btn:hover{background:rgb(255 255 255 / .12)}
+/* Teclado: atalhos da folha (só com mouse e teclado), título de e-mail no item */
+.folha-teclas{padding:.6rem 1.5rem;background:var(--folha)}
+@media (hover:none),(max-width:860px){.folha-teclas{display:none}}
+.email>.h-email{font-size:1.0625rem}
+.leitura-titulo-v2 h2:focus-visible{outline:2px solid var(--foco);outline-offset:4px;border-radius:2px}

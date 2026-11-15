@@ -18,11 +18,11 @@
 <div class="app" id="app">
 <aside class="lateral" id="lateral" aria-label="Navegação">
  <div class="marca-l"><a class="marca" href="/">TARS</a>
-  <button class="btn leve peq icone recolher" type="button" data-recolher aria-label="Recolher a barra lateral" title="Recolher a barra lateral [ [ ]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
+  <button class="btn leve peq icone recolher" type="button" data-recolher aria-label="Recolher a barra lateral" title="Recolher a barra lateral ([)" aria-keyshortcuts="["><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
   <button class="btn leve peq icone fechar-gaveta" type="button" data-gaveta-fechar aria-label="Fechar a navegação"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
  <div class="lat-acoes">
-  <button class="btn tinta" type="button" data-abre="dlg-novo" data-tecla="n" title="Novo [N]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg><span class="rot">Novo</span></button>
-  <a class="busca-falsa" href="/triagem" data-abre="dlg-paleta" title="Buscar [Ctrl K]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg><span class="rot">Buscar</span><kbd class="rot">Ctrl K</kbd></a>
+  <button class="btn tinta" type="button" data-abre="dlg-novo" data-tecla="n" aria-keyshortcuts="N" title="Novo [N]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg><span class="rot">Novo</span></button>
+  <a class="busca-falsa" href="/triagem" data-abre="dlg-paleta" title="Buscar [Ctrl K]" aria-keyshortcuts="Control+K"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg><span class="rot">Buscar</span><kbd class="rot">Ctrl K</kbd></a>
  </div>
  <nav class="grupo" aria-label="Principal">
   <a class="lat-item" href="/" {{if eq .Nav "hoje"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg><span class="rot">Hoje</span>{{if .ContHoje}}<span class="n">{{.ContHoje}}</span>{{end}}</a>

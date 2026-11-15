@@ -2,7 +2,7 @@
 <div class="cabeca-pag">
  <h1>Hoje</h1>
  <span class="sub">{{if .Fechado}}Dia fechado{{if .FechadoEm}} às {{.FechadoEm}}{{end}}{{else}}{{.Feitos}} de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}{{end}}</span>
- {{if not .Fechado}}<div class="direita"><a class="btn leve" href="/trabalho" data-tecla="f" title="Mostra só as linhas do dia [F]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg>Só a folha</a></div>{{end}}
+ {{if not .Fechado}}<div class="direita"><a class="btn leve" href="/trabalho" data-tecla="f" aria-keyshortcuts="F" title="Mostra só as linhas do dia [F]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg>Só a folha</a></div>{{end}}
 </div>
 {{if .AvisoAbrir}}<div class="cartao aviso-modo"><p>{{.AvisoAbrir}}</p></div>{{end}}{{if .AvisoFechar}}<div class="cartao aviso-modo"><p>{{.AvisoFechar}}</p></div>{{end}}
 <div class="hoje-v2">

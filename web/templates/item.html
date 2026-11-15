@@ -27,7 +27,7 @@
  </form>{{else if .Item.ProntoQuando}}<p class="mudo"><b>Pronto quando:</b> {{.Item.ProntoQuando}}</p>{{end}}
  <p class="porque-v2"><b>Score {{score .Item.Score}}.</b> {{range $i, $f := .Fatores}}{{if $i}}, {{end}}{{$f.Txt}}{{else}}Sem pontos de prazo, solicitante, tempo parado ou tipo.{{end}}</p>
  {{if eq .Item.Estado "aguardando"}}<p class="mudo">Esperando {{if .Item.AguardandoQuem}}{{.Item.AguardandoQuem}}{{else}}retorno{{end}}{{if .Item.AguardandoAte}}, checar em {{.Item.AguardandoAte}}{{end}}.</p>{{end}}
- {{if .Resumo}}<section><h3 class="h-sec">Resumo</h3><p class="pre-linha">{{.Resumo}}</p></section>{{end}}
+ {{if .Resumo}}<section>{{if .Painel}}<h3 class="h-sec">Resumo</h3>{{else}}<h2 class="h-sec">Resumo</h2>{{end}}<p class="pre-linha">{{.Resumo}}</p></section>{{end}}
  {{if .Sug}}<details class="dobra" id="ia-item" open><summary>Sugestão da IA</summary><div class="dobra-corpo">
   {{if .Sug.Resumo}}<p>{{.Sug.Resumo}}</p>{{end}}
   <ul class="plano ia-lista">
@@ -49,7 +49,7 @@
   <form action="/item/{{.Item.ID}}/sugestao/pedir" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Pedir sugestão agora</button></form></div></details>{{end}}
  {{if .Emails}}<details class="dobra" open><summary>E-mails da conversa ({{.EmailsTotal}})</summary><div class="dobra-corpo">
   {{if gt .EmailsOcultos 0}}<p class="mudo">Mostrando os {{len .Emails}} mais recentes de {{.EmailsTotal}}. Os {{.EmailsOcultos}} mais antigos ficam guardados e não aparecem aqui.</p>{{end}}
-  {{range .Emails}}<div class="email"><h3>{{.Assunto}}</h3><p class="de">{{.De}} · {{.Data}}</p><pre class="corpo">{{.Corpo}}</pre></div>{{end}}
+  {{range .Emails}}<div class="email">{{if $.Painel}}<h3>{{.Assunto}}</h3>{{else}}<h2 class="h-email">{{.Assunto}}</h2>{{end}}<p class="de">{{.De}} · {{.Data}}</p><pre class="corpo">{{.Corpo}}</pre></div>{{end}}
  </div></details>{{end}}
  {{if .Fatores}}<details class="dobra"><summary>Como o score foi calculado</summary><div class="dobra-corpo">
   <dl class="fatores">{{range .Fatores}}<div class="fator"><dt>{{.Rotulo}}</dt><dd><meter min="0" max="{{$.MaxPts}}" value="{{.Pts}}"></meter></dd><dd class="pts">+{{pts .Pts}}</dd><small>{{.Txt}}</small></div>{{end}}</dl>

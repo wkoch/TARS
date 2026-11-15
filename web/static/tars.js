@@ -238,7 +238,7 @@ async function carregarRevisaoTriagem(details, forcar) {
   }
 }
 // Entrada v2: a revisão abre no painel de leitura ao lado da lista.
-async function carregarLeitura(details, forcar) {
+async function carregarLeitura(details, forcar, focar) {
   var leitura = document.getElementById('leitura'), li = details.closest('.tri-item'), fonte = details.querySelector('[data-revisao-src]');
   if (!li || !fonte) return;
   document.querySelectorAll('#lista-tri .tri-item[data-lendo]').forEach(function (o) { if (o !== li) o.removeAttribute('data-lendo'); });
@@ -257,6 +257,7 @@ async function carregarLeitura(details, forcar) {
     leitura.scrollTop = 0;
     if (window.htmx) htmx.process(leitura);
     botoesLixeira();
+    anunciarLeitura(li, leitura, focar);
   } catch (e) {
     leitura.textContent = e.message + ' ';
     var tentar = document.createElement('button');
@@ -264,6 +265,14 @@ async function carregarLeitura(details, forcar) {
     tentar.addEventListener('click', function () { carregarLeitura(details, true); });
     leitura.appendChild(tentar);
   } finally { leitura.removeAttribute('aria-busy'); }
+}
+// O leitor de tela ouve só "Item 3 de 22: título", não o item inteiro; pelo
+// teclado (J/K ou depois de uma ação) o foco vai para o título da leitura.
+function anunciarLeitura(li, leitura, focar) {
+  var itens = Array.from(document.querySelectorAll('#lista-tri .tri-item')), tit = leitura.querySelector('.leitura-titulo-v2 h2');
+  var st = document.getElementById('leitura-status');
+  if (st && tit) st.textContent = 'Item ' + (itens.indexOf(li) + 1) + ' de ' + itens.length + ': ' + tit.textContent.trim();
+  if (focar && tit) tit.focus({ preventScroll: true });
 }
 function itemLendo() { return document.querySelector('#lista-tri .tri-item[data-lendo]') || document.querySelector('#lista-tri .tri-item'); }
 document.addEventListener('click', function (ev) {
@@ -283,7 +292,7 @@ document.addEventListener('keydown', function (ev) {
   if (k === 'j' || k === 'k') {
     ev.preventDefault();
     var prox = itens[Math.min(Math.max(i + (k === 'j' ? 1 : -1), 0), itens.length - 1)];
-    if (prox) { carregarLeitura(prox.querySelector('.tri-revisao'), false); prox.scrollIntoView({ block: 'nearest' }); }
+    if (prox) { carregarLeitura(prox.querySelector('.tri-revisao'), false, true); prox.scrollIntoView({ block: 'nearest' }); }
   }
   if (k === 'x' && atual) { ev.preventDefault(); var c = atual.querySelector('input[name=id]'); if (c) { c.checked = !c.checked; c.dispatchEvent(new Event('change', { bubbles: true })); } }
 });
@@ -347,7 +356,7 @@ async function atualizarTriagem(indice, manterID) {
   document.querySelectorAll('.tri-revisao[open]').forEach(function(el) { el.open = false; });
   var leitura = document.getElementById('leitura');
   if (leitura) {
-    if (proximo) { delete leitura.dataset.itemId; await carregarLeitura(proximo.querySelector('.tri-revisao'), true); proximo.scrollIntoView({ block: 'nearest' }); }
+    if (proximo) { delete leitura.dataset.itemId; await carregarLeitura(proximo.querySelector('.tri-revisao'), true, true); proximo.scrollIntoView({ block: 'nearest' }); }
     else { var vazia = documento.getElementById('leitura'); if (vazia) leitura.innerHTML = vazia.innerHTML; }
     return;
   }
@@ -658,4 +667,45 @@ document.addEventListener("keydown", function (ev) {
   if (ev.key === "[" && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); return; }
   var alvo = document.querySelector('[data-tecla="' + ev.key.toLowerCase() + '"]');
   if (alvo && alvo.offsetParent !== null && !alvo.disabled) { ev.preventDefault(); alvo.click(); }
+});
+
+// Folha do Hoje pelo teclado: J/K andam entre as linhas, X marca a linha como
+// feita e "." (ou a tecla de menu / Shift+F10) abre as ações dela. O botão ⋯
+// fica fora do Tab: tudo o que ele oferece também está no link e na folha.
+document.addEventListener("keydown", function (ev) {
+  if (document.getElementById("leitura") || !document.getElementById("folha")) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector("dialog[open]")) return;
+  if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
+  var links = Array.from(document.querySelectorAll("#folha [data-linha-folha]"));
+  if (!links.length) return;
+  var k = ev.key, li = ev.target.closest && ev.target.closest("#folha .slot"), i = li ? links.indexOf(li.querySelector("[data-linha-folha]")) : -1;
+  if (k === "j" || k === "k") {
+    ev.preventDefault();
+    var n = i < 0 ? 0 : Math.min(Math.max(i + (k === "j" ? 1 : -1), 0), links.length - 1);
+    links[n].focus(); return;
+  }
+  if (!li) return;
+  if (k === "x") { var m = li.querySelector(".marcar"); if (m && !m.disabled) { ev.preventDefault(); linhaEmFoco = li.id; m.click(); } return; }
+  if (k === "." || k === "ContextMenu" || (k === "F10" && ev.shiftKey)) {
+    var b = li.querySelector(".mais-acoes[popovertarget]"), p = b && document.getElementById(b.getAttribute("popovertarget"));
+    if (p && p.showPopover) {
+      ev.preventDefault(); invocador = b; p.showPopover();
+      var primeiro = p.querySelector("a,button"); if (primeiro) primeiro.focus();
+      var volta = li.querySelector("[data-linha-folha]");
+      p.addEventListener("toggle", function fechou(e) {
+        if (e.newState !== "closed") return;
+        p.removeEventListener("toggle", fechou);
+        if (volta && (document.activeElement === document.body || p.contains(document.activeElement))) volta.focus();
+      });
+    }
+  }
+});
+// Depois de marcar pelo teclado, a folha volta inteira do servidor: o foco
+// fica na mesma linha.
+var linhaEmFoco = null;
+document.addEventListener("htmx:afterSettle", function (ev) {
+  if (!linhaEmFoco || !ev.detail.elt || ev.detail.elt.id !== "folha") return;
+  var l = document.querySelector("#" + linhaEmFoco + " [data-linha-folha]");
+  linhaEmFoco = null;
+  if (l) l.focus();
 });

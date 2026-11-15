@@ -1,6 +1,7 @@
 {{define "folha"}}
 <article class="folha{{if .Folha.Vermelha}} vermelha{{end}}{{if .FolhaExtra}} {{.FolhaExtra}}{{end}}{{if .Escolhendo}} escolhendo{{end}}" id="folha" aria-label="Folha do dia {{.Folha.Numero}}">
-<div class="picote">{{.Folha.MesAno}}</div>
+<h2 class="sr">Folha do dia {{.Folha.Numero}} ({{.Folha.Semana}}), {{.Folha.MesAno}}</h2>
+<div class="picote" aria-hidden="true">{{.Folha.MesAno}}</div>
 <header class="cab"><span class="num">{{.Folha.Numero}}</span><span class="semana">{{.Folha.Semana}}</span>{{if .Folha.Nota}}<span class="nota-dia">{{.Folha.NotaAntes}}<b>{{.Folha.NotaDia}}</b>{{.Folha.NotaDepois}}</span>{{end}}
 {{if and (eq .Modo "hoje") (not .Fechado) .Total}}<span class="ferramentas"><button class="btn leve peq icone" type="button" popovertarget="pop-folha" aria-label="Ações da folha"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#pontos"/></svg></button></span>
 <div popover id="pop-folha"><div class="menu">{{if .Abertas}}<a href="/?escolher=1"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#troca"/></svg>Trocar uma linha por urgente</a>{{end}}<a href="/fechamento" data-abre="dlg-fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#check"/></svg>Fechar o dia</a><a href="/trabalho"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg>Só a folha</a></div></div>{{end}}
@@ -12,8 +13,8 @@
   aria-label="{{if .Feito}}Feito{{else}}Marcar como feito{{end}}: {{.Titulo}}"
   hx-post="/escolha/{{.EscolhaID}}/feito" hx-target="#folha" hx-swap="outerHTML transition:true">
   <svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
-<span class="t"><a href="/item/{{.ItemID}}" data-painel><span class="txt">{{.Titulo}}</span></a></span>
-{{if eq .Resultado ""}}{{if $.Escolhendo}}<a class="btn peq tinta mais-acoes troca-agora" href="/?trocar={{.EscolhaID}}#fila">Trocar este</a>{{else}}<button class="btn leve peq icone mais-acoes" type="button" popovertarget="pop-linha-{{.EscolhaID}}" aria-label="Ações da linha: {{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#pontos"/></svg></button>
+<span class="t"><a href="/item/{{.ItemID}}" data-painel data-linha-folha><span class="txt">{{.Titulo}}</span></a></span>
+{{if eq .Resultado ""}}{{if $.Escolhendo}}<a class="btn peq tinta mais-acoes troca-agora" href="/?trocar={{.EscolhaID}}#fila">Trocar este</a>{{else}}<button class="btn leve peq icone mais-acoes" type="button" tabindex="-1" popovertarget="pop-linha-{{.EscolhaID}}" aria-label="Ações da linha: {{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#pontos"/></svg></button>
 <div popover id="pop-linha-{{.EscolhaID}}"><div class="menu"><a href="/item/{{.ItemID}}" data-painel><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#documento"/></svg>Abrir</a><a href="/?trocar={{.EscolhaID}}#fila" aria-label="Trocar por urgente: {{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#troca"/></svg>Trocar por outro da fila</a></div></div>{{end}}{{end}}
 <div class="meta"><span class="tipo">{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}</div>
 {{if and .ProntoQuando (not .Feito)}}<div class="meta">Pronto quando: {{.ProntoQuando}}</div>{{end}}
@@ -22,5 +23,6 @@
 {{range .Vazias}}<li class="slot vazia"><span class="marcar" aria-hidden="true"></span><span class="t">{{if eq $.Modo "abrir"}}Linha livre{{else}}Linha livre. Puxe da fila.{{end}}</span></li>{{end}}
 </ol>
 <footer class="pe">{{if eq .Modo "abrir"}}<span class="conta"><b data-conta>0</b> de 6 linhas</span><button class="btn tinta" type="submit" form="f-abrir">Abrir o dia</button>{{else if eq .Modo "fech"}}<span class="conta"><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}</span>{{else if .Fechado}}<span class="conta"><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}</span><span class="selo">Dia fechado{{if .FechadoEm}} às {{.FechadoEm}}{{end}}</span>{{else if .Escolhendo}}<span class="conta">Qual linha sai?</span><a class="btn peq leve" href="/">Cancelar</a>{{else}}<span class="conta"><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}} · {{.Abertas}} em aberto</span><a class="btn" href="/fechamento" data-abre="dlg-fechar">Fechar o dia</a>{{end}}</footer>
+{{if and (eq .Modo "hoje") (not .Fechado) (not .Escolhendo) .Total}}<div class="ajuda-teclas folha-teclas" aria-label="Atalhos da folha"><span><kbd>J</kbd><kbd>K</kbd> linha seguinte e anterior</span><span><kbd>X</kbd> feito</span><span><kbd>.</kbd> ações da linha</span></div>{{end}}
 </article>
 {{end}}

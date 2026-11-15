@@ -428,3 +428,36 @@ func TestDesfazerEmailRota(t *testing.T) {
 		t.Fatalf("ops inválidas = %d", w.Code)
 	}
 }
+
+// Teclado e leitor de tela: a leitura da Entrada não relê o item inteiro,
+// os atalhos são anunciados, a folha tem título e o ⋯ da linha sai do Tab.
+func TestAcessibilidadeTeclado(t *testing.T) {
+	ler := func(nome string) string {
+		b, err := os.ReadFile(filepath.Join("..", "..", "web", "templates", nome))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	tri := ler("triagem.html")
+	if strings.Contains(tri, `id="leitura" aria-label="Leitura do item" aria-live`) || !strings.Contains(tri, `id="leitura-status" role="status"`) {
+		t.Error("a leitura não pode ser região viva; o status curto anuncia a troca")
+	}
+	rev := ler("_triagem_revisao.html")
+	for _, quer := range []string{`aria-keyshortcuts="T"`, `aria-keyshortcuts="E"`, `<h2 tabindex="-1">`} {
+		if !strings.Contains(rev, quer) {
+			t.Errorf("leitura sem %s", quer)
+		}
+	}
+	if strings.Contains(rev, `class="ajuda-teclas" aria-hidden="true"`) {
+		t.Error("a ajuda de teclas não pode ficar escondida do leitor de tela")
+	}
+	folha := ler("_folha.html")
+	if !strings.Contains(folha, `<h2 class="sr">Folha do dia`) || !strings.Contains(folha, `mais-acoes" type="button" tabindex="-1"`) {
+		t.Error("folha sem título ou com o ⋯ no Tab")
+	}
+	item := ler("item.html")
+	if !strings.Contains(item, `{{if .Painel}}<h3 class="h-sec">Resumo</h3>{{else}}<h2 class="h-sec">Resumo</h2>{{end}}`) {
+		t.Error("na página do item, o Resumo é h2 (o título é h1)")
+	}
+}

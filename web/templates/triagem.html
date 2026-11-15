@@ -15,7 +15,8 @@
 </div>
 <div class="entrada" id="entrada">
  <ul class="lista" id="lista-tri" aria-label="Itens">{{template "tri-pagina" .}}</ul>
- <section class="leitura" id="leitura" aria-label="Leitura do item" aria-live="polite"{{if .PrimeiraRevisao}} data-item-id="{{.PrimeiroID}}"{{end}}>{{if .PrimeiraRevisao}}{{template "tri-revisao" .PrimeiraRevisao}}{{else}}<div class="leitura-vazia"><strong>{{if .Itens}}Escolha um item na lista{{else}}{{vazioTitulo .Aba}}{{end}}</strong><span>{{if .Itens}}Ele abre aqui para você decidir.{{else}}{{vazioTexto .Aba}}{{end}}</span></div>{{end}}</section>
+ <p class="sr" id="leitura-status" role="status"></p>
+ <section class="leitura" id="leitura" aria-label="Leitura do item"{{if .PrimeiraRevisao}} data-item-id="{{.PrimeiroID}}"{{end}}>{{if .PrimeiraRevisao}}{{template "tri-revisao" .PrimeiraRevisao}}{{else}}<div class="leitura-vazia"><strong>{{if .Itens}}Escolha um item na lista{{else}}{{vazioTitulo .Aba}}{{end}}</strong><span>{{if .Itens}}Ele abre aqui para você decidir.{{else}}{{vazioTexto .Aba}}{{end}}</span></div>{{end}}</section>
 </div>
 {{if .Itens}}<form class="lote-v2" id="f-lote" action="/itens/projeto" method="post" aria-label="Ações dos marcados">
  <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="volta" value="{{.VoltaURL}}">
