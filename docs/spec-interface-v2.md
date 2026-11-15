@@ -1,0 +1,151 @@
+# TARS — especificação da interface v2 ("Bloco")
+
+Redesenho da navegação e das telas pedido pelo dono em 14/11/2026: **cada tela faz uma coisa**, e o que é secundário abre por cima (painel lateral, diálogo, popover, paleta). A folhinha continua no centro do dia. Não muda regra de produto, tabela nem migração. Onde esta spec não responder, **pare e pergunte**.
+
+- Gabarito visual e de comportamento: [`docs/prototipo-v2.html`](prototipo-v2.html). Abra no navegador; a barra amarela no canto troca estados (manhã, tema). Aceita `?estado=manha`, `?tema=dark`, `?abrir=dlg-item|dlg-fechar|dlg-novo|dlg-paleta`, `?lote=1`, `?foco=1`, `?recolhida=1` e as âncoras `#hoje #entrada #fila #projeto #biblioteca #ia #config`.
+- O JavaScript do protótipo **só simula o servidor**. Não copie. Copie o CSS (seção 4).
+- Base anterior: [`spec-interface.md`](spec-interface.md) e `DESIGN.md`. Os tokens de cor, as fontes e a folha continuam os mesmos.
+- Regras fixas: `AGENTS.md`. Todas continuam valendo.
+
+## 1. Por que mudou
+
+| Problema na v1 | Na v2 |
+|---|---|
+| Barra superior com 7 destinos, ícones de fonte, gasto e sair disputando a mesma linha | Barra lateral com 3 destinos de trabalho (Hoje, Entrada, Fila), os projetos e a Biblioteca. IA, Configuração, Fontes e Conta no rodapé dela |
+| Triagem misturava decidir o novo, a fila inteira, filtros, lote, colar nota e novo item na mesma página | **Entrada** só decide o novo, em lista + leitura. Filtros num popover, lote numa barra flutuante, Novo num diálogo global |
+| A fila aparecia dentro de Hoje e de Triagem | **Fila** tem a sua tela (tabela). Hoje mostra só os 3 próximos |
+| Item abria uma página com 6 cartões (prazo, projeto, estado...) e um botão Salvar para cada | Item abre num **painel lateral** de qualquer lugar; prazo e projeto são chips que abrem popover e salvam no clique |
+| Faxina, Lixeira proposta, Frescor, Modo trabalho e Fechamento eram páginas próprias | Faxina e Lixeira viram filtros da Entrada; Frescor vira popover; Modo trabalho vira "Só a folha" em Hoje; Fechamento vira diálogo sobre a folha |
+| Busca e ações espalhadas | **Paleta** (Ctrl K): ações, ir para, itens, projetos, documentos e pedido à IA |
+
+## 2. Mapa de telas e camadas
+
+### 2.1 Barra lateral (todas as páginas pessoais)
+
+Ordem exata, de cima para baixo:
+
+1. `TARS` + botão recolher (atalho `[`). Recolhida, mostra só ícones (3,5 rem). Estado lembrado em `localStorage` chave `tars.lateral` (`"recolhida"` ou ausente), lido em `tars.js`; sem JS fica aberta.
+2. Botão **Novo** (tinta, atalho `N`) → diálogo Novo (2.4).
+3. Campo falso **Buscar** com `Ctrl K` → Paleta (2.5).
+4. Grupo sem título: **Hoje** (contador `feitos/total` da folha), **Entrada** (contador de novos; fundo vermelho quando > 0, como o `NovosNav` atual), **Fila** (contador da fila).
+5. Grupo "Projetos": os projetos **ativos** por ordem de atualização, até 5, cada um com o quadradinho da cor e o número de tarefas abertas. Depois, "Todos os projetos" → `/projetos`.
+6. **Biblioteca**.
+7. Rodapé, separado por fio: **Fontes** (três pontos coloridos: verde em dia, ocre velha, vermelho parada, mesma regra de `selosFrescor`) → popover de fontes; **IA** com o gasto do dia (só se `IAAtiva`); **Configuração**; **Conta e tema** → popover com alternar tema e Sair.
+
+Não existe mais a barra superior preta (`.topo`). Os avisos de versão nova e de IA (`AvisoAtualizacao`, `AvisoIA`) passam a ser uma faixa no topo da área de conteúdo, acima do cabeçalho da página, com o mesmo texto e botão.
+
+Abaixo de 860 px a lateral vira gaveta: botão de menu no cabeçalho de cada página, abre por cima com sombra, fecha ao navegar ou ao tocar fora.
+
+### 2.2 Cabeçalho de página
+
+Uma linha de 3,5 rem, presa no topo, fundo da mesa translúcido: título (`h1`), uma frase curta em `.sub` e, à direita, no máximo **duas** ações da página. Nada de parágrafos explicativos abaixo do título; o "Para que serve a Triagem?" sai.
+
+### 2.3 Telas
+
+| Rota | Tela | Atividade principal | Ações secundárias (onde ficam) |
+|---|---|---|---|
+| `/` | **Hoje** | Marcar linhas da folha | Ações da linha: menu `⋯` por linha (Abrir, Trocar por outro da fila, Devolver à fila). Ações da folha: menu `⋯` no cabeçalho da folha (Trocar uma linha por urgente, Fechar o dia). "Fechar o dia" também no pé da folha. "Só a folha" no cabeçalho (atalho `F`) |
+| `/` de manhã (sem dia aberto) | **Hoje / abrir** | Escolher até 6 | A coluna do lado mostra "Sugestões para hoje" com caixas de marcar (comportamento atual de `abrir.html`); o pé da folha tem "Abrir o dia" |
+| `/` com dia fechado | **Hoje / fechado** | Ver a folha fechada | Igual à v1 (`dia-fechado`), dentro da coluna do lado |
+| `/trabalho` | Hoje com `.app.foco` | Só a folha, sem lateral nem coluna | Botão "Mostrar tudo". A rota continua existindo e passa a renderizar `hoje.html` com `Foco=true` |
+| `/triagem` | **Entrada** | Decidir um item novo por vez | Abas viram segmentos: Novos, Aguardando, Encalhados, Saíram da fonte (antiga Faxina), Lixeira proposta. Filtros no popover. Lote na barra flutuante. Detalhes do item no painel |
+| `/fila` (nova, só GET) | **Fila** | Escolher o que pôr no dia | Filtros no popover. Clique no título abre o painel do item |
+| `/projetos` | **Projetos** | Lista dos projetos | "Novo projeto" abre o diálogo de projeto |
+| `/projetos/{id}` | **Projeto** | Tarefas | Abas: Tarefas, Itens ligados, Biblioteca (a biblioteca do projeto entra como aba, mesma marcação de `/biblioteca?projeto={id}`). "Editar" abre diálogo; `⋯` com Pausar, Concluir, Descartar |
+| `/biblioteca` | **Biblioteca** | Achar um documento | Coluna de pastas à esquerda; campo único "Buscar nos documentos ou fazer uma pergunta" com dois botões (Buscar, Perguntar). Escolha de biblioteca (Principal ou de projeto) num popover no cabeçalho. "Adicionar" abre diálogo. Ações do documento no menu `⋯` da linha |
+| `/biblioteca/{id}` | **Documento** | Ler | Dados, versões e mover em painel lateral "Detalhes"; editar conteúdo continua na própria página |
+| `/ia` | **IA** | Acompanhar uso e gasto | Segmentos: Uso, Prompts agendados (`/ia/prompts`), Planos (`/ia/plano`). Benchmark entra como link dentro de Uso. Gráfico de área do gasto diário (seção 6) |
+| `/config` | **Configuração** | Ajustar uma seção | Sub-navegação à esquerda, uma seção por vez via `?aba=` (as abas que já existem) |
+| `/faxina`, `/frescor`, `/fechamento`, `/triagem/lixeira` | — | Redirecionam (303) para o destino novo: `/triagem?aba=sairam`, `/` , `/?fechar=1`, `/triagem?aba=lixeira`. Os POST continuam iguais |
+
+### 2.4 Camadas (o que abre por cima)
+
+Toda camada tem no topo a **faixa de picote** (1,75 rem, cor `--picote`, borda serrilhada), como uma folha arrancada do bloco. É a marca visual da v2; não use faixa de picote em mais nada além da folha e das camadas.
+
+| Camada | Elemento | Abre com | Conteúdo |
+|---|---|---|---|
+| **Painel do item** | `<dialog class="painel" id="painel">` à direita, 38 rem (100 % no celular, subindo de baixo) | qualquer link de item que tenha `data-painel` | Picote: tipo + referência. Corpo: título; chips Prazo, Projeto, Solicitante; campo "Pronto quando" (salva ao sair do campo); frase "Score N. motivo"; `<details>` Como o score foi calculado, Na fonte (conversa de e-mail com corpo em `<pre>`, como hoje), Sugestão da IA, Histórico. Pé: Pôr no dia (tinta), Concluir, `Mais` → popover com Aguardando alguém, Pedir sugestão à IA, Abrir em página inteira, Descartar |
+| **Fechar o dia** | `<dialog class="janela" id="dlg-fechar">` | botão Fechar o dia; `/?fechar=1` | Linhas feitas com "Feito"; linhas abertas com chips dos motivos de "não feito" (vêm de `config` categorias). Pé: "Faltam N motivos" + Voltar + **Fechar e destacar a folha** (desabilitado até não faltar motivo). Cada chip faz o mesmo POST de hoje: `/fechamento/{id}` |
+| **Novo** | `<dialog class="janela" id="dlg-novo">` | botão Novo, tecla `N`, paleta | Segmentos Item / Colar nota / Tarefa de projeto. Item: título + chips Tipo, Prazo, Projeto + caixa "Já pôr no dia". Nota: textarea. Tarefa: projeto + título. Usa `POST /item/novo`, `POST /nota`, `POST /projetos/{id}/tarefas` |
+| **Paleta** | `<dialog class="paleta" id="dlg-paleta">` | Ctrl K / Cmd K, campo Buscar | Campo + resultados agrupados: Ações, Ir para, Itens, Projetos, Documentos. Setas escolhem, Enter abre, Tab manda o texto como pedido para `/ia/plano` (só se `IAAtiva`) |
+| **Editar projeto**, **Adicionar documento** | `<dialog class="janela">` | botões das telas | Os formulários atuais (`projeto_editar.html`, `biblioteca_formulario.html`) dentro do diálogo |
+| **Popovers** | `<div popover>` nativo | `popovertarget` | Prazo (atalhos Hoje, Amanhã, Sexta, +5 dias úteis, campo data, Tirar o prazo), Projeto (lista + Novo projeto + Desligar), Tipo, Filtros, Fontes, Conta, menus `⋯` |
+
+### 2.5 Paleta: o que ela busca
+
+`GET /busca?q=…&formato=paleta` devolve o fragmento dos grupos Itens, Projetos e Documentos (até 6 de cada). Itens: `itens.Buscar` (já existe). Projetos: nome com `LIKE`. Documentos: a busca FTS5 da biblioteca principal (já existe). Ações e Ir para são fixos no template, filtrados no cliente por texto. Sem `formato`, `/busca` responde exatamente como hoje (a tela de abrir o dia usa).
+
+## 3. Como implementar sem quebrar a CSP
+
+A CSP não muda: nada de `style=`, `<style>`, script inline ou `onclick=`.
+
+1. **Popover**: atributo `popover` + botão com `popovertarget="id"`. Não precisa de JS. Posicionamento: `tars.js` posiciona o popover abaixo do botão que o abriu no evento `toggle` (ler `getBoundingClientRect()` do invocador e gravar `top`/`left` via `el.style.setProperty`, que a CSP permite por ser CSSOM, não atributo). Sem JS, ele abre centrado; aceitável.
+2. **Diálogos**: botões com `data-abre="id-do-dialogo"`; `tars.js` chama `showModal()`. Botões com `data-fecha` chamam `close()`. Clique no véu fecha. Sem JS, o botão é um `<a href>` para a página inteira equivalente (ex.: `/item/{id}`, `/fechamento`).
+3. **Painel do item**: o link é `<a href="/item/{id}" data-painel hx-get="/item/{id}?painel=1" hx-target="#painel-corpo" hx-swap="innerHTML" hx-push-url="false">`. `tars.js`, em `htmx:afterSwap` com alvo `#painel-corpo`, abre o `#painel`. O handler `itemDetalhe` com `painel=1` renderiza só o template `item-painel` (novo bloco em `item.html`), sem moldura. Sem `painel=1`, renderiza a página inteira, que usa o mesmo bloco dentro da moldura.
+4. **Chips que salvam**: o popover de prazo é um `<form hx-post="/item/{id}/prazo" hx-target="#painel-corpo">`; cada atalho é um `<button name="prazo" value="AAAA-MM-DD">`. O servidor calcula as datas dos atalhos (Amanhã, Sexta, +5 dias úteis com `dados.SomarDiasUteis`). Mesmo padrão para projeto (`/item/{id}/projeto`) e tipo. A resposta re-renderiza o painel.
+5. **Pronto quando**: `hx-post="/item/{id}/pronto" hx-trigger="change"`.
+6. **Atalhos de teclado** (todos em `tars.js`, ignorados quando o foco está em campo ou com diálogo aberto): `Ctrl/Cmd K` paleta; `N` novo; `[` recolher lateral; `F` só a folha (em `/`); na Entrada `J`/`K` próximo e anterior, `T` pôr na fila, `E` arquivar (só e-mail com ações liberadas), `X` marcar. Cada atalho só clica no botão visível correspondente (`[data-tecla="t"]`); não chama rota diretamente.
+7. **Entrada lista + leitura**: cada linha é `<a href="/triagem?aba=novos&sel={id}" hx-get="/triagem/{id}/revisao" hx-target="#leitura">`. O fragmento de leitura já existe (`_triagem_revisao.html`, rota `GET /triagem/{id}/revisao`); acrescente nele a barra `.decisao`. Depois de uma decisão, o servidor responde com a leitura do próximo item e um `HX-Trigger: entrada-mudou` que faz a lista recarregar (`hx-trigger="entrada-mudou from:body"`).
+8. **Barra de lote**: aparece com `:has()` — `.entrada:has(.linha-e input:checked) .lote{transform:translate(-50%,0)}`. Sem JS. O contador usa `counter-reset`/`counter-increment` em `input:checked` e `content: counter(...)`. Os botões enviam o formulário que envolve a lista (`POST /itens/estado`, `/itens/projeto`, `/triagem/lixeira/mover`, como hoje).
+9. **Toast**: o servidor responde às ações com `HX-Trigger: {"aviso":"Arquivado"}`; `tars.js` mostra `.aviso` por 3,2 s. O texto é sempre o particípio da ação ("Arquivado", "Posto no dia", "Movido para a Lixeira"). Não tem botão Desfazer no produto (o protótipo mostra, mas desfazer não existe nas regras).
+
+`tars.js` sobe de 80 para **até 200 linhas** para caber 1, 2, 3, 6 e 9. Nada além disso.
+
+## 4. CSS
+
+Reescreva `web/static/tars.css` a partir do `<style>` do protótipo, nesta ordem de blocos: Fontes (com `url("/static/…")`), Tokens, Base, Botões e campos, Moldura, Hoje, A folha, Lado de Hoje, Listas, Entrada, Barra de lote, Fila, Projeto, Biblioteca, Configuração, IA, Camadas, Popover, Paleta, Fechar o dia, Toast, Responsivo, Movimento reduzido.
+
+**Não copie**: `.prot` e `body>svg:first-of-type` (são do protótipo).
+
+Mantenha do CSS atual: transições da folha (`view-transition-name:match-element`, risco do Feito, destacar a folha ao fechar), `.htmx-request` com o giro no botão, `TestCSSBalanceado` passando.
+
+Tokens novos: `--lateral`, `--verde`, `--veu`, `--sombra-alta`, `--r-peq`, `--lat-l`, `--lat-c`, `--cab`, `--picote-tinta` (renomeia `--barra-tinta`). `--r` sobe de .375 para .5 rem. Tokens que saem: `--barra`, `--barra-2`, `--aviso-topo`, `--erro-topo`. Atualize `DESIGN.md` com isso.
+
+Ícones novos em `web/static/icones.svg` (Phosphor, mesma licença, peso duotone): `pontos` (DotsThree) e `lista` (List). O protótipo traz as duas formas.
+
+## 5. Moldura e dados
+
+1. `_moldura.html`: o bloco `inicio` passa a abrir `<div class="app" id="app"><aside class="lateral">…</aside><div class="area">` e o `fim` fecha. Os avisos entram no começo de `.area`. As camadas globais (`#painel`, `#dlg-novo`, `#dlg-paleta`, popovers de Fontes e Conta) ficam no `fim`, uma vez por página.
+2. `dadosBase` ganha: `ContHoje` (`"2/6"` ou vazio sem dia aberto), `ContFila`, `ProjetosLateral` (até 5 ativos: `ID, Nome, Cor, Abertas`), `FontesPontos` (o que `selosFrescor` já devolve, mais o texto de idade), `GastoHoje` (de `CustoIA.Dia`). Use as consultas que já existem em `itens`, `projetos` e `foco`; não escreva SQL novo se houver função.
+3. `navDe` passa a devolver: `hoje`, `entrada`, `fila`, `projeto:{id}`, `projetos`, `biblioteca`, `ia`, `config`. O item do projeto atual fica com `aria-current="page"` na lateral.
+4. Classe do corpo: `foco` em `/trabalho`; `recolhida` aplicada por `tars.js` lendo `localStorage`.
+5. Templates novos: `fila.html`, blocos `item-painel` (em `item.html`), `dlg-fechar` (em `fechamento.html`, incluído por `hoje.html`), `dlg-novo` e `paleta` (em `_moldura.html`). Templates que viram redirecionamento ou bloco: `faxina.html` (vira aba da Entrada), `frescor.html` (vira popover), `trabalho.html` (apagar), `abrir.html` (vira estado de `hoje.html`).
+
+## 6. Gráficos
+
+Sem biblioteca. O servidor gera `<svg>` com `<path>` de área e linha (padrão do "area chart" do shadcn: área com 12–16 % de opacidade, linha de 2 px, grade horizontal em `--fio`, rótulos em `--tinta-3` a 10 px). Função pura `web.Area(series [][]float64, larg, alt int) (pontos []string)` em `internal/web/grafico.go`, com teste de tabela. Usos: gasto diário da IA no mês (`/ia`, duas séries: triagem e o resto) e, no painel da chefe, itens resolvidos por dia (já tem os dados). Cores: série 1 `--tinta`, série 2 `--ocre`. Cada `<svg>` tem `role="img"` e `aria-label` com a frase do que mostra.
+
+## 7. Ordem de trabalho
+
+Uma etapa por vez; cada uma termina com os quatro comandos do `AGENTS.md` e `trail check`.
+
+1. **CSS e ícones**: novo `tars.css`, `icones.svg` com `pontos` e `lista`, `DESIGN.md` atualizado. Telas ainda com a marcação velha podem ficar feias; não importa.
+2. **Moldura**: lateral, cabeçalho de página, avisos, `dadosBase`, `navDe`. Atualize `TestMolduraNav` (seção 8).
+3. **Camadas base em `tars.js`**: diálogos, popover posicionado, toast, atalhos globais (`Ctrl K`, `N`, `[`), `localStorage` da lateral.
+4. **Painel do item**: `?painel=1`, bloco `item-painel`, chips de prazo/projeto/tipo, pronto quando. Todos os links de item ganham `data-painel`.
+5. **Hoje**: coluna do lado (Entrada, Prazos da semana, Próximos da fila), menus `⋯`, "Só a folha", estados manhã e fechado, `/trabalho`.
+6. **Fechar o dia em diálogo** e redirecionamento de `/fechamento`.
+7. **Entrada**: lista + leitura, segmentos (incluindo Saíram da fonte e Lixeira proposta), filtros em popover, barra de lote, atalhos J/K/T/E/X, redirecionamentos de `/faxina` e `/triagem/lixeira`.
+8. **Fila** em `/fila`.
+9. **Novo e Paleta**, com `/busca?formato=paleta`.
+10. **Projeto** com abas e diálogo de edição; **Projetos** lista.
+11. **Biblioteca e Documento**.
+12. **IA** (segmentos + gráfico) e **Configuração** (sub-navegação).
+13. Passe final: tema escuro, 390 px, zoom de 200 %, só teclado. Compare cada tela com o protótipo.
+
+## 8. Testes que precisam existir
+
+- `TestMolduraNav`: para `/`, `/triagem`, `/fila`, `/projetos`, `/projetos/{id}`, `/biblioteca`, `/config`, exatamente um `aria-current="page"` **dentro de `.lateral`**, no item certo.
+- `TestPainelItem`: `GET /item/{id}?painel=1` não contém `<aside class="lateral"` e contém o título escapado; `GET /item/{id}` contém os dois.
+- `TestRedirecionamentosV2`: `/faxina`, `/frescor`, `/fechamento`, `/triagem/lixeira`, `/trabalho` respondem como a seção 2.3 diz.
+- `TestBuscaPaleta`: `formato=paleta` devolve os três grupos; sem `formato`, a resposta é byte a byte a de antes.
+- `TestSemEstiloInline`: nenhum template contém `style=`, `onclick=` ou `<script>` com conteúdo (já existe uma versão; mantenha).
+- `TestGraficoArea`: série vazia, série de um ponto, duas séries de tamanhos iguais.
+- `TestCSSBalanceado` continua.
+- `internal/invariantes_test.go` intacto.
+
+## 9. O que esta spec deixa em aberto (perguntar ao dono antes da etapa indicada)
+
+1. **Etapa 7**: "Pôr no dia" direto da Entrada para um item **novo** (sem passar pela fila). O protótipo mostra o botão; a regra atual de `/dia/adicionar` pode exigir item triado. Se exigir, o botão some até o dono decidir.
+2. **Etapa 2**: quais 5 projetos aparecem na lateral (o protótipo usa "ativos, mais recentes"); o dono pode preferir fixar à mão.
+3. **Etapa 9**: Tab na paleta mandar o texto para a IA cria um plano (custa dinheiro). Confirmar se deve pedir confirmação antes.
