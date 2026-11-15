@@ -230,6 +230,7 @@ type Detalhe struct {
 	Parado      DetalheComp `json:"parado"`
 	Tipo        DetalheComp `json:"tipo"`
 	SinalIA     DetalheComp `json:"sinal_ia"`
+	Habito      DetalheComp `json:"habito"`
 }
 
 var nomesTipo = map[string]string{
@@ -256,6 +257,47 @@ type ConfigScore struct {
 	Tipos        map[string]float64
 	ParadoCheio  float64
 	Solicitantes []SolicitantePeso
+	Habitos      []HabitoScore // hábitos de prioridade aprovados pelo dono
+}
+
+// HabitoScore é um hábito de prioridade ativo: soma Pts quando o item tem a
+// característica (campo = solicitante, tipo ou projeto).
+type HabitoScore struct {
+	Campo, Valor, Rotulo string
+	Pts                  float64
+}
+
+// HabitoMax limita o fator "hábito" no score (spec de memória, 4.2).
+const HabitoMax = 15.0
+
+// FatorHabito soma os hábitos que casam com o item, com teto de ±HabitoMax.
+func FatorHabito(hs []HabitoScore, solicitante, tipo string, projetoID int64) DetalheComp {
+	sol := strings.ToLower(strings.TrimSpace(solicitante))
+	var total, maior float64
+	rot := ""
+	for _, h := range hs {
+		casa := false
+		switch h.Campo {
+		case "solicitante":
+			casa = sol != "" && sol == h.Valor
+		case "tipo":
+			casa = tipo == h.Valor
+		case "projeto":
+			casa = projetoID > 0 && fmt.Sprintf("%d", projetoID) == h.Valor
+		}
+		if !casa {
+			continue
+		}
+		total += h.Pts
+		if math.Abs(h.Pts) > maior {
+			maior, rot = math.Abs(h.Pts), h.Rotulo
+		}
+	}
+	total = math.Max(-HabitoMax, math.Min(HabitoMax, total))
+	if total == 0 {
+		return DetalheComp{}
+	}
+	return DetalheComp{V: total / HabitoMax, Pts: arred(total), Txt: "hábito: " + rot}
 }
 
 type SolicitantePeso struct {
@@ -436,7 +478,29 @@ func montarCfgScore(cfg map[string]string, tx *sql.Tx) (ConfigScore, error) {
 		}
 		c.Solicitantes = append(c.Solicitantes, sp)
 	}
-	return c, rows.Err()
+	if err := rows.Err(); err != nil {
+		return ConfigScore{}, err
+	}
+	rows.Close()
+	if cfg["memoria.pausada"] == "1" {
+		return c, nil
+	}
+	hs, err := tx.Query(`SELECT h.campo, h.valor, h.efeito, COALESCE(p.nome,
+			(SELECT trim(i.solicitante) FROM item i WHERE h.campo = 'solicitante' AND lower(trim(i.solicitante)) = h.valor ORDER BY i.id DESC LIMIT 1), h.valor) FROM habito h
+		LEFT JOIN projeto p ON h.campo = 'projeto' AND p.id = CAST(h.valor AS INTEGER)
+		WHERE h.sinal = 'prioridade' AND h.estado = 'ativo'`)
+	if err != nil {
+		return ConfigScore{}, fmt.Errorf("hábitos: %w", err)
+	}
+	defer hs.Close()
+	for hs.Next() {
+		var h HabitoScore
+		if err := hs.Scan(&h.Campo, &h.Valor, &h.Pts, &h.Rotulo); err != nil {
+			return ConfigScore{}, fmt.Errorf("hábitos: %w", err)
+		}
+		c.Habitos = append(c.Habitos, h)
+	}
+	return c, hs.Err()
 }
 
 func carregarCfgScore(db *sql.DB) (ConfigScore, error) {
@@ -455,8 +519,9 @@ func RecalcularTx(tx *sql.Tx, itemID int64) error {
 	}
 	var tipo, prazoN, solicitante, mov string
 	var prazo sql.NullString
-	err = tx.QueryRow(`SELECT tipo, prazo, solicitante, ultimo_movimento FROM item WHERE id = ?`, itemID).
-		Scan(&tipo, &prazo, &solicitante, &mov)
+	var projeto sql.NullInt64
+	err = tx.QueryRow(`SELECT tipo, prazo, solicitante, ultimo_movimento, projeto_id FROM item WHERE id = ?`, itemID).
+		Scan(&tipo, &prazo, &solicitante, &mov, &projeto)
 	if err != nil {
 		return fmt.Errorf("recalcular score: %w", err)
 	}
@@ -470,6 +535,8 @@ func RecalcularTx(tx *sql.Tx, itemID int64) error {
 		sinal = &SinalIA{Urgencia: urg, Confianca: conf}
 	}
 	score, detalhe := CalcularComIA(tipo, prazoN, solicitante, mov, cfg, dados.Hoje(), sinal)
+	detalhe.Habito = FatorHabito(cfg.Habitos, solicitante, tipo, projeto.Int64)
+	score = arred(score + detalhe.Habito.Pts)
 	b, _ := json.Marshal(detalhe)
 	if _, err := tx.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), itemID); err != nil {
 		return fmt.Errorf("recalcular score: %w", err)
@@ -482,19 +549,19 @@ func (r *Repositorio) RecalcularTodos() error {
 	if err != nil {
 		return err
 	}
-	rows, err := r.db.Query(`SELECT id, tipo, COALESCE(prazo,''), solicitante, ultimo_movimento FROM item WHERE estado IN ('novo','triado','no_foco','aguardando')`)
+	rows, err := r.db.Query(`SELECT id, tipo, COALESCE(prazo,''), solicitante, ultimo_movimento, COALESCE(projeto_id,0) FROM item WHERE estado IN ('novo','triado','no_foco','aguardando')`)
 	if err != nil {
 		return fmt.Errorf("recalcular todos: %w", err)
 	}
 	defer rows.Close()
 	type linha struct {
-		id                    int64
+		id, projeto           int64
 		tipo, prazo, sol, mov string
 	}
 	var linhas []linha
 	for rows.Next() {
 		var l linha
-		if err := rows.Scan(&l.id, &l.tipo, &l.prazo, &l.sol, &l.mov); err != nil {
+		if err := rows.Scan(&l.id, &l.tipo, &l.prazo, &l.sol, &l.mov, &l.projeto); err != nil {
 			return fmt.Errorf("recalcular todos: %w", err)
 		}
 		linhas = append(linhas, l)
@@ -514,6 +581,8 @@ func (r *Repositorio) RecalcularTodos() error {
 	hoje := dados.Hoje()
 	for _, l := range linhas {
 		score, detalhe := CalcularComIA(l.tipo, l.prazo, l.sol, l.mov, cfg, hoje, sinais[l.id])
+		detalhe.Habito = FatorHabito(cfg.Habitos, l.sol, l.tipo, l.projeto)
+		score = arred(score + detalhe.Habito.Pts)
 		b, _ := json.Marshal(detalhe)
 		if _, err := r.db.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), l.id); err != nil {
 			return fmt.Errorf("recalcular todos: %w", err)

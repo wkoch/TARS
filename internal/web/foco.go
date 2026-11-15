@@ -10,6 +10,7 @@ import (
 	"tars/internal/dados"
 	"tars/internal/foco"
 	"tars/internal/itens"
+	"tars/internal/memoria"
 )
 
 func hojeLocal() string {
@@ -49,6 +50,9 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d["AbrirFechar"] = r.URL.Query().Get("fechar") == "1"
+	if h := memoria.PropostaPrioridade(s.db); h != nil {
+		d["HabitoProposta"] = h
+	}
 	s.render(w, "hoje.html", base{Titulo: "Hoje"}, d)
 }
 
@@ -273,7 +277,8 @@ func (s *Servidor) abrirTela(w http.ResponseWriter, r *http.Request, hoje string
 		return
 	}
 	s.render(w, "abrir.html", base{Titulo: "Abrir o dia"}, map[string]any{
-		"Data": hoje, "Folha": montarFolha(s.db, hoje), "FolhaExtra": "folha-entra",
+		"HabitoProposta": memoria.PropostaPrioridade(s.db),
+		"Data":           hoje, "Folha": montarFolha(s.db, hoje), "FolhaExtra": "folha-entra",
 		"Modo": "abrir", "Vazias": vazias(6),
 		"Sugestao": visaoLinhas(s.db, sug), "CSRF": s.csrf,
 	})

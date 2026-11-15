@@ -2,6 +2,7 @@ package foco
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -157,9 +158,11 @@ func (r *Repositorio) AbrirDia(hoje string, ids []int64) error {
 			tx.Rollback()
 			return fmt.Errorf("escolha: %w", err)
 		}
-		var escID int64
-		_ = tx.QueryRow(`SELECT id FROM escolha WHERE data = ? AND posicao = ?`, hoje, pos+1).Scan(&escID)
-		if err := dados.RegistrarEvento(tx, "escolha_feita", &id, nil, "", fmt.Sprintf("%d", pos+1), "usuario", "{}"); err != nil {
+	}
+	// Os eventos vêm depois de todas as escolhas, para que "acima" só liste o
+	// que ficou de fora (hábitos de prioridade, spec de memória 4.1).
+	for pos, id := range ids {
+		if err := dados.RegistrarEvento(tx, "escolha_feita", &id, nil, "", fmt.Sprintf("%d", pos+1), "usuario", preteridos(tx, id)); err != nil {
 			tx.Rollback()
 			return err
 		}
@@ -169,6 +172,30 @@ func (r *Repositorio) AbrirDia(hoje string, ids []int64) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// preteridos guarda, no evento da escolha, o score do item escolhido e os itens
+// abertos que tinham score maior e ficaram de fora (até 10). É o que os
+// hábitos de prioridade comparam depois, sem depender do estado de hoje.
+func preteridos(tx *sql.Tx, itemID int64) string {
+	var score float64
+	if tx.QueryRow(`SELECT score FROM item WHERE id = ?`, itemID).Scan(&score) != nil {
+		return "{}"
+	}
+	rows, err := tx.Query(`SELECT id FROM item WHERE estado IN ('novo','triado') AND encalhado = 0 AND score > ? AND id <> ? ORDER BY score DESC, id LIMIT 10`, score, itemID)
+	if err != nil {
+		return "{}"
+	}
+	acima := []int64{}
+	for rows.Next() {
+		var id int64
+		if rows.Scan(&id) == nil {
+			acima = append(acima, id)
+		}
+	}
+	rows.Close()
+	b, _ := json.Marshal(map[string]any{"score": score, "acima": acima})
+	return string(b)
 }
 
 func mudarTx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSON string) error {
@@ -204,7 +231,7 @@ func (r *Repositorio) EscolhasDoDia(hoje string) ([]Escolha, error) {
 
 func motivoPrincipal(detJSON string) string {
 	melhor, melhorPts := "", 0.0
-	for _, k := range []string{"prazo", "solicitante", "parado", "tipo"} {
+	for _, k := range []string{"prazo", "solicitante", "parado", "tipo", "habito"} {
 		pts, txt := extrairComp(detJSON, k)
 		if txt != "" && pts > melhorPts {
 			melhor, melhorPts = txt, pts
@@ -363,7 +390,7 @@ func (r *Repositorio) Adicionar(data string, itemID int64) error {
 		tx.Rollback()
 		return fmt.Errorf("adicionar: %w", err)
 	}
-	if err := dados.RegistrarEvento(tx, "escolha_feita", &itemID, nil, "", fmt.Sprintf("%d", posicao), "usuario", "{}"); err != nil {
+	if err := dados.RegistrarEvento(tx, "escolha_feita", &itemID, nil, "", fmt.Sprintf("%d", posicao), "usuario", preteridos(tx, itemID)); err != nil {
 		tx.Rollback()
 		return err
 	}

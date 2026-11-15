@@ -19,6 +19,7 @@ import (
 	"tars/internal/fonte/imap"
 	"tars/internal/ia"
 	"tars/internal/itens"
+	"tars/internal/memoria"
 	"tars/internal/painel"
 	"tars/internal/prompts"
 	"tars/internal/rotulo"
@@ -359,6 +360,9 @@ func (s *Servidor) dadosBase(pagina, titulo string) map[string]any {
 		d["NovosNav"] = novos
 	}
 	s.dadosLateral(d)
+	if h := memoria.AvisoPausa(s.db); h != nil {
+		d["AvisoHabito"] = h
+	}
 	if s.atualizador != nil {
 		if e := s.atualizador.Estado(); e.Nova != "" {
 			d["AvisoAtualizacao"] = e
@@ -414,7 +418,7 @@ func navDe(pagina string) string {
 		return "projetos"
 	case "config.html":
 		return "config"
-	case "ia.html", "ia_planos.html", "ia_plano.html", "ia_prompts.html", "ia_benchmark.html":
+	case "ia.html", "ia_planos.html", "ia_plano.html", "ia_prompts.html", "ia_benchmark.html", "memoria.html":
 		return "ia"
 	}
 	return ""

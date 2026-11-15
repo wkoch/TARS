@@ -13,6 +13,7 @@ import (
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
 	"tars/internal/itens"
+	"tars/internal/memoria"
 )
 
 type acaoEmailVisao struct {
@@ -114,6 +115,17 @@ func (s *Servidor) dadosRevisaoTriagem(id int64, volta string) (map[string]any, 
 	}
 	d["AcoesEstado"] = estados
 	d["TipoNome"] = nomeTipoItem(it.Tipo)
+	d["HabitoBotao"] = ""
+	if ativo, prop := memoria.ParaItem(s.db, id); ativo != nil || prop != nil {
+		if ativo != nil && itens.Aberto(it.Estado) {
+			d["HabitoAtivo"] = ativo
+			d["HabitoBotao"] = memoria.ChaveBotao(ativo.Resultado)
+		}
+		if prop != nil && itens.Aberto(it.Estado) {
+			d["HabitoProposta"] = prop
+		}
+	}
+	d["PorHabito"] = it.ProjetoID != nil && memoria.LigadoPorHabito(s.db, id)
 	d["PodePorNoDia"] = itens.Aberto(it.Estado) && it.Estado != "no_foco"
 	feriados, _ := dados.CarregarFeriados(s.db)
 	d["PrazoTexto"], d["PrazoClasse"] = prazoFolha(it.Prazo, dados.Hoje(), feriados)

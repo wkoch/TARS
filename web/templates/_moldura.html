@@ -51,6 +51,7 @@
  <button class="btn leve icone" type="button" data-abre="dlg-paleta" aria-label="Buscar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg></button></header>
 {{if .AvisoAtualizacao}}<div class="aviso-versao" role="status"><span>Nova versão <b>{{.AvisoAtualizacao.Nova}}</b> disponível{{if .AvisoAtualizacao.Pronta}} e já baixada: reinicie o TARS para usar{{end}}.</span><a class="btn peq" href="/config?aba=atualizacao">Ver atualização</a></div>{{end}}
 {{if .AvisoIA}}<div class="aviso-ia {{.AvisoIA.Tipo}}" role="alert"><span>{{.AvisoIA.Texto}}</span><a class="btn peq" href="/ia">Ver em IA</a></div>{{end}}
+{{with .AvisoHabito}}<div class="aviso-ia aviso-habito" role="status"><span>Parei de aplicar um hábito: você fez diferente {{.Contrarias}} vezes. {{.Texto}}</span><a class="btn peq" href="/memoria">Ver hábitos</a><form method="post" action="/memoria/habito/{{.ID}}/visto" hx-post="/memoria/habito/{{.ID}}/visto" hx-target="closest .aviso-habito" hx-swap="delete"><button class="btn peq" type="submit">Entendi</button></form></div>{{end}}
 <main id="conteudo"><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "inicio-simples"}}{{template "cabeca-html" .}}

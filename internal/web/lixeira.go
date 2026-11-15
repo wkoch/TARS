@@ -14,6 +14,7 @@ import (
 
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
+	"tars/internal/memoria"
 )
 
 type linhaLixeira struct {
@@ -30,35 +31,51 @@ func (s *Servidor) lixeiraAtiva() bool {
 	return imap.Ativa(cfg)
 }
 
-// candidatosLixeira lista os e-mails que a IA acha descartáveis e ainda estão na caixa.
+// candidatosLixeira lista os e-mails que a IA acha descartáveis, ou que casam
+// com um hábito aprovado de mandar à lixeira, e ainda estão na caixa.
 func (s *Servidor) candidatosLixeira() []linhaLixeira {
-	rows, err := s.db.Query(`SELECT i.id, i.titulo, g.descartavel,
+	rows, err := s.db.Query(`SELECT i.id, i.titulo, COALESCE(g.descartavel, 0),
 			COALESCE((SELECT e.de FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0 ORDER BY e.data DESC LIMIT 1),''),
 			COALESCE((SELECT e.data FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0 ORDER BY e.data DESC LIMIT 1),''),
 			(SELECT COUNT(*) FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)
-		FROM item i JOIN sugestao g ON g.item_id = i.id
-		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando') AND g.estado <> 'ignorada' AND g.descartavel >= 0.8
+		FROM item i LEFT JOIN sugestao g ON g.item_id = i.id AND g.estado <> 'ignorada'
+		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando')
 		AND EXISTS (SELECT 1 FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)
-		ORDER BY g.descartavel DESC, i.id DESC LIMIT 200`)
+		ORDER BY COALESCE(g.descartavel, 0) DESC, i.id DESC LIMIT 500`)
 	if err != nil {
 		return nil
 	}
-	defer rows.Close()
-	var out []linhaLixeira
+	var todas []linhaLixeira
+	desc := map[int64]float64{}
 	for rows.Next() {
 		var l linhaLixeira
-		var desc float64
+		var d float64
 		var data string
-		if rows.Scan(&l.ItemID, &l.Titulo, &desc, &l.De, &data, &l.NaCaixa) != nil {
+		if rows.Scan(&l.ItemID, &l.Titulo, &d, &l.De, &data, &l.NaCaixa) != nil {
 			continue
 		}
 		if t, err := time.Parse(time.RFC3339, data); err == nil {
 			l.Data = t.In(dados.Local()).Format("02/01/2006")
 		}
-		l.Motivo = "IA: " + strconv.Itoa(int(desc*100+0.5)) + "% de chance de ser descartável"
-		out = append(out, l)
+		desc[l.ItemID] = d
+		todas = append(todas, l)
 	}
-	return out
+	rows.Close()
+	porHabito := map[int64]string{}
+	for _, h := range memoria.Lixeira(s.db) {
+		porHabito[h.ItemID] = h.Motivo
+	}
+	var habito, ia []linhaLixeira
+	for _, l := range todas {
+		if m, ok := porHabito[l.ItemID]; ok {
+			l.Motivo = m
+			habito = append(habito, l)
+		} else if desc[l.ItemID] >= 0.8 && len(ia) < 200 {
+			l.Motivo = "IA: " + strconv.Itoa(int(desc[l.ItemID]*100+0.5)) + "% de chance de ser descartável"
+			ia = append(ia, l)
+		}
+	}
+	return append(habito, ia...)
 }
 
 func contaLixeira(db *sql.DB) int {
@@ -66,6 +83,13 @@ func contaLixeira(db *sql.DB) int {
 	_ = db.QueryRow(`SELECT COUNT(*) FROM item i JOIN sugestao g ON g.item_id = i.id
 		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando') AND g.estado <> 'ignorada' AND g.descartavel >= 0.8
 		AND EXISTS (SELECT 1 FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)`).Scan(&n)
+	for _, h := range memoria.Lixeira(db) {
+		var ia int
+		_ = db.QueryRow(`SELECT COUNT(*) FROM sugestao WHERE item_id = ? AND estado <> 'ignorada' AND descartavel >= 0.8`, h.ItemID).Scan(&ia)
+		if ia == 0 {
+			n++
+		}
+	}
 	return n
 }
 

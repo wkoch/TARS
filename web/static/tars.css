@@ -1331,3 +1331,27 @@ dialog.assistente.soltando{outline:2px dashed var(--foco);outline-offset:-6px}
 .assist-botao{color:var(--tinta)}
 @media (max-width:860px){dialog.assistente{inset:0;width:100vw;height:100dvh;border-radius:0}.assist-barra .assist-dica{display:none}}
 .assist-barra button[type=submit]{margin-left:auto}
+
+/* Hábitos (IA → Memória) e as propostas onde o hábito se aplica */
+.habito-prop{display:grid;gap:.35rem;margin:.75rem 0;padding:.75rem 1rem;border-left:3px solid var(--tinta);background:var(--folha-2);border-radius:0 var(--r-peq) var(--r-peq) 0;font-size:var(--fs-1);max-width:72ch}
+.habito-prop p{margin:0}
+.habito-prop.feito{border-left-color:var(--fio-forte);color:var(--tinta-2)}
+.habito-acoes{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.habito-acoes form{margin:0}
+.habito-dica{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.25rem 0;font-size:var(--fs-1);color:var(--tinta-2)}
+.chip.habito{border-style:solid;border-color:transparent;background:var(--folha-2);color:var(--tinta);cursor:default;min-height:1.5rem}
+
+.habitos{margin:0 0 1.75rem}
+.habitos>h2,.habitos>summary h2{display:flex;align-items:baseline;gap:.5rem;margin:0 0 .6rem;font-size:var(--fs-2)}
+.habitos>summary h2{display:inline-flex;margin:0}
+.habitos .n{font:500 var(--fs-0)/1 var(--mono);color:var(--tinta-2)}
+.habito{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between;padding:.85rem 1.1rem;background:var(--folha);border-radius:var(--r);box-shadow:0 1px 0 var(--fio);margin-bottom:.5rem}
+.habito-txt{flex:1 1 28rem;min-width:0;display:grid;gap:.2rem}
+.habito-txt p{margin:0}
+.habito-frase{font-weight:500}
+.habito.estado-pausado .habito-frase,.habito.estado-recusado .habito-frase{color:var(--tinta-2)}
+.vazio-habitos{max-width:72ch;margin:0}
+.interruptor{max-width:44rem}
+.interruptor h2{font-size:var(--fs-2);margin:0 0 .35rem}
+.interruptor p{margin:0 0 .75rem}
+.aviso-habito form{margin:0}

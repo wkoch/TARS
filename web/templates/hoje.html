@@ -5,6 +5,7 @@
  {{if not .Fechado}}<div class="direita"><a class="btn leve" href="/trabalho" data-tecla="f" aria-keyshortcuts="F" title="Mostra só as linhas do dia [F]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg>Só a folha</a></div>{{end}}
 </div>
 {{if .AvisoAbrir}}<div class="cartao aviso-modo"><p>{{.AvisoAbrir}}</p></div>{{end}}{{if .AvisoFechar}}<div class="cartao aviso-modo"><p>{{.AvisoFechar}}</p></div>{{end}}
+{{if not .Fechado}}{{with .HabitoProposta}}{{template "habito-proposta" .}}{{end}}{{end}}
 <div class="hoje-v2">
  <div class="pilha">{{if .Fechado}}{{template "folha-amanha" .}}{{else if and .AbrirFechar .Fech .Fech.Total}}{{template "folha" .Fech}}{{else}}{{template "folha" .}}{{end}}</div>
  <aside class="lado-hoje" aria-label="O que pede atenção"{{if and (not .Fechado) .AbrirFechar .Fech}} inert{{end}}>

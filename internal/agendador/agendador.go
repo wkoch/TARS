@@ -12,6 +12,7 @@ import (
 	"tars/internal/dados"
 	imapfonte "tars/internal/fonte/imap"
 	"tars/internal/itens"
+	"tars/internal/memoria"
 )
 
 type Agendador struct {
@@ -104,6 +105,7 @@ func (a *Agendador) verificar(agora time.Time) {
 		a.recalcularTudo("virada do dia")
 	}
 	a.voltarDeAguardando(hoje)
+	a.aprender(agora)
 	a.backupSeDevido(cfg)
 	if !EmSilencio(agora.In(dados.Local()), cfg["silencio.inicio"], cfg["silencio.fim"]) {
 		a.sincronizarSeDevido(cfg)
@@ -142,6 +144,19 @@ func (a *Agendador) SincronizarAgora() error {
 	ultimaSync = time.Now()
 	a.recalcularTudo("manual")
 	return nil
+}
+
+// aprender é o batimento da memória: conta os eventos novos e reavalia os
+// hábitos (internal/memoria). Sem evento novo, quase não custa nada.
+func (a *Agendador) aprender(agora time.Time) {
+	r, err := memoria.Ciclo(a.db, agora)
+	if err != nil {
+		a.log.Error("hábitos", "erro", err)
+		return
+	}
+	if r.MudouPrioridade {
+		a.recalcularTudo("hábitos")
+	}
 }
 
 func (a *Agendador) recalcularTudo(motivo string) {

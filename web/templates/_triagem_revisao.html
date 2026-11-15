@@ -2,13 +2,13 @@
 <div class="tri-leitura" data-item-id="{{.Item.ID}}">
  <div class="tri-acoes" role="group" aria-label="Decidir">
  <button class="btn leve peq icone voltar-lista" type="button" data-voltar-lista aria-label="Voltar à lista"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
- {{range .AcoesEstado}}<button class="btn{{if eq .Estado "triado"}} tinta{{end}}" type="button" hx-post="/item/{{$.Item.ID}}/estado" hx-vals='{"estado":"{{.Estado}}"}' hx-swap="none" data-triagem-acao data-aviso="{{if eq .Estado "triado"}}Posto na fila{{else if eq .Estado "concluido"}}Concluído{{else if eq .Estado "descartado"}}Descartado{{else}}Feito{{end}}"{{if eq .Estado "triado"}} data-tecla="t" aria-keyshortcuts="T"{{end}}>{{if and (eq .Estado "triado") (eq $.Item.Estado "novo")}}Pôr na fila{{else}}{{.Rotulo}}{{end}}</button>{{end}}
+ {{range .AcoesEstado}}<button class="btn{{if and (eq .Estado "triado") (not $.HabitoBotao)}} tinta{{else if and $.HabitoBotao (eq .Estado $.HabitoBotao)}} tinta{{end}}" type="button" hx-post="/item/{{$.Item.ID}}/estado" hx-vals='{"estado":"{{.Estado}}"}' hx-swap="none" data-triagem-acao data-aviso="{{if eq .Estado "triado"}}Posto na fila{{else if eq .Estado "concluido"}}Concluído{{else if eq .Estado "descartado"}}Descartado{{else}}Feito{{end}}"{{if eq .Estado "triado"}} data-tecla="t" aria-keyshortcuts="T"{{end}}>{{if and (eq .Estado "triado") (eq $.Item.Estado "novo")}}Pôr na fila{{else}}{{.Rotulo}}{{end}}</button>{{end}}
  {{if .PodePorNoDia}}<button class="btn" type="button" popovertarget="pop-delegar" data-delegar="{{.Item.ID}}" data-titulo="{{.Item.Titulo}}" data-tecla="d" aria-keyshortcuts="D">Delegar</button>{{end}}
  {{if .PodePorNoDia}}<button class="btn" type="button" hx-post="/dia/adicionar" hx-vals='{"item_id":"{{.Item.ID}}","origem":"item"}' hx-swap="none" data-triagem-acao data-aviso="Posto no dia">Pôr no dia</button>{{end}}
  {{if .AcoesEmail}}<span class="sep" aria-hidden="true"></span>
  {{range .AcoesEmail}}<form action="/triagem/{{$.Item.ID}}/email/{{.Chave}}" method="post" data-email-organizar data-item-id="{{$.Item.ID}}" data-acao="{{.Chave}}">
  <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="lote" value="{{.Lote}}"><input type="hidden" name="volta" value="{{$.VoltaURL}}">
- <button class="btn" type="submit" {{if not .Permitida}}disabled{{end}}{{if eq .Chave "arquivar"}} data-tecla="e" aria-keyshortcuts="E"{{end}} title="{{if eq .Chave "arquivar"}}Marcar como lido e mover para {{.Destino}}{{else}}Mover para {{.Destino}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span data-rotulo>{{.Rotulo}}</span></button>
+ <button class="btn{{if eq .Chave $.HabitoBotao}} tinta{{end}}" type="submit" {{if not .Permitida}}disabled{{end}}{{if eq .Chave "arquivar"}} data-tecla="e" aria-keyshortcuts="E"{{end}} title="{{if eq .Chave "arquivar"}}Marcar como lido e mover para {{.Destino}}{{else}}Mover para {{.Destino}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span data-rotulo>{{.Rotulo}}</span></button>
  </form>{{end}}{{end}}
  <a class="btn leve peq direita" href="/item/{{.Item.ID}}" data-painel><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Detalhes</a>
  </div>
@@ -19,6 +19,9 @@
  {{if .AvisoEmail}}<p class="status aviso">{{.AvisoEmail}} <a href="{{.AvisoEmailLink}}">{{.AvisoEmailAcao}}</a></p>{{end}}
  {{end}}
  <p class="status" role="status" data-revisao-status></p>
+ {{with .HabitoAtivo}}<p class="habito-dica"><span class="chip habito">hábito</span> {{.Texto}} <span class="mudo ref">({{.Evidencia}})</span> <a href="/memoria#habito-{{.ID}}">Ver</a></p>{{end}}
+ {{with .HabitoProposta}}{{template "habito-proposta" .}}{{end}}
+ {{if .PorHabito}}<p class="habito-dica"><span class="chip habito">hábito</span> Ligado ao projeto por um hábito. Para trocar, use Detalhes.</p>{{end}}
  {{if .Resumo}}<section class="tri-resumo"><h3>{{.OrigemResumo}}</h3><p class="pre-linha">{{.Resumo}}</p></section>{{end}}
  {{if .Porque}}<p class="porque">{{.Porque}}</p>{{end}}
  {{if .Item.ProntoQuando}}<p class="tri-pronto"><b>Pronto quando:</b> {{.Item.ProntoQuando}}</p>{{end}}

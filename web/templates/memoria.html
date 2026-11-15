@@ -1,0 +1,58 @@
+{{template "inicio" .}}
+<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "memoria"}}</div>
+<p class="mudo intro-pag">O que o TARS aprendeu observando você. Ele conta o que você faz, propõe uma vez e só aplica o que você aprovar. Nada disto usa a IA nem sai do seu PC.</p>
+{{if .Pausada}}<div class="cartao aviso-modo"><p>Memória e aprendizado pausados: o TARS não observa nem aplica hábitos.</p></div>{{end}}
+<section class="habitos" aria-labelledby="h-propostos">
+ <h2 id="h-propostos">Para você decidir{{if .Propostos}} <span class="n">{{len .Propostos}}</span>{{end}}</h2>
+ {{range .Propostos}}{{template "habito-linha" .}}{{else}}<p class="mudo vazio-habitos">Nenhuma proposta agora.{{if .Observando}} O TARS acompanha {{.Observando}} {{if eq .Observando 1}}padrão{{else}}padrões{{end}} e só propõe quando um deles se repete com folga (pelo menos 9 vezes seguidas, ou 12 em 13).{{else}} Ele começa a propor depois de ver você decidir os mesmos casos várias vezes.{{end}}</p>{{end}}
+</section>
+<section class="habitos" aria-labelledby="h-ativos">
+ <h2 id="h-ativos">Em uso{{if .Ativos}} <span class="n">{{len .Ativos}}</span>{{end}}</h2>
+ {{range .Ativos}}{{template "habito-linha" .}}{{else}}<p class="mudo vazio-habitos">Nenhum hábito em uso.</p>{{end}}
+</section>
+{{if or .Pausados .Recusados}}
+<details class="habitos bib-secao">
+ <summary><h2>Pausados e recusados <span class="n">{{len .Pausados}}{{if .Recusados}} · {{len .Recusados}}{{end}}</span></h2></summary>
+ {{range .Pausados}}{{template "habito-linha" .}}{{end}}
+ {{range .Recusados}}{{template "habito-linha" .}}{{end}}
+</details>
+{{end}}
+<section class="cartao interruptor">
+ <h2>Pausar tudo</h2>
+ <p class="mudo">Você não precisa mexer aqui. Pausado, o TARS para de observar, tira o fator hábito do score e não propõe nem aplica nada até você religar.</p>
+ <form method="post" action="/memoria/pausa"><input type="hidden" name="csrf" value="{{.CSRF}}">{{if .Pausada}}<input type="hidden" name="pausar" value="0"><button class="btn tinta" type="submit">Religar memória e aprendizado</button>{{else}}<input type="hidden" name="pausar" value="1"><button class="btn" type="submit">Pausar memória e aprendizado</button>{{end}}</form>
+</section>
+{{template "fim" .}}
+
+{{define "habito-linha"}}<article class="habito estado-{{.Estado}}" id="habito-{{.ID}}">
+ <div class="habito-txt">
+  <p class="habito-frase">{{.Texto}}</p>
+  <p class="mudo"><span class="ref">{{.Evidencia}}</span> · {{.Acao}}</p>
+  {{if eq .Estado "pausado"}}<p class="mudo">{{if .Contrarias}}Pausado depois de você fazer diferente {{.Contrarias}} vezes.{{else}}Pausado por você.{{end}} Continuo observando.</p>{{end}}
+  {{if eq .Estado "recusado"}}<p class="mudo">Recusado{{with .DecididoEm}} em {{data .}}{{end}}. Só volto a propor depois de 90 dias e com o dobro da evidência.</p>{{end}}
+ </div>
+ <div class="habito-acoes">
+ {{if eq .Estado "proposto"}}
+  <form method="post" action="/memoria/habito/{{.ID}}/aplicar" hx-post="/memoria/habito/{{.ID}}/aplicar" hx-swap="none"><input type="hidden" name="volta" value="lista"><button class="btn peq tinta" type="submit">Aplicar sempre</button></form>
+  <form method="post" action="/memoria/habito/{{.ID}}/nao" hx-post="/memoria/habito/{{.ID}}/nao" hx-swap="none"><input type="hidden" name="volta" value="lista"><button class="btn peq" type="submit">Não</button></form>
+  {{if not .AdiadoAte}}<form method="post" action="/memoria/habito/{{.ID}}/depois" hx-post="/memoria/habito/{{.ID}}/depois" hx-swap="none"><input type="hidden" name="volta" value="lista"><button class="btn peq leve" type="submit">Agora não</button></form>{{end}}
+ {{else if eq .Estado "ativo"}}
+  <form method="post" action="/memoria/habito/{{.ID}}/pausar" hx-post="/memoria/habito/{{.ID}}/pausar" hx-swap="none"><input type="hidden" name="volta" value="lista"><button class="btn peq" type="submit">Pausar</button></form>
+  <form method="post" action="/memoria/habito/{{.ID}}/desfazer" hx-post="/memoria/habito/{{.ID}}/desfazer" hx-swap="none"><input type="hidden" name="volta" value="lista"><button class="btn peq leve" type="submit">Desfazer</button></form>
+ {{else}}
+  <form method="post" action="/memoria/habito/{{.ID}}/reativar" hx-post="/memoria/habito/{{.ID}}/reativar" hx-swap="none"><input type="hidden" name="volta" value="lista"><button class="btn peq" type="submit">Reativar</button></form>
+ {{end}}
+ </div>
+</article>{{end}}
+
+{{define "habito-proposta"}}<aside class="habito-prop" aria-label="Hábito aprendido">
+ <p><b>Aprendi:</b> {{.Texto}} <span class="mudo ref">({{.Evidencia}})</span></p>
+ <p class="mudo">{{.AcaoSe}}</p>
+ <div class="habito-acoes">
+  <button class="btn peq tinta" type="button" hx-post="/memoria/habito/{{.ID}}/aplicar" hx-target="closest .habito-prop" hx-swap="outerHTML">Aplicar sempre</button>
+  <button class="btn peq" type="button" hx-post="/memoria/habito/{{.ID}}/nao" hx-target="closest .habito-prop" hx-swap="outerHTML">Não</button>
+  <button class="btn peq leve" type="button" hx-post="/memoria/habito/{{.ID}}/depois" hx-target="closest .habito-prop" hx-swap="outerHTML">Agora não</button>
+ </div>
+</aside>{{end}}
+
+{{define "habito-feito"}}<p class="habito-prop feito" role="status">{{.}}</p>{{end}}

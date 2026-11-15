@@ -252,10 +252,14 @@ func magnitude(score float64, c cortesMag) int {
 // porqueTexto monta o motivo da posição: fatores com Txt, na ordem
 // prazo, solicitante, parado, tipo, no formato "<Txt> +<pts>".
 func porqueTexto(det itens.Detalhe) string {
-	ordem := []itens.DetalheComp{det.Prazo, det.Solicitante, det.Parado, det.Tipo, det.SinalIA}
+	ordem := []itens.DetalheComp{det.Prazo, det.Solicitante, det.Parado, det.Tipo, det.SinalIA, det.Habito}
 	partes := []string{}
 	for _, c := range ordem {
 		if c.Txt == "" {
+			continue
+		}
+		if c.Pts < 0 {
+			partes = append(partes, c.Txt+" −"+formatarPts(-c.Pts))
 			continue
 		}
 		partes = append(partes, c.Txt+" +"+formatarPts(c.Pts))

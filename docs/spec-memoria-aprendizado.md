@@ -248,7 +248,8 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
   - campos: id, texto, tipo, escopo, origem_tipo, origem_id, criada_em, atualizada_em, usos, calor, ultimo_uso, estado (`quente`, `morna`, `arquivada`, `substituida`), substituida_por;
   - índice de texto: `lembranca_fts` (FTS5, com gatilhos).
 - `ficha_projeto`: projeto_id, versao, texto_json, criada_em, eventos_ate. Cada versão é uma linha nova, só acrescentada.
-- `habito`: id, sinal, chave_json, efeito_json, n, k, limite_inferior, estado (`observando`, `proposto`, `ativo`, `recusado`, `pausado`), proposto_em, decidido_em, ultima_evidencia, contrarias.
+- `habito` (migração `0047`, feita): id, sinal, campo, valor, resultado, n, k, limite_inferior, efeito (pontos, na prioridade), estado (`observando`, `proposto`, `ativo`, `recusado`, `pausado`), proposto_em, decidido_em, adiado_ate, n_decisao, ultima_evidencia, recentes (as últimas 10 observações de um ativo), contrarias, aviso. Um hábito por (sinal, campo, valor).
+- `habito_conta` (sinal, campo, valor, resultado, k, ultima) e `habito_obs` (sinal, item_id: cada item conta uma vez por sinal), também na `0047`.
 - `episodio_fts`: FTS5 com (origem_tipo, origem_id, data, texto), alimentado por gatilhos e pelo ciclo (3.6).
 - `jev_limiar`: pergunta, limiar, atualizado_em e acerto medido (seção 16).
 - `memoria_cursor`: job, ultimo_id, rodou_em.
@@ -281,6 +282,8 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - Contadores, candidatas, proposta inline, regras ativas e fator "hábito" no score.
    - Aba Hábitos.
    - Benefício: o maior ganho percebido, sem gastar nada.
+   - **Feito em 15/11/2026** (`internal/memoria`, aba IA → Memória). Sinais: destino do e-mail (remetente, domínio, "descartável" e ação da triagem), prioridade (solicitante, tipo, projeto, a partir dos preteridos guardados em cada `escolha_feita`) e projeto (remetente, domínio). O ciclo roda a cada minuto pelo agendador e só conta o que já passou da janela de desfazer (3 min). Na prática, a evidência mínima é 9 de 9 ou 12 de 13: com o limite de Wilson a 90%, 6 de 6 dá 0,69.
+   - **Ficou para depois:** palavras do assunto como chave, os sinais de prazo e de delegação (pessoa provável primeiro no popover) e o Diário (o ajuste de limiar já grava o evento `habito_limiar`).
 2. **Curto prazo.** Resumo rolante da conversa e janela de 6 mensagens.
 3. **Episódios e lembranças.** O índice de episódios (3.6) entra primeiro. Tabela, FTS, extração das conversas, calor e faixas, `lembrar`/`memorizar`/`esquecer`, empacotador com teto e aba Lembranças.
 4. **Fichas de projeto e mapa.** Inclui os e-mails mascarados.

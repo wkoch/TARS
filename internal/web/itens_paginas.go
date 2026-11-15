@@ -14,6 +14,7 @@ import (
 	"tars/internal/dados"
 	"tars/internal/foco"
 	"tars/internal/itens"
+	"tars/internal/memoria"
 	"tars/internal/projetos"
 )
 
@@ -439,6 +440,7 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Projetos": s.opcoesProjeto(it.ProjetoID), "PrazoValor": it.Prazo,
 		"EmailsOcultos": emailsTotal - len(emails), "EmailsTotal": emailsTotal,
 		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(), "MenuProj": s.menuDoItem(id), "Sug": s.sugestaoDoItem(id), "IALigada": s.ia.Ativa(),
+		"PorHabito":    it.ProjetoID != nil && memoria.LigadoPorHabito(s.db, id),
 		"AtalhosPrazo": atalhosPrazo(dados.Hoje(), feriados),
 	}
 	if r.URL.Query().Get("painel") == "1" {
@@ -539,7 +541,7 @@ func fatoresDe(raw string) []fatorLinha {
 		rotulo string
 		c      itens.DetalheComp
 	}{
-		{"Prazo", d.Prazo}, {"Solicitante", d.Solicitante}, {"Parado", d.Parado}, {"Tipo", d.Tipo}, {"IA", d.SinalIA},
+		{"Prazo", d.Prazo}, {"Solicitante", d.Solicitante}, {"Parado", d.Parado}, {"Tipo", d.Tipo}, {"IA", d.SinalIA}, {"Hábito", d.Habito},
 	}
 	var out []fatorLinha
 	for _, c := range comps {

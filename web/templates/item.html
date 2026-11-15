@@ -17,7 +17,7 @@
    <input type="date" name="prazo" value="{{.PrazoValor}}" aria-label="Data do prazo">
    <div class="camada-acoes">{{if .PrazoValor}}<button class="btn peq leve perigo" type="submit" name="prazo" value="">Tirar o prazo</button>{{end}}<button class="btn peq tinta" type="submit">Salvar prazo</button></div>
   </form></div>
-  <span class="mp-linha">{{template "menu-proj" .MenuProj}}</span>
+  <span class="mp-linha">{{template "menu-proj" .MenuProj}}{{if .PorHabito}}<span class="chip habito" title="Ligado por um hábito aprovado em IA → Memória">por hábito</span>{{end}}</span>
   {{if .Item.Solicitante}}<span class="chip cheio">{{.Item.Solicitante}}</span>{{end}}
  </div>
  <form class="pronto-v2" action="/item/{{.Item.ID}}/pronto" method="post" hx-post="/item/{{.Item.ID}}/pronto" hx-trigger="change" hx-swap="none" data-aviso="Pronto quando salvo">
@@ -52,7 +52,7 @@
   {{range .Emails}}<div class="email">{{if $.Painel}}<h3>{{.Assunto}}</h3>{{else}}<h2 class="h-email">{{.Assunto}}</h2>{{end}}<p class="de">{{.De}} · {{.Data}}</p><pre class="corpo">{{.Corpo}}</pre></div>{{end}}
  </div></details>{{end}}
  {{if .Fatores}}<details class="dobra"><summary>Como o score foi calculado</summary><div class="dobra-corpo">
-  <dl class="fatores">{{range .Fatores}}<div class="fator"><dt>{{.Rotulo}}</dt><dd><meter min="0" max="{{$.MaxPts}}" value="{{.Pts}}"></meter></dd><dd class="pts">+{{pts .Pts}}</dd><small>{{.Txt}}</small></div>{{end}}</dl>
+  <dl class="fatores">{{range .Fatores}}<div class="fator"><dt>{{.Rotulo}}</dt><dd><meter min="0" max="{{$.MaxPts}}" value="{{.Pts}}"></meter></dd><dd class="pts">{{if lt .Pts 0.0}}{{pts .Pts}}{{else}}+{{pts .Pts}}{{end}}</dd><small>{{.Txt}}</small></div>{{end}}</dl>
   <div class="total"><span class="mudo">Score</span><b>{{score .Item.Score}}</b></div>
  </div></details>{{end}}
  {{if .NaFonte}}<details class="dobra"><summary>Na fonte</summary><div class="dobra-corpo"><table class="fonte">{{range .NaFonte}}<tr><th>{{.Rotulo}}</th><td>{{.Valor}}</td></tr>{{end}}</table></div></details>{{end}}

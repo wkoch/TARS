@@ -1,5 +1,6 @@
 {{template "inicio" .}}
 <div class="cabeca-pag"><h1>Hoje</h1><span class="sub">Abra o dia: marque até seis. Eles entram na folha na ordem em que você marcar.</span></div>
+{{with .HabitoProposta}}{{template "habito-proposta" .}}{{end}}
 <div class="hoje-v2">
  <div class="pilha">{{template "folha" .}}</div>
  <form id="f-abrir" class="lado-hoje" action="/dia/abrir" method="post">

@@ -324,7 +324,7 @@ func TestPainelSoLeitura(t *testing.T) {
 		}
 		for _, sigiloso := range []string{
 			`FROM email`, `JOIN email`, `item_email`, `corpo_texto`, `resumo`, `solicitante`,
-			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`, `biblioteca_pasta`, `projeto_biblioteca`, `aguardando_quem`, `delegado_em`,
+			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`, `biblioteca_pasta`, `projeto_biblioteca`, `aguardando_quem`, `delegado_em`, `habito`, `habito_conta`, `habito_obs`, `memoria_cursor`, `lembranca`, `ficha_projeto`,
 		} {
 			if regexp.MustCompile(`\b` + sigiloso + `\b`).MatchString(c) {
 				t.Errorf("%s: o painel não pode ler %q", arq, sigiloso)
@@ -570,5 +570,32 @@ func TestStoreSomenteSeenAoArquivar(t *testing.T) {
 	}
 	if total != 1 {
 		t.Errorf("queria exatamente uma escrita de flags restrita a Seen; há %d", total)
+	}
+}
+
+// Spec de memória, seção 12: só internal/memoria escreve nos hábitos, e nada
+// em internal/memoria move e-mail, grava flag ou fala com a rede. Um hábito
+// aprovado prepara; quem age é o dono.
+func TestHabitosSoEmMemoria(t *testing.T) {
+	escrita := regexp.MustCompile(`(?i)(INSERT( OR [A-Z]+)? INTO|UPDATE|DELETE FROM|REPLACE INTO)\s+(habito|habito_conta|habito_obs|memoria_cursor)\b`)
+	achou := false
+	for _, arq := range listarGo(t) {
+		c := codigoSemComentarios(conteudo(t, arq))
+		naMemoria := strings.Contains(filepath.ToSlash(arq), "internal/memoria/")
+		if naMemoria {
+			achou = true
+			for _, proibido := range []string{`"tars/internal/fonte/imap"`, `"net/http"`, `"net/smtp"`, `"tars/internal/ia"`, "go-imap", ".Move(", ".Store("} {
+				if strings.Contains(c, proibido) {
+					t.Errorf("%s: a memória não pode usar %s", arq, proibido)
+				}
+			}
+			continue
+		}
+		if escrita.MatchString(c) {
+			t.Errorf("%s: só internal/memoria escreve nos hábitos", arq)
+		}
+	}
+	if !achou {
+		t.Fatal("pacote internal/memoria não encontrado")
 	}
 }
