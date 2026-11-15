@@ -18,6 +18,8 @@ A v0.1 está pronta e validada no Windows (e-mail, notas `[TARS]`, projetos e ta
 
 **Delegar e o assistente** ([spec-delegacao-assistente.md](spec-delegacao-assistente.md), 15/11/2026): delegar em dois toques (tecla D) com a tela Delegados por pessoa e há quanto tempo; o assistente num painel flutuante (tecla A ou paleta) que conversa, recebe arquivos e propõe planos que o dono aprova. Migrações `0045` e `0046`.
 
+**Memória e aprendizado** ([spec-memoria-aprendizado.md](spec-memoria-aprendizado.md), 15/11/2026): hábitos por estatística (propõe uma vez, depois vale), memória de conversa curta com resumo rolante, lembranças com calor (quente, morna, arquivada), fichas de projeto e de pessoa, mapa de projetos e um ciclo automático com teto de US$ 0,15 por dia. Migrações `0047`–`0049`.
+
 Fora da versão completa, para depois: agenda do Expresso (convites de reunião), WhatsApp.
 
 ## Caminho mais rápido
