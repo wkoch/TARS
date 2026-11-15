@@ -31,7 +31,7 @@ import (
 
 // Versao é a versão deste código. Uma release a troca com
 // -ldflags "-X tars/internal/atualizacao.Versao=vX.Y.Z".
-var Versao = "v0.5.0"
+var Versao = "v0.6.0"
 
 // Repositorio é o "dono/nome" no GitHub de onde saem as releases.
 const Repositorio = "wkoch/TARS"
