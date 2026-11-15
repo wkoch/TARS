@@ -28,6 +28,7 @@
   <a class="lat-item" href="/" {{if eq .Nav "hoje"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg><span class="rot">Hoje</span>{{if .ContHoje}}<span class="n">{{.ContHoje}}</span>{{end}}</a>
   <a class="lat-item" href="/triagem" {{if eq .Nav "entrada"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#triagem"/></svg><span class="rot">Entrada</span>{{if .NovosNav}}<span class="n alerta" aria-label="{{.NovosNav}} novos">{{.NovosNav}}</span>{{end}}</a>
   <a class="lat-item" href="/fila" {{if eq .Nav "fila"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sobe"/></svg><span class="rot">Fila</span>{{if .ContFilaNav}}<span class="n">{{.ContFilaNav}}</span>{{end}}</a>
+  <a class="lat-item" href="/delegados" {{if eq .Nav "delegados"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#delegar"/></svg><span class="rot">Delegados</span>{{if .ContDelegados}}<span class="n{{if .DelegadosAtrasados}} atencao{{end}}"{{if .DelegadosAtrasados}} title="Há cobrança vencida"{{end}}>{{.ContDelegados}}</span>{{end}}</a>
  </nav>
  <nav class="grupo" aria-label="Projetos">
   <span class="grupo-tit">Projetos</span>
@@ -70,6 +71,19 @@
  <div class="painel-corpo" id="painel-corpo"><div class="camada-picote"><span>Item</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div></div>
 </dialog>
 
+<div popover id="pop-delegar" class="pop-delegar"><form class="pop-form" id="f-delegar" method="post" action="/item/0/delegar">
+ <input type="hidden" name="csrf" value="{{.CSRF}}">
+ <span class="tit" id="delegar-tit">Delegar</span>
+ <label class="campo">Para quem<input name="quem" list="pessoas" maxlength="80" required autocomplete="off" placeholder="Nome da pessoa"></label>
+ <datalist id="pessoas">{{range .Pessoas}}<option value="{{.}}">{{end}}</datalist>
+ <fieldset class="cobrar"><legend>Cobrar em</legend>
+  {{range .OpcoesCobrar}}<label class="chip-radio"><input type="radio" name="cobrar_em" value="{{.Data}}"{{if .Padrao}} checked{{end}}><span>{{.Rotulo}} <small>{{data .Data}}</small></span></label>{{end}}
+  <label class="chip-radio"><input type="radio" name="cobrar_em" value="outra"><span>Outra data</span></label>
+  <input type="date" name="cobrar_data" aria-label="Outra data para cobrar">
+ </fieldset>
+ <details class="anotar"><summary>Anotar o que combinou (só você vê)</summary><input name="nota" maxlength="500" aria-label="O que combinou, só você vê"></details>
+ <div class="form-linha"><button class="btn tinta" type="submit">Delegar</button><button class="btn leve" type="button" popovertarget="pop-delegar" popovertargetaction="hide">Cancelar</button></div>
+</form></div>
 <dialog class="janela atalhos" id="dlg-atalhos" aria-labelledby="atalhos-tit">
  <div class="camada-picote"><span id="atalhos-tit">Atalhos do teclado</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
  <div class="camada-corpo">
@@ -84,12 +98,14 @@
    <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Linha seguinte e anterior da folha</dd></div>
    <div><dt><kbd>X</kbd></dt><dd>Marcar a linha como feita</dd></div>
    <div><dt><kbd>.</kbd></dt><dd>Ações da linha</dd></div>
+   <div><dt><kbd>D</kbd></dt><dd>Delegar a linha</dd></div>
    <div><dt><kbd>F</kbd></dt><dd>Só a folha</dd></div>
    <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Fechando o dia: escolher o motivo</dd></div>
   </dl></section>
   <section><h2>Entrada</h2><dl>
    <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Próximo e anterior</dd></div>
    <div><dt><kbd>T</kbd></dt><dd>Pôr na fila</dd></div>
+   <div><dt><kbd>D</kbd></dt><dd>Delegar (também no painel do item)</dd></div>
    <div><dt><kbd>E</kbd></dt><dd>Arquivar o e-mail, quando as ações de e-mail estão ligadas</dd></div>
    <div><dt><kbd>X</kbd></dt><dd>Marcar para o lote</dd></div>
   </dl></section>

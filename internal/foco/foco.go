@@ -178,7 +178,7 @@ func mudarTx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSON strin
 func (r *Repositorio) EscolhasDoDia(hoje string) ([]Escolha, error) {
 	rows, err := r.db.Query(`SELECT e.id, e.posicao, e.item_id, i.titulo, i.tipo, i.score, i.score_detalhe, i.pronto_quando,
 		COALESCE(e.resultado,''), e.categoria_id, e.justificativa
-		FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.data = ? AND COALESCE(e.resultado,'') <> 'trocado' ORDER BY e.posicao, e.id`, hoje)
+		FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.data = ? AND COALESCE(e.resultado,'') NOT IN ('trocado','delegado') ORDER BY e.posicao, e.id`, hoje)
 	if err != nil {
 		return nil, fmt.Errorf("escolhas: %w", err)
 	}
@@ -497,16 +497,17 @@ func (r *Repositorio) FecharDia(data string) error {
 	if err != nil {
 		return fmt.Errorf("fechar dia: %w", err)
 	}
-	var feitos, naoFeitos, trocados int
+	var feitos, naoFeitos, trocados, delegados int
 	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'feito'`, data).Scan(&feitos)
 	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'nao_feito'`, data).Scan(&naoFeitos)
 	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'trocado'`, data).Scan(&trocados)
+	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'delegado'`, data).Scan(&delegados)
 	if _, err := tx.Exec(`UPDATE dia SET fechado_em = ? WHERE data = ?`, dados.Agora(), data); err != nil {
 		tx.Rollback()
 		return fmt.Errorf("fechar dia: %w", err)
 	}
 	if err := dados.RegistrarEvento(tx, "dia_fechado", nil, nil, "", data, "usuario",
-		fmt.Sprintf(`{"feitos":%d,"nao_feitos":%d,"trocados":%d}`, feitos, naoFeitos, trocados)); err != nil {
+		fmt.Sprintf(`{"feitos":%d,"nao_feitos":%d,"trocados":%d,"delegados":%d}`, feitos, naoFeitos, trocados, delegados)); err != nil {
 		tx.Rollback()
 		return err
 	}

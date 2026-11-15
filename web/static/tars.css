@@ -1259,3 +1259,31 @@ td.nowrap{white-space:nowrap}
 .menu kbd{margin-left:auto}
 [popover]{overflow:auto}
 .grafico svg{max-width:none}
+
+/* ===== Delegar ===== */
+.pop-delegar .pop-form{width:20rem}
+fieldset.cobrar{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.35rem}
+fieldset.cobrar legend{font-size:var(--fs-0);font-weight:600;color:var(--tinta-2);margin-bottom:.35rem;padding:0}
+.chip-radio{position:relative;display:inline-flex}
+.chip-radio input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip-radio span{display:inline-flex;align-items:baseline;gap:.3rem;min-height:2rem;align-items:center;padding:0 .65rem;border-radius:999px;border:1px solid var(--fio-forte);font-size:var(--fs-0);font-weight:500;background:var(--folha)}
+.chip-radio small{color:var(--tinta-2);font-weight:400}
+.chip-radio input:checked+span{background:var(--tinta);border-color:var(--tinta);color:var(--folha)}
+.chip-radio input:checked+span small{color:inherit;opacity:.8}
+.chip-radio input:focus-visible+span{outline:2px solid var(--foco);outline-offset:2px}
+fieldset.cobrar input[type=date]{flex:1 1 100%;margin-top:.15rem}
+.lat-item .n.atencao{background:var(--ocre-suave);color:var(--ocre)}
+.deleg{margin-bottom:1rem}
+.deleg h2{font-size:var(--fs-2);display:flex;align-items:center;gap:.5rem;margin-bottom:.25rem}
+.deleg-lista{list-style:none;margin:0;padding:0}
+.deleg-lista li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.35rem 1rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--fio)}
+.deleg-lista li:last-child{border-bottom:0}
+.deleg-lista .t{font-weight:500;text-decoration:none}
+.deleg-lista .t:hover{text-decoration:underline}
+.deleg-lista .sob{display:flex;gap:.6rem;flex-wrap:wrap;font-size:var(--fs-0);color:var(--tinta-2);margin-top:.15rem}
+.deleg-lista .sob b{color:var(--tinta)}
+.deleg-lista .prazo{font-size:var(--fs-0);white-space:nowrap}
+.deleg-acoes{display:flex;gap:.35rem;align-items:center}
+.deleg-acoes form{margin:0}
+@media (max-width:860px){.deleg-lista li{grid-template-columns:minmax(0,1fr) auto}.deleg-acoes{grid-column:1 / -1}}
+.cobrar-lado .mini li{grid-template-columns:minmax(0,1fr)}

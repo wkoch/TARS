@@ -514,3 +514,42 @@ func TestListaDeAtalhos(t *testing.T) {
 		t.Fatal("faltou a lista de atalhos ou o caminho para ela no menu da conta")
 	}
 }
+
+// Delegar pela rota, ver na tela Delegados, cobrar e voltar para mim.
+func TestDelegarETelaDelegados(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"Revisar contrato"}}, false)
+	var id int64
+	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
+	amanha := time.Now().In(dados.Local()).AddDate(0, 0, 1).Format("2006-01-02")
+	w := chama(t, s, "POST", fmt.Sprintf("/item/%d/delegar", id), url.Values{"quem": {"Ana Paula"}, "cobrar_em": {amanha}}, true)
+	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("X-Desfazer"), fmt.Sprintf("/item/%d/desfazer", id)) {
+		t.Fatalf("delegar = %d %q %s", w.Code, w.Header().Get("X-Desfazer"), w.Body.String())
+	}
+	corpo := chama(t, s, "GET", "/delegados", nil, false).Body.String()
+	for _, quer := range []string{"Ana Paula", "Revisar contrato", "delegado há menos de 1 dia", "cobrar em", `href="/delegados" aria-current="page"`} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("tela Delegados sem %q", quer)
+		}
+	}
+	// O nome volta como sugestão no popover de qualquer tela.
+	if !strings.Contains(chama(t, s, "GET", "/projetos", nil, false).Body.String(), `<option value="Ana Paula">`) {
+		t.Error("a pessoa não aparece nas sugestões do popover")
+	}
+	depois := time.Now().In(dados.Local()).AddDate(0, 0, 5).Format("2006-01-02")
+	if w := chama(t, s, "POST", fmt.Sprintf("/item/%d/cobrar", id), url.Values{"cobrar_em": {depois}}, false); w.Code != 303 {
+		t.Fatalf("cobrar = %d", w.Code)
+	}
+	var ate string
+	_ = s.db.QueryRow(`SELECT aguardando_ate FROM item WHERE id = ?`, id).Scan(&ate)
+	if ate != depois {
+		t.Fatalf("próxima cobrança = %q", ate)
+	}
+	chama(t, s, "POST", fmt.Sprintf("/item/%d/estado", id), url.Values{"estado": {"triado"}, "volta": {"/delegados"}}, false)
+	if strings.Contains(chama(t, s, "GET", "/delegados", nil, false).Body.String(), "Revisar contrato") {
+		t.Error("voltou para mim e continuou na tela Delegados")
+	}
+	if w := chama(t, s, "POST", fmt.Sprintf("/item/%d/delegar", id), url.Values{"quem": {""}, "cobrar_em": {amanha}}, true); w.Code != 400 {
+		t.Fatalf("delegar sem pessoa = %d", w.Code)
+	}
+}

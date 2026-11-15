@@ -324,7 +324,7 @@ func TestPainelSoLeitura(t *testing.T) {
 		}
 		for _, sigiloso := range []string{
 			`FROM email`, `JOIN email`, `item_email`, `corpo_texto`, `resumo`, `solicitante`,
-			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`, `biblioteca_pasta`, `projeto_biblioteca`,
+			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`, `biblioteca_pasta`, `projeto_biblioteca`, `aguardando_quem`, `delegado_em`,
 		} {
 			if regexp.MustCompile(`\b` + sigiloso + `\b`).MatchString(c) {
 				t.Errorf("%s: o painel não pode ler %q", arq, sigiloso)

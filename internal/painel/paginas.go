@@ -128,6 +128,7 @@ type DiaFoco struct {
 	Data                                    string
 	Rotulo                                  string // "seg 10"
 	Escolhidos, Feitos, NaoFeitos, Trocados int
+	Delegados                               int
 	Fechado                                 bool
 	// Para o gráfico em SVG.
 	X, YTotal, HTotal, YFeitos, HFeitos int
@@ -139,6 +140,7 @@ type ResumoFoco struct {
 	Feitos       int
 	NaoFeitos    int
 	Trocados     int
+	Delegados    int
 	TaxaTexto    string
 	TemDados     bool
 	Justificadas []Categoria
@@ -159,17 +161,18 @@ func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 	var r ResumoFoco
 	por := map[string]*DiaFoco{}
 	rows, err := p.db.Query(`SELECT e.data,
-			SUM(CASE WHEN COALESCE(e.resultado,'') <> 'trocado' THEN 1 ELSE 0 END),
+			SUM(CASE WHEN COALESCE(e.resultado,'') NOT IN ('trocado','delegado') THEN 1 ELSE 0 END),
 			SUM(CASE WHEN e.resultado = 'feito' THEN 1 ELSE 0 END),
 			SUM(CASE WHEN e.resultado = 'nao_feito' THEN 1 ELSE 0 END),
 			SUM(CASE WHEN e.resultado = 'trocado' THEN 1 ELSE 0 END),
+			SUM(CASE WHEN e.resultado = 'delegado' THEN 1 ELSE 0 END),
 			COALESCE(d.fechado_em,'') <> ''
 		FROM escolha e LEFT JOIN dia d ON d.data = e.data
 		WHERE e.data BETWEEN ? AND ? GROUP BY e.data`, data(de), data(ate))
 	if err == nil {
 		for rows.Next() {
 			var d DiaFoco
-			if rows.Scan(&d.Data, &d.Escolhidos, &d.Feitos, &d.NaoFeitos, &d.Trocados, &d.Fechado) == nil {
+			if rows.Scan(&d.Data, &d.Escolhidos, &d.Feitos, &d.NaoFeitos, &d.Trocados, &d.Delegados, &d.Fechado) == nil {
 				x := d
 				por[d.Data] = &x
 			}
@@ -200,6 +203,7 @@ func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 		r.Feitos += dia.Feitos
 		r.NaoFeitos += dia.NaoFeitos
 		r.Trocados += dia.Trocados
+		r.Delegados += dia.Delegados
 		r.Dias = append(r.Dias, dia)
 		i++
 	}

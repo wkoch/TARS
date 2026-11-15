@@ -28,6 +28,10 @@
     {{if gt .Prazos.NVencidos (len .Prazos.Vencidos)}}<p class="vazio-mini">Mostrando os {{len .Prazos.Vencidos}} de maior score.</p>{{end}}
    </details>{{end}}
   </section>{{end}}
+  {{with .Cobrar}}<section class="bloco-lado cobrar-lado">
+   <h2>Cobrar hoje <span class="n-hoje">{{$.CobrarTotal}}</span> <a class="btn leve peq" href="/delegados">Ver delegados</a></h2>
+   <ul class="mini">{{range .}}<li><a class="t" href="/item/{{.ID}}" data-painel title="{{.Titulo}}">{{.Titulo}}</a><span class="sob"><b>{{.Quem}}</b><span>há {{pl .HaDias "dia" "dias"}}</span></span></li>{{end}}</ul>
+  </section>{{end}}
   <section class="bloco-lado fila-wrap{{if .Troca}} trocando{{end}}" id="fila">
    {{if .Troca}}<div class="aviso-troca" role="status"><span>Escolha o item que entra no lugar de <b>{{.TrocaTitulo}}</b>.</span><a class="btn peq leve" href="/">Cancelar</a></div>{{end}}
    <h2>{{if .Troca}}Trocar por{{else}}Próximos da fila{{end}} <a class="btn leve peq" href="/fila">Ver fila</a></h2>

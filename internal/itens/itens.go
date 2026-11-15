@@ -145,12 +145,17 @@ func MudarEstado_tx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSO
 			if quemAtual != "" {
 				antigos["aguardando_quem"] = quemAtual
 			}
+			var deleg sql.NullString
+			_ = tx.QueryRow(`SELECT delegado_em FROM item WHERE id = ?`, itemID).Scan(&deleg)
+			if deleg.Valid && deleg.String != "" {
+				antigos["delegado_em"] = deleg.String
+			}
 			if len(antigos) > 0 {
 				b, _ := json.Marshal(antigos)
 				dadosJSON = string(b)
 			}
 		}
-		sets = append(sets, "aguardando_ate = NULL", "aguardando_quem = ''")
+		sets = append(sets, "aguardando_ate = NULL", "aguardando_quem = ''", "delegado_em = NULL")
 	}
 	if dadosJSON == "" {
 		dadosJSON = "{}"

@@ -91,7 +91,15 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 			}
 			return m
 		},
-		"dataHora": fmtLocal, "data": dataLegivel, "vazias": vazias, "rotulo": rotulo.De, "pl": rotulo.Plural, "nomeCor": func(c string) string {
+		"dataHora": fmtLocal, "data": dataLegivel, "vazias": vazias, "rotulo": rotulo.De, "dict": func(kv ...any) map[string]any {
+			m := map[string]any{}
+			for i := 0; i+1 < len(kv); i += 2 {
+				if k, ok := kv[i].(string); ok {
+					m[k] = kv[i+1]
+				}
+			}
+			return m
+		}, "pl": rotulo.Plural, "nomeCor": func(c string) string {
 			return map[string]string{"#2a55b8": "Azul", "#22643e": "Verde", "#8f4d08": "Ocre", "#a3221b": "Vermelho", "#6d28a8": "Roxo", "#0e7482": "Petróleo"}[c]
 		},
 		"snippetBiblioteca": destacarBiblioteca,
@@ -400,6 +408,8 @@ func navDe(pagina string) string {
 		return "entrada"
 	case "fila.html":
 		return "fila"
+	case "delegados.html":
+		return "delegados"
 	case "projetos.html", "projeto.html":
 		return "projetos"
 	case "config.html":

@@ -41,7 +41,7 @@ Em todo lugar onde se decide sobre um item, **Delegar** é um botão visível, n
 | Painel do item e página do item | botão "Delegar" no pé, ao lado de "Pôr no dia" |
 | Folha do Hoje | item "Delegar" no menu ⋯ da linha; tecla D na linha focada |
 | Fila | botão leve "Delegar" na linha, ao lado de "Pôr no dia" |
-| Paleta Ctrl+K | ação "Delegar…" quando há item aberto no painel |
+| Paleta Ctrl+K | ação "Delegar…" quando há item aberto no painel (não feito na 1ª entrega: no painel a tecla D já delega) |
 
 Todos abrem o **mesmo popover** (`popover` nativo, template `delegar-pop` em `_moldura.html` ou `item.html`):
 
@@ -70,7 +70,7 @@ Rota `GET /delegados`, item novo na barra lateral, logo abaixo de Fila: "Delegad
 ### 2.5 Hoje, fechamento e painel da chefe
 
 - **Hoje**: quando houver delegados com `aguardando_ate <= hoje`, a coluna lateral ganha o bloco "Cobrar hoje", acima de "Próximos da fila". Ele lista até 4 itens e tem o link "Ver delegados". Mesmo tom calmo do resto: o vermelho fica só na contagem.
-- **Fechar na folha**: uma linha delegada aparece resolvida, "Delegado a Fulano", sem pergunta e sem "mudar". Ela não conta como feita nem como não feita. O `FecharDia` grava `delegados` no evento `dia_fechado`.
+- **Folha e Fechar na folha**: uma linha delegada **sai da folha**, como a trocada (`EscolhasDoDia` ignora `trocado` e `delegado`), e a posição fica livre. Ela não conta como feita nem como não feita nem como pendente. O `FecharDia` grava `delegados` no evento `dia_fechado`. (Implementação de 15/11: mais simples que mostrar a linha resolvida, e coerente com "sai da folha".)
 - **Painel da chefe**: mostra só a **contagem** de linhas delegadas por dia ("2 delegadas"), nunca o nome da pessoa nem a nota. `TestPainelSoLeitura` ganha a checagem de que `aguardando_quem` e `delegado_em` não são lidos pelo `internal/painel`.
 
 ## 3. O assistente

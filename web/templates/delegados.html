@@ -1,0 +1,22 @@
+{{template "inicio" .}}
+<div class="cabeca-pag"><h1>Delegados</h1><span class="sub">{{if .Total}}{{pl .Total "item" "itens"}} com outras pessoas{{if .Atrasados}} · {{pl .Atrasados "cobrança" "cobranças"}} para fazer{{end}}{{else}}Quem está com o quê, há quanto tempo e quando cobrar.{{end}}</span>
+ {{if .Total}}<div class="direita"><nav class="seg-v2" aria-label="Como agrupar"><a href="/delegados"{{if not .PorCobranca}} aria-current="page"{{end}}>Por pessoa</a><a href="/delegados?ordem=cobranca"{{if .PorCobranca}} aria-current="page"{{end}}>Por cobrança</a></nav></div>{{end}}
+</div>
+{{if not .Total}}<section class="vazio-pagina"><h2>Nada delegado</h2><p class="mudo">Delegue pela Entrada, pela folha, pela Fila ou pelo painel do item. A tecla <kbd>D</kbd> funciona nos três primeiros.</p></section>
+{{else if .PorCobranca}}<section class="cartao deleg"><ul class="deleg-lista">{{range .Linhas}}{{template "linha-delegada" (dict "L" . "Raiz" $ "ComQuem" true)}}{{end}}</ul></section>
+{{else}}{{range .Grupos}}<section class="cartao deleg"><h2>{{.Quem}} <span class="n">{{len .Linhas}}</span></h2><ul class="deleg-lista">{{range .Linhas}}{{template "linha-delegada" (dict "L" . "Raiz" $ "ComQuem" false)}}{{end}}</ul></section>{{end}}
+{{end}}
+{{template "fim" .}}
+{{define "linha-delegada"}}{{$l := .L}}{{$r := .Raiz}}<li>
+ <div class="deleg-corpo"><a class="t" href="/item/{{$l.ID}}" data-painel>{{$l.Titulo}}</a>
+  <div class="sob">{{if .ComQuem}}<b>{{$l.Quem}}</b>{{end}}{{if $l.Referencia}}<span class="ref">{{$l.Referencia}}</span>{{end}}{{if $l.ProjetoNome}}<span>{{$l.ProjetoNome}}</span>{{end}}<span>delegado há {{if eq $l.HaDias 0}}menos de 1 dia{{else}}{{pl $l.HaDias "dia" "dias"}}{{end}}</span></div></div>
+ <span class="prazo {{$l.Classe}}">{{$l.CobrarTexto}}</span>
+ <div class="deleg-acoes">
+  <button class="btn peq" type="button" popovertarget="pop-cobrei-{{$l.ID}}">Cobrei</button>
+  <div popover id="pop-cobrei-{{$l.ID}}"><form class="pop-form" action="/item/{{$l.ID}}/cobrar" method="post"><input type="hidden" name="csrf" value="{{$r.CSRF}}"><span class="tit">Cobrar de novo em</span>
+   <fieldset class="cobrar"><legend class="sr">Próxima cobrança</legend>{{range $r.OpcoesCobrar}}<label class="chip-radio"><input type="radio" name="cobrar_em" value="{{.Data}}"{{if .Padrao}} checked{{end}}><span>{{.Rotulo}} <small>{{data .Data}}</small></span></label>{{end}}</fieldset>
+   <div class="form-linha"><button class="btn tinta" type="submit">Registrar cobrança</button></div></form></div>
+  <form action="/item/{{$l.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$r.CSRF}}"><input type="hidden" name="estado" value="triado"><input type="hidden" name="volta" value="/delegados"><button class="btn peq leve" type="submit" title="Volta para a sua fila">Voltou para mim</button></form>
+  <form action="/item/{{$l.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$r.CSRF}}"><input type="hidden" name="estado" value="concluido"><input type="hidden" name="volta" value="/delegados"><button class="btn peq leve" type="submit">Concluído</button></form>
+ </div>
+</li>{{end}}

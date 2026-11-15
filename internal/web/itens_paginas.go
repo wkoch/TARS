@@ -236,6 +236,12 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	s.respostaEstado(w, r, rep, id)
+}
+
+// respostaEstado é a resposta comum a mudar estado e delegar: o endereço de
+// desfazer e, em HTMX, as abas da Entrada atualizadas; sem JS, volta.
+func (s *Servidor) respostaEstado(w http.ResponseWriter, r *http.Request, rep *itens.Repositorio, id int64) {
 	if ev := rep.UltimaMudanca(id); ev != 0 {
 		w.Header().Set("X-Desfazer", fmt.Sprintf("/item/%d/desfazer?evento=%d", id, ev))
 	}
@@ -925,4 +931,31 @@ func (s *Servidor) itemDesfazer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// itemDelegar passa o item para outra pessoa (spec-delegacao-assistente.md 2.2).
+func (s *Servidor) itemDelegar(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "item inválido", http.StatusBadRequest)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	cobrar := r.FormValue("cobrar_em")
+	if cobrar == "outra" {
+		cobrar = r.FormValue("cobrar_data")
+	}
+	rep := itens.Novo(s.db)
+	if err := rep.Delegar(id, r.FormValue("quem"), cobrar, r.FormValue("nota")); err != nil {
+		if !HX(r) {
+			s.paginaErro(w, http.StatusBadRequest, "Não deu para delegar", err.Error()+".")
+			return
+		}
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	s.respostaEstado(w, r, rep, id)
 }

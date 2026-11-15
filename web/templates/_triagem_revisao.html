@@ -3,6 +3,7 @@
  <div class="tri-acoes" role="group" aria-label="Decidir">
  <button class="btn leve peq icone voltar-lista" type="button" data-voltar-lista aria-label="Voltar à lista"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
  {{range .AcoesEstado}}<button class="btn{{if eq .Estado "triado"}} tinta{{end}}" type="button" hx-post="/item/{{$.Item.ID}}/estado" hx-vals='{"estado":"{{.Estado}}"}' hx-swap="none" data-triagem-acao data-aviso="{{if eq .Estado "triado"}}Posto na fila{{else if eq .Estado "concluido"}}Concluído{{else if eq .Estado "descartado"}}Descartado{{else}}Feito{{end}}"{{if eq .Estado "triado"}} data-tecla="t" aria-keyshortcuts="T"{{end}}>{{if and (eq .Estado "triado") (eq $.Item.Estado "novo")}}Pôr na fila{{else}}{{.Rotulo}}{{end}}</button>{{end}}
+ {{if .PodePorNoDia}}<button class="btn" type="button" popovertarget="pop-delegar" data-delegar="{{.Item.ID}}" data-titulo="{{.Item.Titulo}}" data-tecla="d" aria-keyshortcuts="D">Delegar</button>{{end}}
  {{if .PodePorNoDia}}<button class="btn" type="button" hx-post="/dia/adicionar" hx-vals='{"item_id":"{{.Item.ID}}","origem":"item"}' hx-swap="none" data-triagem-acao data-aviso="Posto no dia">Pôr no dia</button>{{end}}
  {{if .AcoesEmail}}<span class="sep" aria-hidden="true"></span>
  {{range .AcoesEmail}}<form action="/triagem/{{$.Item.ID}}/email/{{.Chave}}" method="post" data-email-organizar data-item-id="{{$.Item.ID}}" data-acao="{{.Chave}}">
@@ -30,5 +31,5 @@
  {{end}}
  {{if .AbrirSistema}}<div class="tri-rodape"><a class="btn peq leve" href="{{.AbrirSistema}}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Abrir no sistema</a></div>{{end}}
 </div>
-<div class="ajuda-teclas" aria-label="Atalhos"><span><kbd>J</kbd><kbd>K</kbd> próximo e anterior</span><span><kbd>T</kbd> pôr na fila</span>{{if .AcoesEmail}}<span><kbd>E</kbd> arquivar</span>{{end}}<span><kbd>X</kbd> marcar</span></div>
+<div class="ajuda-teclas" aria-label="Atalhos"><span><kbd>J</kbd><kbd>K</kbd> próximo e anterior</span><span><kbd>T</kbd> pôr na fila</span><span><kbd>D</kbd> delegar</span>{{if .AcoesEmail}}<span><kbd>E</kbd> arquivar</span>{{end}}<span><kbd>X</kbd> marcar</span></div>
 {{end}}

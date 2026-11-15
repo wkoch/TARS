@@ -1,6 +1,7 @@
 package dados
 
 import (
+	"context"
 	"database/sql"
 	"embed"
 	"fmt"
@@ -120,6 +121,12 @@ func migrar(db *sql.DB) error {
 		if err != nil {
 			return fmt.Errorf("ler migração %s: %w", nome, err)
 		}
+		if strings.HasPrefix(string(sqlBytes), marcaSemChaves) {
+			if err := migrarSemChaves(db, nome, versao, string(sqlBytes)); err != nil {
+				return err
+			}
+			continue
+		}
 		tx, err := db.Begin()
 		if err != nil {
 			return fmt.Errorf("migração %s: %w", nome, err)
@@ -136,6 +143,52 @@ func migrar(db *sql.DB) error {
 		if err := tx.Commit(); err != nil {
 			return fmt.Errorf("confirmar migração %s: %w", nome, err)
 		}
+	}
+	return nil
+}
+
+// marcaSemChaves abre a migração que reconstrói uma tabela (o SQLite não
+// altera CHECK). Ela roda numa conexão própria com as chaves estrangeiras
+// desligadas, como manda a documentação do SQLite, e só é confirmada se
+// foreign_key_check vier vazio.
+const marcaSemChaves = "-- tars:sem-chaves-estrangeiras"
+
+func migrarSemChaves(db *sql.DB, nome string, versao int, script string) error {
+	ctx := context.Background()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("migração %s: %w", nome, err)
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, `PRAGMA foreign_keys = OFF`); err != nil {
+		return fmt.Errorf("migração %s: %w", nome, err)
+	}
+	defer conn.ExecContext(ctx, `PRAGMA foreign_keys = ON`)
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("migração %s: %w", nome, err)
+	}
+	if _, err := tx.Exec(script); err != nil {
+		tx.Rollback()
+		return fmt.Errorf("aplicar migração %s: %w", nome, err)
+	}
+	rows, err := tx.Query(`PRAGMA foreign_key_check`)
+	if err != nil {
+		tx.Rollback()
+		return fmt.Errorf("conferir chaves da migração %s: %w", nome, err)
+	}
+	ruim := rows.Next()
+	rows.Close()
+	if ruim {
+		tx.Rollback()
+		return fmt.Errorf("migração %s deixaria chaves estrangeiras quebradas", nome)
+	}
+	if _, err := tx.Exec(`INSERT INTO schema_migracao(versao, aplicada_em) VALUES (?, ?)`, versao, Agora()); err != nil {
+		tx.Rollback()
+		return fmt.Errorf("registrar migração %s: %w", nome, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("confirmar migração %s: %w", nome, err)
 	}
 	return nil
 }

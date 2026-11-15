@@ -60,6 +60,7 @@
 </div>
 <div class="painel-pe">
  {{if .NaFolha}}<span class="selo">na folha</span>{{else if .Aberto}}<form hx-post="/dia/adicionar" hx-swap="outerHTML" hx-target="this" data-aviso="Posto no dia"><input type="hidden" name="item_id" value="{{.Item.ID}}"><input type="hidden" name="origem" value="item"><button class="btn tinta" type="submit">Pôr no dia</button></form>{{end}}
+ {{if .Aberto}}<button class="btn" type="button" popovertarget="pop-delegar" data-delegar="{{.Item.ID}}" data-titulo="{{.Item.Titulo}}" aria-keyshortcuts="D"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#delegar"/></svg>Delegar</button>{{end}}
  {{range .Acoes}}{{if .Principal}}<form action="/item/{{$.Item.ID}}/estado" method="post"{{if $.Painel}} hx-post="/item/{{$.Item.ID}}/estado" hx-swap="none" data-recarrega data-aviso="{{if eq .Estado "triado"}}Posto na fila{{else}}Concluído{{end}}"{{end}}><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="{{.Estado}}"><button class="btn" type="submit">{{.Rotulo}}</button></form>{{end}}{{end}}
  <div class="direita">
   <button class="btn leve" type="button" popovertarget="pop-item-mais-{{.Item.ID}}">Mais</button>

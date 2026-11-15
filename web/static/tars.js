@@ -767,3 +767,89 @@ document.addEventListener("htmx:afterSettle", function (ev) {
   var lado = document.querySelector(".hoje-v2 .lado-hoje");
   if (lado) lado.inert = ev.detail.elt.classList.contains("fechando");
 });
+// ===== Delegar (spec-delegacao-assistente.md 2.3): um popover só, de qualquer lugar =====
+var delegarOrigem = null;
+function prepararDelegar(b) {
+  var f = document.getElementById("f-delegar");
+  if (!f || !b) return;
+  delegarOrigem = b;
+  f.action = "/item/" + b.dataset.delegar + "/delegar";
+  f.reset();
+  var t = document.getElementById("delegar-tit");
+  if (t) t.textContent = "Delegar: " + (b.dataset.titulo || "");
+  var st = f.querySelector(".status"); if (st) st.remove();
+}
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest && ev.target.closest("[data-delegar]");
+  if (b) prepararDelegar(b);
+}, true);
+document.addEventListener("toggle", function (ev) {
+  if (ev.target.id !== "pop-delegar" || ev.newState !== "open") return;
+  var q = ev.target.querySelector("input[name=quem]"); if (q) q.focus();
+}, true);
+document.addEventListener("input", function (ev) {
+  if (ev.target.name === "cobrar_data") { var o = document.querySelector('#f-delegar input[name=cobrar_em][value=outra]'); if (o) o.checked = true; }
+});
+document.addEventListener("submit", async function (ev) {
+  var f = ev.target;
+  if (f.id !== "f-delegar") return;
+  ev.preventDefault();
+  var headers = JSON.parse(document.body.getAttribute("hx-headers") || "{}");
+  headers["HX-Request"] = "true";
+  headers["Content-Type"] = "application/x-www-form-urlencoded";
+  var dados = new URLSearchParams(new FormData(f));
+  var quem = dados.get("quem"), botao = f.querySelector("button[type=submit]");
+  botao.disabled = true;
+  try {
+    var r = await fetch(f.action, { method: "POST", headers: headers, body: dados });
+    if (r.status === 401) { location.assign("/entrar"); return; }
+    if (!r.ok) {
+      var st = f.querySelector(".status") || document.createElement("p");
+      st.className = "status erro"; st.setAttribute("role", "alert"); st.textContent = (await r.text()).trim() || "Não deu para delegar.";
+      f.querySelector(".form-linha").before(st); return;
+    }
+    var pop = document.getElementById("pop-delegar"); if (pop && pop.hidePopover) pop.hidePopover();
+    var url = r.headers.get("X-Desfazer"), id = (f.action.match(/item\/(\d+)\//) || [])[1];
+    var cobrar = dados.get("cobrar_em") === "outra" ? dados.get("cobrar_data") : dados.get("cobrar_em");
+    var dd = cobrar ? cobrar.split("-").reverse().slice(0, 2).join("/") : "";
+    await atualizarDepoisDeDelegar();
+    avisar("Delegado a " + quem + (dd ? " · cobrar em " + dd : ""), url ? { url: url, item: id } : null);
+  } catch (_) {
+    avisar("Não deu para confirmar. Atualize a página.");
+  } finally { botao.disabled = false; }
+});
+async function atualizarDepoisDeDelegar() {
+  var o = delegarOrigem;
+  var painel = document.getElementById("painel");
+  if (painel && painel.open && painelURL) { painelMudou = true; abrirPainel(painelURL); return; }
+  if (document.getElementById("lista-tri")) {
+    var itens = Array.from(document.querySelectorAll("#lista-tri .tri-item"));
+    await atualizarTriagem(Math.max(itens.indexOf(itemLendo()), 0), null); return;
+  }
+  var tr = o && o.closest && o.closest("#fila-corpo tr");
+  if (tr) { tr.remove(); return; }
+  var folha = document.getElementById("folha");
+  if (folha && !document.querySelector(".folha-grande")) {
+    var h = JSON.parse(document.body.getAttribute("hx-headers") || "{}"); h["HX-Request"] = "true";
+    var r = await fetch("/", { headers: h });
+    if (r.ok) { var t = document.createElement("template"); t.innerHTML = (await r.text()).trim(); var nova = t.content.querySelector("#folha"); if (nova) { folha.replaceWith(nova); if (window.htmx) htmx.process(nova); } }
+    return;
+  }
+  location.reload();
+}
+// Tecla D: na linha da folha focada e no painel do item.
+document.addEventListener("keydown", function (ev) {
+  if (ev.key.toLowerCase() !== "d" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
+  var painel = document.getElementById("painel"), pop = document.getElementById("pop-delegar");
+  if (!pop || !pop.showPopover) return;
+  var b = null, perto = null;
+  if (painel && painel.open) { b = painel.querySelector("[data-delegar]"); perto = b; }
+  else if (!document.querySelector("dialog[open]")) {
+    var li = ev.target.closest && ev.target.closest("#folha .slot");
+    if (li) { b = li.querySelector("[data-delegar]"); perto = li.querySelector("[data-linha-folha]"); }
+  }
+  if (!b) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  prepararDelegar(b); invocador = perto || b; pop.showPopover();
+}, true);

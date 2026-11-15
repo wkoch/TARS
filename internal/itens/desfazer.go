@@ -87,12 +87,29 @@ func DesfazerTx(tx *sql.Tx, db *sql.DB, itemID, eventoID int64) error {
 	}
 	sets := []string{"estado = ?", "ultimo_movimento = ?", "atualizado_em = ?"}
 	args := []any{de, mov, dados.Agora()}
-	if de == "aguardando" {
+	if _, deleg := info["delegado"]; deleg {
+		// Desfazer um delegar: volta a pessoa, a data e o "delegado em" de antes
+		// (ou limpa, se não estava delegado) e devolve a linha da folha.
+		quem, _ := info["quem_antes"].(string)
+		ate, _ := info["ate_antes"].(string)
+		dlg, _ := info["delegado_antes"].(string)
+		sets = append(sets, "aguardando_quem = ?", "aguardando_ate = ?", "delegado_em = ?")
+		args = append(args, quem, nulo(ate), nulo(dlg))
+		if e, ok := info["escolha"].(float64); ok {
+			if _, err := tx.Exec(`UPDATE escolha SET resultado = NULL, resolvido_em = NULL WHERE id = ? AND resultado = 'delegado'`, int64(e)); err != nil {
+				return fmt.Errorf("devolver a linha: %w", err)
+			}
+		}
+	} else if de == "aguardando" {
 		ate, _ := info["aguardando_ate"].(string)
 		quem, _ := info["aguardando_quem"].(string)
 		if ate != "" {
 			sets = append(sets, "aguardando_ate = ?", "aguardando_quem = ?")
 			args = append(args, ate, quem)
+		}
+		if dlg, _ := info["delegado_em"].(string); dlg != "" {
+			sets = append(sets, "delegado_em = ?")
+			args = append(args, dlg)
 		}
 	}
 	var desencalhou int
@@ -119,3 +136,10 @@ func DesfazerTx(tx *sql.Tx, db *sql.DB, itemID, eventoID int64) error {
 }
 
 var tiposEstado = map[string]bool{"novo": true, "triado": true, "no_foco": true, "aguardando": true, "concluido": true, "descartado": true}
+
+func nulo(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
+}

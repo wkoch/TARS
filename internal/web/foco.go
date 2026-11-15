@@ -234,6 +234,19 @@ func (s *Servidor) dadosHoje(hoje string, troca int64, escolhendo bool) (map[str
 		}
 	}
 	d["Prazos"] = s.prazosSemana(hoje)
+	if !fechado {
+		var cobrar []linhaDelegada
+		for _, l := range s.delegadosAbertos(hoje, 20) {
+			if l.Classe == "vencido" {
+				cobrar = append(cobrar, l)
+			}
+		}
+		d["CobrarTotal"] = len(cobrar)
+		if len(cobrar) > 4 {
+			cobrar = cobrar[:4]
+		}
+		d["Cobrar"] = cobrar
+	}
 	if lf := cfgFocoLembrete(s.db, "foco.lembrete_abrir"); lf != "" && agoraHM() >= lf && len(escolhas) == 0 {
 		d["AvisoAbrir"] = "Já passou da hora de abrir o dia."
 	}

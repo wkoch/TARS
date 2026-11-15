@@ -1,8 +1,10 @@
 package web
 
 import (
+	"tars/internal/dados"
 	"tars/internal/foco"
 	"tars/internal/itens"
+	"time"
 )
 
 // projetoLateral é um projeto ativo mostrado na barra lateral.
@@ -35,6 +37,7 @@ func (s *Servidor) dadosLateral(d map[string]any) {
 			}
 		}
 	}
+	s.dadosDelegar(d, hoje)
 	_, fila, _, _ := itens.Novo(s.db).ContarAbas()
 	if fila > 0 {
 		d["ContFilaNav"] = fila
@@ -54,4 +57,46 @@ func (s *Servidor) dadosLateral(d map[string]any) {
 		}
 	}
 	d["ProjetosLateral"] = ps
+}
+
+// opcaoCobrar é um atalho de data no popover Delegar.
+type opcaoCobrar struct {
+	Rotulo, Data string
+	Padrao       bool
+}
+
+// dadosDelegar enche o popover Delegar (em toda tela): os nomes já usados,
+// os atalhos de data de cobrar e a contagem da barra lateral.
+func (s *Servidor) dadosDelegar(d map[string]any, hoje string) {
+	var pessoas []string
+	if rows, err := s.db.Query(`SELECT aguardando_quem FROM item WHERE aguardando_quem <> ''
+		GROUP BY lower(aguardando_quem) ORDER BY COUNT(*) DESC, MAX(atualizado_em) DESC LIMIT 30`); err == nil {
+		for rows.Next() {
+			var p string
+			if rows.Scan(&p) == nil {
+				pessoas = append(pessoas, p)
+			}
+		}
+		rows.Close()
+	}
+	d["Pessoas"] = pessoas
+	feriados, _ := dados.CarregarFeriados(s.db)
+	t, _ := time.Parse("2006-01-02", hoje)
+	sexta := t.AddDate(0, 0, (int(time.Friday)-int(t.Weekday())+7)%7)
+	if !sexta.After(t) {
+		sexta = sexta.AddDate(0, 0, 7)
+	}
+	d["OpcoesCobrar"] = []opcaoCobrar{
+		{Rotulo: "Amanhã", Data: t.AddDate(0, 0, 1).Format("2006-01-02")},
+		{Rotulo: "Em 3 dias úteis", Data: dados.SomarDiasUteis(hoje, 3, feriados), Padrao: true},
+		{Rotulo: "Sexta", Data: sexta.Format("2006-01-02")},
+		{Rotulo: "Em 1 semana", Data: t.AddDate(0, 0, 7).Format("2006-01-02")},
+	}
+	var n, atrasados int
+	_ = s.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN aguardando_ate <= ? THEN 1 ELSE 0 END),0)
+		FROM item WHERE estado = 'aguardando' AND delegado_em IS NOT NULL`, hoje).Scan(&n, &atrasados)
+	if n > 0 {
+		d["ContDelegados"] = n
+		d["DelegadosAtrasados"] = atrasados > 0
+	}
 }

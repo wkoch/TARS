@@ -7,6 +7,7 @@
  <div class="pn-cartao"><span class="pn-rot">Taxa de linhas feitas</span><b class="pn-num">{{.Foco.TaxaTexto}}</b><span class="mudo">{{.Foco.Feitos}} de {{.Foco.Escolhidos}}</span></div>
  <div class="pn-cartao"><span class="pn-rot">Não feitas</span><b class="pn-num">{{.Foco.NaoFeitos}}</b></div>
  <div class="pn-cartao"><span class="pn-rot">Trocadas por urgência</span><b class="pn-num">{{.Foco.Trocados}}</b></div>
+ <div class="pn-cartao"><span class="pn-rot">Delegadas</span><b class="pn-num">{{.Foco.Delegados}}</b></div>
 </div>
 <div class="cartao">
 {{if .Foco.TemDados}}
@@ -19,9 +20,9 @@
 <h2>Dia a dia</h2>
 <div class="cartao">
 <div class="rolagem-x"><table class="pn-tabela">
-<thead><tr><th scope="col">Dia</th><th scope="col" class="num-c">Escolhidas</th><th scope="col" class="num-c">Feitas</th><th scope="col" class="num-c">Não feitas</th><th scope="col" class="num-c">Trocadas</th><th scope="col">Dia fechado</th></tr></thead>
+<thead><tr><th scope="col">Dia</th><th scope="col" class="num-c">Escolhidas</th><th scope="col" class="num-c">Feitas</th><th scope="col" class="num-c">Não feitas</th><th scope="col" class="num-c">Trocadas</th><th scope="col" class="num-c">Delegadas</th><th scope="col">Dia fechado</th></tr></thead>
 <tbody>
-{{range .Foco.Dias}}{{if or .Escolhidos .Trocados}}<tr><th scope="row">{{.Rotulo}}</th><td class="num-c">{{.Escolhidos}}</td><td class="num-c">{{.Feitos}}</td><td class="num-c">{{.NaoFeitos}}</td><td class="num-c">{{.Trocados}}</td><td>{{if .Fechado}}sim{{else}}não{{end}}</td></tr>{{end}}{{end}}
+{{range .Foco.Dias}}{{if or .Escolhidos .Trocados .Delegados}}<tr><th scope="row">{{.Rotulo}}</th><td class="num-c">{{.Escolhidos}}</td><td class="num-c">{{.Feitos}}</td><td class="num-c">{{.NaoFeitos}}</td><td class="num-c">{{.Trocados}}</td><td class="num-c">{{.Delegados}}</td><td>{{if .Fechado}}sim{{else}}não{{end}}</td></tr>{{end}}{{end}}
 </tbody>
 </table></div>
 </div>
