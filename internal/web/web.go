@@ -345,6 +345,7 @@ func (s *Servidor) dadosBase(pagina, titulo string) map[string]any {
 	if novos > 0 {
 		d["NovosNav"] = novos
 	}
+	s.dadosLateral(d)
 	if s.atualizador != nil {
 		if e := s.atualizador.Estado(); e.Nova != "" {
 			d["AvisoAtualizacao"] = e
@@ -365,8 +366,17 @@ func (s *Servidor) dadosBase(pagina, titulo string) map[string]any {
 func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra map[string]any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	d := s.dadosBase(pagina, base.Titulo)
+	d["NavProjeto"] = int64(0)
 	for k, v := range extra {
 		d[k] = v
+	}
+	if id, _ := d["NavProjeto"].(int64); id > 0 {
+		ps, _ := d["ProjetosLateral"].([]projetoLateral)
+		for _, p := range ps {
+			if p.ID == id {
+				d["NavProjetoNaLista"] = true
+			}
+		}
 	}
 	if err := s.tpls.ExecuteTemplate(w, pagina, d); err != nil {
 		s.log.Error("renderizar", "pagina", pagina, "erro", err)
@@ -379,12 +389,12 @@ func navDe(pagina string) string {
 	switch pagina {
 	case "biblioteca.html", "documento.html", "biblioteca_pergunta.html":
 		return "biblioteca"
-	case "hoje.html", "abrir.html", "fechamento.html":
+	case "hoje.html", "abrir.html", "fechamento.html", "trabalho.html":
 		return "hoje"
-	case "triagem.html", "item.html":
-		return "triagem"
-	case "faxina.html":
-		return "faxina"
+	case "triagem.html", "item.html", "faxina.html", "lixeira.html":
+		return "entrada"
+	case "fila.html":
+		return "fila"
 	case "projetos.html", "projeto.html":
 		return "projetos"
 	case "config.html":

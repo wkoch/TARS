@@ -1,16 +1,21 @@
 {{define "tri-revisao"}}
-<div class="tri-leitura">
- {{if .AcoesEmail}}
- <div class="tri-acoes" role="group" aria-label="Ações do e-mail">
+<div class="tri-leitura" data-item-id="{{.Item.ID}}">
+ <div class="tri-acoes" role="group" aria-label="Decidir">
+ <button class="btn leve peq icone voltar-lista" type="button" data-voltar-lista aria-label="Voltar à lista"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
+ {{range .AcoesEstado}}<button class="btn{{if eq .Estado "triado"}} tinta{{end}}" type="button" hx-post="/item/{{$.Item.ID}}/estado" hx-vals='{"estado":"{{.Estado}}"}' hx-swap="none" data-triagem-acao data-aviso="{{if eq .Estado "triado"}}Posto na fila{{else if eq .Estado "concluido"}}Concluído{{else if eq .Estado "descartado"}}Descartado{{else}}Feito{{end}}"{{if eq .Estado "triado"}} data-tecla="t"{{end}}>{{if and (eq .Estado "triado") (eq $.Item.Estado "novo")}}Pôr na fila{{else}}{{.Rotulo}}{{end}}</button>{{end}}
+ {{if .PodePorNoDia}}<button class="btn" type="button" hx-post="/dia/adicionar" hx-vals='{"item_id":"{{.Item.ID}}","origem":"item"}' hx-swap="none" data-triagem-acao data-aviso="Posto no dia">Pôr no dia</button>{{end}}
+ {{if .AcoesEmail}}<span class="sep" aria-hidden="true"></span>
  {{range .AcoesEmail}}<form action="/triagem/{{$.Item.ID}}/email/{{.Chave}}" method="post" data-email-organizar data-item-id="{{$.Item.ID}}" data-acao="{{.Chave}}">
  <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="lote" value="{{.Lote}}"><input type="hidden" name="volta" value="{{$.VoltaURL}}">
- <button class="btn{{if eq .Chave "arquivar"}} tinta{{end}}" type="submit" {{if not .Permitida}}disabled{{end}} title="{{if eq .Chave "arquivar"}}Marcar como lido e mover para {{.Destino}}{{else}}Mover para {{.Destino}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span data-rotulo>{{.Rotulo}}</span></button>
- </form>{{end}}
+ <button class="btn" type="submit" {{if not .Permitida}}disabled{{end}}{{if eq .Chave "arquivar"}} data-tecla="e"{{end}} title="{{if eq .Chave "arquivar"}}Marcar como lido e mover para {{.Destino}}{{else}}Mover para {{.Destino}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span data-rotulo>{{.Rotulo}}</span></button>
+ </form>{{end}}{{end}}
+ <a class="btn leve peq direita" href="/item/{{.Item.ID}}" data-painel><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Detalhes</a>
  </div>
+ <header class="leitura-titulo-v2"><h2>{{.Item.Titulo}}</h2>
+  <div class="tri-meta"><span class="tipo">{{.TipoNome}}</span>{{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}{{if .Item.Solicitante}}<span>{{.Item.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div></header>
+ {{if .AcoesEmail}}
  <p class="mudo tri-abrangencia">{{if eq .MensagensNaCaixa 1}}A ação vale para 1 mensagem.{{else}}A ação vale para as {{.MensagensNaCaixa}} mensagens desta conversa.{{end}} Apagar move para a Lixeira.</p>
  {{if .AvisoEmail}}<p class="status aviso">{{.AvisoEmail}} <a href="{{.AvisoEmailLink}}">{{.AvisoEmailAcao}}</a></p>{{end}}
- {{else}}
- <div class="tri-acoes">{{range .AcoesEstado}}<button class="btn peq" type="button" hx-post="/item/{{$.Item.ID}}/estado" hx-vals='{"estado":"{{.Estado}}"}' hx-target="closest li" hx-swap="outerHTML">{{.Rotulo}}</button>{{end}}</div>
  {{end}}
  <p class="status" role="status" data-revisao-status></p>
  {{if .Resumo}}<section class="tri-resumo"><h3>{{.OrigemResumo}}</h3><p class="pre-linha">{{.Resumo}}</p></section>{{end}}
@@ -23,6 +28,7 @@
  {{if gt .EmailsOcultos 0}}<p class="mudo">Mais {{.EmailsOcultos}} mensagens anteriores no <a href="/item/{{.Item.ID}}">detalhe do item</a>.</p>{{end}}
  </div>
  {{end}}
- <div class="tri-rodape"><a class="btn peq leve" href="/item/{{.Item.ID}}">Abrir item completo<svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg></a>{{if .AbrirSistema}}<a class="btn peq leve" href="{{.AbrirSistema}}" target="_blank" rel="noopener">Abrir no sistema</a>{{end}}</div>
+ {{if .AbrirSistema}}<div class="tri-rodape"><a class="btn peq leve" href="{{.AbrirSistema}}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Abrir no sistema</a></div>{{end}}
 </div>
+<div class="ajuda-teclas" aria-hidden="true"><span><kbd>J</kbd><kbd>K</kbd> próximo e anterior</span><span><kbd>T</kbd> pôr na fila</span><span><kbd>E</kbd> arquivar</span><span><kbd>X</kbd> marcar</span></div>
 {{end}}

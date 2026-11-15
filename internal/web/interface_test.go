@@ -60,14 +60,15 @@ func TestMolduraNav(t *testing.T) {
 	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
 	casos := []struct {
 		alvo     string
-		esperado string
+		esperado string // o item da barra lateral que fica marcado
 	}{
-		{"/", ">Hoje</a>"},
-		{"/triagem", ">Triagem"},
-		{"/item/" + fmt.Sprint(id), ">Triagem"},
-		{"/faxina", ">Faxina</a>"},
-		{"/projetos", ">Projetos</a>"},
-		{"/config", ">Configuração</a>"},
+		{"/", `href="/" aria-current="page"`},
+		{"/triagem", `href="/triagem" aria-current="page"`},
+		{"/item/" + fmt.Sprint(id), `href="/triagem" aria-current="page"`},
+		{"/faxina", `href="/triagem" aria-current="page"`},
+		{"/fila", `href="/fila" aria-current="page"`},
+		{"/projetos", `href="/projetos" aria-current="page"`},
+		{"/config", `href="/config" aria-current="page"`},
 	}
 	for _, c := range casos {
 		w := chama(t, s, "GET", c.alvo, nil, false)
@@ -76,12 +77,34 @@ func TestMolduraNav(t *testing.T) {
 			continue
 		}
 		corpo := w.Body.String()
-		if n := strings.Count(corpo, `aria-current="page"`); n != 1 {
-			t.Errorf("GET %s: %d aria-current, queria 1", c.alvo, n)
+		i, j := strings.Index(corpo, `<aside class="lateral"`), strings.Index(corpo, "</aside>")
+		if i < 0 || j < i {
+			t.Errorf("GET %s sem barra lateral", c.alvo)
+			continue
 		}
-		if !strings.Contains(corpo, c.esperado) {
+		lateral := corpo[i:j]
+		if n := strings.Count(lateral, `aria-current="page"`); n != 1 {
+			t.Errorf("GET %s: %d aria-current na lateral, queria 1", c.alvo, n)
+		}
+		if !strings.Contains(lateral, c.esperado) {
 			t.Errorf("GET %s sem %q", c.alvo, c.esperado)
 		}
+	}
+}
+
+// O painel do item é o mesmo conteúdo da página, sem a moldura.
+func TestPainelItem(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"<b>N</b>"}}, false)
+	var id int64
+	_ = s.db.QueryRow(`SELECT id FROM item`).Scan(&id)
+	painel := chama(t, s, "GET", fmt.Sprintf("/item/%d?painel=1", id), nil, false).Body.String()
+	if strings.Contains(painel, `<aside class="lateral"`) || !strings.Contains(painel, "&lt;b&gt;N&lt;/b&gt;") {
+		t.Fatalf("painel com moldura ou sem título escapado: %s", painel)
+	}
+	pagina := chama(t, s, "GET", fmt.Sprintf("/item/%d", id), nil, false).Body.String()
+	if !strings.Contains(pagina, `<aside class="lateral"`) || !strings.Contains(pagina, "&lt;b&gt;N&lt;/b&gt;") {
+		t.Fatal("a página do item devia ter a moldura e o título")
 	}
 }
 
@@ -257,5 +280,25 @@ func TestItemPorNoDiaTrocaFormulario(t *testing.T) {
 	}
 	if !strings.Contains(string(b), `hx-post="/dia/adicionar" hx-swap="outerHTML" hx-target="this"`) {
 		t.Fatal("o formulário Pôr no dia do item deve usar hx-swap=outerHTML em si mesmo")
+	}
+}
+
+// A paleta devolve grupos; sem formato, /busca responde como antes.
+func TestBuscaPaleta(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"reuniao"}, "titulo": {"Inventário anual"}}, false)
+	chama(t, s, "POST", "/projetos", url.Values{"nome": {"Inventário"}, "cor": {"#22643e"}}, false)
+	p := chama(t, s, "GET", "/busca?formato=paleta&q=Invent", nil, false).Body.String()
+	for _, quer := range []string{">Itens<", ">Projetos<", "Inventário anual", "data-painel"} {
+		if !strings.Contains(p, quer) {
+			t.Errorf("paleta sem %q: %s", quer, p)
+		}
+	}
+	velho := chama(t, s, "GET", "/busca?q=Invent", nil, false).Body.String()
+	if !strings.Contains(velho, `<ul class="lista sug">`) || strings.Contains(velho, ">Itens<") {
+		t.Errorf("/busca sem formato mudou: %s", velho)
+	}
+	if v := chama(t, s, "GET", "/busca?formato=paleta&q=%25", nil, false).Body.String(); strings.Contains(v, "Inventário anual") && strings.Contains(v, ">Projetos<") {
+		t.Errorf("%% devia ser literal na busca de projetos")
 	}
 }

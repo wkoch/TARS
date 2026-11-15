@@ -10,7 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"tars/internal/biblioteca"
 	"tars/internal/dados"
+	"tars/internal/foco"
 	"tars/internal/itens"
 	"tars/internal/projetos"
 )
@@ -42,8 +44,58 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	aba := q.Get("aba")
 	if aba == "" {
-		aba = "fila"
+		aba = "novos"
 	}
+	extra, ok := s.dadosTriagem(w, r, aba)
+	if !ok {
+		return
+	}
+	if HX(r) && q.Get("de") != "" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := s.tpls.ExecuteTemplate(w, "tri-pagina", extra); err != nil {
+			s.erro(w, err)
+		}
+		return
+	}
+	s.render(w, "triagem.html", base{Titulo: "Entrada"}, extra)
+}
+
+// fila mostra os itens triados em ordem de score, prontos para pôr no dia.
+func (s *Servidor) fila(w http.ResponseWriter, r *http.Request) {
+	extra, ok := s.dadosTriagem(w, r, "fila")
+	if !ok {
+		return
+	}
+	hoje := hojeLocal()
+	rep := foco.Novo(s.db)
+	livre := rep.DiaAberto(hoje) && !rep.DiaFechado(hoje)
+	if livre {
+		if es, err := rep.EscolhasDoDia(hoje); err == nil {
+			abertas := 0
+			for _, e := range es {
+				if e.Resultado == "" {
+					abertas++
+				}
+			}
+			livre = abertas < 6
+		}
+	}
+	extra["Livre"] = livre
+	extra["DiaAberto"] = rep.DiaAberto(hoje)
+	if HX(r) && r.URL.Query().Get("de") != "" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := s.tpls.ExecuteTemplate(w, "fila-pagina", extra); err != nil {
+			s.erro(w, err)
+		}
+		return
+	}
+	s.render(w, "fila.html", base{Titulo: "Fila"}, extra)
+}
+
+// dadosTriagem monta a lista filtrada de uma aba para a Entrada e para a Fila.
+// Devolve false quando já respondeu com erro.
+func (s *Servidor) dadosTriagem(w http.ResponseWriter, r *http.Request, aba string) (map[string]any, bool) {
+	q := r.URL.Query()
 	dono := q.Get("dono")
 	if dono == "" {
 		dono = "todos"
@@ -61,8 +113,8 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 	rep := itens.Novo(s.db)
 	lista, total, err := rep.ListarFiltrado(itens.Filtro{Aba: aba, Dono: dono, Tipo: tipo, Projeto: projeto, Busca: busca, Limite: paginaTriagem, Deslocamento: de})
 	if err != nil {
-		s.paginaErro(w, http.StatusBadRequest, "Filtro inválido", "Essa aba ou esse filtro não existe na Triagem.")
-		return
+		s.paginaErro(w, http.StatusBadRequest, "Filtro inválido", "Essa aba ou esse filtro não existe na Entrada.")
+		return nil, false
 	}
 	novos, fila, aguardando, encalhados := rep.ContarAbas()
 	sairam := rep.ContarSairam()
@@ -98,14 +150,10 @@ func (s *Servidor) triagem(w http.ResponseWriter, r *http.Request) {
 			extra["PrimeiraRevisao"] = revisao
 		}
 	}
-	if HX(r) && q.Get("de") != "" {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := s.tpls.ExecuteTemplate(w, "tri-pagina", extra); err != nil {
-			s.erro(w, err)
-		}
-		return
+	if aba == "fila" {
+		extra["MaisURL"] = strings.Replace(extra["MaisURL"].(string), "/triagem?", "/fila?", 1)
 	}
-	s.render(w, "triagem.html", base{Titulo: "Triagem"}, extra)
+	return extra, true
 }
 
 type tipoOpcao struct {
@@ -201,12 +249,12 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 		sairam := rep.ContarSairam()
 		extra := map[string]any{"Abas": abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono), "LixeiraN": contaLixeira(s.db)}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(`<div class="abas" id="abas" hx-swap-oob="outerHTML">`))
+		w.Write([]byte(`<nav class="seg-v2" id="abas" aria-label="O que mostrar" hx-swap-oob="outerHTML">`))
 		if err := s.tpls.ExecuteTemplate(w, "abas-triagem", extra); err != nil {
 			s.erro(w, err)
 			return
 		}
-		w.Write([]byte(`</div>`))
+		w.Write([]byte(`</nav>`))
 		return
 	}
 	http.Redirect(w, r, voltaSegura(r, "/item/"+itoa(int(id))), http.StatusSeeOther)
@@ -370,7 +418,7 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 	}
 	var naFolha bool
 	_ = s.db.QueryRow(`SELECT COUNT(*) > 0 FROM escolha WHERE item_id = ? AND data = ? AND resultado IS NULL`, id, dados.Hoje()).Scan(&naFolha)
-	s.render(w, "item.html", base{Titulo: it.Titulo}, map[string]any{
+	d := map[string]any{
 		"Item": it, "Historico": hist, "Emails": emails,
 		"Detalhe": detalheDe(it.ScoreDetalhe), "Resumo": it.Resumo,
 		"NaFonte": rotulosExtra(it.Extra), "AbrirSistema": linkSistema(it),
@@ -382,7 +430,39 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Projetos": s.opcoesProjeto(it.ProjetoID), "PrazoValor": it.Prazo,
 		"EmailsOcultos": emailsTotal - len(emails), "EmailsTotal": emailsTotal,
 		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(), "MenuProj": s.menuDoItem(id), "Sug": s.sugestaoDoItem(id), "IALigada": s.ia.Ativa(),
-	})
+		"AtalhosPrazo": atalhosPrazo(dados.Hoje(), feriados),
+	}
+	if r.URL.Query().Get("painel") == "1" {
+		// Painel lateral: o mesmo conteúdo, sem a moldura.
+		d["Painel"] = true
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := s.tpls.ExecuteTemplate(w, "item-corpo", d); err != nil {
+			s.erro(w, err)
+		}
+		return
+	}
+	s.render(w, "item.html", base{Titulo: it.Titulo}, d)
+}
+
+// atalhoPrazo é um botão de data pronta no popover de prazo.
+type atalhoPrazo struct{ Rotulo, Data string }
+
+// atalhosPrazo calcula as datas dos atalhos: hoje, amanhã, próxima sexta e +5 dias úteis.
+func atalhosPrazo(hoje string, feriados map[string]bool) []atalhoPrazo {
+	t, err := time.Parse("2006-01-02", hoje)
+	if err != nil {
+		return nil
+	}
+	sexta := t.AddDate(0, 0, (int(time.Friday)-int(t.Weekday())+7)%7)
+	if !sexta.After(t) {
+		sexta = sexta.AddDate(0, 0, 7)
+	}
+	return []atalhoPrazo{
+		{"Hoje", hoje},
+		{"Amanhã", t.AddDate(0, 0, 1).Format("2006-01-02")},
+		{"Sexta", sexta.Format("2006-01-02")},
+		{"+5 dias úteis", dados.SomarDiasUteis(hoje, 5, feriados)},
+	}
 }
 
 type acaoEstado struct {
@@ -609,6 +689,13 @@ func (s *Servidor) itemNovo(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if r.FormValue("por_no_dia") == "1" {
+		// "Já pôr no dia" no diálogo Novo: a regra da folha decide se cabe.
+		if err := foco.Novo(s.db).Adicionar(hojeLocal(), id); err == nil {
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+	}
 	if !HX(r) {
 		http.Redirect(w, r, "/item/"+itoa(int(id)), http.StatusSeeOther)
 		return
@@ -644,6 +731,10 @@ func (s *Servidor) busca(w http.ResponseWriter, r *http.Request) {
 	termo := strings.TrimSpace(r.URL.Query().Get("q"))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if termo == "" {
+		return
+	}
+	if r.URL.Query().Get("formato") == "paleta" {
+		s.buscaPaleta(w, termo)
 		return
 	}
 	rep := itens.Novo(s.db)
@@ -760,3 +851,56 @@ func detalheDe(raw string) map[string]map[string]string {
 }
 
 var _ = sql.ErrNoRows
+
+// opPaleta é um resultado da paleta Ctrl K.
+type opPaleta struct {
+	Href, Titulo, Lado, Icone, Cor string
+	Painel                         bool
+}
+
+// buscaPaleta devolve os grupos Itens, Projetos e Documentos da paleta, até 6 de cada.
+func (s *Servidor) buscaPaleta(w http.ResponseWriter, termo string) {
+	var itensP, projetosP, docsP []opPaleta
+	if lista, err := itens.Novo(s.db).Buscar(termo, 6); err == nil {
+		for _, it := range lista {
+			icone := map[string]string{"email": "email", "protocolo": "protocolo", "chamado": "workflow"}[it.Tipo]
+			if icone == "" {
+				icone = "documento"
+			}
+			lado := it.Referencia
+			if lado == "" {
+				lado = nomeTipoItem(it.Tipo)
+			}
+			itensP = append(itensP, opPaleta{Href: "/item/" + itoa(int(it.ID)), Titulo: it.Titulo, Lado: lado, Icone: icone, Painel: true})
+		}
+	}
+	if rows, err := s.db.Query(`SELECT id, nome, cor, estado FROM projeto WHERE nome LIKE '%' || ? || '%' ESCAPE '\' ORDER BY estado = 'ativo' DESC, atualizado_em DESC LIMIT 6`, escaparLike(termo)); err == nil {
+		for rows.Next() {
+			var id int64
+			var nome, cor, estado string
+			if rows.Scan(&id, &nome, &cor, &estado) == nil {
+				projetosP = append(projetosP, opPaleta{Href: "/projetos/" + itoa(int(id)), Titulo: nome, Lado: estado, Cor: cor})
+			}
+		}
+		rows.Close()
+	}
+	if trechos, err := biblioteca.Buscar(s.db, termo, "", 12); err == nil {
+		vistos := map[int64]bool{}
+		for _, t := range trechos {
+			if vistos[t.DocumentoID] || len(docsP) == 6 {
+				continue
+			}
+			vistos[t.DocumentoID] = true
+			docsP = append(docsP, opPaleta{Href: "/biblioteca/" + itoa(int(t.DocumentoID)), Titulo: t.Titulo, Lado: t.Secao, Icone: "documento"})
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.tpls.ExecuteTemplate(w, "paleta-resultados", map[string]any{"Itens": itensP, "Projetos": projetosP, "Documentos": docsP, "Termo": termo}); err != nil {
+		s.erro(w, err)
+	}
+}
+
+// escaparLike protege % e _ de um termo usado em LIKE com ESCAPE '\'.
+func escaparLike(t string) string {
+	return strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(t)
+}

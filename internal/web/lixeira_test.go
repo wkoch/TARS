@@ -86,7 +86,7 @@ func TestLixeiraFluxoComConfirmacao(t *testing.T) {
 			t.Errorf("a lista devia conter %q", quer)
 		}
 	}
-	if strings.Contains(lista, " checked") {
+	if i := strings.Index(lista, "<table"); i < 0 || strings.Contains(lista[i:strings.Index(lista, "</table>")], " checked") {
 		t.Fatal("nada vem marcado por padrão")
 	}
 	// A prévia para o prompt traz a contagem e nada foi movido ainda.

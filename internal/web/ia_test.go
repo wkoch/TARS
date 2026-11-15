@@ -104,7 +104,7 @@ func TestConfigIAFluxoCompleto(t *testing.T) {
 	}
 	// Custo no rodapé e item no menu, sem destaque.
 	pag := chama(t, s, "GET", "/projetos", nil, false).Body.String()
-	if !strings.Contains(pag, "IA hoje US$ 0,01") || !strings.Contains(pag, `href="/ia"`) {
+	if !strings.Contains(pag, "US$ 0,01 hoje") || !strings.Contains(pag, `href="/ia"`) {
 		t.Fatalf("o rodapé devia mostrar o custo e o menu devia ter IA")
 	}
 	if !strings.Contains(chama(t, s, "GET", "/ia", nil, false).Body.String(), "Últimas chamadas") {
@@ -167,7 +167,7 @@ func TestSugestoesDaIANaTriagemEAceiteComUmClique(t *testing.T) {
 	}
 	ia.GravarSugestao(s.db, iid[0], &ia.SugestaoIA{Modelo: "typesafe/jev-1.14", Urgencia: 0.9, UrgenciaConf: 0.9, Acao: "decidir", ProjetoID: 1, ProjetoConf: 0.9})
 	ia.GravarSugestao(s.db, iid[1], &ia.SugestaoIA{Modelo: "typesafe/jev-1.14", Descartavel: 0.97, Urgencia: 0.1, UrgenciaConf: 0.5})
-	corpo := chama(t, s, "GET", "/triagem", nil, false).Body.String()
+	corpo := chama(t, s, "GET", "/triagem?aba=fila", nil, false).Body.String()
 	for _, quer := range []string{"IA sugere o projeto <b>Portal</b>", "IA: decidir", "IA: parece descartável", ">Aceitar<", ">Ignorar<"} {
 		if !strings.Contains(corpo, quer) {
 			t.Errorf("a Triagem devia mostrar %q", quer)

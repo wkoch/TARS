@@ -1,4 +1,4 @@
-{{define "inicio"}}<!DOCTYPE html>
+{{define "cabeca-html"}}<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -7,47 +7,137 @@
 <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
 <link rel="preload" href="/static/atkinson-next.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/static/tars.css">
+<script src="/static/tema.js"></script>
 <script src="/static/htmx.min.js"></script>
 <script src="/static/tars.js" defer></script>
-</head>
-<body hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
-<header class="topo"><div class="topo-in">
-<span class="marca">TARS</span>
-<nav class="nav" aria-label="Principal">
-<a href="/" {{if eq .Nav "hoje"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg>Hoje</a>
-<a href="/triagem" {{if eq .Nav "triagem"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#triagem"/></svg>Triagem{{if .NovosNav}}<span class="n">{{.NovosNav}}</span>{{end}}</a>
-<a href="/faxina" {{if eq .Nav "faxina"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#faxina"/></svg>Faxina</a>
-<a href="/biblioteca" {{if eq .Nav "biblioteca"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#biblioteca"/></svg>Biblioteca</a>
- <a href="/projetos" {{if eq .Nav "projetos"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#projetos"/></svg>Projetos</a>
-{{if .IAAtiva}}<a href="/ia" {{if eq .Nav "ia"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg>IA</a>{{end}}
-<a href="/config" {{if eq .Nav "config"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#config"/></svg>Configuração</a>
-</nav>
-<div class="fontes-topo" role="group" aria-label="Estado das fontes">
-{{range .Frescor}}<a class="fonte-status {{.Estado}}" href="/frescor" aria-label="{{.Rotulo}}: {{if .Idade}}há {{.Idade}}{{end}}{{.Sufixo}}" data-tooltip="{{.Rotulo}}: {{if .Idade}}há {{.Idade}}{{end}}{{.Sufixo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{if eq .Rotulo "e-mail"}}email{{else if eq .Rotulo "eProtocolo"}}protocolo{{else}}workflow{{end}}"/></svg></a>{{end}}
-</div>
-{{if .CustoIA}}<a href="/ia" class="custo-topo {{.CustoIA.Tom}}" aria-label="Gasto com IA: hoje US$ {{.CustoIA.Dia}}, mês US$ {{.CustoIA.Mes}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg><span>IA hoje US$ {{.CustoIA.Dia}}<span class="custo-mes"> · mês US$ {{.CustoIA.Mes}}</span></span></a>{{end}}
-<form class="sair" action="/sair" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Sair" title="Sair"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sair"/></svg></button></form>
-</div></header>
+</head>{{end}}
+
+{{define "inicio"}}{{template "cabeca-html" .}}
+<body class="{{.ClasseCorpo}}" hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="app" id="app">
+<aside class="lateral" id="lateral" aria-label="Navegação">
+ <div class="marca-l"><a class="marca" href="/">TARS</a>
+  <button class="btn leve peq icone recolher" type="button" data-recolher aria-label="Recolher a barra lateral" title="Recolher a barra lateral [ [ ]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
+  <button class="btn leve peq icone fechar-gaveta" type="button" data-gaveta-fechar aria-label="Fechar a navegação"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
+ <div class="lat-acoes">
+  <button class="btn tinta" type="button" data-abre="dlg-novo" data-tecla="n" title="Novo [N]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg><span class="rot">Novo</span></button>
+  <a class="busca-falsa" href="/triagem" data-abre="dlg-paleta" title="Buscar [Ctrl K]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg><span class="rot">Buscar</span><kbd class="rot">Ctrl K</kbd></a>
+ </div>
+ <nav class="grupo" aria-label="Principal">
+  <a class="lat-item" href="/" {{if eq .Nav "hoje"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg><span class="rot">Hoje</span>{{if .ContHoje}}<span class="n">{{.ContHoje}}</span>{{end}}</a>
+  <a class="lat-item" href="/triagem" {{if eq .Nav "entrada"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#triagem"/></svg><span class="rot">Entrada</span>{{if .NovosNav}}<span class="n alerta" aria-label="{{.NovosNav}} novos">{{.NovosNav}}</span>{{end}}</a>
+  <a class="lat-item" href="/fila" {{if eq .Nav "fila"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sobe"/></svg><span class="rot">Fila</span>{{if .ContFilaNav}}<span class="n">{{.ContFilaNav}}</span>{{end}}</a>
+ </nav>
+ <nav class="grupo" aria-label="Projetos">
+  <span class="grupo-tit">Projetos</span>
+  {{range .ProjetosLateral}}<a class="lat-item" href="/projetos/{{.ID}}" {{if eq $.NavProjeto .ID}}aria-current="page"{{end}}><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span><span class="rot">{{.Nome}}</span>{{if .Abertas}}<span class="n">{{.Abertas}}</span>{{end}}</a>{{end}}
+  <a class="lat-item mudo" href="/projetos" {{if and (eq .Nav "projetos") (not .NavProjetoNaLista)}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#projetos"/></svg><span class="rot">Todos os projetos</span></a>
+ </nav>
+ <nav class="grupo" aria-label="Documentos">
+  <a class="lat-item" href="/biblioteca" {{if eq .Nav "biblioteca"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#biblioteca"/></svg><span class="rot">Biblioteca</span></a>
+ </nav>
+ <div class="rodape-l">
+  <button class="lat-item fontes-l" type="button" popovertarget="pop-fontes" aria-label="Fontes: {{range $i, $f := .Frescor}}{{if $i}}, {{end}}{{$f.Rotulo}} {{if $f.Idade}}há {{$f.Idade}}{{end}}{{$f.Sufixo}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#atualizar"/></svg><span class="rot">Fontes</span><span class="pontos" aria-hidden="true">{{range .Frescor}}<i class="ponto {{.Estado}}"></i>{{end}}</span></button>
+  {{if .IAAtiva}}<a class="lat-item" href="/ia" {{if eq .Nav "ia"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg><span class="rot">IA</span>{{if .CustoIA}}<span class="gasto {{.CustoIA.Tom}}" aria-label="Gasto com IA: hoje US$ {{.CustoIA.Dia}}, mês US$ {{.CustoIA.Mes}}">US$ {{.CustoIA.Dia}} hoje</span>{{end}}</a>{{end}}
+  <a class="lat-item" href="/config" {{if eq .Nav "config"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#config"/></svg><span class="rot">Configuração</span></a>
+  <button class="lat-item" type="button" popovertarget="pop-conta"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sair"/></svg><span class="rot">Conta e tema</span></button>
+ </div>
+</aside>
+<div class="area">
+<header class="barra-movel"><button class="btn leve icone" type="button" data-gaveta aria-label="Abrir a navegação"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#lista"/></svg></button><a class="marca" href="/">TARS</a>
+ <button class="btn leve icone" type="button" data-abre="dlg-paleta" aria-label="Buscar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg></button></header>
 {{if .AvisoAtualizacao}}<div class="aviso-versao" role="status"><span>Nova versão <b>{{.AvisoAtualizacao.Nova}}</b> disponível{{if .AvisoAtualizacao.Pronta}} e já baixada: reinicie o TARS para usar{{end}}.</span><a class="btn peq" href="/config?aba=atualizacao">Ver atualização</a></div>{{end}}
 {{if .AvisoIA}}<div class="aviso-ia {{.AvisoIA.Tipo}}" role="alert"><span>{{.AvisoIA.Texto}}</span><a class="btn peq" href="/ia">Ver em IA</a></div>{{end}}
-<main><p class="limite" role="alert" id="erro-acao"></p>{{end}}
+<main id="conteudo"><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
-{{define "inicio-simples"}}<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Titulo}} · TARS</title>
-<meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
-<link rel="preload" href="/static/atkinson-next.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/static/tars.css">
-<script src="/static/htmx.min.js"></script>
-<script src="/static/tars.js" defer></script>
-</head>
+{{define "inicio-simples"}}{{template "cabeca-html" .}}
 <body class="{{.ClasseCorpo}}" hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
 <main><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "fim"}}</main>
-
+</div></div>
+{{template "camadas" .}}
 </body>
 </html>{{end}}
+
+{{define "fim-simples"}}</main>
+</body>
+</html>{{end}}
+
+{{define "camadas"}}
+<dialog class="painel" id="painel" aria-label="Item">
+ <div class="painel-corpo" id="painel-corpo"><div class="camada-picote"><span>Item</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div></div>
+</dialog>
+
+<dialog class="janela" id="dlg-novo" aria-labelledby="novo-tit">
+ <div class="camada-picote"><span id="novo-tit">Novo</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
+ <div class="camada-corpo novo">
+  <div class="seg" role="radiogroup" aria-label="O que criar">
+   <label><input type="radio" name="novo-tipo" value="item" checked>Item</label>
+   <label><input type="radio" name="novo-tipo" value="nota">Colar nota</label>
+   {{if .ProjetosLateral}}<label><input type="radio" name="novo-tipo" value="tarefa">Tarefa de projeto</label>{{end}}
+  </div>
+  <form class="novo-item" action="/item/novo" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+   <label class="campo">O que é<input name="titulo" required maxlength="200" placeholder="Ex.: Ligar para o fornecedor sobre a renovação"></label>
+   <label class="campo">Tipo<select name="tipo"><option value="reuniao">reunião</option><option value="assinatura">assinatura</option><option value="chamado">chamado</option><option value="protocolo">protocolo</option></select></label>
+   <label class="marcar-linha"><input type="checkbox" name="por_no_dia" value="1"> Já pôr no dia</label>
+   <div class="camada-acoes"><button class="btn leve" type="button" data-fecha>Cancelar</button><button class="btn tinta" type="submit">Criar item</button></div>
+  </form>
+  <form class="novo-nota" action="/nota" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}">
+   <label class="campo">Texto da nota<textarea name="texto" required placeholder="Cole ou digite. Vira um item novo na Entrada."></textarea></label>
+   <div class="camada-acoes"><button class="btn leve" type="button" data-fecha>Cancelar</button><button class="btn tinta" type="submit">Guardar nota</button></div>
+  </form>
+  {{if .ProjetosLateral}}<form class="novo-tarefa" action="/projetos/0/tarefas" method="post" data-tarefa-projeto><input type="hidden" name="csrf" value="{{.CSRF}}">
+   <label class="campo">Projeto<select name="projeto_id" required>{{range .ProjetosLateral}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}</select></label>
+   <label class="campo">Tarefa<input name="titulo" required maxlength="200" placeholder="O que fazer"></label>
+   <div class="camada-acoes"><button class="btn leve" type="button" data-fecha>Cancelar</button><button class="btn tinta" type="submit">Criar tarefa</button></div>
+  </form>{{end}}
+ </div>
+</dialog>
+
+<dialog class="paleta" id="dlg-paleta" aria-label="Buscar ou ir para">
+ <form class="campo-p" action="/triagem" method="get" role="search"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg>
+  <input id="paleta-q" name="q" placeholder="Buscar itens, projetos e documentos" aria-label="Buscar" autocomplete="off" aria-controls="paleta-r"
+   hx-get="/busca?formato=paleta" hx-trigger="input changed delay:200ms" hx-target="#paleta-dinamica" hx-sync="this:replace"></form>
+ <div class="resultados" id="paleta-r" role="listbox" aria-label="Resultados">
+  <div class="tit">Ações</div>
+  <button class="op" type="button" role="option" data-abre="dlg-novo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg>Novo item<kbd>N</kbd></button>
+  {{if .PodeFechar}}<a class="op" role="option" href="/fechamento"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#check"/></svg>Fechar o dia</a>{{end}}
+  <button class="op" type="button" role="option" hx-post="/sync" hx-swap="none" data-aviso="Sincronizando o e-mail"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#atualizar"/></svg>Sincronizar e-mail agora</button>
+  <div class="tit">Ir para</div>
+  <a class="op" role="option" href="/"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg>Hoje</a>
+  <a class="op" role="option" href="/triagem"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#triagem"/></svg>Entrada</a>
+  <a class="op" role="option" href="/fila"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sobe"/></svg>Fila</a>
+  <a class="op" role="option" href="/projetos"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#projetos"/></svg>Projetos</a>
+  <a class="op" role="option" href="/biblioteca"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#biblioteca"/></svg>Biblioteca</a>
+  <a class="op" role="option" href="/faxina"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#faxina"/></svg>Faxina</a>
+  {{if .IAAtiva}}<a class="op" role="option" href="/ia"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg>IA</a>{{end}}
+  <a class="op" role="option" href="/config"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#config"/></svg>Configuração</a>
+  <div id="paleta-dinamica"></div>
+ </div>
+ {{if .IAAtiva}}<form class="paleta-ia" id="paleta-ia" action="/ia/plano" method="post" hidden><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="pedido" id="paleta-pedido">
+  <p class="tit">Pedir ao TARS</p><p class="paleta-texto" id="paleta-texto"></p>
+  <p class="mudo">Cria um plano com o modelo forte configurado. Gasto com IA neste mês: US$ {{if .CustoIA}}{{.CustoIA.Mes}}{{end}}. Nada é executado sem a sua aprovação.</p>
+  <div class="camada-acoes"><button class="btn leve" type="button" data-paleta-voltar>Voltar à busca</button><button class="btn tinta" type="submit">Pedir ao TARS</button></div></form>{{end}}
+ <div class="rodape-p" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> escolher</span><span><kbd>Enter</kbd> abrir</span>{{if .IAAtiva}}<span><kbd>Tab</kbd> pedir à IA</span>{{end}}<span><kbd>Esc</kbd> fechar</span></div>
+</dialog>
+
+<div popover id="pop-fontes" class="fontes-pop"><ul>
+ {{range .Frescor}}<li><i class="ponto {{.Estado}}" aria-hidden="true"></i><span>{{.Rotulo}}<br><small>{{if .Idade}}há {{.Idade}}{{end}}{{.Sufixo}}</small></span>{{if eq .Rotulo "e-mail"}}<button class="btn peq" type="button" hx-post="/sync" hx-swap="none" data-aviso="Sincronizando o e-mail">Sincronizar</button>{{end}}</li>{{end}}
+ </ul><a class="btn peq leve" href="/frescor">Ver últimas capturas</a></div>
+<div popover id="pop-conta"><div class="menu">
+ <span class="tit">Tema</span>
+ <button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button><button type="button" data-tema="">Seguir o sistema</button>
+ <hr>
+ <form action="/sair" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sair"/></svg>Sair</button></form>
+</div></div>
+<div class="aviso-toast" id="aviso" role="status" aria-live="polite"></div>
+{{end}}
+
+{{define "paleta-resultados"}}
+{{if .Itens}}<div class="tit">Itens</div>{{range .Itens}}<a class="op" role="option" href="{{.Href}}"{{if .Painel}} data-painel{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span>{{.Titulo}}</span><span class="lado-op">{{.Lado}}</span></a>{{end}}{{end}}
+{{if .Projetos}}<div class="tit">Projetos</div>{{range .Projetos}}<a class="op" role="option" href="{{.Href}}"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span><span>{{.Titulo}}</span><span class="lado-op">{{.Lado}}</span></a>{{end}}{{end}}
+{{if .Documentos}}<div class="tit">Documentos</div>{{range .Documentos}}<a class="op" role="option" href="{{.Href}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span>{{.Titulo}}</span><span class="lado-op">{{.Lado}}</span></a>{{end}}{{end}}
+{{if not (or .Itens .Projetos .Documentos)}}<p class="vazio-p">Nada encontrado para “{{.Termo}}”.</p>{{end}}
+{{end}}

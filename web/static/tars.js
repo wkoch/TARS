@@ -209,6 +209,8 @@ document.addEventListener('submit', async function(ev) {
 
 // Revisão da Triagem: ler não escreve no Expresso; só os formulários de ação.
 async function carregarRevisaoTriagem(details, forcar) {
+  var leitura = document.getElementById('leitura');
+  if (leitura) return carregarLeitura(details, forcar);
   var alvo = details.querySelector('[data-revisao-src]');
   if (!alvo || alvo.dataset.carregando || (!forcar && alvo.dataset.carregada)) return;
   alvo.dataset.carregando = 'true';
@@ -235,6 +237,62 @@ async function carregarRevisaoTriagem(details, forcar) {
     alvo.removeAttribute('aria-busy');
   }
 }
+// Entrada v2: a revisão abre no painel de leitura ao lado da lista.
+async function carregarLeitura(details, forcar) {
+  var leitura = document.getElementById('leitura'), li = details.closest('.tri-item'), fonte = details.querySelector('[data-revisao-src]');
+  if (!li || !fonte) return;
+  document.querySelectorAll('#lista-tri .tri-item[data-lendo]').forEach(function (o) { if (o !== li) o.removeAttribute('data-lendo'); });
+  li.setAttribute('data-lendo', '');
+  if (!forcar && leitura.dataset.itemId === li.dataset.itemId && leitura.querySelector('.tri-leitura')) return;
+  leitura.dataset.itemId = li.dataset.itemId;
+  leitura.setAttribute('aria-busy', 'true');
+  try {
+    var url = new URL(fonte.dataset.revisaoSrc, location.origin);
+    url.searchParams.set('volta', location.pathname + location.search);
+    var resposta = await fetch(url);
+    if (resposta.redirected && new URL(resposta.url).pathname === '/entrar') { location.assign('/entrar'); return; }
+    if (!resposta.ok) throw new Error('Não foi possível abrir o item.');
+    if (leitura.dataset.itemId !== li.dataset.itemId) return;
+    leitura.innerHTML = await resposta.text();
+    leitura.scrollTop = 0;
+    if (window.htmx) htmx.process(leitura);
+    botoesLixeira();
+  } catch (e) {
+    leitura.textContent = e.message + ' ';
+    var tentar = document.createElement('button');
+    tentar.type = 'button'; tentar.className = 'btn peq'; tentar.textContent = 'Tentar novamente';
+    tentar.addEventListener('click', function () { carregarLeitura(details, true); });
+    leitura.appendChild(tentar);
+  } finally { leitura.removeAttribute('aria-busy'); }
+}
+function itemLendo() { return document.querySelector('#lista-tri .tri-item[data-lendo]') || document.querySelector('#lista-tri .tri-item'); }
+document.addEventListener('click', function (ev) {
+  var resumo = ev.target.closest('#lista-tri .tri-revisao > summary');
+  if (resumo && document.getElementById('leitura')) {
+    ev.preventDefault();
+    var entrada = document.getElementById('entrada'); if (entrada) entrada.classList.add('lendo');
+    carregarLeitura(resumo.parentElement, false);
+    return;
+  }
+  if (ev.target.closest('[data-voltar-lista]')) { var e = document.getElementById('entrada'); if (e) e.classList.remove('lendo'); }
+});
+document.addEventListener('keydown', function (ev) {
+  if (!document.getElementById('leitura') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if ((ev.target.closest && ev.target.closest('input,textarea,select')) || document.querySelector('dialog[open]')) return;
+  var k = ev.key.toLowerCase(), itens = Array.from(document.querySelectorAll('#lista-tri .tri-item')), atual = itemLendo(), i = itens.indexOf(atual);
+  if (k === 'j' || k === 'k') {
+    ev.preventDefault();
+    var prox = itens[Math.min(Math.max(i + (k === 'j' ? 1 : -1), 0), itens.length - 1)];
+    if (prox) { carregarLeitura(prox.querySelector('.tri-revisao'), false); prox.scrollIntoView({ block: 'nearest' }); }
+  }
+  if (k === 'x' && atual) { ev.preventDefault(); var c = atual.querySelector('input[name=id]'); if (c) { c.checked = !c.checked; c.dispatchEvent(new Event('change', { bubbles: true })); } }
+});
+document.addEventListener('htmx:afterRequest', function (ev) {
+  var elt = ev.detail.elt;
+  if (!ev.detail.successful || !elt || !elt.matches || !elt.matches('[data-triagem-acao]')) return;
+  var li = itemLendo(), itens = Array.from(document.querySelectorAll('#lista-tri .tri-item'));
+  atualizarTriagem(Math.max(itens.indexOf(li), 0), null).catch(function (e) { recadoLixeira(e.message, true); });
+});
 function garantirRevisaoTriagem(focar) {
   var lista = document.getElementById('lista-tri');
   if (!lista) return;
@@ -278,7 +336,7 @@ async function atualizarTriagem(indice, manterID) {
     var antigo = document.getElementById(id), novo = documento.getElementById(id);
     if (antigo && novo) { antigo.replaceWith(novo); if (window.htmx) htmx.process(novo); }
   }
-  var nav = document.querySelector('.nav a[href="/triagem"]'), novaNav = documento.querySelector('.nav a[href="/triagem"]');
+  var nav = document.querySelector('.lateral a[href="/triagem"]'), novaNav = documento.querySelector('.lateral a[href="/triagem"]');
   if (nav && novaNav) nav.replaceWith(novaNav);
   var lote = document.getElementById('triagem-lote');
   if (lote) lote.hidden = !documento.querySelector('.tri-item');
@@ -287,6 +345,12 @@ async function atualizarTriagem(indice, manterID) {
   var proximo = manterID ? itens.find(function(el) { return el.dataset.itemId === manterID; }) : null;
   proximo = proximo || itens[indice] || itens[0];
   document.querySelectorAll('.tri-revisao[open]').forEach(function(el) { el.open = false; });
+  var leitura = document.getElementById('leitura');
+  if (leitura) {
+    if (proximo) { delete leitura.dataset.itemId; await carregarLeitura(proximo.querySelector('.tri-revisao'), true); proximo.scrollIntoView({ block: 'nearest' }); }
+    else { var vazia = documento.getElementById('leitura'); if (vazia) leitura.innerHTML = vazia.innerHTML; }
+    return;
+  }
   if (proximo) {
     var details = proximo.querySelector('.tri-revisao'); details.open = true;
     await carregarRevisaoTriagem(details, false);
@@ -301,7 +365,9 @@ document.addEventListener('submit', async function(ev) {
   ev.preventDefault();
   if (acaoTriagemPendente) return;
   acaoTriagemPendente = true;
-  var linha = form.closest('.tri-item'), details = form.closest('.tri-revisao');
+  var linha = form.closest('.tri-item') || document.querySelector('#lista-tri .tri-item[data-item-id="' + form.dataset.itemId + '"]');
+  var details = form.closest('.tri-revisao') || (linha && linha.querySelector('.tri-revisao'));
+  var caixa = form.closest('.tri-leitura') || details;
   var indice = Array.from(document.querySelectorAll('#lista-tri .tri-item')).indexOf(linha);
   var controles = Array.from(document.querySelectorAll('.tri-acoes button,[data-mover-lixeira]')).map(function(el) { return { el: el, disabled: el.disabled }; });
   var dados = new URLSearchParams(new FormData(form));
@@ -311,7 +377,7 @@ document.addEventListener('submit', async function(ev) {
   form.setAttribute('aria-busy', 'true');
   if (rotulo) rotulo.textContent = 'Aguarde…';
   recadoLixeira('', false);
-  var recadoLocal=details.querySelector('[data-revisao-status]');if(recadoLocal){recadoLocal.textContent='';recadoLocal.className='status';}
+  var recadoLocal=caixa.querySelector('[data-revisao-status]');if(recadoLocal){recadoLocal.textContent='';recadoLocal.className='status';}
   var concluida = false;
   try {
     var headers = JSON.parse(document.body.getAttribute('hx-headers') || '{}');
@@ -331,7 +397,7 @@ document.addEventListener('submit', async function(ev) {
   } catch (erro) {
     var mensagem = erro.message;
     if (erro instanceof TypeError || erro instanceof SyntaxError) mensagem = concluida ? 'A ação terminou. Atualize a lista para conferir o resultado.' : 'Não foi possível confirmar o resultado. Confira o Expresso antes de repetir.';
-    var local=details.isConnected&&details.querySelector('[data-revisao-status]');
+    var local=caixa.isConnected&&caixa.querySelector('[data-revisao-status]');
     if(local){local.className='status erro';local.setAttribute('role','alert');local.textContent=mensagem;}else{recadoLixeira(mensagem,true);}
   } finally {
     acaoTriagemPendente = false;
@@ -421,4 +487,132 @@ document.addEventListener('submit', async function(ev) {
 document.addEventListener('submit',async function(ev){
  var form=ev.target;if(!form.matches('[data-rag-atualizar]'))return;ev.preventDefault();if(form.dataset.atualizando)return;form.dataset.atualizando='true';var b=form.querySelector('button');b.disabled=true;var status=document.createElement('p');status.className='status';status.setAttribute('role','status');status.textContent='Conferindo arquivos e atualizando o RAG…';form.after(status);
  try{var headers=JSON.parse(document.body.getAttribute('hx-headers')||'{}');var res=await fetch(form.action,{method:'POST',headers:headers,body:new FormData(form)});if(res.redirected&&new URL(res.url).pathname==='/entrar'){location.assign('/entrar');return;}var doc=new DOMParser().parseFromString(await res.text(),'text/html');if(!res.ok)throw new Error((doc.querySelector('main')||doc.body).textContent.trim());var novo=doc.querySelector('.bib-gestor'),antigo=document.querySelector('.bib-gestor');if(novo&&antigo)antigo.replaceWith(novo);recadoLixeira('RAG atualizado. Nenhuma chamada à IA foi feita.',false);}catch(e){status.className='status erro';status.setAttribute('role','alert');status.textContent=e.message;}finally{delete form.dataset.atualizando;b.disabled=false;}
+});
+
+// ===== Interface v2: camadas, painel do item, paleta e atalhos =====
+function guardar(chave, valor) { try { if (valor) localStorage.setItem(chave, valor); else localStorage.removeItem(chave); } catch (_) { /* opcional */ } }
+var app = document.getElementById("app");
+if (app && document.documentElement.classList.contains("lateral-recolhida")) app.classList.add("recolhida");
+function avisar(texto) {
+  var a = document.getElementById("aviso");
+  if (!a || !texto) return;
+  a.textContent = texto; a.classList.add("visivel");
+  clearTimeout(avisar.t); avisar.t = setTimeout(function () { a.classList.remove("visivel"); }, 3200);
+}
+document.body.addEventListener("aviso", function (ev) { avisar(ev.detail && ev.detail.value); });
+function abrirCamada(id) {
+  var d = document.getElementById(id);
+  if (!d || !d.showModal) return false;
+  if (!d.open) d.showModal();
+  if (id === "dlg-paleta") { d.classList.remove("pedindo"); var q = document.getElementById("paleta-q"); if (q) { q.focus(); q.select(); } filtrarPaleta(); }
+  if (id === "dlg-novo") { var c = d.querySelector("form:not([hidden]) input[name=titulo]"); if (c) c.focus(); }
+  return true;
+}
+document.addEventListener("click", function (ev) {
+  var t = ev.target.closest("[data-abre],[data-fecha],[data-tema],[data-recolher],[data-gaveta],[data-gaveta-fechar],[data-paleta-voltar]");
+  if (t) {
+    var pop = t.closest("[popover]");
+    if (pop && pop.hidePopover) pop.hidePopover();
+    if (t.dataset.abre) { var aberto = document.querySelector("dialog[open]"); if (aberto && aberto.id !== t.dataset.abre) aberto.close(); if (abrirCamada(t.dataset.abre)) ev.preventDefault(); }
+    if (t.hasAttribute("data-fecha")) { var d = t.closest("dialog"); if (d) d.close(); }
+    if (t.hasAttribute("data-tema")) { var v = t.dataset.tema === "escuro" ? "dark" : t.dataset.tema === "claro" ? "light" : ""; if (v) document.documentElement.setAttribute("data-theme", v); else document.documentElement.removeAttribute("data-theme"); guardar("tars.tema", v); }
+    if (t.hasAttribute("data-recolher") && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); }
+    if (t.hasAttribute("data-gaveta") && app) app.classList.add("gaveta");
+    if (t.hasAttribute("data-gaveta-fechar") && app) app.classList.remove("gaveta");
+    if (t.hasAttribute("data-paleta-voltar")) { document.getElementById("dlg-paleta").classList.remove("pedindo"); document.getElementById("paleta-ia").hidden = true; document.getElementById("paleta-q").focus(); }
+    return;
+  }
+  if (app && app.classList.contains("gaveta") && !ev.target.closest(".lateral")) app.classList.remove("gaveta");
+});
+// Clique no véu fecha a camada.
+document.addEventListener("click", function (ev) {
+  var d = ev.target;
+  if (!(d instanceof HTMLDialogElement) || !d.matches(".painel,.janela,.paleta")) return;
+  var r = d.getBoundingClientRect();
+  if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) d.close();
+});
+// Popover abre logo abaixo de quem o chamou e não sai da tela.
+var invocador = null;
+document.addEventListener("click", function (ev) { var b = ev.target.closest("[popovertarget]"); if (b) invocador = b; }, true);
+document.addEventListener("toggle", function (ev) {
+  var p = ev.target;
+  if (!p.matches || !p.matches("[popover]") || ev.newState !== "open" || !invocador) return;
+  var r = invocador.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  var x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6;
+  if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  p.style.setProperty("inset", "auto");
+  p.style.setProperty("left", x + "px"); p.style.setProperty("top", y + "px");
+}, true);
+// Painel do item: abre por cima de qualquer tela; sem JS o link abre a página inteira.
+var painelMudou = false;
+async function abrirPainel(url) {
+  var d = document.getElementById("painel"), corpo = document.getElementById("painel-corpo");
+  if (!d) { location.assign(url); return; }
+  var alvo = new URL(url, location.origin); alvo.searchParams.set("painel", "1");
+  corpo.setAttribute("aria-busy", "true");
+  if (!d.open) d.showModal();
+  try {
+    var res = await fetch(alvo);
+    if (res.redirected && new URL(res.url).pathname === "/entrar") { location.assign("/entrar"); return; }
+    if (!res.ok) throw new Error("Não foi possível abrir o item.");
+    corpo.innerHTML = await res.text();
+    if (window.htmx) htmx.process(corpo);
+    var h = corpo.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  } catch (e) { corpo.textContent = e.message; }
+  finally { corpo.removeAttribute("aria-busy"); }
+}
+document.addEventListener("click", function (ev) {
+  var a = ev.target.closest("a[data-painel]");
+  if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button) return;
+  ev.preventDefault();
+  var aberto = document.querySelector("dialog[open]:not(#painel)"); if (aberto) aberto.close();
+  abrirPainel(a.href);
+});
+document.addEventListener("htmx:afterRequest", function (ev) {
+  if (!ev.detail.successful) return;
+  if (ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest("#painel")) painelMudou = true;
+  var fonte = ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest("[data-aviso]");
+  if (fonte) avisar(fonte.dataset.aviso);
+});
+document.addEventListener("DOMContentLoaded", function () {
+  var d = document.getElementById("painel");
+  if (d) d.addEventListener("close", function () { if (painelMudou) location.reload(); });
+});
+// Paleta: filtra as ações fixas, navega por setas, Tab prepara o pedido à IA.
+function opcoesPaleta() { return Array.prototype.slice.call(document.querySelectorAll("#paleta-r .op")).filter(function (o) { return !o.hidden; }); }
+function marcarPaleta(i) { var v = opcoesPaleta(); v.forEach(function (o, j) { o.setAttribute("aria-selected", j === i ? "true" : "false"); }); if (v[i]) v[i].scrollIntoView({ block: "nearest" }); }
+function filtrarPaleta() {
+  var q = (document.getElementById("paleta-q") || {}).value || "";
+  q = q.trim().toLowerCase();
+  document.querySelectorAll("#paleta-r > .op").forEach(function (o) { o.hidden = q !== "" && o.textContent.toLowerCase().indexOf(q) < 0; });
+  document.querySelectorAll("#paleta-r > .tit").forEach(function (t) {
+    var n = t.nextElementSibling, algum = false;
+    while (n && n.classList.contains("op")) { if (!n.hidden) algum = true; n = n.nextElementSibling; }
+    t.hidden = !algum;
+  });
+  marcarPaleta(0);
+}
+document.addEventListener("input", function (ev) { if (ev.target.id === "paleta-q") filtrarPaleta(); });
+document.addEventListener("htmx:afterSwap", function (ev) { if (ev.target.id === "paleta-dinamica") marcarPaleta(0); });
+document.addEventListener("keydown", function (ev) {
+  var pal = document.getElementById("dlg-paleta");
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); var a = document.querySelector("dialog[open]"); if (a && a !== pal) a.close(); abrirCamada("dlg-paleta"); return; }
+  if (pal && pal.open && !pal.classList.contains("pedindo")) {
+    var v = opcoesPaleta(), i = v.findIndex(function (o) { return o.getAttribute("aria-selected") === "true"; });
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); marcarPaleta(((i < 0 ? 0 : i) + (ev.key === "ArrowDown" ? 1 : -1) + v.length) % Math.max(v.length, 1)); return; }
+    if (ev.key === "Enter" && v[i]) { ev.preventDefault(); v[i].click(); if (v[i].tagName !== "A") pal.close(); return; }
+    var ia = document.getElementById("paleta-ia"), q = document.getElementById("paleta-q");
+    if (ev.key === "Tab" && !ev.shiftKey && ia && q && q.value.trim() && ev.target === q) {
+      ev.preventDefault(); pal.classList.add("pedindo"); ia.hidden = false;
+      document.getElementById("paleta-pedido").value = q.value.trim();
+      document.getElementById("paleta-texto").textContent = q.value.trim();
+      ia.querySelector("button[type=submit]").focus(); return;
+    }
+  }
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
+  if (document.querySelector("dialog[open]")) return;
+  if (ev.key === "[" && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); return; }
+  var alvo = document.querySelector('[data-tecla="' + ev.key.toLowerCase() + '"]');
+  if (alvo && alvo.offsetParent !== null && !alvo.disabled) { ev.preventDefault(); alvo.click(); }
 });

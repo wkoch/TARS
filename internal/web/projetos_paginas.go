@@ -85,6 +85,7 @@ func (s *Servidor) projetoDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Feitas": feitas, "Total": len(tarefas), "Pct": pct,
 		"PrazoTexto": prazoTexto, "PrazoClasse": prazoClasse,
 		"Volta": "/projetos/" + itoa(int(id)), "Ligados": s.itensLigados(id),
+		"NavProjeto": id,
 	})
 }
 
@@ -193,6 +194,13 @@ func (s *Servidor) tarefaCriar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "formulário inválido", http.StatusBadRequest)
 		return
+	}
+	if projetoID == 0 {
+		// O diálogo Novo escolhe o projeto num campo do formulário.
+		if projetoID, err = strconv.ParseInt(r.FormValue("projeto_id"), 10, 64); err != nil || projetoID <= 0 {
+			http.Error(w, "escolha um projeto", http.StatusBadRequest)
+			return
+		}
 	}
 	rep := itens.Novo(s.db)
 	if _, err := rep.CriarTarefa(projetoID, r.FormValue("titulo"), r.FormValue("prazo"), r.FormValue("pronto_quando")); err != nil {

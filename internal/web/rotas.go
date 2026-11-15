@@ -43,6 +43,7 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("GET /", s.hoje)
 	s.Mux.HandleFunc("GET /frescor", s.frescorDetalhe)
 	s.Mux.HandleFunc("GET /triagem", s.triagem)
+	s.Mux.HandleFunc("GET /fila", s.fila)
 	s.Mux.HandleFunc("POST /item/{id}/estado", s.itemEstado)
 	s.Mux.HandleFunc("POST /itens/estado", s.itensEstadoLote)
 	s.Mux.HandleFunc("POST /item/{id}/prazo", s.itemPrazo)

@@ -48,7 +48,50 @@ func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	d["AbrirFechar"] = r.URL.Query().Get("fechar") == "1"
 	s.render(w, "hoje.html", base{Titulo: "Hoje"}, d)
+}
+
+// prazoSemana é um item aberto com prazo até daqui a 7 dias, para a coluna de Hoje.
+type prazoSemana struct {
+	ID                 int64
+	Titulo, Referencia string
+	Texto, Classe      string
+}
+
+// prazosSemana lista até 4 itens abertos com prazo vencido ou nos próximos 7 dias.
+func (s *Servidor) prazosSemana(hoje string) []prazoSemana {
+	t, err := time.Parse("2006-01-02", hoje)
+	if err != nil {
+		return nil
+	}
+	limite := t.AddDate(0, 0, 7).Format("2006-01-02")
+	rows, err := s.db.Query(`SELECT id FROM item WHERE prazo IS NOT NULL AND prazo <> '' AND prazo <= ?
+	 AND estado NOT IN ('concluido','descartado') ORDER BY prazo, score DESC LIMIT 4`, limite)
+	if err != nil {
+		return nil
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	feriados, _ := dados.CarregarFeriados(s.db)
+	rep := itens.Novo(s.db)
+	var out []prazoSemana
+	for _, id := range ids {
+		it, err := rep.Obter(id)
+		if err != nil {
+			continue
+		}
+		p := prazoSemana{ID: id, Titulo: it.Titulo, Referencia: it.Referencia}
+		p.Texto, p.Classe = prazoFolha(it.Prazo, hoje, feriados)
+		out = append(out, p)
+	}
+	return out
 }
 
 // exigirFechamento manda para o fechamento da folha esquecida mais antiga, se houver.
@@ -143,6 +186,13 @@ func (s *Servidor) dadosHoje(hoje string, troca int64, escolhendo bool) (map[str
 			d["TrocaTitulo"] = titulo
 		}
 	}
+	if !fechado {
+		if f, err := s.dadosFechamento(hoje); err == nil {
+			f["CSRF"] = s.csrf
+			d["Fech"] = f
+		}
+	}
+	d["Prazos"] = s.prazosSemana(hoje)
 	if lf := cfgFocoLembrete(s.db, "foco.lembrete_abrir"); lf != "" && agoraHM() >= lf && len(escolhas) == 0 {
 		d["AvisoAbrir"] = "Já passou da hora de abrir o dia."
 	}
@@ -302,7 +352,7 @@ func (s *Servidor) fragmentoFolhaMaisFila(w http.ResponseWriter, d map[string]an
 		return
 	}
 	var b strings.Builder
-	b.WriteString(`<ul class="lista" id="fila-hoje" hx-swap-oob="outerHTML">`)
+	b.WriteString(`<ul class="mini" id="fila-hoje" hx-swap-oob="outerHTML">`)
 	troca, _ := d["Troca"].(int64)
 	dLinha := map[string]any{"Fila": d["Fila"], "Livre": d["Livre"], "Troca": troca}
 	if err := s.tpls.ExecuteTemplate(&b, "fila-linhas", dLinha); err != nil {
@@ -436,6 +486,15 @@ func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 	d, err := s.dadosFechamento(data)
 	if err != nil {
 		s.erro(w, err)
+		return
+	}
+	if r.FormValue("painel") == "1" {
+		// Fechar o dia em diálogo, sobre a folha de Hoje.
+		d["CSRF"] = s.csrf
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		if err := s.tpls.ExecuteTemplate(w, "fech-dialogo", d); err != nil {
+			s.erro(w, err)
+		}
 		return
 	}
 	s.fragmentoFechamento(w, d)

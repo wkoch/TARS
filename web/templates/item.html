@@ -1,113 +1,80 @@
 {{template "inicio" .}}
-<a class="voltar" href="{{if .Item.ProjetoID}}/projetos/{{.Item.ProjetoID}}{{else}}/triagem{{end}}"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>{{if .Item.ProjetoID}}Voltar ao projeto{{else}}Triagem{{end}}</a>
-<div class="item-cab">
- <div>
-  <h1>{{.Item.Titulo}}</h1>
-  <div class="sob">
-   <span class="tipo">{{.TipoNome}}</span>
-   {{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}
-   <span class="selo">{{.Item.Estado}}</span>
-   {{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}
-   {{if .SaiuEm}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>{{end}}
-  </div>
- </div>
- <div class="acoes-item">
-  {{if .AbrirSistema}}<a class="btn" href="{{.AbrirSistema}}" target="_blank" rel="noopener"><svg class="ic"><use href="/static/icones.svg#fora"/></svg>Abrir no sistema</a>{{end}}
-  {{if .NaFolha}}<span class="selo">na folha</span>{{else}}<form hx-post="/dia/adicionar" hx-swap="outerHTML" hx-target="this"><input type="hidden" name="item_id" value="{{.Item.ID}}"><input type="hidden" name="origem" value="item"><button class="btn" type="submit">Pôr no dia</button></form>{{end}}
- </div>
-</div>
-<div class="item-grade">
- <section class="item-principal" aria-label="Detalhes e acompanhamento">
-  {{if .Resumo}}<div class="secao"><h2>Resumo</h2><p class="pre-linha">{{.Resumo}}</p></div>{{end}}
-  {{if .Emails}}<div class="secao"><h2>E-mails da conversa</h2>
-  {{if gt .EmailsOcultos 0}}<p class="mudo">Mostrando os {{len .Emails}} mais recentes de {{.EmailsTotal}}. Os {{.EmailsOcultos}} mais antigos ficam guardados e não aparecem aqui.</p>{{end}}
-  {{range .Emails}}<div class="email">
-   <h3>{{.Assunto}}</h3>
-   <p class="de">{{.De}} · {{.Data}}</p>
-   <pre class="corpo">{{.Corpo}}</pre>
-  </div>{{end}}
-  </div>{{end}}
-  <form class="secao" hx-post="/item/{{.Item.ID}}/pronto" hx-target="this" hx-swap="outerHTML">
-   <h2>Pronto quando</h2>
-   {{if not .Item.ProntoQuando}}<p class="mudo">Defina o resultado que permite considerar este item concluído.</p>{{end}}
-   <input class="largo" name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200">
-   <div class="form-linha"><button class="btn" type="submit">Salvar</button></div>
-  </form>
-  <div class="secao" id="estado">
-   <h2>Estado: {{.Item.Estado}}</h2>
-   {{if or .Acoes .PodeAguardar}}
-   <div class="acoes-item">
-    {{range .Acoes}}<form action="/item/{{$.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="{{.Estado}}"><button class="btn{{if .Principal}} tinta{{end}}" type="submit">{{.Rotulo}}</button></form>{{end}}
-   </div>
-   {{if .PodeAguardar}}
-   <details class="nao-feito"><summary class="btn">Aguardando alguém</summary>
-    <form class="campos" action="/item/{{.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-     <input type="hidden" name="estado" value="aguardando">
-     <label class="campo">De quem<input name="aguardando_quem" maxlength="80" placeholder="Pessoa ou setor"></label>
-     <label class="campo">Checar de novo em<input type="date" name="aguardando_ate" min="{{.Hoje}}" required></label>
-     <div><button class="btn tinta" type="submit">Marcar como aguardando</button></div>
-    </form>
-   </details>
-   {{end}}
-   {{else}}<p class="mudo">Nenhuma mudança de estado disponível.</p>{{end}}
-   {{if eq .Item.Estado "aguardando"}}<p class="mudo">Esperando {{if .Item.AguardandoQuem}}{{.Item.AguardandoQuem}}{{else}}retorno{{end}}{{if .Item.AguardandoAte}} · checar em {{.Item.AguardandoAte}}{{end}}</p>{{end}}
-  </div>
-  <div class="secao">
-   <h2>Histórico</h2>
-   <ol class="hist">
-    {{range .Historico}}<li><time datetime="{{.Em}}">{{dataHora .Em}}</time><span>{{.Tipo}} {{.De}} → {{.Para}} ({{.Origem}})</span></li>{{end}}
-   </ol>
-  </div>
- </section>
- <aside class="item-contexto" aria-label="Contexto do item">
-  {{if or .Sug .IALigada}}<div class="secao" id="ia-item">
-   <h2>IA</h2>
-   {{if .Sug}}
-   {{if .Sug.Resumo}}<p>{{.Sug.Resumo}}</p>{{end}}
-   <ul class="plano ia-lista">
-    {{if .Sug.Urgencia}}<li><span>Urgência</span><b>{{.Sug.Urgencia}}</b></li>{{end}}
-    {{if .Sug.AcaoNome}}<li><span>Próxima providência</span><b>{{.Sug.AcaoNome}}</b></li>{{end}}
-    {{if .Sug.ProjetoNome}}<li><span>Projeto</span><b>{{.Sug.ProjetoNome}}</b></li>{{end}}
-    {{if .Sug.Prazo}}<li><span>Prazo sugerido</span><b>{{.Sug.Prazo}}</b></li><li><q>{{.Sug.PrazoTrecho}}</q></li>{{else if .Sug.TemPrazo}}<li><span>Prazo no texto</span><b>provável</b></li>{{end}}
-    {{if .Sug.Descartavel}}<li><span>Relevância</span><b>parece descartável</b></li>{{end}}
-   </ul>
-   {{if .Sug.PodePrazo}}<form action="/item/{{.Item.ID}}/sugestao/prazo" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Aceitar prazo {{.Sug.Prazo}}</button></form>{{end}}
-   {{if .Sug.PodeProjeto}}<div class="ia-sug">
-    <button class="btn peq" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Aceitar o projeto {{.Sug.ProjetoNome}}</button>
-    <button class="btn peq leve" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"ignorar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Ignorar</button>
-   </div>{{end}}
-   <form action="/item/{{.Item.ID}}/sugestao/ignorar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq leve" type="submit">Ignorar as sugestões da IA</button></form>
-   {{else}}
-   <p class="mudo">Ainda sem sugestão da IA para este item.</p>
-   <form action="/item/{{.Item.ID}}/sugestao/pedir" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Pedir sugestão agora</button></form>
-   {{end}}
-  </div>{{end}}
-  <div class="secao">
-   <h2>Por que está aqui</h2>
-   <dl class="fatores">
-    {{range .Fatores}}<div class="fator"><dt>{{.Rotulo}}</dt><dd><meter min="0" max="{{$.MaxPts}}" value="{{.Pts}}"></meter></dd><dd class="pts">+{{pts .Pts}}</dd><small>{{.Txt}}</small></div>{{end}}
-   </dl>
-   <div class="total"><span class="mudo">Score</span><b>{{score .Item.Score}}</b></div>
-  </div>
-  {{if .Aberto}}
-  <form class="secao" action="/item/{{.Item.ID}}/prazo" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-   <h2>Prazo</h2>
-   <input type="date" name="prazo" value="{{.PrazoValor}}">
-   <div class="form-linha"><button class="btn" type="submit">Salvar prazo</button><span class="mudo">Vazio tira o prazo.</span></div>
-  </form>
-  <form class="secao" action="/item/{{.Item.ID}}/projeto" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-   <h2>Projeto</h2>
-   <div class="mp-linha">{{template "menu-proj" .MenuProj}}</div>
-   <select name="projeto_id"><option value="">Sem projeto</option>{{range .Projetos}}<option value="{{.ID}}" {{if .Atual}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
-   <div class="form-linha"><button class="btn" type="submit">Salvar projeto</button></div>
-  </form>
-  {{end}}
-  {{if .NaFonte}}<div class="secao">
-   <h2>Na fonte</h2>
-   <table class="fonte">
-    {{range .NaFonte}}<tr><th>{{.Rotulo}}</th><td>{{.Valor}}</td></tr>{{end}}
-   </table>
-  </div>{{end}}
- </aside>
-</div>
+<div class="item-pagina">{{template "item-corpo" .}}</div>
 {{template "fim" .}}
+{{define "item-corpo"}}
+<div class="camada-picote"><span>{{.TipoNome}}</span>{{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}
+ {{if .Painel}}<button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button>{{else}}<a class="fechar" href="{{if .Item.ProjetoID}}/projetos/{{.Item.ProjetoID}}{{else}}/triagem{{end}}" aria-label="{{if .Item.ProjetoID}}Voltar ao projeto{{else}}Voltar à Entrada{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></a>{{end}}</div>
+<div class="camada-corpo item-v2">
+ <div>
+  <h2 id="item-titulo">{{.Item.Titulo}}</h2>
+  <div class="sob-item"><span class="selo">{{.Item.Estado}}</span>{{if .SaiuEm}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>{{end}}{{if .NaFolha}}<span class="selo">na folha de hoje</span>{{end}}</div>
+ </div>
+ {{if .Aberto}}<div class="chips">
+  <button class="chip{{if .PrazoTexto}} cheio{{if or (eq .PrazoClasse "hoje") (eq .PrazoClasse "vencido")}} vence{{else if eq .PrazoClasse "perto"}} perto{{end}}{{end}}" type="button" popovertarget="pop-prazo-{{.Item.ID}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#relogio"/></svg>{{if .PrazoTexto}}Prazo: {{.PrazoTexto}}{{else}}Sem prazo{{end}}</button>
+  <div popover id="pop-prazo-{{.Item.ID}}"><form class="pop-form" action="/item/{{.Item.ID}}/prazo" method="post" hx-post="/item/{{.Item.ID}}/prazo" hx-swap="none" data-recarrega data-aviso="Prazo atualizado">
+   <input type="hidden" name="csrf" value="{{.CSRF}}"><span class="tit">Prazo</span>
+   <div class="atalhos-data">{{range .AtalhosPrazo}}<button class="btn peq" type="submit" name="prazo" value="{{.Data}}">{{.Rotulo}}</button>{{end}}</div>
+   <input type="date" name="prazo" value="{{.PrazoValor}}" aria-label="Data do prazo">
+   <div class="camada-acoes">{{if .PrazoValor}}<button class="btn peq leve perigo" type="submit" name="prazo" value="">Tirar o prazo</button>{{end}}<button class="btn peq tinta" type="submit">Salvar prazo</button></div>
+  </form></div>
+  <span class="mp-linha">{{template "menu-proj" .MenuProj}}</span>
+  {{if .Item.Solicitante}}<span class="chip cheio">{{.Item.Solicitante}}</span>{{end}}
+ </div>
+ <form class="pronto-v2" action="/item/{{.Item.ID}}/pronto" method="post" hx-post="/item/{{.Item.ID}}/pronto" hx-trigger="change" hx-swap="none" data-aviso="Pronto quando salvo">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label for="pq-{{.Item.ID}}">Pronto quando</label>
+  <input id="pq-{{.Item.ID}}" name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200" placeholder="O que precisa acontecer para considerar feito?">
+ </form>{{else if .Item.ProntoQuando}}<p class="mudo"><b>Pronto quando:</b> {{.Item.ProntoQuando}}</p>{{end}}
+ <p class="porque-v2"><b>Score {{score .Item.Score}}.</b> {{range $i, $f := .Fatores}}{{if $i}}, {{end}}{{$f.Txt}}{{else}}Sem pontos de prazo, solicitante, tempo parado ou tipo.{{end}}</p>
+ {{if eq .Item.Estado "aguardando"}}<p class="mudo">Esperando {{if .Item.AguardandoQuem}}{{.Item.AguardandoQuem}}{{else}}retorno{{end}}{{if .Item.AguardandoAte}}, checar em {{.Item.AguardandoAte}}{{end}}.</p>{{end}}
+ {{if .Resumo}}<section><h3 class="h-sec">Resumo</h3><p class="pre-linha">{{.Resumo}}</p></section>{{end}}
+ {{if .Sug}}<details class="dobra" id="ia-item" open><summary>Sugestão da IA</summary><div class="dobra-corpo">
+  {{if .Sug.Resumo}}<p>{{.Sug.Resumo}}</p>{{end}}
+  <ul class="plano ia-lista">
+   {{if .Sug.Urgencia}}<li><span>Urgência</span><b>{{.Sug.Urgencia}}</b></li>{{end}}
+   {{if .Sug.AcaoNome}}<li><span>Próxima providência</span><b>{{.Sug.AcaoNome}}</b></li>{{end}}
+   {{if .Sug.ProjetoNome}}<li><span>Projeto</span><b>{{.Sug.ProjetoNome}}</b></li>{{end}}
+   {{if .Sug.Prazo}}<li><span>Prazo sugerido</span><b>{{.Sug.Prazo}}</b></li><li><q>{{.Sug.PrazoTrecho}}</q></li>{{else if .Sug.TemPrazo}}<li><span>Prazo no texto</span><b>provável</b></li>{{end}}
+   {{if .Sug.Descartavel}}<li><span>Relevância</span><b>parece descartável</b></li>{{end}}
+  </ul>
+  <div class="chips">
+  {{if .Sug.PodePrazo}}<form action="/item/{{.Item.ID}}/sugestao/prazo" method="post" hx-post="/item/{{.Item.ID}}/sugestao/prazo" hx-swap="none" data-recarrega><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Aceitar prazo {{.Sug.Prazo}}</button></form>{{end}}
+  {{if .Sug.PodeProjeto}}<div class="ia-sug">
+   <button class="btn peq" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Aceitar o projeto {{.Sug.ProjetoNome}}</button>
+   <button class="btn peq leve" type="button" hx-post="/item/{{.Item.ID}}/sugestao/projeto" hx-vals='{"decisao":"ignorar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Ignorar</button>
+  </div>{{end}}
+  <form action="/item/{{.Item.ID}}/sugestao/ignorar" method="post" hx-post="/item/{{.Item.ID}}/sugestao/ignorar" hx-swap="none" data-recarrega><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq leve" type="submit">Ignorar as sugestões da IA</button></form>
+  </div>
+ </div></details>{{else if .IALigada}}<details class="dobra" id="ia-item"><summary>Sugestão da IA</summary><div class="dobra-corpo"><p class="mudo">Ainda sem sugestão da IA para este item.</p>
+  <form action="/item/{{.Item.ID}}/sugestao/pedir" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Pedir sugestão agora</button></form></div></details>{{end}}
+ {{if .Emails}}<details class="dobra" open><summary>E-mails da conversa ({{.EmailsTotal}})</summary><div class="dobra-corpo">
+  {{if gt .EmailsOcultos 0}}<p class="mudo">Mostrando os {{len .Emails}} mais recentes de {{.EmailsTotal}}. Os {{.EmailsOcultos}} mais antigos ficam guardados e não aparecem aqui.</p>{{end}}
+  {{range .Emails}}<div class="email"><h3>{{.Assunto}}</h3><p class="de">{{.De}} · {{.Data}}</p><pre class="corpo">{{.Corpo}}</pre></div>{{end}}
+ </div></details>{{end}}
+ {{if .Fatores}}<details class="dobra"><summary>Como o score foi calculado</summary><div class="dobra-corpo">
+  <dl class="fatores">{{range .Fatores}}<div class="fator"><dt>{{.Rotulo}}</dt><dd><meter min="0" max="{{$.MaxPts}}" value="{{.Pts}}"></meter></dd><dd class="pts">+{{pts .Pts}}</dd><small>{{.Txt}}</small></div>{{end}}</dl>
+  <div class="total"><span class="mudo">Score</span><b>{{score .Item.Score}}</b></div>
+ </div></details>{{end}}
+ {{if .NaFonte}}<details class="dobra"><summary>Na fonte</summary><div class="dobra-corpo"><table class="fonte">{{range .NaFonte}}<tr><th>{{.Rotulo}}</th><td>{{.Valor}}</td></tr>{{end}}</table></div></details>{{end}}
+ <details class="dobra"><summary>Histórico</summary><div class="dobra-corpo"><ol class="hist">{{range .Historico}}<li><time datetime="{{.Em}}">{{dataHora .Em}}</time><span>{{.Tipo}} {{.De}} → {{.Para}} ({{.Origem}})</span></li>{{end}}</ol></div></details>
+</div>
+<div class="painel-pe">
+ {{if .NaFolha}}<span class="selo">na folha</span>{{else if .Aberto}}<form hx-post="/dia/adicionar" hx-swap="outerHTML" hx-target="this" data-aviso="Posto no dia"><input type="hidden" name="item_id" value="{{.Item.ID}}"><input type="hidden" name="origem" value="item"><button class="btn tinta" type="submit">Pôr no dia</button></form>{{end}}
+ {{range .Acoes}}{{if .Principal}}<form action="/item/{{$.Item.ID}}/estado" method="post"{{if $.Painel}} hx-post="/item/{{$.Item.ID}}/estado" hx-swap="none" data-recarrega data-aviso="{{if eq .Estado "triado"}}Posto na fila{{else}}Concluído{{end}}"{{end}}><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="{{.Estado}}"><button class="btn" type="submit">{{.Rotulo}}</button></form>{{end}}{{end}}
+ <div class="direita">
+  <button class="btn leve" type="button" popovertarget="pop-item-mais-{{.Item.ID}}">Mais</button>
+  <div popover id="pop-item-mais-{{.Item.ID}}"><div class="menu">
+   {{range .Acoes}}{{if not .Principal}}<form action="/item/{{$.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="{{.Estado}}"><button type="submit"{{if eq .Estado "descartado"}} class="perigo"{{end}}>{{.Rotulo}}</button></form>{{end}}{{end}}
+   {{if .PodeAguardar}}<button type="button" popovertarget="pop-aguardar-{{.Item.ID}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#relogio"/></svg>Aguardando alguém</button>{{end}}
+   {{if .AbrirSistema}}<a href="{{.AbrirSistema}}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Abrir no sistema</a>{{end}}
+   {{if .Painel}}<a href="/item/{{.Item.ID}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Abrir em página inteira</a>{{end}}
+  </div></div>
+  {{if .PodeAguardar}}<div popover id="pop-aguardar-{{.Item.ID}}"><form class="pop-form" action="/item/{{.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+   <input type="hidden" name="estado" value="aguardando"><span class="tit">Aguardando alguém</span>
+   <label class="campo">De quem<input name="aguardando_quem" maxlength="80" placeholder="Pessoa ou setor"></label>
+   <label class="campo">Checar de novo em<input type="date" name="aguardando_ate" min="{{.Hoje}}" required></label>
+   <button class="btn tinta" type="submit">Marcar como aguardando</button>
+  </form></div>{{end}}
+ </div>
+</div>
+{{end}}

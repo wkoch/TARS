@@ -44,3 +44,24 @@
 <footer class="pe"><span class="conta"><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}</span></footer>
 </article>
 {{end}}
+{{define "fech-dialogo"}}
+<h2 id="fech-tit">Fechar o dia</h2>
+<p class="mudo">Diga por que cada linha aberta ficou. Só você vê o texto; a chefe vê só o motivo.</p>
+<ul class="fech-lista">
+{{range .Linhas}}<li>
+ <span class="t">{{.Titulo}}</span>
+ {{if .Feito}}<span class="ok">Feito</span>{{else if .ResolvidaNao}}<span class="nao">Não feito{{if .CategoriaNome}}: {{.CategoriaNome}}{{end}}</span>{{else}}
+ <form class="motivos" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#fech-corpo" aria-label="Por que ficou: {{.Titulo}}">
+  <input type="hidden" name="painel" value="1"><input type="hidden" name="resultado" value="nao_feito">
+  <button class="chip cheio" type="submit" name="resultado" value="feito">Feito</button>
+  {{range $.Categorias}}<button class="chip" type="submit" name="categoria_id" value="{{.ID}}">{{.Nome}}</button>{{end}}
+  <input name="justificativa" maxlength="500" placeholder="Por quê (opcional)" aria-label="Por quê (opcional, só você vê)">
+ </form>{{end}}
+</li>{{end}}
+</ul>
+<div class="fech-pe">
+ <span class="mudo">{{if eq .Pendentes 0}}Tudo decidido. Pode fechar.{{else if eq .Pendentes 1}}Falta 1 linha para decidir.{{else}}Faltam {{.Pendentes}} linhas para decidir.{{end}}</span>
+ <button class="btn leve" type="button" data-fecha>Voltar</button>
+ {{if gt .Pendentes 0}}<button class="btn tinta" type="button" disabled>Fechar e destacar a folha</button>{{else}}<form action="/dia/fechar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="data" value="{{.Data}}"><button class="btn tinta" type="submit">Fechar e destacar a folha</button></form>{{end}}
+</div>
+{{end}}
