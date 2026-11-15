@@ -153,9 +153,14 @@ func ContextoProjeto(db *sql.DB, q, tag string, projeto int64) (string, []Trecho
 	if err != nil {
 		return "", nil, err
 	}
+	return Formatar(ts), ts, nil
+}
+
+// Formatar numera os trechos como o modelo forte os cita ([n]).
+func Formatar(ts []Trecho) string {
 	var b strings.Builder
 	for i, t := range ts {
 		fmt.Fprintf(&b, "[%d] %s — %s\n%s\n\n", i+1, t.Titulo, t.Secao, t.Texto)
 	}
-	return b.String(), ts, nil
+	return b.String()
 }

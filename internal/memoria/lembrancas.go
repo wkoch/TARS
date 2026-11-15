@@ -584,14 +584,7 @@ func (m *Motor) Bloco(ctx context.Context, pedido, contexto string) (string, int
 		alvo := strings.ToLower(consulta)
 		teto := TetoHabitos
 		for _, h := range hs {
-			chave := strings.ToLower(h.Valor)
-			if h.Nome != "" {
-				chave = strings.ToLower(strings.TrimSpace(h.Nome))
-			}
-			if h.ProjetoNome != "" {
-				chave = strings.ToLower(h.ProjetoNome)
-			}
-			if len(chave) >= 3 && strings.Contains(alvo, chave) {
+			if chave := chaveHabito(h); len(chave) >= 3 && strings.Contains(alvo, chave) {
 				cabe("- Hábito: "+strings.TrimSuffix(h.Texto, ".")+" ("+h.Evidencia+").", &teto)
 			}
 		}

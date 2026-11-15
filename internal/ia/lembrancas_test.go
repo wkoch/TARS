@@ -9,7 +9,10 @@ import (
 type memoriaFalsa struct {
 	guardadas []string
 	bloco     string
+	perfil    string
 }
+
+func (m *memoriaFalsa) Perfil(alvo string) string { return m.perfil }
 
 func (m *memoriaFalsa) Bloco(ctx context.Context, pedido, contexto string) (string, int) {
 	return m.bloco, len(m.bloco) / 4

@@ -193,6 +193,32 @@ func (s *Servidor) assistenteEnviar(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusConflict)
 		return
 	}
+	// Roteador (spec-memoria-aprendizado.md 16): consulta direta aos dados e
+	// "lembre que…" não precisam do modelo forte. Na dúvida, segue ao agente.
+	if len(ids) == 0 && s.ia != nil {
+		var anterior string
+		_ = s.db.QueryRow(`SELECT texto FROM conversa_msg WHERE conversa_id = ? AND autor = 'tars' ORDER BY id DESC LIMIT 1`, conv).Scan(&anterior)
+		rota := s.ia.Rotear(r.Context(), texto, anterior)
+		var resposta string
+		ok := false
+		switch rota.Tipo {
+		case "consulta":
+			resposta, ok = s.respostaDireta(rota.Consulta)
+		case "memorizar":
+			resposta, ok = s.memorizarDireto(rota.Nota, rota.TipoLembranca)
+		}
+		if ok {
+			_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), "dono", texto)
+			_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), "tars", resposta)
+			s.fragmentoAssistente(w, "")
+			s.resumos.Add(1)
+			go func() {
+				defer s.resumos.Done()
+				s.atualizarResumo(conv)
+			}()
+			return
+		}
+	}
 	// O histórico vai sem a mensagem nova; documentos e tela vão no contexto.
 	resumo, historico := s.janelaConversa(conv)
 	_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), "dono", texto)

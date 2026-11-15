@@ -322,6 +322,18 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - **Benchmark de memória.** São 5 casos inventados, com a resposta certa escrita à mão: extração, extração sem nada durável, contradição, ficha e e-mail. Só roda quando o dono pede, na aba Diário, e para em US$ 0,30 por rodada. Sem `ia.modelo_memoria` escolhido, vale o mais barato que acertou 80% ou mais.
    - **Ainda não medido:** nada desta etapa rodou com a chave real.
 7. **Jev no resto do app**: triagem personalizada, roteador do assistente e reordenação da Biblioteca.
+   - **Feito em 15/11/2026**, sem migração (`internal/memoria/perfil.go`, `internal/ia/roteador.go`, `internal/web/roteador.go`).
+   - **Triagem personalizada.** O estado do Jev leva, antes do item, até 250 tokens com:
+     - os hábitos ativos de remetente, domínio ou solicitante que são deste item;
+     - os hábitos de significado (descartável, ação, tipo), que valem para qualquer item;
+     - as lembranças quentes de escopo global.
+     Os hábitos de projeto ficam fora, porque a triagem ainda não sabe o projeto. Essas linhas não marcam uso: a triagem roda em todo item novo e esquentaria as lembranças sozinha. O benchmark e a avaliação da triagem não levam o perfil, para medir só o modelo.
+   - **Roteador do assistente.** Antes do agente, numa chamada ao Jev (finalidade `agente`), vão a rota (consulta, ação, conversa ou lembrar), o Noul "uma lista pronta basta?", a consulta (vence, falta ou quem) e o tipo da nota. Ele só roda com o Jev como modelo da triagem, sem documento entregue e em pedido de até 300 caracteres. A resposta anterior do assistente vai no estado, para que "e o segundo?" seja conversa.
+     - **Consulta direta**, com rota ≥ 0,8, Noul ≥ 0,8 e consulta ≥ 0,7. É respondida com SQL pronto: o que vence em 7 dias e os atrasados; o que falta na folha de hoje; e quem está com o quê. A resposta diz que veio direto dos dados.
+     - **Nota**, com rota "lembrar" ≥ 0,8 e o pedido começando com "lembre que", "anote que", "guarde que" e afins. Vira `memorizar` de escopo global. "Lembre-me de…" fica de fora, porque é lembrete.
+     - **Na dúvida**, ou com falha, segue para o agente como antes.
+   - **Biblioteca.** O FTS traz até 16 trechos. O Jev dá uma nota a cada um, e vão ao modelo forte os 6 melhores, cortando os que não ajudam, mas nunca menos de 3. Sem o Jev, valem os 8 primeiros do FTS, como antes.
+   - **Ainda não medido:** os limiares do roteador (0,8, 0,8 e 0,7) e o corte da Biblioteca (nota 0,5) são altos de propósito, mas não rodaram com a chave real. A etapa 8 mede.
 8. **Aceite.** Uma semana de uso real: medir tokens por chamada e aceite das propostas e ajustar os tetos.
 
 ## 14. Testes que precisam existir

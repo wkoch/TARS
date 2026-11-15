@@ -151,17 +151,19 @@ func (t *Triador) TriarItem(ctx context.Context, itemID int64) error {
 	e.ItemID = itemID
 	e.Corpo = resumo
 	e.Hoje = t.cli.agora().In(dados.Local()).Format("2006-01-02")
-	rows, err := t.db.Query(`SELECT e.corpo_texto FROM email e JOIN item_email ie ON ie.email_id=e.id WHERE ie.item_id=? ORDER BY e.data DESC,e.id DESC LIMIT 3`, itemID)
+	rows, err := t.db.Query(`SELECT e.corpo_texto, e.de FROM email e JOIN item_email ie ON ie.email_id=e.id WHERE ie.item_id=? ORDER BY e.data DESC,e.id DESC LIMIT 3`, itemID)
 	if err != nil {
 		return err
 	}
 	var corpos []string
+	alvo := e.Solicitante + " " + e.Titulo
 	for rows.Next() {
-		var corpo string
-		if err := rows.Scan(&corpo); err != nil {
+		var corpo, de string
+		if err := rows.Scan(&corpo, &de); err != nil {
 			rows.Close()
 			return err
 		}
+		alvo += " " + de
 		if strings.TrimSpace(corpo) != "" {
 			corpos = append(corpos, corpo)
 		}
@@ -190,6 +192,11 @@ func (t *Triador) TriarItem(ctx context.Context, itemID int64) error {
 	rows.Close()
 	if err != nil {
 		return err
+	}
+	// Triagem personalizada (spec-memoria-aprendizado.md 16): os hábitos
+	// ativos e as lembranças quentes globais vão antes do item no estado.
+	if t.cli.mem != nil {
+		e.Perfil = t.cli.mem.Perfil(alvo)
 	}
 	s, err := t.cli.Triar(ctx, modelo, e)
 	if err != nil {

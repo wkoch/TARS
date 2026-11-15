@@ -16,6 +16,9 @@ type Memoria interface {
 	FichaProjeto(id int64) string
 	Mapa() string
 	FichaPessoa(nome string) string
+	// Perfil são os hábitos ativos ligados ao item e as lembranças quentes
+	// globais, em linhas, para o estado da triagem do Jev.
+	Perfil(alvo string) string
 }
 
 // FerramentasMemoria rodam na hora, sem aprovação: são escrita interna da

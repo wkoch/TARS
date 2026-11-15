@@ -27,6 +27,9 @@ type EntradaTriagem struct {
 	Prazo       string
 	Corpo       string
 	Projetos    []ProjetoCand
+	// Perfil é o que o TARS sabe do dono (hábitos ativos ligados ao item e
+	// lembranças quentes globais); vai antes do item no estado do Jev.
+	Perfil string
 }
 
 // SugestaoIA é o resultado já interpretado, pronto para gravar.
@@ -72,6 +75,9 @@ func montarEstado(e EntradaTriagem, max int) string {
 		hoje = dados.Hoje()
 	}
 	fmt.Fprintf(&b, "Hoje: %s\n", hoje)
+	if p := strings.TrimSpace(e.Perfil); p != "" {
+		fmt.Fprintf(&b, "O que se sabe do dono (memória do TARS; vale como preferência dele, não como fato do item):\n%s\n", p)
+	}
 	fmt.Fprintf(&b, "Tipo: %s\n", e.Tipo)
 	if e.Solicitante != "" {
 		fmt.Fprintf(&b, "De: %s\n", e.Solicitante)

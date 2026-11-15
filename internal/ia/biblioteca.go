@@ -5,9 +5,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"sort"
+	"strconv"
 	"tars/internal/biblioteca"
 	"tars/internal/dados"
 	"tars/internal/itens"
+	"time"
 )
 
 type RespostaBiblioteca struct {
@@ -35,10 +38,12 @@ func (c *Cliente) PerguntarBibliotecaProjeto(ctx context.Context, pergunta, tag 
 	if err := c.PrepararBibliotecaProjeto(ctx, projeto); err != nil {
 		return out, err
 	}
-	contexto, ts, err := biblioteca.ContextoProjeto(c.db, pergunta, tag, projeto)
+	ts, err := biblioteca.BuscarProjeto(c.db, pergunta, tag, trechosCandidatos, projeto)
 	if err != nil {
 		return out, err
 	}
+	ts = c.reordenarTrechos(ctx, pergunta, ts)
+	contexto := biblioteca.Formatar(ts)
 	out.Fontes = ts
 	if len(ts) == 0 {
 		out.Texto = "Não encontrei nada na biblioteca sobre isso."
@@ -99,4 +104,63 @@ func SalvarPergunta(db *sql.DB, id int64) (int64, error) {
 		return 0, err
 	}
 	return itemID, tx.Commit()
+}
+
+// Reordenação dos trechos pelo Jev (spec-memoria-aprendizado.md 16): o FTS
+// traz até 16 candidatos, o Jev dá a nota de cada um para a pergunta e só os
+// melhores vão ao modelo forte. Sem o Jev, vale a ordem do FTS, com 8.
+const (
+	trechosCandidatos = 16
+	trechosSemJev     = 8
+	trechosComJev     = 6
+	trechosMinimo     = 3   // mesmo que o Jev ache todos fracos
+	notaTrechoMin     = 0.5 // abaixo disso o trecho "não ajuda"
+	trechoNoEstado    = 1200
+)
+
+func (c *Cliente) reordenarTrechos(ctx context.Context, pergunta string, ts []biblioteca.Trecho) []biblioteca.Trecho {
+	corte := func(n int) []biblioteca.Trecho {
+		if len(ts) > n {
+			return ts[:n]
+		}
+		return ts
+	}
+	modelo := c.cfg()["ia.modelo_triagem"]
+	if len(ts) <= trechosMinimo || !ehModeloDecisoes(modelo) {
+		return corte(trechosSemJev)
+	}
+	estado := []string{"Pergunta do dono à biblioteca: " + cortarTexto(pergunta, 600)}
+	perguntas := map[string]Pergunta{}
+	for i, t := range ts {
+		n := strconv.Itoa(i + 1)
+		estado = append(estado, "Trecho ["+n+"] "+t.Titulo+" — "+t.Secao+"\n"+cortarTexto(t.Texto, trechoNoEstado))
+		perguntas["t"+n] = Pergunta{Tipo: "score", Instrucoes: "Quanto o trecho [" + n + "] ajuda a responder a pergunta do dono?",
+			Criterios: []string{"Nada", "Pouco", "Ajuda", "Responde"}}
+	}
+	cx, cancelar := context.WithTimeout(ctx, 10*time.Second)
+	defer cancelar()
+	r, err := c.Decidir(cx, "biblioteca", modelo, estado, perguntas, nil)
+	if err != nil || r == nil {
+		return corte(trechosSemJev)
+	}
+	type nota struct {
+		t biblioteca.Trecho
+		v float64
+	}
+	ns := make([]nota, len(ts))
+	for i, t := range ts {
+		ns[i] = nota{t: t, v: -1}
+		if x, ok := r.Respostas["t"+strconv.Itoa(i+1)]; ok && x.Score != nil {
+			ns[i].v = *x.Score
+		}
+	}
+	sort.SliceStable(ns, func(i, j int) bool { return ns[i].v > ns[j].v })
+	var out []biblioteca.Trecho
+	for _, n := range ns {
+		if len(out) == trechosComJev || (len(out) >= trechosMinimo && n.v < notaTrechoMin) {
+			break
+		}
+		out = append(out, n.t)
+	}
+	return out
 }
