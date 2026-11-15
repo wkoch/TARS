@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "uso"}}<div class="direita"><a class="btn peq leve" href="/config?aba=ia">Configurar IA</a><a class="btn peq tinta" href="/ia/plano">Pedir ao TARS</a></div></div>
+<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "uso"}}<div class="direita"><a class="btn peq leve" href="/config?aba=ia">Configurar IA</a></div></div>
 <p class="mudo intro-pag">Quanto a IA gastou, quem respondeu e o que falhou. É só o registro das chamadas; nada aqui é enviado a ninguém.</p>
 {{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Quando ligada, o TARS usa modelos do OpenRouter com retenção zero e texto mascarado. Guarde a chave, escolha os modelos e faça o teste em Configuração → IA.</p><div class="form-linha"><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></div></section>{{end}}
 <div class="pn-cartoes">
@@ -36,4 +36,4 @@
 </section>
 <p class="mudo"><a href="/ia/benchmark">Medir os modelos (benchmark)</a></p>
 {{template "fim" .}}
-{{define "ia-segmentos"}}<nav class="seg-v2" aria-label="Partes da IA"><a href="/ia" {{if eq . "uso"}}aria-current="page"{{end}}>Uso</a><a href="/ia/prompts" {{if eq . "prompts"}}aria-current="page"{{end}}>Prompts agendados</a><a href="/ia/plano" {{if eq . "planos"}}aria-current="page"{{end}}>Planos</a></nav>{{end}}
+{{define "ia-segmentos"}}<nav class="seg-v2" aria-label="Partes da IA"><a href="/ia" {{if eq . "uso"}}aria-current="page"{{end}}>Uso</a><a href="/ia/prompts" {{if eq . "prompts"}}aria-current="page"{{end}}>Prompts agendados</a><a href="/ia/plano" {{if eq . "planos"}}aria-current="page"{{end}}>Pedir ao TARS</a></nav>{{end}}
