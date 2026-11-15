@@ -1134,3 +1134,30 @@ body.painel .marca{color:var(--barra-tinta)}
  body.painel .nav{order:3;width:calc(100% + 1rem);height:2.75rem;margin:0 -.5rem}
  body.painel .nav a{padding:0 .55rem}
 }
+
+/* Tabelas largas não empurram a página: rolam dentro do próprio quadro */
+.rolagem-x{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+@media (max-width:44rem){
+ body.painel .pn-tabela th,body.painel .pn-tabela td{padding-left:.4rem;padding-right:.4rem}
+ body.painel .pn-tabela thead th{white-space:normal;vertical-align:bottom}
+}
+
+/* Fila no celular: cada item vira uma linha empilhada (título, porquê, prazo e score, ação ao lado) */
+@media (max-width:860px){
+ .tabela,.tabela tbody{display:block}
+ .tabela thead{display:none}
+ .tabela tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"item acao" "meta acao";gap:.35rem .75rem;padding:.8rem .9rem;border-bottom:1px solid var(--fio);align-items:start}
+ .tabela tr:last-child{border-bottom:0}
+ .tabela td{display:block;padding:0;border:0;background:none}
+ .tabela tbody tr:hover td{background:none}
+ .tabela td:first-child{grid-area:item;min-width:0}
+ .tabela td:last-child{grid-area:acao;align-self:center}
+ .tabela .col-ref,.tabela .col-proj{display:none}
+ .tabela td:nth-child(4){grid-area:meta;font-size:var(--fs-0);display:flex;gap:.75rem;align-items:baseline}
+ .tabela td:nth-child(5){grid-area:meta;justify-self:end;font-size:var(--fs-0);color:var(--tinta-2);font-weight:600;align-self:baseline}
+ .tabela td:nth-child(5)::before{content:"score ";font-weight:400}
+ .tabela .item-c{grid-template-columns:1.25rem minmax(0,1fr)}
+ .tabela .porque-l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .tabela .mais-linha{display:block}
+ .tabela .mais-linha td{grid-area:auto}
+}

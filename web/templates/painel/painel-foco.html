@@ -18,12 +18,12 @@
 </div>
 <h2>Dia a dia</h2>
 <div class="cartao">
-<table class="pn-tabela">
+<div class="rolagem-x"><table class="pn-tabela">
 <thead><tr><th scope="col">Dia</th><th scope="col" class="num-c">Escolhidas</th><th scope="col" class="num-c">Feitas</th><th scope="col" class="num-c">Não feitas</th><th scope="col" class="num-c">Trocadas</th><th scope="col">Dia fechado</th></tr></thead>
 <tbody>
 {{range .Foco.Dias}}{{if or .Escolhidos .Trocados}}<tr><th scope="row">{{.Rotulo}}</th><td class="num-c">{{.Escolhidos}}</td><td class="num-c">{{.Feitos}}</td><td class="num-c">{{.NaoFeitos}}</td><td class="num-c">{{.Trocados}}</td><td>{{if .Fechado}}sim{{else}}não{{end}}</td></tr>{{end}}{{end}}
 </tbody>
-</table>
+</table></div>
 </div>
 {{if .Foco.Justificadas}}
 <h2>Por que não foram feitas</h2>

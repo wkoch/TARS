@@ -319,3 +319,21 @@ func TestCSSSemRegraSoltaDePainel(t *testing.T) {
 		}
 	}
 }
+
+// Nenhuma página pode repetir id: o painel lateral do item é procurado por id.
+func TestSemIdRepetido(t *testing.T) {
+	s := servidorFluxo(t)
+	re := regexp.MustCompile(`\sid="([^"]+)"`)
+	for _, alvo := range []string{"/", "/triagem", "/fila", "/projetos", "/config?aba=geral", "/config?aba=acesso", "/config?aba=email", "/config?aba=ia"} {
+		corpo := chama(t, s, "GET", alvo, nil, false).Body.String()
+		vistos := map[string]int{}
+		for _, m := range re.FindAllStringSubmatch(corpo, -1) {
+			vistos[m[1]]++
+		}
+		for id, n := range vistos {
+			if n > 1 {
+				t.Errorf("GET %s: id %q aparece %d vezes", alvo, id, n)
+			}
+		}
+	}
+}

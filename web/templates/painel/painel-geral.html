@@ -8,13 +8,13 @@
 </div>
 <h2>Por tipo</h2>
 <div class="cartao">
-<table class="pn-tabela">
+<div class="rolagem-x"><table class="pn-tabela">
 <thead><tr><th scope="col">Tipo</th><th scope="col" class="num-c">Abertos</th><th scope="col" class="num-c">Atrasados</th><th scope="col" class="num-c">Encalhados</th><th scope="col" class="num-c">Concluídos na semana</th></tr></thead>
 <tbody>
 {{range .Tipos}}<tr><th scope="row">{{.Nome}}</th><td class="num-c">{{.Abertos}}</td><td class="num-c{{if gt .Atrasados 0}} vermelho{{end}}">{{.Atrasados}}</td><td class="num-c">{{.Encalhados}}</td><td class="num-c">{{.Concluidos}}</td></tr>
 {{else}}<tr><td colspan="5" class="mudo">Nada registrado ainda.</td></tr>{{end}}
 </tbody>
-</table>
+</table></div>
 </div>
 <h2>Projetos ativos</h2>
 {{template "pn-lista-projetos" .Projetos}}
