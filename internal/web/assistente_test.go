@@ -91,3 +91,36 @@ func TestAssistenteConversaEAprova(t *testing.T) {
 		t.Fatalf("item depois de aprovar: %s %s", estado, quem)
 	}
 }
+
+// A janela literal é de 6 mensagens; enquanto o resumo não cobre as mais
+// antigas, elas ainda vão literais, até 12 (spec de memória 3.4).
+func TestJanelaDaConversa(t *testing.T) {
+	s := servidorFluxo(t)
+	conv := s.conversaAtiva(true)
+	var ids []int64
+	for i := 0; i < 14; i++ {
+		autor := "dono"
+		if i%2 == 1 {
+			autor = "tars"
+		}
+		r, _ := s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), autor, fmt.Sprintf("mensagem %d", i))
+		id, _ := r.LastInsertId()
+		ids = append(ids, id)
+	}
+	resumo, hist := s.janelaConversa(conv)
+	if resumo != "" || len(hist) != 12 || hist[0]["content"] != "mensagem 2" {
+		t.Fatalf("sem resumo: %d mensagens, primeira %v", len(hist), hist[0]["content"])
+	}
+	s.db.Exec(`UPDATE conversa SET resumo = 'Combinaram o relatório.', resumido_ate = ? WHERE id = ?`, ids[7], conv)
+	resumo, hist = s.janelaConversa(conv)
+	if resumo != "Combinaram o relatório." || len(hist) != 6 || hist[0]["content"] != "mensagem 8" {
+		t.Fatalf("com resumo: %q, %d mensagens, primeira %v", resumo, len(hist), hist[0]["content"])
+	}
+	// Com a IA desligada o resumo não muda e nada é chamado.
+	s.atualizarResumo(conv)
+	var ate int64
+	s.db.QueryRow(`SELECT resumido_ate FROM conversa WHERE id = ?`, conv).Scan(&ate)
+	if ate != ids[7] {
+		t.Fatal("o resumo andou com a IA desligada")
+	}
+}

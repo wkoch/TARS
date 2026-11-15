@@ -30,8 +30,9 @@ func (a *Agente) UsarBiblioteca(r *biblioteca.Repositorio) { a.docs = r }
 
 // Conversar cria um plano a partir de uma mensagem do painel do assistente,
 // com as mensagens anteriores da conversa e o contexto da tela.
-func (a *Agente) Conversar(ctx context.Context, historico []Mensagem, pedido, contexto string) (int64, error) {
-	return a.pedir(ctx, historico, pedido, contexto)
+// O resumo cobre o que saiu da janela; o histórico são as mensagens recentes.
+func (a *Agente) Conversar(ctx context.Context, resumo string, historico []Mensagem, pedido, contexto string) (int64, error) {
+	return a.pedir(ctx, resumo, historico, pedido, contexto)
 }
 
 func catalogoAssistente() []any {

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"tars/internal/acesso"
@@ -54,6 +55,9 @@ type Servidor struct {
 	organizarEmail func(ctx context.Context, ids []int64, assinatura, acao string) (*imap.Resultado, error)
 	desfazerEmail  func(ctx context.Context, ops []int64) (*imap.Resultado, error)
 	lixeiraChave   []byte
+	// O resumo rolante da conversa roda depois da resposta (spec de memória 3.4).
+	muResumo sync.Mutex
+	resumos  sync.WaitGroup
 }
 
 func (s *Servidor) Agendar(fn func() error) {

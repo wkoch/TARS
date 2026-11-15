@@ -285,6 +285,9 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - **Feito em 15/11/2026** (`internal/memoria`, aba IA → Memória). Sinais: destino do e-mail (remetente, domínio, "descartável" e ação da triagem), prioridade (solicitante, tipo, projeto, a partir dos preteridos guardados em cada `escolha_feita`) e projeto (remetente, domínio). O ciclo roda a cada minuto pelo agendador e só conta o que já passou da janela de desfazer (3 min). Na prática, a evidência mínima é 9 de 9 ou 12 de 13: com o limite de Wilson a 90%, 6 de 6 dá 0,69.
    - **Ficou para depois:** palavras do assunto como chave, os sinais de prazo e de delegação (pessoa provável primeiro no popover) e o Diário (o ajuste de limiar já grava o evento `habito_limiar`).
 2. **Curto prazo.** Resumo rolante da conversa e janela de 6 mensagens.
+   - **Feito em 15/11/2026** (migração `0048`). O assistente manda as 6 últimas mensagens literais e o resumo (até 120 palavras) no prompt do sistema. Depois de cada resposta, em segundo plano, as mensagens que saíram da janela entram no resumo (só o delta vai ao modelo). Se o resumo atrasar (IA desligada, falha ou teto), as mensagens que ele ainda não cobre continuam indo literais, até 12 no total, como antes.
+   - A chamada tem a finalidade nova `memoria`, com o teto próprio `memoria.teto_dia_usd` (0,15). O modelo é `ia.modelo_memoria`, se aprovado; sem ele, o modelo de texto aprovado mais barato. O benchmark de memória (etapa 6) é que vai escolher de vez.
+   - `chamada_ia.memoria_tokens` e `conversa.extraida_ate` já existem, mas só passam a ser preenchidos na etapa 3.
 3. **Episódios e lembranças.** O índice de episódios (3.6) entra primeiro. Tabela, FTS, extração das conversas, calor e faixas, `lembrar`/`memorizar`/`esquecer`, empacotador com teto e aba Lembranças.
 4. **Fichas de projeto e mapa.** Inclui os e-mails mascarados.
 5. **Fichas de pessoa e delegação inteligente.**

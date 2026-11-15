@@ -189,10 +189,10 @@ func NovoAgente(cli *Cliente) *Agente { return &Agente{cli: cli} }
 
 // Pedir cria um plano a partir do pedido do dono. Devolve o id do plano.
 func (a *Agente) Pedir(ctx context.Context, pedido string) (int64, error) {
-	return a.pedir(ctx, nil, pedido, "")
+	return a.pedir(ctx, "", nil, pedido, "")
 }
 
-func (a *Agente) pedir(ctx context.Context, historico []Mensagem, pedido, contexto string) (int64, error) {
+func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem, pedido, contexto string) (int64, error) {
 	pedido = strings.TrimSpace(pedido)
 	if pedido == "" || len([]rune(pedido)) > 2000 {
 		return 0, errors.New("escreva o pedido (até 2000 caracteres)")
@@ -214,7 +214,11 @@ func (a *Agente) pedir(ctx context.Context, historico []Mensagem, pedido, contex
 		_, _ = a.cli.db.Exec(`DELETE FROM plano WHERE id = ? AND NOT EXISTS (SELECT 1 FROM plano_acao WHERE plano_id = ?)`, planoID, planoID)
 		return 0, err
 	}
-	msgs := []Mensagem{{"role": "system", "content": sistemaAgente + sistemaAssistente}}
+	sistema := sistemaAgente + sistemaAssistente
+	if resumo = strings.TrimSpace(resumo); resumo != "" {
+		sistema += "\n\nResumo do começo desta conversa (as mensagens mais recentes vêm a seguir, literais):\n" + Mascarar(resumo)
+	}
+	msgs := []Mensagem{{"role": "system", "content": sistema}}
 	for _, h := range historico {
 		if c, ok := h["content"].(string); ok && strings.TrimSpace(c) != "" {
 			msgs = append(msgs, Mensagem{"role": h["role"], "content": Mascarar(c)})

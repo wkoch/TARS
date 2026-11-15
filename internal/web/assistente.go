@@ -20,6 +20,10 @@ import (
 )
 
 const (
+	// Janela literal da conversa; o que sai dela entra no resumo rolante.
+	janelaAssistente = 6
+	// Se o resumo atrasar (IA fora, teto da memória), ainda vão no máximo
+	// estas mensagens literais, como antes.
 	maxHistoricoAssistente = 12
 	// Acima disto, o envio pede confirmação com o custo estimado (3.3).
 	limiteCaracteresDocumento = 16000
@@ -190,21 +194,7 @@ func (s *Servidor) assistenteEnviar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// O histórico vai sem a mensagem nova; documentos e tela vão no contexto.
-	var historico []ia.Mensagem
-	msgs := s.mensagensAssistente(conv)
-	if len(msgs) > maxHistoricoAssistente {
-		msgs = msgs[len(msgs)-maxHistoricoAssistente:]
-	}
-	for _, m := range msgs {
-		if m.Texto == "" {
-			continue
-		}
-		papel := "user"
-		if m.Autor == "tars" {
-			papel = "assistant"
-		}
-		historico = append(historico, ia.Mensagem{"role": papel, "content": m.Texto})
-	}
+	resumo, historico := s.janelaConversa(conv)
 	_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), "dono", texto)
 	ctxTela := s.contextoTela(r.FormValue("rota"), r.FormValue("item"))
 	for i, id := range ids {
@@ -212,7 +202,7 @@ func (s *Servidor) assistenteEnviar(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancelar := context.WithTimeout(r.Context(), 180*time.Second)
 	defer cancelar()
-	plano, err := s.agente.Conversar(ctx, historico, texto, strings.TrimPrefix(ctxTela, "; "))
+	plano, err := s.agente.Conversar(ctx, resumo, historico, texto, strings.TrimPrefix(ctxTela, "; "))
 	if err != nil {
 		_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto) VALUES (?,?,?,?)`, conv, dados.Agora(), "tars", "Não consegui responder: "+err.Error()+".")
 		s.fragmentoAssistente(w, "")
@@ -222,6 +212,95 @@ func (s *Servidor) assistenteEnviar(w http.ResponseWriter, r *http.Request) {
 	_ = s.db.QueryRow(`SELECT COALESCE(resposta,'') FROM plano WHERE id = ?`, plano).Scan(&resposta)
 	_, _ = s.db.Exec(`INSERT INTO conversa_msg(conversa_id, em, autor, texto, plano_id) VALUES (?,?,?,?,?)`, conv, dados.Agora(), "tars", resposta, plano)
 	s.fragmentoAssistente(w, "")
+	s.resumos.Add(1)
+	go func() {
+		defer s.resumos.Done()
+		s.atualizarResumo(conv)
+	}()
+}
+
+type linhaConversa struct {
+	id  int64
+	msg ia.Mensagem
+}
+
+// linhasConversa são as mensagens com texto, na ordem.
+func (s *Servidor) linhasConversa(conv int64) []linhaConversa {
+	var out []linhaConversa
+	for _, m := range s.mensagensAssistente(conv) {
+		if strings.TrimSpace(m.Texto) == "" {
+			continue
+		}
+		papel := "user"
+		if m.Autor == "tars" {
+			papel = "assistant"
+		}
+		out = append(out, linhaConversa{m.ID, ia.Mensagem{"role": papel, "content": m.Texto}})
+	}
+	return out
+}
+
+// janelaConversa devolve o resumo rolante e as mensagens literais: as
+// últimas 6 e, se o resumo estiver atrasado, as que ele ainda não cobre
+// (até 12 no total).
+func (s *Servidor) janelaConversa(conv int64) (string, []ia.Mensagem) {
+	var resumo string
+	var ate int64
+	_ = s.db.QueryRow(`SELECT resumo, resumido_ate FROM conversa WHERE id = ?`, conv).Scan(&resumo, &ate)
+	linhas := s.linhasConversa(conv)
+	ini := len(linhas) - janelaAssistente
+	if ini < 0 {
+		ini = 0
+	}
+	for ini > 0 && linhas[ini-1].id > ate && len(linhas)-ini < maxHistoricoAssistente {
+		ini--
+	}
+	var hist []ia.Mensagem
+	for _, l := range linhas[ini:] {
+		hist = append(hist, l.msg)
+	}
+	return resumo, hist
+}
+
+// atualizarResumo dobra no resumo as mensagens que saíram da janela. Roda
+// depois da resposta; se falhar (IA desligada, teto), a próxima tentativa
+// leva o delta inteiro e, enquanto isso, a janela literal cresce até 12.
+func (s *Servidor) atualizarResumo(conv int64) {
+	if s.ia == nil || !s.ia.Ativa() {
+		return
+	}
+	if !s.muResumo.TryLock() {
+		return
+	}
+	defer s.muResumo.Unlock()
+	var resumo string
+	var ate int64
+	if s.db.QueryRow(`SELECT resumo, resumido_ate FROM conversa WHERE id = ?`, conv).Scan(&resumo, &ate) != nil {
+		return
+	}
+	linhas := s.linhasConversa(conv)
+	if len(linhas) <= janelaAssistente {
+		return
+	}
+	var saindo []ia.Mensagem
+	var ultimo int64
+	for _, l := range linhas[:len(linhas)-janelaAssistente] {
+		if l.id > ate {
+			saindo = append(saindo, l.msg)
+			ultimo = l.id
+		}
+	}
+	if len(saindo) == 0 {
+		return
+	}
+	ctx, cancelar := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancelar()
+	novo, err := s.ia.ResumirConversa(ctx, resumo, saindo)
+	if err != nil {
+		s.log.Warn("resumo da conversa", "erro", err)
+		return
+	}
+	_, _ = s.db.Exec(`UPDATE conversa SET resumo = ?, resumido_ate = ? WHERE id = ? AND resumido_ate = ?`, novo, ultimo, conv, ate)
 }
 
 // contextoTela descreve onde o dono está, para "delegue isto" funcionar.

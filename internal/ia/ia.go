@@ -121,7 +121,7 @@ func aprovado(cfg map[string]string, modelo string) bool {
 
 // Pedido é o que quem chama informa.
 type Pedido struct {
-	Finalidade string // teste, triagem, prompt, biblioteca, avaliacao, agente
+	Finalidade string // teste, triagem, prompt, biblioteca, avaliacao, agente, memoria
 	Modelo     string
 	Sistema    string
 	Usuario    string

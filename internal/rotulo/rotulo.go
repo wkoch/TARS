@@ -16,7 +16,7 @@ var nomes = map[string]string{
 	"aprovada": "aprovada", "rejeitada": "rejeitada", "feita": "feita", "falhou": "falhou",
 	// finalidade da chamada à IA
 	"triagem": "triagem", "prompt": "prompt agendado", "biblioteca": "biblioteca",
-	"agente": "pedido ao TARS", "avaliacao": "avaliação de modelos", "prazo": "prazo sugerido",
+	"agente": "pedido ao TARS", "memoria": "memória", "avaliacao": "avaliação de modelos", "prazo": "prazo sugerido",
 }
 
 // De devolve o texto da tela para um valor interno; o que não conhece volta igual.
