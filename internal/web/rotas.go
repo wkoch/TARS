@@ -108,6 +108,7 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /escolha/{id}/trocar", s.escolhaTrocar)
 	s.Mux.HandleFunc("POST /dia/adicionar", s.diaAdicionar)
 	s.Mux.HandleFunc("POST /fechamento/{id}", s.fechamentoResolver)
+	s.Mux.HandleFunc("POST /fechamento/{id}/reabrir", s.fechamentoReabrir)
 	s.Mux.HandleFunc("POST /dia/fechar", s.diaFechar)
 	s.Mux.HandleFunc("POST /config/imap", s.configImap)
 	s.Mux.HandleFunc("POST /config/imap/testar", s.configImapTestar)

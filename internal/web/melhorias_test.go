@@ -385,7 +385,7 @@ func TestDiaFechadoMostraFolhaSemAcoes(t *testing.T) {
 		t.Fatalf("fechar = %d", w.Code)
 	}
 	corpo := chama(t, s, "GET", "/", nil, false).Body.String()
-	for _, quer := range []string{"Dia fechado", "2</b> de 2 feitos", "Amanhã o bloco abre uma folha nova"} {
+	for _, quer := range []string{"Dia fechado", "2</b> de 2 feitos", "Abra o dia de manhã", "Folha de amanhã"} {
 		if !strings.Contains(corpo, quer) {
 			t.Errorf("depois de fechar devia mostrar %q", quer)
 		}

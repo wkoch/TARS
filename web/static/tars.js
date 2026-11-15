@@ -709,3 +709,43 @@ document.addEventListener("htmx:afterSettle", function (ev) {
   linhaEmFoco = null;
   if (l) l.focus();
 });
+// Fechar na folha: a linha ativa mostra os motivos (teclas 1–9); clicar outra
+// linha aberta a ativa; Esc volta à folha normal. Depois de cada escolha a
+// folha volta do servidor e o foco vai para a próxima pergunta ou para
+// "Destacar a folha".
+function ativarLinhaFech(li) {
+  document.querySelectorAll("#folha.fechando .slot.ativa").forEach(function (o) { o.classList.remove("ativa"); });
+  if (!li) return;
+  li.classList.add("ativa");
+  var b = li.querySelector(".motivo"); if (b) b.focus({ preventScroll: true });
+}
+document.addEventListener("click", function (ev) {
+  var li = ev.target.closest && ev.target.closest("#folha.fechando .slot.aberta:not(.ativa)");
+  if (!li || ev.target.closest("a,button,input,summary")) return;
+  ativarLinhaFech(li);
+});
+document.addEventListener("keydown", function (ev) {
+  var f = document.querySelector("#folha.fechando");
+  if (!f || ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector("dialog[open]")) return;
+  if (ev.target.closest && ev.target.closest("input,textarea,select")) { if (ev.key === "Escape") ev.target.blur(); return; }
+  if (/^[1-9]$/.test(ev.key)) {
+    var b = f.querySelector('.slot.ativa [data-tecla-motivo="' + ev.key + '"]');
+    if (b) { ev.preventDefault(); b.click(); }
+    return;
+  }
+  if (ev.key === "Escape") { var v = f.querySelector("[data-voltar-fech]"); if (v) { ev.preventDefault(); v.click(); } }
+});
+document.addEventListener("htmx:afterSettle", function (ev) {
+  var f = ev.detail.elt;
+  if (!f || f.id !== "folha" || !f.classList.contains("fechando")) return;
+  var alvo = f.querySelector(".slot.ativa .motivo") || f.querySelector("#destacar");
+  if (alvo) alvo.focus({ preventScroll: true });
+});
+// "Anotar" abre o campo e já põe o foco nele, para as letras não virarem atalhos.
+document.addEventListener("click", function (ev) {
+  var sum = ev.target.closest && ev.target.closest("details.anotar > summary");
+  if (!sum) return;
+  ev.preventDefault();
+  var d = sum.parentElement; d.open = true;
+  var i = d.querySelector("input"); if (i) i.focus();
+});

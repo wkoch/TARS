@@ -6,12 +6,14 @@
 </div>
 {{if .AvisoAbrir}}<div class="cartao aviso-modo"><p>{{.AvisoAbrir}}</p></div>{{end}}{{if .AvisoFechar}}<div class="cartao aviso-modo"><p>{{.AvisoFechar}}</p></div>{{end}}
 <div class="hoje-v2">
- <div class="pilha">{{template "folha" .}}</div>
+ <div class="pilha">{{if .Fechado}}{{template "folha-amanha" .}}{{else if and .AbrirFechar .Fech .Fech.Total}}{{template "folha" .Fech}}{{else}}{{template "folha" .}}{{end}}</div>
  <aside class="lado-hoje" aria-label="O que pede atenção">
   {{if .Fechado}}
   <section class="dia-fechado cartao">
-   <h2>Dia fechado</h2>
-   <p>Você fechou o dia{{if .FechadoEm}} às {{.FechadoEm}}{{end}}: <b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}linha feita{{else}}linhas feitas{{end}}. Amanhã o bloco abre uma folha nova.</p>
+   <h2>Dia fechado: {{.Folha.Semana}}, {{.Folha.Numero}}</h2>
+   <p>Você fechou o dia{{if .FechadoEm}} às {{.FechadoEm}}{{end}}: <b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}.{{with .Ficaram}} {{if eq (len .) 1}}A outra voltou{{else}}As outras {{len .}} voltaram{{end}} para a fila, cada uma com o motivo:{{end}}</p>
+   {{with .Ficaram}}<ul class="mini resumo-ficaram">{{range .}}<li><a class="t" href="/item/{{.ItemID}}" data-painel>{{.Titulo}}</a><span class="sob">{{.Motivo}}</span></li>{{end}}</ul>{{end}}
+   <p class="mudo">A chefe vê só os motivos; o que você anotou fica com você.</p>
    <div class="acoes-item"><a class="btn" href="/triagem">Olhar a Entrada</a><a class="btn leve" href="/projetos">Projetos</a></div>
   </section>
   {{else}}
@@ -33,10 +35,6 @@
   {{end}}
  </aside>
 </div>
-{{with .Fech}}{{if .Total}}<dialog class="janela" id="dlg-fechar" aria-labelledby="fech-tit"{{if $.AbrirFechar}} data-abrir-ja{{end}}>
- <div class="camada-picote"><span>{{.Folha.Numero}} de {{.Folha.MesAno}}</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
- <div class="camada-corpo" id="fech-corpo">{{template "fech-dialogo" .}}</div>
-</dialog>{{end}}{{end}}
 {{template "fim" .}}
 
 {{define "prazo-mini"}}<li><a class="t" href="/item/{{.ID}}" data-painel title="{{.Titulo}}">{{.Titulo}}</a><span class="lado-mini prazo {{.Classe}}">{{.Texto}}</span>{{if .Referencia}}<span class="sob"><span class="ref">{{.Referencia}}</span></span>{{end}}</li>{{end}}

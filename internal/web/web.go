@@ -90,7 +90,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 			}
 			return m
 		},
-		"dataHora": fmtLocal, "data": dataLegivel, "nomeCor": func(c string) string {
+		"dataHora": fmtLocal, "data": dataLegivel, "vazias": vazias, "nomeCor": func(c string) string {
 			return map[string]string{"#2a55b8": "Azul", "#22643e": "Verde", "#8f4d08": "Ocre", "#a3221b": "Vermelho", "#6d28a8": "Roxo", "#0e7482": "Petróleo"}[c]
 		},
 		"snippetBiblioteca": destacarBiblioteca,

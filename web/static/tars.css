@@ -1013,13 +1013,6 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 .legenda .l1{background:var(--tinta)}.legenda .l2{background:var(--ocre)}
 
 /* Fechar o dia em diálogo */
-.fech-lista{list-style:none;margin:0;padding:0;display:grid}
-.fech-lista li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;padding:.75rem 0;border-bottom:1px solid var(--fio);align-items:center}
-.fech-lista .t{font-weight:500;font-size:var(--fs-1)}
-.fech-lista .ok{color:var(--verde);font-size:var(--fs-0);font-weight:700}
-.fech-lista .nao{color:var(--tinta-2);font-size:var(--fs-0);font-weight:700}
-.fech-lista .motivos{grid-column:1 / -1;display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}
-.fech-lista .motivos input{flex:1 1 12rem;min-height:1.875rem}
 .fech-pe{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .fech-pe .mudo{margin-right:auto;font-size:var(--fs-1)}
 .fech-pe form{margin:0}
@@ -1186,3 +1179,41 @@ body.painel .marca{color:var(--barra-tinta)}
 @media (hover:none),(max-width:860px){.folha-teclas{display:none}}
 .email>.h-email{font-size:1.0625rem}
 .leitura-titulo-v2 h2:focus-visible{outline:2px solid var(--foco);outline-offset:4px;border-radius:2px}
+
+/* ===== Fechar na folha (sem diálogo): a folha vira o formulário ===== */
+.picote .estado{margin-left:auto;font-weight:500;opacity:.85}
+.fechando .cab{padding-block:1rem .8rem}
+.fechando .num{font-size:3.5rem}
+.fechando .slot.feito,.fechando .slot.vazia{padding-block:.4rem;min-height:0}
+.fechando .slot.feito .meta{display:none}
+.fechando .slot.feito .t{font-size:var(--fs-1)}
+.fechando .slot.ativa{background:var(--folha-2)}
+.fechando .slot.aberta:not(.ativa){cursor:pointer}
+.pergunta{grid-column:2;display:grid;gap:.5rem;margin:.55rem 0 0}
+.pergunta .q{font-size:var(--fs-0);font-weight:600;color:var(--tinta-2)}
+.slot.aberta:not(.ativa) .pergunta .q{font-weight:500;color:var(--tinta-3)}
+.slot.aberta:not(.ativa) .motivos,.slot.aberta:not(.ativa) .anotar{display:none}
+.pergunta .motivos{display:flex;flex-wrap:wrap;gap:.4rem}
+.motivo{display:inline-flex;align-items:center;gap:.4rem;min-height:2.25rem;padding:0 .75rem;border-radius:999px;border:1px solid var(--fio-forte);background:var(--folha);color:var(--tinta);font:500 var(--fs-0)/1 var(--ui);cursor:pointer}
+.motivo:hover{border-color:var(--tinta)}
+.motivo kbd{padding:.1rem .25rem;font-size:.6875rem}
+@media (hover:none){.motivo kbd{display:none}}
+.anotar{justify-self:start}
+.anotar>summary{font-size:var(--fs-0);color:var(--tinta-2);cursor:pointer;text-decoration:underline;text-underline-offset:3px;list-style:none;padding:.25rem 0}
+.anotar>summary::-webkit-details-marker{display:none}
+.anotar[open]>summary{display:none}
+.anotar input{width:min(100%,28rem)}
+.escrito{grid-column:2;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:.3rem 0 0;font-size:var(--fs-1);color:var(--tinta-2)}
+.escrito .mudar{font:500 var(--fs-0)/1 var(--ui);color:var(--tinta-2);background:none;border:0;padding:.25rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.slot.decidida .marcar{border-color:var(--tinta-3);position:relative}
+.slot.decidida .marcar::after{content:"";position:absolute;width:.6rem;height:2px;border-radius:1px;background:var(--tinta-3)}
+.acoes-fech{display:flex;gap:.5rem;margin-left:auto}
+.acoes-fech form{margin:0}
+.hoje-v2:has(.folha.fechando) .lado-hoje{opacity:.35;pointer-events:none;transition:opacity var(--t-medio)}
+@media (max-width:860px){.fechando .pe{position:sticky;bottom:0;z-index:4;background:var(--folha);border-radius:0 0 var(--r) var(--r)}}
+/* Dia fechado: por baixo fica a folha de amanhã; ao lado, os motivos */
+.folha.amanha .slot.vazia{min-height:3.1rem}
+.resumo-ficaram{margin:.5rem 0}
+.resumo-ficaram li{grid-template-columns:minmax(0,1fr)}
+.fechando .pe{flex-wrap:wrap;row-gap:.5rem}
+.fechando .pe .conta{flex:1 1 12rem}

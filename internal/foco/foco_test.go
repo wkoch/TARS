@@ -304,3 +304,36 @@ func TestFechamentoPendenteDiasEsquecidos(t *testing.T) {
 		t.Fatalf("depois de fechar vem a seguinte, veio %q", p)
 	}
 }
+
+func TestReabrirNaoFeito(t *testing.T) {
+	r, it := banco(t)
+	ids := []int64{criarAberto(t, it, "email")}
+	if err := r.AbrirDia("2026-11-11", ids); err != nil {
+		t.Fatal(err)
+	}
+	esc, _ := r.EscolhasDoDia("2026-11-11")
+	cat := int64(2)
+	if err := r.Resolver(esc[0].ID, "nao_feito", &cat, "texto"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Reabrir(esc[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	esc, _ = r.EscolhasDoDia("2026-11-11")
+	if esc[0].Resultado != "" || esc[0].CategoriaID != nil {
+		t.Fatalf("depois de reabrir: %q %v", esc[0].Resultado, esc[0].CategoriaID)
+	}
+	var estado string
+	r.db.QueryRow(`SELECT estado FROM item WHERE id = ?`, ids[0]).Scan(&estado)
+	if estado != "no_foco" {
+		t.Fatalf("item = %q, queria no_foco", estado)
+	}
+	// Depois de fechar o dia, não reabre mais.
+	r.Resolver(esc[0].ID, "nao_feito", &cat, "")
+	if err := r.FecharDia("2026-11-11"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Reabrir(esc[0].ID); err == nil {
+		t.Fatal("reabriu um dia fechado")
+	}
+}

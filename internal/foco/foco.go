@@ -451,6 +451,40 @@ func (r *Repositorio) Resolver(escolhaID int64, resultado string, categoriaID *i
 	return tx.Commit()
 }
 
+// Reabrir desfaz um "não feito" do fechamento enquanto o dia não fecha
+// ("mudar" na folha): a linha volta a esperar motivo e o item volta à folha.
+func (r *Repositorio) Reabrir(escolhaID int64) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return fmt.Errorf("reabrir: %w", err)
+	}
+	defer tx.Rollback()
+	var itemID int64
+	var data, estado string
+	err = tx.QueryRow(`SELECT e.item_id, e.data, i.estado FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.id = ? AND e.resultado = 'nao_feito'`, escolhaID).Scan(&itemID, &data, &estado)
+	if err != nil {
+		return fmt.Errorf("só dá para mudar um não feito")
+	}
+	var fechado sql.NullString
+	_ = tx.QueryRow(`SELECT fechado_em FROM dia WHERE data = ?`, data).Scan(&fechado)
+	if fechado.Valid && fechado.String != "" {
+		return fmt.Errorf("o dia já foi fechado")
+	}
+	if estado != "triado" {
+		return fmt.Errorf("o item mudou depois disso; abra o item para decidir")
+	}
+	if err := mudarTx(tx, r.db, itemID, "no_foco", "usuario", "{}"); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE escolha SET resultado = NULL, categoria_id = NULL, justificativa = '', resolvido_em = NULL WHERE id = ?`, escolhaID); err != nil {
+		return fmt.Errorf("reabrir: %w", err)
+	}
+	if err := dados.RegistrarEvento(tx, "escolha_resultado", &itemID, nil, "nao_feito", "", "usuario", `{"motivo":"mudar"}`); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (r *Repositorio) FecharDia(data string) error {
 	pend, err := r.Pendencias(data)
 	if err != nil {

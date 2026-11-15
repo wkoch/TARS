@@ -204,6 +204,27 @@ func (s *Servidor) dadosHoje(hoje string, troca int64, escolhendo bool) (map[str
 			d["TrocaTitulo"] = titulo
 		}
 	}
+	if fechado {
+		// A folha de hoje foi destacada: por baixo fica a do próximo dia útil,
+		// e ao lado o resumo com o motivo de cada linha que ficou.
+		feriados, _ := dados.CarregarFeriados(s.db)
+		d["Amanha"] = montarFolha(s.db, dados.SomarDiasUteis(hoje, 1, feriados))
+		nomes := map[int64]string{}
+		for _, c := range s.listaCategorias() {
+			nomes[c.ID] = c.Nome
+		}
+		var ficaram []resumoFech
+		for _, e := range escolhas {
+			if e.Resultado == "nao_feito" {
+				r := resumoFech{ItemID: e.ItemID, Titulo: e.Titulo}
+				if e.CategoriaID != nil {
+					r.Motivo = nomes[*e.CategoriaID]
+				}
+				ficaram = append(ficaram, r)
+			}
+		}
+		d["Ficaram"] = ficaram
+	}
 	if !fechado {
 		if f, err := s.dadosFechamento(hoje); err == nil {
 			f["CSRF"] = s.csrf
@@ -286,6 +307,16 @@ func (s *Servidor) escolhaFeito(w http.ResponseWriter, r *http.Request) {
 	rep := foco.Novo(s.db)
 	if err := rep.MarcarFeito(id); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if r.FormValue("modo") == "fech" {
+		d, err := s.dadosFechamento(hojeLocal())
+		if err != nil {
+			s.erro(w, err)
+			return
+		}
+		d["CSRF"] = s.csrf
+		s.fragmentoFolha(w, d)
 		return
 	}
 	d, err := s.dadosHoje(hojeLocal(), 0, false)
@@ -391,6 +422,11 @@ func (s *Servidor) fechamentoTela(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
+	if r.URL.Query().Get("formato") == "folha" && data == hojeLocal() {
+		d["CSRF"] = s.csrf
+		s.fragmentoFolha(w, d)
+		return
+	}
 	if total, _ := d["Total"].(int); total == 0 {
 		// Dia sem escolhas: não há o que fechar, e uma folha vazia só confunde.
 		http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -404,6 +440,20 @@ type linhaFech struct {
 	LinhaFolha
 	CategoriaNome string
 	ResolvidaNao  bool
+	Ativa         bool // a linha cuja pergunta está aberta no Fechar na folha
+}
+
+// resumoFech é uma linha que ficou, com o motivo, no resumo do dia fechado.
+type resumoFech struct {
+	ItemID         int64
+	Titulo, Motivo string
+}
+
+// motivoFech é um botão de motivo de "não feito", com a tecla 1–9.
+type motivoFech struct {
+	ID    int64
+	Nome  string
+	Tecla int
 }
 
 // dadosFechamento monta os dados da tela de fechamento.
@@ -437,10 +487,21 @@ func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
 		fech = append(fech, f)
 	}
 	pend := 0
-	for _, e := range escolhas {
+	for i, e := range escolhas {
 		if e.Resultado == "" {
+			if pend == 0 {
+				fech[i].Ativa = true
+			}
 			pend++
 		}
+	}
+	motivos := make([]motivoFech, 0, len(categorias))
+	for i, c := range categorias {
+		m := motivoFech{ID: c.ID, Nome: c.Nome}
+		if i < 9 {
+			m.Tecla = i + 1
+		}
+		motivos = append(motivos, m)
 	}
 	return map[string]any{
 		"Atrasada": data < hojeLocal(),
@@ -448,7 +509,7 @@ func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
 		"Modo": "fech", "Linhas": fech, "Feitos": feitos, "Total": len(fech),
 		"Pendentes": pend, "Justificados": justif,
 		"ResumoTexto": textoFechResumo(feitos, justif, pend),
-		"Categorias":  categorias,
+		"Categorias":  categorias, "Motivos": motivos,
 	}, nil
 }
 
@@ -506,16 +567,35 @@ func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
-	if r.FormValue("painel") == "1" {
-		// Fechar o dia em diálogo, sobre a folha de Hoje.
+	if r.FormValue("painel") == "folha" {
+		// Fechar na própria folha de Hoje.
 		d["CSRF"] = s.csrf
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := s.tpls.ExecuteTemplate(w, "fech-dialogo", d); err != nil {
-			s.erro(w, err)
-		}
+		s.fragmentoFolha(w, d)
 		return
 	}
 	s.fragmentoFechamento(w, d)
+}
+
+// fechamentoReabrir é o "mudar" de um não feito na folha que está fechando.
+func (s *Servidor) fechamentoReabrir(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "escolha inválida", http.StatusBadRequest)
+		return
+	}
+	var data string
+	_ = s.db.QueryRow(`SELECT data FROM escolha WHERE id = ?`, id).Scan(&data)
+	if err := foco.Novo(s.db).Reabrir(id); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	d, err := s.dadosFechamento(data)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	d["CSRF"] = s.csrf
+	s.fragmentoFolha(w, d)
 }
 
 // fragmentoFechamento responde a folha em modo fech mais o cartão "Como foi" (oob).

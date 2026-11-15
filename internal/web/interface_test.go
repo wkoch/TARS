@@ -461,3 +461,47 @@ func TestAcessibilidadeTeclado(t *testing.T) {
 		t.Error("na página do item, o Resumo é h2 (o título é h1)")
 	}
 }
+
+// Fechar na folha: o botão troca a folha pelo modo fechando, cada motivo
+// devolve a folha, "mudar" reabre e, fechado o dia, aparece a folha de amanhã.
+func TestFecharNaFolha(t *testing.T) {
+	s := servidorFluxo(t)
+	ids := criarItens(t, s, 2, "chamado")
+	chama(t, s, "POST", "/dia/abrir", url.Values{"id": ids}, false)
+	var es []int64
+	rows, _ := s.db.Query(`SELECT id FROM escolha ORDER BY posicao`)
+	for rows.Next() {
+		var id int64
+		rows.Scan(&id)
+		es = append(es, id)
+	}
+	rows.Close()
+	f := chama(t, s, "GET", "/fechamento?formato=folha", nil, true).Body.String()
+	if !strings.Contains(f, `class="folha`) || !strings.Contains(f, " fechando") || !strings.Contains(f, "Ficou por quê?") || !strings.Contains(f, "Faltam <b>2</b>") {
+		t.Fatalf("folha no modo fechando: %s", f)
+	}
+	var cat string
+	_ = s.db.QueryRow(`SELECT id FROM categoria_justificativa WHERE ativa = 1 ORDER BY id LIMIT 1`).Scan(&cat)
+	w := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[0]), url.Values{"resultado": {"nao_feito"}, "categoria_id": {cat}, "painel": {"folha"}}, true)
+	if b := w.Body.String(); !strings.Contains(b, "Não feito ·") || !strings.Contains(b, "/reabrir") {
+		t.Fatalf("motivo não ficou escrito na folha: %d %s", w.Code, b)
+	}
+	if b := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d/reabrir", es[0]), nil, true).Body.String(); !strings.Contains(b, "Faltam <b>2</b>") {
+		t.Fatalf("mudar não reabriu: %s", b)
+	}
+	for _, e := range es {
+		chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", e), url.Values{"resultado": {"nao_feito"}, "categoria_id": {cat}, "painel": {"folha"}}, true)
+	}
+	if w := chama(t, s, "POST", "/dia/fechar", nil, false); w.Code != 303 {
+		t.Fatalf("fechar = %d", w.Code)
+	}
+	corpo := chama(t, s, "GET", "/", nil, false).Body.String()
+	for _, quer := range []string{"Folha de amanhã", "folha-entra", "voltaram para a fila"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("dia fechado sem %q", quer)
+		}
+	}
+	if strings.Contains(corpo, `id="dlg-fechar"`) {
+		t.Error("o diálogo de fechar não existe mais")
+	}
+}
