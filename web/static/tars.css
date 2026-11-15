@@ -835,7 +835,7 @@ dialog.painel-lado::backdrop,dialog.janela::backdrop,dialog.paleta::backdrop{bac
 .painel-lado .camada-picote{border-radius:var(--r) 0 0 0}
 .janela .camada-picote{border-radius:var(--r) var(--r) 0 0}
 .camada-picote::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:6px;background:radial-gradient(circle at 3px 3px,var(--folha) 2px,transparent 2.4px) 0 0/10px 6px repeat-x}
-.camada-picote .fechar{margin-left:auto;background:transparent;border:0;color:inherit;cursor:pointer;display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:.25rem}
+.camada-picote .fechar{margin-left:auto;background:transparent;border:0;color:inherit;cursor:pointer;display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:var(--r)}
 .camada-picote .fechar:hover{background:rgb(255 255 255 / .15)}
 .camada-picote .fechar:focus-visible{outline:2px solid var(--picote-tinta);outline-offset:-2px}
 .camada-picote .ref{color:inherit;opacity:.85}

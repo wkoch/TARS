@@ -16,6 +16,8 @@ A v0.1 está pronta e validada no Windows (e-mail, notas `[TARS]`, projetos e ta
 
 **Interface v2 "Bloco"** ([spec-interface-v2.md](spec-interface-v2.md), gabarito em [prototipo-v2.html](prototipo-v2.html)): barra lateral, uma atividade por tela, painel do item, diálogos e paleta Ctrl K. Substitui a navegação da Folhinha mantendo a folha. Só `web/` e `internal/web/`, sem migração; branch próprio, depois do merge deste branch na `main`.
 
+**Delegar e o assistente** ([spec-delegacao-assistente.md](spec-delegacao-assistente.md), 15/11/2026): delegar em dois toques (tecla D) com a tela Delegados por pessoa e há quanto tempo; o assistente num painel flutuante (tecla A ou paleta) que conversa, recebe arquivos e propõe planos que o dono aprova. Migrações `0045` e `0046`.
+
 Fora da versão completa, para depois: agenda do Expresso (convites de reunião), WhatsApp.
 
 ## Caminho mais rápido
