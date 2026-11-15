@@ -41,7 +41,7 @@ func (s *Servidor) dadosTrabalho(hoje string) (map[string]any, error) {
 	}
 	return map[string]any{
 		"Folha": montarFolha(s.db, hoje), "Linhas": out, "Feitos": feitos, "Total": len(out),
-		"Todos": len(out) > 0 && resolvidas == len(out), "Titulo": "Modo trabalho",
+		"Todos": len(out) > 0 && resolvidas == len(out), "Titulo": "Só a folha",
 		"Abertas": abertas, "Livre": abertas < 6,
 	}, nil
 }

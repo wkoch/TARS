@@ -1,6 +1,6 @@
 {{template "inicio" .}}
 <a class="voltar" href="/ia/plano"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>Pedir ao TARS</a>
-<div class="cabeca"><div><h1>Plano da IA</h1><p>{{.Plano.CriadoEm}} · modelo <span class="ref">{{.Plano.Modelo}}</span> · custo US$ {{.Plano.Custo}} · {{rotulo .Plano.Estado}}</p></div></div>
+<div class="cabeca-pag"><h1>Plano da IA</h1><span class="sub">{{.Plano.CriadoEm}} · modelo <span class="ref">{{.Plano.Modelo}}</span> · custo US$ {{.Plano.Custo}} · {{rotulo .Plano.Estado}}</span></div>
 <section class="cartao"><h2>Pedido</h2><p>{{.Plano.Pedido}}</p>{{if .Plano.Resposta}}<h2>O que a IA achou</h2><p class="pre-linha">{{.Plano.Resposta}}</p>{{end}}</section>
 {{if .Plano.Acoes}}
 <form action="/ia/plano/{{.Plano.ID}}/aprovar" method="post" class="plano-acoes">

@@ -787,7 +787,7 @@ body:has(.bib-overlay[open]){overflow:hidden}
 .busca-falsa{display:flex;align-items:center;gap:.5rem;min-height:2.25rem;padding:0 .6rem;border:1px solid var(--fio-forte);border-radius:var(--r);background:var(--folha);color:var(--tinta-2);font-size:var(--fs-1);text-decoration:none}
 .busca-falsa:hover{border-color:var(--tinta-3);color:var(--tinta)}
 .busca-falsa kbd{margin-left:auto}
-kbd{white-space:nowrap;font:500 .75rem/1 var(--mono);padding:.2rem .35rem;border:1px solid var(--fio-forte);border-bottom-width:2px;border-radius:.25rem;color:var(--tinta-2);background:var(--folha)}
+kbd{white-space:nowrap;font:500 .75rem/1 var(--mono);padding:.2rem .35rem;border:1px solid var(--fio-forte);border-bottom-width:2px;border-radius:var(--r);color:var(--tinta-2);background:var(--folha)}
 .grupo{display:grid;gap:1px;margin-top:.6rem}
 .grupo-tit{font-size:.75rem;font-weight:600;color:var(--tinta-2);padding:.2rem .55rem}
 .lat-item{display:flex;align-items:center;gap:.65rem;min-height:2.1rem;padding:0 .55rem;border-radius:var(--r-peq);text-decoration:none;color:var(--tinta-2);font:500 var(--fs-1)/1.2 var(--ui);white-space:nowrap;cursor:pointer;border:0;background:transparent;width:100%;text-align:left}
@@ -1229,3 +1229,22 @@ body.painel .marca{color:var(--barra-tinta)}
 .grupo-prazo{font-size:var(--fs-0);font-weight:600;color:var(--tinta-2);display:flex;align-items:center;gap:.4rem;margin:.35rem 0 0}
 .n-hoje{display:inline-grid;place-items:center;min-width:1.375rem;height:1.25rem;padding:0 .35rem;border-radius:999px;background:var(--vermelho-suave);color:var(--vermelho);font-variant-numeric:tabular-nums}
 .ate-amanha{margin-top:.75rem;font-weight:600}
+/* Só a folha: a própria folha, maior, e nada mais */
+body.modo-trabalho main{max-width:46rem}
+.folha-grande .cab{grid-template-columns:auto 1fr auto}
+.folha-grande .sair-trab{grid-row:1;grid-column:3;align-self:start}
+.folha-grande .trab-lista{background:transparent;box-shadow:none;border-radius:0;overflow:visible}
+.folha-grande .trab-item{display:grid;grid-template-columns:2.75rem 1fr;gap:.25rem .75rem;padding:1.1rem 1.5rem 1.1rem 1rem}
+.folha-grande .trab-item .marcar{width:2.1rem;height:2.1rem;margin:0}
+.folha-grande .trab-item .t{font-size:var(--fs-3);font-weight:600;line-height:1.3}
+.folha-grande .trab-item.feito .t{font-size:var(--fs-2)}
+.folha-grande .pe{flex-wrap:wrap}
+@media (max-width:860px){.folha-grande .trab-item .t{font-size:var(--fs-2)}.folha-grande .sair-trab{grid-column:1 / -1;grid-row:auto;justify-self:start;margin-top:.5rem}}
+/* Um só marcador de dobra: o chevron da dobra do item vale também para as seções da Biblioteca */
+.bib-secao>summary{list-style:none;display:flex;align-items:center;gap:.5rem}
+.bib-secao>summary::-webkit-details-marker{display:none}
+.bib-secao>summary::before{content:"";width:.45rem;height:.45rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform var(--t-rapido);flex:none}
+.bib-secao[open]>summary::before{transform:rotate(45deg)}
+/* Biblioteca: bolinha da tag separada do nome; data numa linha só */
+.selo>.cor:first-child{margin-right:.35rem}
+td.nowrap{white-space:nowrap}

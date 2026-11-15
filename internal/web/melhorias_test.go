@@ -51,7 +51,7 @@ func TestModoTrabalhoMostraSoAsLinhasDoDia(t *testing.T) {
 			t.Errorf("o modo trabalho não devia mostrar %q", fora)
 		}
 	}
-	if !strings.Contains(corpo, "Sair do modo trabalho") || !strings.Contains(corpo, "0</b> de 3") {
+	if !strings.Contains(corpo, "Voltar para Hoje") || !strings.Contains(corpo, "0</b> de 3") {
 		t.Errorf("faltou a saída ou o progresso")
 	}
 

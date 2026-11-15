@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Benchmark de modelos</h1><p>Mede cada modelo aprovado em {{.Casos}} casos de triagem <b>inventados</b> e nas correções que você registrou (quando houver), com a resposta certa escrita à mão. Você escolhe; o TARS nunca troca de modelo sozinho.</p></div><a class="btn leve" href="/ia">Uso e custo</a></div>
+<div class="cabeca-pag"><h1>Benchmark de modelos</h1><span class="sub">Mede cada modelo aprovado em {{.Casos}} casos de triagem <b>inventados</b> e nas correções que você registrou (quando houver), com a resposta certa escrita à mão. Você escolhe; o TARS nunca troca de modelo sozinho.</span><div class="direita"><a class="btn leve" href="/ia">Uso e custo</a></div></div>
 {{if .Estado.Rodando}}<div class="cartao"><p><b>Rodando…</b> {{.Estado.Progresso}}. Esta página se atualiza sozinha.</p></div>{{end}}
 {{if .Estado.Erro}}<p class="status erro" role="alert">{{.Estado.Erro}}</p>{{end}}
 {{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Guarde a chave e ligue a IA em Configuração → IA. O benchmark usa a chave e respeita os tetos.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>

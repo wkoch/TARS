@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Lixeira</h1></div></div>
+<div class="cabeca-pag"><h1>Lixeira</h1></div>
 <section class="cartao">
  {{if .Res.Movidos}}<h2>{{.Res.Movidos}} {{if eq .Res.Movidos 1}}mensagem movida{{else}}mensagens movidas{{end}} para “{{.Res.Destino}}”</h2><p class="mudo">{{.Res.Itens}} {{if eq .Res.Itens 1}}item saiu{{else}}itens saíram{{end}} da fila. Nada foi apagado.</p>{{else}}<h2>Nada foi movido</h2>{{end}}
  {{if .Res.Ignorados}}<p class="mudo">{{.Res.Ignorados}} ignorados (já estavam na lixeira ou não são e-mails da caixa).</p>{{end}}

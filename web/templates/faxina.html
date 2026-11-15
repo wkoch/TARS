@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Faxina</h1><p>Lotes para resolver de uma vez no sistema de origem. O TARS só prepara a lista; quem age é você.</p></div></div>
+<div class="cabeca-pag"><h1>Faxina</h1><span class="sub">Lotes para resolver de uma vez no sistema de origem. O TARS só prepara a lista; quem age é você.</span></div>
 {{range .Lotes}}
 <article class="cartao lote" id="lote-{{.ID}}">
  <header class="lote-cab"><h2>{{.Titulo}}</h2><span class="selo">{{.Contagem}} {{if eq .Contagem 1}}item{{else}}itens{{end}}</span>{{if .Antigo}}<span class="mudo">mais antigo: {{data .Antigo}}</span>{{end}}</header>

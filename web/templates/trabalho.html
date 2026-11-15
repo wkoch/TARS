@@ -2,24 +2,24 @@
 <section class="trabalho" id="trabalho">{{template "trabalho-lista" .}}</section>
 {{template "fim-simples" .}}
 {{define "trabalho-lista"}}
-<header class="trab-cab">
- <div><p class="mudo">{{.Folha.Semana}}, {{.Folha.Numero}} de {{.Folha.MesAno}}</p><h1>Hoje, só isto</h1></div>
- <a class="btn leve" href="/">Sair do modo trabalho</a>
-</header>
-<div class="trab-prog"><meter min="0" max="{{.Total}}" value="{{.Feitos}}"></meter><span><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}</span></div>
-<ol class="trab-lista">
-{{range .Linhas}}
-<li class="trab-item{{if .Feito}} feito{{end}}" id="trab-{{.EscolhaID}}">
- <button class="marcar" type="button" aria-pressed="{{.Feito}}" {{if .Feito}}disabled{{end}} aria-label="{{if .Feito}}Feito{{else}}Marcar como feito{{end}}: {{.Titulo}}" hx-post="/trabalho/{{.EscolhaID}}/feito" hx-target="#trabalho" hx-swap="innerHTML"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
- <div class="trab-corpo">
-  <span class="t"><span class="txt">{{.Titulo}}</span></span>
-  <div class="meta"><span class="tipo">{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}{{if .Sistema}}<a href="{{.Sistema}}" target="_blank" rel="noopener">Abrir no sistema</a>{{end}}</div>
-  {{if and .ProntoQuando (not .Feito)}}<div class="meta">Pronto quando: {{.ProntoQuando}}</div>{{end}}
- </div>
-</li>
-{{else}}
-<li class="vazio"><strong>Nenhuma linha hoje</strong>Abra o dia para escolher o que entra aqui.</li>
-{{end}}
-</ol>
-{{if .Todos}}<div class="trab-fim"><p><strong>Este foco está resolvido.</strong> Puxe mais da fila ou feche o dia.</p><div class="acoes-item"><a class="btn" href="/">Puxar mais da fila</a><a class="btn tinta" href="/fechamento">Fechar o dia</a></div></div>{{end}}
+<article class="folha folha-grande{{if .Folha.Vermelha}} vermelha{{end}}" aria-labelledby="trab-tit">
+ <h1 class="sr" id="trab-tit">Só a folha: {{.Folha.Semana}}, {{.Folha.Numero}} de {{.Folha.MesAno}}</h1>
+ <div class="picote" aria-hidden="true">{{.Folha.MesAno}}<span class="estado">Só a folha</span></div>
+ <header class="cab"><span class="num">{{.Folha.Numero}}</span><span class="semana">{{.Folha.Semana}}</span><a class="btn leve sair-trab" href="/">Voltar para Hoje</a></header>
+ <ol class="linhas trab-lista">
+ {{range .Linhas}}
+ <li class="slot trab-item{{if .Feito}} feito{{end}}" id="trab-{{.EscolhaID}}">
+  <button class="marcar" type="button" aria-pressed="{{.Feito}}" {{if .Feito}}disabled{{end}} aria-label="{{if .Feito}}Feito{{else}}Marcar como feito{{end}}: {{.Titulo}}" hx-post="/trabalho/{{.EscolhaID}}/feito" hx-target="#trabalho" hx-swap="innerHTML"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
+  <div class="trab-corpo">
+   <span class="t"><span class="txt">{{.Titulo}}</span></span>
+   <div class="meta"><span class="tipo">{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}{{if .Sistema}}<a href="{{.Sistema}}" target="_blank" rel="noopener">Abrir no sistema</a>{{end}}</div>
+   {{if and .ProntoQuando (not .Feito)}}<div class="meta">Pronto quando: {{.ProntoQuando}}</div>{{end}}
+  </div>
+ </li>
+ {{else}}
+ <li class="slot vazia"><span class="marcar" aria-hidden="true"></span><span class="t">Nenhuma linha hoje. Abra o dia para escolher o que entra aqui.</span></li>
+ {{end}}
+ </ol>
+ <footer class="pe"><span class="conta"><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}</span>{{if .Todos}}<span class="acoes-fech"><a class="btn" href="/">Puxar mais da fila</a><a class="btn tinta" href="/?fechar=1">Fechar o dia</a></span>{{end}}</footer>
+</article>
 {{end}}
