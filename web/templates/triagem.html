@@ -1,101 +1,41 @@
 {{template "inicio" .}}
-<div class="cabeca">
- <div><h1>Triagem</h1><p>Leia um item por vez e decida seu destino. Ao resolver, o próximo abre aqui.</p></div>
-</div>
-<details class="ajuda">
- <summary>Para que serve a Triagem?</summary>
- <div class="ajuda-corpo">
-  <p>Tudo o que chega (e-mails, protocolos, chamados, assinaturas, notas e itens que você cria) cai em <b>Novos</b>. A Triagem é onde você olha essa entrada e decide o destino de cada coisa, sem sair daqui:</p>
-  <ul>
-   <li><b>Novos</b>: chegaram e você ainda não viu. O botão <b>Triar</b> quer dizer “vi, é real, entra na fila”. Ele só muda o estado dentro do TARS.</li>
-   <li><b>Fila</b>: o que está triado, na ordem do score (prazo, solicitante, tempo parado e tipo). De lá você escolhe o que vai para o dia, na tela Hoje.</li>
-   <li><b>Aguardando</b>: depende de outra pessoa; você marca de quem e até quando checar.</li>
-   <li><b>Encalhados</b>: parados além do limite; hora de resolver ou descartar.</li>
-   <li><b>Saíram</b>: sumiram da lista do sistema de origem (provavelmente resolvidos lá). Concluir tira da sua fila.</li>
-  </ul>
-  <p>Só a Triagem mostra tudo. O dia de trabalho usa só os 6 que você escolher.</p>
+<div class="cabeca-pag">
+ <h1>Entrada</h1><span class="sub">Decida um por vez. O próximo abre sozinho.</span>
+ <div class="direita" id="triagem-totais">
+  {{if and .Itens (eq .Aba "novos")}}<form action="/itens/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="triado"><input type="hidden" name="volta" value="{{.VoltaURL}}">{{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}<button class="btn peq" type="submit">Triar estes {{len .Itens}}</button></form>{{end}}
+  {{if and .Itens (eq .Aba "sairam")}}<a class="btn peq leve" href="/faxina">Abrir a Faxina</a><form action="/itens/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="concluido"><input type="hidden" name="volta" value="{{.VoltaURL}}">{{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}<button class="btn peq" type="submit">Concluir estes {{len .Itens}}</button></form>{{end}}
+  {{template "filtros-pop" .}}
  </div>
-</details>
-<div class="abas" id="abas" role="tablist">{{template "abas-triagem" .}}</div>
-<details class="tri-ferramentas" open>
-<summary>Filtros{{if .Filtrando}} · ativos{{end}}</summary>
-<div class="filtros">
- <div class="seg" role="group" aria-label="De quem">
-  <a href="/triagem?aba={{.Aba}}&amp;dono=todos" {{if eq .Dono "todos"}}aria-current="true"{{end}}>Todos</a>
-  <a href="/triagem?aba={{.Aba}}&amp;dono=meus" {{if eq .Dono "meus"}}aria-current="true"{{end}}>Meus</a>
-  <a href="/triagem?aba={{.Aba}}&amp;dono=setor" {{if eq .Dono "setor"}}aria-current="true"{{end}}>Do setor</a>
- </div>
- <form class="filtro-busca" action="/triagem" method="get" role="search">
-  <input type="hidden" name="aba" value="{{.Aba}}"><input type="hidden" name="dono" value="{{.Dono}}">
-  <label class="sr" for="f-tipo">Tipo</label>
-  <select id="f-tipo" name="tipo"><option value="">Todos os tipos</option>{{range .Tipos}}<option value="{{.Chave}}" {{if .Ativo}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
-  <label class="sr" for="f-proj">Projeto</label>
-  <select id="f-proj" name="projeto"><option value="">Todos os projetos</option><option value="sem" {{if eq .Projeto "sem"}}selected{{end}}>Sem projeto</option>{{range .Projetos}}<option value="{{.ID}}" {{if eq $.Projeto (printf "%d" .ID)}}selected{{end}}>{{.Nome}}</option>{{end}}</select>
-  <label class="sr" for="f-q">Buscar</label>
-  <input id="f-q" name="q" value="{{.Busca}}" placeholder="Buscar título, número ou pessoa" maxlength="80">
-  <button class="btn" type="submit">Filtrar</button>
-  {{if .Filtrando}}<a class="btn leve" href="/triagem?aba={{.Aba}}&amp;dono={{.Dono}}">Limpar</a>{{end}}
- </form>
 </div>
-</details>
-<div class="filtros" id="triagem-totais"><span class="mudo">{{.Resumo}}</span>
-{{if and .Itens (eq .Aba "novos")}}
- <form action="/itens/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-  <input type="hidden" name="estado" value="triado"><input type="hidden" name="volta" value="{{.VoltaURL}}">
-  {{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
-  <button class="btn" type="submit">Triar estes {{len .Itens}}</button>
- </form>
-{{end}}
-{{if and .Itens (eq .Aba "sairam")}}
- <form action="/itens/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-  <input type="hidden" name="estado" value="concluido"><input type="hidden" name="volta" value="{{.VoltaURL}}">
-  {{range .Itens}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
-  <button class="btn" type="submit">Concluir estes {{len .Itens}}</button>
- </form>
-{{end}}
+<div class="barra-ferr">
+ <nav class="seg-v2" id="abas" aria-label="O que mostrar">{{template "abas-triagem" .}}</nav>
+ {{if .Resumo}}<span class="mudo direita">{{.Resumo}}</span>{{end}}
 </div>
-<details class="tri-ferramentas tri-lote" id="triagem-lote" open{{if not .Itens}} hidden{{end}}>
-<summary>Ações dos marcados</summary>
-<form class="lote-proj" id="f-lote" action="/itens/projeto" method="post">
- <input type="hidden" name="volta" value="{{.VoltaURL}}">
+<div class="entrada" id="entrada">
+ <ul class="lista" id="lista-tri" aria-label="Itens">{{template "tri-pagina" .}}</ul>
+ <section class="leitura" id="leitura" aria-label="Leitura do item" aria-live="polite"{{if .PrimeiraRevisao}} data-item-id="{{.PrimeiroID}}"{{end}}>{{if .PrimeiraRevisao}}{{template "tri-revisao" .PrimeiraRevisao}}{{else}}<div class="leitura-vazia"><strong>{{if .Itens}}Escolha um item na lista{{else}}{{vazioTitulo .Aba}}{{end}}</strong><span>{{if .Itens}}Ele abre aqui para você decidir.{{else}}{{vazioTexto .Aba}}{{end}}</span></div>{{end}}</section>
+</div>
+{{if .Itens}}<form class="lote-v2" id="f-lote" action="/itens/projeto" method="post" aria-label="Ações dos marcados">
+ <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="volta" value="{{.VoltaURL}}">
+ <span class="conta-lote" aria-live="polite"></span>
+ {{if eq .Aba "novos"}}<button class="btn peq" type="submit" formaction="/itens/estado" name="estado" value="triado">Pôr na fila</button>{{end}}
  <label class="sr" for="lote-p">Projeto para os itens marcados</label>
- <span class="mudo">Marcados vão para</span>
  <select id="lote-p" name="projeto_id">{{range .Projetos}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}<option value="">(tirar do projeto)</option></select>
- <button class="btn" type="submit">Aplicar aos marcados</button>
- {{if .LixeiraAtiva}}<button class="btn leve" type="submit" formaction="/triagem/lixeira/confirmar" data-mover-lixeira disabled>Mover para a lixeira</button>{{end}}
-</form>
-</details>
-<ul class="lista" id="lista-tri">{{template "tri-pagina" .}}</ul>
-<div class="gaveta">
- <form class="cartao" action="/nota" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-  <h2>Colar nota</h2>
-  <label class="campo"><span class="sr">Texto da nota</span><textarea name="texto" placeholder="Cole ou digite. Vira um item novo na triagem."></textarea></label>
-  <div class="form-linha"><button class="btn tinta" type="submit">Guardar nota</button></div>
- </form>
- <form class="cartao" action="/item/novo" method="post">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <h2>Novo item</h2>
-  <div class="form-linha">
-   <select name="tipo" aria-label="Tipo"><option value="reuniao">reunião</option><option value="assinatura">assinatura</option><option value="chamado">chamado</option><option value="protocolo">protocolo</option></select>
-   <input name="titulo" placeholder="Título" required aria-label="Título">
-  </div>
-  <div class="form-linha"><button class="btn tinta" type="submit">Criar item</button></div>
- </form>
-</div>
+ <button class="btn peq" type="submit">Ligar ao projeto</button>
+ {{if .LixeiraAtiva}}<button class="btn peq" type="submit" formaction="/triagem/lixeira/confirmar" data-mover-lixeira disabled>Mover para a lixeira</button>{{end}}
+</form>{{end}}
 {{template "fim" .}}
-{{define "abas"}}{{range .Abas}}<a role="tab" aria-selected="{{.Ativa}}" href="/triagem?aba={{.Chave}}&amp;dono={{.Dono}}">{{.Rotulo}}<span class="n">{{.Contagem}}</span></a>{{end}}{{end}}
+{{define "abas"}}{{range .Abas}}{{if or (ne .Chave "fila") .Ativa}}<a {{if .Ativa}}aria-current="page" {{end}}href="/triagem?aba={{.Chave}}&amp;dono={{.Dono}}">{{if eq .Chave "sairam"}}Saíram da fonte{{else}}{{.Rotulo}}{{end}}<span class="n">{{.Contagem}}</span></a>{{end}}{{end}}{{end}}
 {{define "abas-triagem"}}{{template "abas" .}}<a href="/triagem/lixeira">Lixeira proposta<span class="n">{{.LixeiraN}}</span></a>{{end}}
 {{define "tri-linhas"}}{{range .Itens}}
-<li class="item tri-item" data-item-id="{{.ID}}">
+<li class="item tri-item" data-item-id="{{.ID}}"{{if and $.PrimeiroID (eq .ID $.PrimeiroID) $.PrimeiraRevisao}} data-lendo{{end}}>
  <div class="tri-opcoes"><label class="sel"><input type="checkbox" name="id" value="{{.ID}}" form="f-lote" aria-label="Marcar {{.Titulo}}"></label>{{template "menu-proj" (menuDe . $.Projetos)}}<span class="score">{{score .Score}}</span></div>
  <details class="tri-revisao" name="triagem-revisao" {{if and $.PrimeiroID (eq .ID $.PrimeiroID)}}open{{end}}>
  <summary>
   <div class="tri-cabeca"><span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span><span class="tri-titulo">{{.Titulo}}</span><svg class="ic tri-seta" aria-hidden="true"><use href="/static/icones.svg#desce"/></svg>
   <div class="tri-meta"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .DoSetor}}<span class="selo">setor</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}{{if .AguardandoQuem}}<span>Aguardando {{.AguardandoQuem}}</span>{{end}}{{with .Sug}}{{if .Descartavel}}<span class="selo">IA: parece descartável</span>{{end}}{{end}}</div></div>
  </summary>
- <div class="tri-preview" data-revisao-src="/triagem/{{.ID}}/revisao" {{if and $.PrimeiroID (eq .ID $.PrimeiroID) $.PrimeiraRevisao}}data-carregada="true"{{end}}>
- {{if and $.PrimeiroID (eq .ID $.PrimeiroID) $.PrimeiraRevisao}}{{template "tri-revisao" $.PrimeiraRevisao}}{{else}}<p class="mudo">Abra para ler o resumo e decidir.</p>{{end}}
- </div>
+ <div class="tri-preview" data-revisao-src="/triagem/{{.ID}}/revisao"></div>
  </details>
 </li>
 {{else}}
@@ -104,7 +44,7 @@
 {{define "tri-pagina"}}{{template "tri-linhas" .}}{{template "tri-mais" .}}{{end}}
 {{define "tri-mais"}}{{if gt .Restam 0}}<li class="mais"><button class="btn" type="button" hx-get="{{.MaisURL}}" hx-target="closest li" hx-swap="outerHTML">Mostrar mais {{.Proximo}}</button><span class="mudo">restam {{.Restam}}</span></li>{{end}}{{end}}
 {{define "ia-sug"}}{{with .Sug}}{{if or .PodeProjeto .PodePrazo .AcaoNome .Descartavel}}<div class="ia-sug">
- {{if .PodePrazo}}<span class="selo">Prazo {{.Prazo}} · <q>{{.PrazoTrecho}}</q></span><button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/prazo">Aceitar prazo</button>{{end}}
+ {{if .PodePrazo}}<span class="selo">Prazo {{data .Prazo}} · <q>{{.PrazoTrecho}}</q></span><button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/prazo">Aceitar prazo</button>{{end}}
  {{if .PodeProjeto}}<span class="ia-txt">IA sugere o projeto <b>{{.ProjetoNome}}</b></span>
  <button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Aceitar</button>
  <button class="btn peq leve" type="button" hx-post="/item/{{.ItemID}}/sugestao/projeto" hx-vals='{"decisao":"ignorar"}' hx-target="closest .ia-sug" hx-swap="outerHTML">Ignorar</button>{{end}}

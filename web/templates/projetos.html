@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Projetos</h1><p>Cada projeto é um bloco de tarefas. A próxima de cada um aparece na capa.</p></div></div>
+<div class="cabeca-pag"><h1>Projetos</h1><span class="sub">Cada projeto é um bloco de tarefas; a próxima aparece na capa.</span></div>
 <div class="capas">
 {{range .Projetos}}
  <a class="capa{{if ne .Estado "ativo"}} quieta{{end}}" href="/projetos/{{.ID}}">

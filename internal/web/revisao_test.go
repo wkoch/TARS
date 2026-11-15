@@ -90,7 +90,7 @@ func TestPrazoCitadoNaTriagemSoMudaAposAceite(t *testing.T) {
 	if _, err := s.db.Exec(`INSERT INTO sugestao(item_id,criada_em,modelo,prazo,prazo_trecho) VALUES (?,?,'modelo-de-teste','2026-11-20','até sexta-feira')`, ids[0], dados.Agora()); err != nil {
 		t.Fatal(err)
 	}
-	w := chama(t, s, "GET", "/triagem", nil, false)
+	w := chama(t, s, "GET", "/triagem?aba=fila", nil, false)
 	if !strings.Contains(w.Body.String(), "Aceitar prazo") || !strings.Contains(w.Body.String(), "até sexta-feira") {
 		t.Fatal("prazo e citação ausentes da triagem")
 	}

@@ -16,7 +16,7 @@
  {{if .Capturas}}
  <div class="rolagem"><table class="pn-tabela">
   <thead><tr><th scope="col">Fonte</th><th scope="col">Lista</th><th scope="col">Quando</th><th scope="col" class="num-c">Linhas</th><th scope="col">Estado</th></tr></thead>
-  <tbody>{{range .Capturas}}<tr><th scope="row">{{.Fonte}}</th><td>{{.Lista}}</td><td class="ref">{{.Quando}}</td><td class="num-c">{{.Linhas}}</td><td>{{if .Erro}}<span class="selo alerta">erro: {{.Erro}}</span>{{else if .Divergente}}<span class="selo aviso">divergente</span>{{else if .Completa}}completa{{else}}<span class="selo">parcial</span>{{end}}</td></tr>{{end}}</tbody>
+  <tbody>{{range .Capturas}}<tr><th scope="row">{{.Fonte}}</th><td>{{.Lista}}</td><td>{{data .Quando}}</td><td class="num-c">{{.Linhas}}</td><td>{{if .Erro}}<span class="selo alerta">erro: {{.Erro}}</span>{{else if .Divergente}}<span class="selo aviso">divergente</span>{{else if .Completa}}completa{{else}}<span class="selo">parcial</span>{{end}}</td></tr>{{end}}</tbody>
  </table></div>
  {{else}}<p class="mudo">Nenhuma captura registrada. Instale a extensão (Configuração → Fontes e extensão) e abra o eProtocolo ou o Workflow.</p>{{end}}
 </section>

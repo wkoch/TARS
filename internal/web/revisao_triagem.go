@@ -105,15 +105,18 @@ func (s *Servidor) dadosRevisaoTriagem(id int64, volta string) (map[string]any, 
 			acoes = append(acoes, a)
 		}
 		d["AcoesEmail"] = acoes
-	} else {
-		var acoes []acaoEstado
-		for _, a := range acoesEstado(it.Estado) {
-			if a.Estado != "aguardando" {
-				acoes = append(acoes, a)
-			}
-		}
-		d["AcoesEstado"] = acoes
 	}
+	var estados []acaoEstado
+	for _, a := range acoesEstado(it.Estado) {
+		if a.Estado != "aguardando" {
+			estados = append(estados, a)
+		}
+	}
+	d["AcoesEstado"] = estados
+	d["TipoNome"] = nomeTipoItem(it.Tipo)
+	d["PodePorNoDia"] = itens.Aberto(it.Estado) && it.Estado != "no_foco"
+	feriados, _ := dados.CarregarFeriados(s.db)
+	d["PrazoTexto"], d["PrazoClasse"] = prazoFolha(it.Prazo, dados.Hoje(), feriados)
 	return d, nil
 }
 func (s *Servidor) triagemRevisao(w http.ResponseWriter, r *http.Request) {

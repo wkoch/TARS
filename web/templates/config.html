@@ -37,7 +37,7 @@
 </section>
 <section class="cartao" id="lixeira-imap">
  <h2>Lixeira e organização do Expresso</h2>
- <p class="mudo">Na Triagem, Arquivar marca como lido e move para o arquivo; Apagar move para a Lixeira recuperável; Spam move para a pasta de spam. Cada ação depende do seu clique. O servidor precisa oferecer MOVE.</p>
+ <p class="mudo">Na Entrada, Arquivar marca como lido e move para o arquivo; Apagar move para a Lixeira recuperável; Spam move para a pasta de spam. Cada ação depende do seu clique. O servidor precisa oferecer MOVE.</p>
  <form hx-post="/config/imap/lixeira/testar" hx-target="find .status" hx-swap="outerHTML">
   <div class="form-linha"><button class="btn" type="submit">Testar a lixeira (não move nada)</button><span class="status" role="status">{{if .Cfg.imap_lixeira_testada_em}}Testada com sucesso antes.{{end}}</span></div>
  </form>
@@ -50,7 +50,7 @@
 </section>
 <section class="cartao">
  <h2>Notas por e-mail</h2>
- <p class="mudo">Um e-mail seu com o marcador no assunto vira uma nota na Triagem.</p>
+ <p class="mudo">Um e-mail seu com o marcador no assunto vira uma nota na Entrada.</p>
  <form hx-post="/config/notas" hx-target="find .status" hx-swap="outerHTML">
   <div class="grade-campos">
    <label class="campo">Seu endereço (informativo)<input name="remetente" value="{{.Cfg.notas_remetente}}" size="30" type="email"></label>
@@ -61,7 +61,7 @@
 </section>
 <section class="cartao">
  <h2>E-mails para ignorar</h2>
- <p class="mudo">E-mails que casam com um filtro não entram na Triagem.</p>
+ <p class="mudo">E-mails que casam com um filtro não entram na Entrada.</p>
  {{template "cfg-filtros" .}}
 </section>
 {{end}}
@@ -148,7 +148,7 @@
 </section>
 <section class="cartao">
  <h2>Últimas capturas</h2>
- {{if .Capturas}}<ul class="rolagem plano">{{range .Capturas}}<li>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{.Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</li>{{end}}</ul>{{else}}<p class="mudo">Nenhuma captura ainda. Abra o eProtocolo ou o Workflow com a extensão instalada.</p>{{end}}
+ {{if .Capturas}}<ul class="rolagem plano">{{range .Capturas}}<li>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{data .Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</li>{{end}}</ul>{{else}}<p class="mudo">Nenhuma captura ainda. Abra o eProtocolo ou o Workflow com a extensão instalada.</p>{{end}}
 </section>
 {{end}}
 
@@ -198,7 +198,7 @@
   <div class="form-linha"><button class="btn tinta" type="submit">Trocar senha</button><span class="status" role="status"></span></div>
  </form>
 </section>
-<section class="cartao" id="painel">
+<section class="cartao" id="painel-chefe">
  <h2>Painel de desempenho (para a chefe)</h2>
  <p class="mudo">Uma página só de leitura, <b>aberta na rede sem senha</b>, com números de projetos, tarefas, atrasos e foco do dia. Nunca mostra e-mails, solicitantes nem o texto das justificativas.</p>
  <p>Estado: <b>{{.PainelEstado}}</b></p>
@@ -291,7 +291,7 @@
 
 {{define "cfg-feriados"}}
 <div id="feriados-lista">
- <ul class="plano rolagem">{{range .Feriados}}<li><span><span class="ref">{{.Data}}</span> · {{.Nome}}</span><button class="btn peq leve" type="button" hx-post="/config/feriados" hx-vals='{"acao":"remover","data":"{{.Data}}"}' hx-target="#feriados-lista" hx-swap="outerHTML" aria-label="Remover {{.Nome}}">Remover</button></li>{{else}}<li class="mudo">Nenhum feriado.</li>{{end}}</ul>
+ <ul class="plano rolagem">{{range .Feriados}}<li><span><span class="ref">{{data .Data}}</span> · {{.Nome}}</span><button class="btn peq leve" type="button" hx-post="/config/feriados" hx-vals='{"acao":"remover","data":"{{.Data}}"}' hx-target="#feriados-lista" hx-swap="outerHTML" aria-label="Remover {{.Nome}}">Remover</button></li>{{else}}<li class="mudo">Nenhum feriado.</li>{{end}}</ul>
  <form hx-post="/config/feriados" hx-target="#feriados-lista" hx-swap="outerHTML">
   <div class="form-linha"><input type="hidden" name="acao" value="adicionar">
   <input type="date" name="data" required aria-label="Data">

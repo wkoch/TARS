@@ -1,5 +1,6 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>Pedir ao TARS</h1><p>Você descreve o que quer; a IA olha seus dados e monta um <b>plano de ações</b>. Nada muda até você revisar e aprovar.</p></div><a class="btn leve" href="/ia">Uso e custo</a></div>
+<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "planos"}}</div>
+<div class="cabeca"><div><h2>Pedir ao TARS</h2><p>Você descreve o que quer; a IA olha seus dados e monta um <b>plano de ações</b>. Nada muda até você revisar e aprovar.</p></div></div>
 {{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Ligue em Configuração → IA e escolha o modelo forte.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>
 {{else if not .ModeloForte}}<section class="vazio-pagina"><h2>Falta o modelo forte</h2><p class="mudo">Planos usam um modelo que sabe pedir ferramentas. Escolha-o em Configuração → IA.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>
 {{else}}
@@ -20,6 +21,6 @@
 <section class="cartao">
  <h2>Planos recentes</h2>
  {{if .Planos}}<table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Pedido</th><th scope="col" class="num-c">Ações</th><th scope="col">Estado</th></tr></thead>
- <tbody>{{range .Planos}}<tr><td class="ref">{{.Quando}}</td><th scope="row"><a href="/ia/plano/{{.ID}}">{{.Pedido}}</a></th><td class="num-c">{{.Acoes}}</td><td>{{.Estado}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhum plano ainda.</p>{{end}}
+ <tbody>{{range .Planos}}<tr><td>{{data .Quando}}</td><th scope="row"><a href="/ia/plano/{{.ID}}">{{.Pedido}}</a></th><td class="num-c">{{.Acoes}}</td><td>{{.Estado}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhum plano ainda.</p>{{end}}
 </section>
 {{template "fim" .}}

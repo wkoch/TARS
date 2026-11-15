@@ -1,16 +1,11 @@
 {{define "fila-linhas"}}
-{{range .Fila}}
-<li class="item"><div class="in"><div class="linha fila-item">
-<span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span>
-<span class="t"><a href="/item/{{.ID}}">{{.Titulo}}</a></span>
-<div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
-<div class="porque">{{.PorqueTexto}}</div>
-<div class="lado"><span class="score">{{score .Score}}</span>
+{{range $i, $l := .Fila}}{{if or $.Troca (lt $i 3)}}
+<li class="fila-item"><a class="t" href="/item/{{.ID}}" data-painel title="{{.Titulo}}">{{.Titulo}}</a>
 {{if $.Troca}}
 <form hx-post="/escolha/{{$.Troca}}/trocar" hx-target="body" hx-push-url="/"><input type="hidden" name="item_id" value="{{.ID}}"><button class="btn peq tinta" type="submit">Trocar por este</button></form>
 {{else}}
-<form hx-post="/dia/adicionar" hx-target="#folha" hx-swap="outerHTML transition:true"><input type="hidden" name="item_id" value="{{.ID}}"><button class="btn peq" type="submit" {{if not $.Livre}}disabled title="A folha está cheia"{{end}}><svg class="ic"><use href="/static/icones.svg#mais"/></svg>Pôr no dia</button></form>
+<form hx-post="/dia/adicionar" hx-target="#folha" hx-swap="outerHTML transition:true"><input type="hidden" name="item_id" value="{{.ID}}"><button class="btn peq" type="submit" {{if not $.Livre}}disabled title="A folha está cheia"{{end}}>Pôr no dia</button></form>
 {{end}}
-</div></div></div></li>
-{{end}}
+<span class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{else}}<span>{{.PorqueTexto}}</span>{{end}}</span></li>
+{{end}}{{else}}<li class="vazio-mini">Fila vazia. Tudo o que chegou já está na folha ou resolvido.</li>{{end}}
 {{end}}

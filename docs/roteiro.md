@@ -14,6 +14,8 @@ A v0.1 está pronta e validada no Windows (e-mail, notas `[TARS]`, projetos e ta
 
 **Interface "Folhinha"** ([spec-interface.md](spec-interface.md), gabarito em [prototipo-interface.html](prototipo-interface.html)): troca o visual de todas as telas sem mudar regra de produto. Não usa migração nem pacote novo; mexe em `web/` e `internal/web/`. Pode entrar a qualquer momento depois da v0.2, num branch próprio; se correr junto com v0.3–v0.5, a versão que entrar depois usa a moldura e os componentes novos nas suas telas.
 
+**Interface v2 "Bloco"** ([spec-interface-v2.md](spec-interface-v2.md), gabarito em [prototipo-v2.html](prototipo-v2.html)): barra lateral, uma atividade por tela, painel do item, diálogos e paleta Ctrl K. Substitui a navegação da Folhinha mantendo a folha. Só `web/` e `internal/web/`, sem migração; branch próprio, depois do merge deste branch na `main`.
+
 Fora da versão completa, para depois: agenda do Expresso (convites de reunião), WhatsApp.
 
 ## Caminho mais rápido
