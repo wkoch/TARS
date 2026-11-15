@@ -70,6 +70,31 @@
  <div class="painel-corpo" id="painel-corpo"><div class="camada-picote"><span>Item</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div></div>
 </dialog>
 
+<dialog class="janela atalhos" id="dlg-atalhos" aria-labelledby="atalhos-tit">
+ <div class="camada-picote"><span id="atalhos-tit">Atalhos do teclado</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
+ <div class="camada-corpo">
+  <section><h2>Em qualquer tela</h2><dl>
+   <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Buscar ou ir para</dd></div>
+   <div><dt><kbd>N</kbd></dt><dd>Novo item, nota ou tarefa</dd></div>
+   <div><dt><kbd>[</kbd></dt><dd>Recolher ou abrir a barra lateral</dd></div>
+   <div><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Desfazer, enquanto o aviso mostra Desfazer</dd></div>
+   <div><dt><kbd>?</kbd></dt><dd>Esta lista</dd></div>
+  </dl></section>
+  <section><h2>Hoje</h2><dl>
+   <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Linha seguinte e anterior da folha</dd></div>
+   <div><dt><kbd>X</kbd></dt><dd>Marcar a linha como feita</dd></div>
+   <div><dt><kbd>.</kbd></dt><dd>Ações da linha</dd></div>
+   <div><dt><kbd>F</kbd></dt><dd>Só a folha</dd></div>
+   <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Fechando o dia: escolher o motivo</dd></div>
+  </dl></section>
+  <section><h2>Entrada</h2><dl>
+   <div><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Próximo e anterior</dd></div>
+   <div><dt><kbd>T</kbd></dt><dd>Pôr na fila</dd></div>
+   <div><dt><kbd>E</kbd></dt><dd>Arquivar o e-mail, quando as ações de e-mail estão ligadas</dd></div>
+   <div><dt><kbd>X</kbd></dt><dd>Marcar para o lote</dd></div>
+  </dl></section>
+ </div>
+</dialog>
 <dialog class="janela" id="dlg-novo" aria-labelledby="novo-tit">
  <div class="camada-picote"><span id="novo-tit">Novo</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
  <div class="camada-corpo novo">
@@ -130,6 +155,7 @@
  <span class="tit">Tema</span>
  <button type="button" data-tema="claro">Claro</button><button type="button" data-tema="escuro">Escuro</button><button type="button" data-tema="">Seguir o sistema</button>
  <hr>
+ <button type="button" data-abre="dlg-atalhos" aria-keyshortcuts="?"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#lista"/></svg>Atalhos do teclado <kbd>?</kbd></button>
  <form action="/sair" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sair"/></svg>Sair</button></form>
 </div></div>
 <div class="aviso-toast" id="aviso" role="status" aria-live="polite"></div>

@@ -1248,3 +1248,14 @@ body.modo-trabalho main{max-width:46rem}
 /* Biblioteca: bolinha da tag separada do nome; data numa linha só */
 .selo>.cor:first-child{margin-right:.35rem}
 td.nowrap{white-space:nowrap}
+/* Lista de atalhos (tecla ?) */
+.janela.atalhos .camada-corpo{display:grid;gap:1.25rem}
+.janela.atalhos h2{font-size:var(--fs-1);margin-bottom:.4rem}
+.janela.atalhos dl{margin:0;display:grid;gap:.15rem}
+.janela.atalhos dl>div{display:grid;grid-template-columns:7.5rem 1fr;gap:.75rem;align-items:baseline;padding:.3rem 0;border-bottom:1px solid var(--fio)}
+.janela.atalhos dl>div:last-child{border-bottom:0}
+.janela.atalhos dt{white-space:nowrap}
+.janela.atalhos dd{margin:0;font-size:var(--fs-1);color:var(--tinta-2)}
+.menu kbd{margin-left:auto}
+[popover]{overflow:auto}
+.grafico svg{max-width:none}

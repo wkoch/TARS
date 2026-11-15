@@ -30,5 +30,5 @@
  {{end}}
  {{if .AbrirSistema}}<div class="tri-rodape"><a class="btn peq leve" href="{{.AbrirSistema}}" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Abrir no sistema</a></div>{{end}}
 </div>
-<div class="ajuda-teclas" aria-label="Atalhos"><span><kbd>J</kbd><kbd>K</kbd> próximo e anterior</span><span><kbd>T</kbd> pôr na fila</span><span><kbd>E</kbd> arquivar</span><span><kbd>X</kbd> marcar</span></div>
+<div class="ajuda-teclas" aria-label="Atalhos"><span><kbd>J</kbd><kbd>K</kbd> próximo e anterior</span><span><kbd>T</kbd> pôr na fila</span>{{if .AcoesEmail}}<span><kbd>E</kbd> arquivar</span>{{end}}<span><kbd>X</kbd> marcar</span></div>
 {{end}}

@@ -305,6 +305,9 @@ document.addEventListener('htmx:afterRequest', function (ev) {
 function garantirRevisaoTriagem(focar) {
   var lista = document.getElementById('lista-tri');
   if (!lista) return;
+  // Na Entrada com leitura ao lado, o item lido é o marcado; um swap qualquer
+  // (as abas atualizadas depois de uma ação) não pode voltar ao primeiro.
+  if (document.getElementById('leitura') && lista.querySelector('.tri-item[data-lendo]')) return;
   var aberta = lista.querySelector('.tri-revisao[open]');
   if (!aberta) { aberta = lista.querySelector('.tri-revisao'); if (aberta) aberta.open = true; }
   if (aberta) {
@@ -341,7 +344,7 @@ async function atualizarTriagem(indice, manterID) {
   if (resposta.redirected && new URL(resposta.url).pathname === '/entrar') { location.assign('/entrar'); return; }
   if (!resposta.ok) throw new Error('A ação terminou, mas não foi possível atualizar a lista. Atualize a página.');
   var documento = new DOMParser().parseFromString(await resposta.text(), 'text/html');
-  for (var id of ['lista-tri', 'abas', 'triagem-totais']) {
+  for (var id of ['lista-tri', 'abas', 'triagem-totais', 'tri-resumo']) {
     var antigo = document.getElementById(id), novo = documento.getElementById(id);
     if (antigo && novo) { antigo.replaceWith(novo); if (window.htmx) htmx.process(novo); }
   }
@@ -583,7 +586,15 @@ document.addEventListener("toggle", function (ev) {
   if (!p.matches || !p.matches("[popover]") || ev.newState !== "open" || !invocador) return;
   var r = invocador.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
   var x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6;
-  if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  var abaixo = innerHeight - r.bottom - 14, acima = r.top - 14;
+  p.style.removeProperty("max-height");
+  // Nunca por cima do botão que abriu: abaixo se couber, acima se couber,
+  // senão do lado com mais espaço e com rolagem própria.
+  if (h > abaixo) {
+    if (h <= acima) y = r.top - h - 6;
+    else if (acima > abaixo) { y = 8; p.style.setProperty("max-height", acima + "px"); }
+    else p.style.setProperty("max-height", abaixo + "px");
+  }
   p.style.setProperty("inset", "auto");
   p.style.setProperty("left", x + "px"); p.style.setProperty("top", y + "px");
 }, true);
@@ -664,6 +675,7 @@ document.addEventListener("keydown", function (ev) {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
   if (document.querySelector("dialog[open]")) return;
+  if (ev.key === "?") { ev.preventDefault(); abrirCamada("dlg-atalhos"); return; }
   if (ev.key === "[" && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); return; }
   var alvo = document.querySelector('[data-tecla="' + ev.key.toLowerCase() + '"]');
   if (alvo && alvo.offsetParent !== null && !alvo.disabled) { ev.preventDefault(); alvo.click(); }

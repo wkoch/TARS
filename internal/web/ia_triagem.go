@@ -58,7 +58,7 @@ func sugestoesDe(db *sql.DB, ids []int64) map[int64]*sugVisao {
 	for i, id := range ids {
 		args[i] = id
 	}
-	rows, err := db.Query(`SELECT g.item_id, g.projeto_id, COALESCE(p.nome,''), g.acao, g.descartavel, g.urgencia, g.tem_prazo, g.projeto_estado, g.estado, i.projeto_id, g.prazo, g.prazo_trecho, g.resumo, g.urgencia_motivo, g.prazo_estado
+	rows, err := db.Query(`SELECT g.item_id, g.projeto_id, COALESCE(p.nome,''), g.acao, g.descartavel, g.urgencia, g.tem_prazo, g.projeto_estado, g.estado, i.projeto_id, g.prazo, g.prazo_trecho, g.resumo, g.urgencia_motivo, g.prazo_estado, i.estado
 		FROM sugestao g JOIN item i ON i.id = g.item_id LEFT JOIN projeto p ON p.id = g.projeto_id
 		WHERE g.item_id IN (`+marcas+`)`, args...)
 	if err != nil {
@@ -68,9 +68,9 @@ func sugestoesDe(db *sql.DB, ids []int64) map[int64]*sugVisao {
 	for rows.Next() {
 		var v sugVisao
 		var pid, ipid *int64
-		var acao, pest, prazoEstado string
+		var acao, pest, prazoEstado, itemEstado string
 		var desc, urg, prazo float64
-		if rows.Scan(&v.ItemID, &pid, &v.ProjetoNome, &acao, &desc, &urg, &prazo, &pest, &v.Estado, &ipid, &v.Prazo, &v.PrazoTrecho, &v.Resumo, &v.UrgenciaMotivo, &prazoEstado) != nil {
+		if rows.Scan(&v.ItemID, &pid, &v.ProjetoNome, &acao, &desc, &urg, &prazo, &pest, &v.Estado, &ipid, &v.Prazo, &v.PrazoTrecho, &v.Resumo, &v.UrgenciaMotivo, &prazoEstado, &itemEstado) != nil {
 			continue
 		}
 		v.Ignorada = v.Estado == "ignorada"
@@ -85,7 +85,7 @@ func sugestoesDe(db *sql.DB, ids []int64) map[int64]*sugVisao {
 		v.Descartavel = desc >= 0.8
 		v.Urgencia = nivelUrgenciaTexto(urg)
 		v.TemPrazo = prazo >= 0.7
-		v.PodePrazo = v.Prazo != "" && prazoEstado == ""
+		v.PodePrazo = v.Prazo != "" && prazoEstado == "" && itens.Aberto(itemEstado)
 		x := v
 		out[v.ItemID] = &x
 	}

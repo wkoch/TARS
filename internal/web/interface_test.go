@@ -505,3 +505,12 @@ func TestFecharNaFolha(t *testing.T) {
 		t.Error("o diálogo de fechar não existe mais")
 	}
 }
+
+// A tecla ? abre a lista de atalhos, que existe em toda tela com moldura.
+func TestListaDeAtalhos(t *testing.T) {
+	s := servidorFluxo(t)
+	corpo := chama(t, s, "GET", "/projetos", nil, false).Body.String()
+	if !strings.Contains(corpo, `id="dlg-atalhos"`) || !strings.Contains(corpo, `data-abre="dlg-atalhos"`) {
+		t.Fatal("faltou a lista de atalhos ou o caminho para ela no menu da conta")
+	}
+}

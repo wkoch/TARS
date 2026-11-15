@@ -30,6 +30,9 @@ func (s *Servidor) dadosLateral(d map[string]any) {
 				}
 			}
 			d["ContHoje"] = itoa(feitos) + "/" + itoa(len(escolhas))
+			if rep.DiaFechado(hoje) {
+				d["ContHoje"] = "fechado"
+			}
 		}
 	}
 	_, fila, _, _ := itens.Novo(s.db).ContarAbas()

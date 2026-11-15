@@ -11,7 +11,7 @@
 </div>
 <div class="barra-ferr">
  <nav class="seg-v2" id="abas" aria-label="O que mostrar">{{template "abas-triagem" .}}</nav>
- {{if .Resumo}}<span class="mudo direita">{{.Resumo}}</span>{{end}}
+ <span class="mudo direita" id="tri-resumo">{{.Resumo}}</span>
 </div>
 <div class="entrada" id="entrada">
  <ul class="lista" id="lista-tri" aria-label="Itens">{{template "tri-pagina" .}}</ul>
