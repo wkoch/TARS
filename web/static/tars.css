@@ -1383,3 +1383,9 @@ dialog.assistente.soltando{outline:2px dashed var(--foco);outline-offset:-6px}
 .ficha-antiga form .btn{width:auto}
 .delegar-sug{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;font-size:var(--fs-0)}
 .delegar-sug:empty{display:none}
+.diario .pn-cartoes{margin:.5rem 0;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))}
+.diario h2,.bench-mem h2{font-size:var(--fs-2);margin:0 0 .5rem}
+.diario-mudou{max-width:72ch}
+.bench-mem{display:grid;gap:.6rem;margin-top:1rem}
+.bench-mem p{margin:0}
+.lista-simples{margin:0;padding-left:1.1rem;display:grid;gap:.3rem}

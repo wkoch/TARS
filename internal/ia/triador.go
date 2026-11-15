@@ -223,7 +223,8 @@ func GravarSugestao(db *sql.DB, itemID int64, s *SugestaoIA) error {
 		itemID, dados.Agora(), s.Modelo, s.Urgencia, s.UrgenciaConf, s.Acao, s.AcaoConf, proj, s.ProjetoConf, s.Descartavel, s.TemPrazo); err != nil {
 		return fmt.Errorf("gravar sugestão: %w", err)
 	}
-	if _, err := tx.Exec(`UPDATE sugestao SET contexto=?,prazo=?,prazo_trecho=?,resumo=?,urgencia_motivo=?,prazo_estado='' WHERE item_id=?`, s.Contexto, s.Prazo, s.PrazoTrecho, s.Resumo, s.UrgenciaMotivo, itemID); err != nil {
+	if _, err := tx.Exec(`UPDATE sugestao SET contexto=?,prazo=?,prazo_trecho=?,resumo=?,urgencia_motivo=?,prazo_estado='',projeto_bruto=?,projeto_prob=?,projeto_cabe=? WHERE item_id=?`,
+		s.Contexto, s.Prazo, s.PrazoTrecho, s.Resumo, s.UrgenciaMotivo, s.ProjetoBruto, s.ProjetoProb, s.ProjetoCabe, itemID); err != nil {
 		return err
 	}
 	if err := itens.RecalcularTx(tx, itemID); err != nil {

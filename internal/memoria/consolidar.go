@@ -60,6 +60,7 @@ func (m *Motor) Iniciar(ctx context.Context) <-chan struct{} {
 				m.log.Warn("extrair lembranças", "erro", err)
 			}
 			m.Diario(ctx, agora)
+			m.Semanal(ctx, agora)
 			select {
 			case <-ctx.Done():
 				return

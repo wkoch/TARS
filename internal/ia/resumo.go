@@ -25,11 +25,28 @@ pedidos em aberto, decisões, nomes, números de item, projeto ou documento cita
 Não invente nada, não cumprimente, não use listas nem títulos. Responda só com o resumo.`
 
 // ModeloMemoria é o modelo das tarefas de memória: ia.modelo_memoria, se
-// aprovado; senão o modelo de texto aprovado mais barato; senão o forte.
+// aprovado; senão o mais barato que passou no benchmark de memória (80% dos
+// casos); senão o modelo de texto aprovado mais barato; senão o forte.
 func (c *Cliente) ModeloMemoria(ctx context.Context) string {
 	cfg := c.cfg()
 	if m := cfg["ia.modelo_memoria"]; m != "" && aprovado(cfg, m) {
 		return m
+	}
+	if rows, err := c.db.Query(`SELECT modelo FROM memoria_benchmark WHERE rodada = (SELECT MAX(rodada) FROM memoria_benchmark)
+		AND acertos * 5 >= casos * 4 ORDER BY custo_usd, modelo`); err == nil {
+		var passou []string
+		for rows.Next() {
+			var m string
+			if rows.Scan(&m) == nil {
+				passou = append(passou, m)
+			}
+		}
+		rows.Close()
+		for _, m := range passou {
+			if aprovado(cfg, m) {
+				return m
+			}
+		}
 	}
 	ctxP, cancelar := context.WithTimeout(ctx, 5*time.Second)
 	defer cancelar()

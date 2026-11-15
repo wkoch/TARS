@@ -232,7 +232,7 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
 - **Projetos** (feita na etapa 4). As fichas, com as versões e um "voltar a esta", e o mapa.
 - **Pessoas** (feita na etapa 5). As fichas de pessoa.
 - **Hábitos.** Os ativos (com a evidência e o efeito), os propostos, os pausados e os recusados, com os botões pausar, desfazer e reativar.
-- **Diário.** O que o TARS aprendeu e mudou na semana, o custo da memória e as métricas da seção 9.
+- **Diário** (feita na etapa 6). O que o TARS aprendeu e mudou na semana, o custo da memória e as métricas da seção 9.
 - **Interruptor geral.** "Pausar memória e aprendizado". O dono não precisa tocar nele; existe para a confiança.
 
 ## 9. Como saber se está melhorando (métricas semanais)
@@ -311,6 +311,16 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - **Ferramenta e tela.** A ferramenta é `ficha_pessoa`; a aba é IA → Memória → Pessoas.
    - **Ficou para depois:** a classificação do tipo de tarefa pelo Jev (seção 16), porque a contagem por tipo, projeto e palavras já cobre o caso. Ela volta quando a etapa 6 medir o acerto com a chave real.
 6. **Revisão semanal, Diário e métricas,** com o benchmark do modelo de memória e as perguntas do Jev (seção 16), medidas com a chave real.
+   - **Feito em 15/11/2026** (migração `0051`, `internal/memoria/semana.go` e `benchmark.go`). O trabalho semanal roda no laço da memória, uma vez a cada 7 dias:
+     - revisão das lembranças: até 30 pares parecidos, classificados numa só chamada ao Jev; sem o Jev, só as idênticas se juntam;
+     - os limiares aprendidos;
+     - a foto do Diário, em `diario_semana`.
+   - **Limiares aprendidos.** A triagem passou a guardar a resposta bruta do Jev (`sugestao.projeto_bruto`, `projeto_prob`, `projeto_cabe`). São aprendidas duas perguntas com resposta certa conhecida:
+     - `ia.projeto_cabe_min`, pelo projeto que o item acabou tendo;
+     - `ia.descartavel_min`, pelo destino que o dono deu ao e-mail, registrado nos hábitos. A Lixeira proposta passou a usar esse limiar; antes era 0,8 fixo.
+   - **Regras do ajuste.** São precisas 30 decisões no mínimo. O limiar move no máximo 0,1 por semana e fica entre 0,5 e 0,95. Exceção: o limiar do projeto, medido em 0,4 em 14/11, pode ficar onde está, mas só sobe. Cada ajuste fica em `jev_limiar` e num evento.
+   - **Benchmark de memória.** São 5 casos inventados, com a resposta certa escrita à mão: extração, extração sem nada durável, contradição, ficha e e-mail. Só roda quando o dono pede, na aba Diário, e para em US$ 0,30 por rodada. Sem `ia.modelo_memoria` escolhido, vale o mais barato que acertou 80% ou mais.
+   - **Ainda não medido:** nada desta etapa rodou com a chave real.
 7. **Jev no resto do app**: triagem personalizada, roteador do assistente e reordenação da Biblioteca.
 8. **Aceite.** Uma semana de uso real: medir tokens por chamada e aceite das propostas e ajustar os tetos.
 

@@ -1,9 +1,14 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
+
+	"tars/internal/dados"
+	"tars/internal/ia"
 
 	"tars/internal/memoria"
 )
@@ -16,6 +21,9 @@ func (s *Servidor) memoriaTela(w http.ResponseWriter, r *http.Request) {
 		return
 	case "projetos":
 		s.fichasTela(w, r)
+		return
+	case "diario":
+		s.diarioTela(w, r)
 		return
 	case "pessoas":
 		ps, err := memoria.Pessoas(s.db)
@@ -258,4 +266,69 @@ func (s *Servidor) delegarSugestoes(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = s.tpls.ExecuteTemplate(w, "delegar-sugestoes", memoria.SugerirDelegacao(s.db, id))
+}
+
+type limiarVisao struct {
+	Pergunta, Em             string
+	Anterior, Limiar, Acerto float64
+	N                        int
+}
+
+// diarioTela é a aba Diário: a semana corrente ao vivo, as fotos das
+// semanas anteriores, os ajustes de limiar e o benchmark de memória.
+func (s *Servidor) diarioTela(w http.ResponseWriter, r *http.Request) {
+	agora := time.Now()
+	atual := memoria.CalcularMetricas(s.db, agora.AddDate(0, 0, -7), agora)
+	var limiares []limiarVisao
+	if rows, err := s.db.Query(`SELECT pergunta, anterior, limiar, acerto, n, atualizado_em FROM jev_limiar ORDER BY id DESC LIMIT 10`); err == nil {
+		for rows.Next() {
+			var l limiarVisao
+			if rows.Scan(&l.Pergunta, &l.Anterior, &l.Limiar, &l.Acerto, &l.N, &l.Em) == nil {
+				limiares = append(limiares, l)
+			}
+		}
+		rows.Close()
+	}
+	rodando, feito, total, erroB := s.benchMem.Ler()
+	cfg, _ := dados.ObterConfig(s.db)
+	modelo := ""
+	if s.ia != nil && s.ia.Ativa() {
+		ctx, cancelar := context.WithTimeout(r.Context(), 3*time.Second)
+		modelo = s.ia.ModeloMemoria(ctx)
+		cancelar()
+	}
+	s.render(w, "memoria.html", base{Titulo: "Memória"}, map[string]any{
+		"Aba": "diario", "Atual": atual, "Semanas": memoria.Semanas(s.db, 8), "Limiares": limiares,
+		"Bench": memoria.UltimoBenchmark(s.db), "BenchRodando": rodando, "BenchFeito": feito, "BenchTotal": total, "BenchErro": erroB,
+		"ModeloMemoria": modelo, "ModeloFixo": cfg["ia.modelo_memoria"], "IALigada": s.ia != nil && s.ia.Ativa(),
+		"Pausada": memoria.Pausada(s.db), "EmUso": emUso(s),
+	})
+}
+
+// memoriaBenchmark mede os modelos de texto aprovados nos casos de memória.
+// Custa dinheiro, por isso só roda quando o dono pede.
+func (s *Servidor) memoriaBenchmark(w http.ResponseWriter, r *http.Request) {
+	if rodando, _, _, _ := s.benchMem.Ler(); rodando {
+		http.Redirect(w, r, "/memoria?aba=diario", http.StatusSeeOther)
+		return
+	}
+	cfg, _ := dados.ObterConfig(s.db)
+	var modelos []string
+	for _, m := range ia.Aprovados(cfg) {
+		if !strings.Contains(m, "typesafe") {
+			modelos = append(modelos, m)
+		}
+	}
+	if len(modelos) == 0 {
+		http.Error(w, "nenhum modelo de texto aprovado", http.StatusBadRequest)
+		return
+	}
+	go func() {
+		ctx, cancelar := context.WithTimeout(context.Background(), 20*time.Minute)
+		defer cancelar()
+		if err := memoria.RodarBenchmark(ctx, s.db, s.ia, modelos, &s.benchMem); err != nil {
+			s.log.Error("benchmark de memória", "erro", err)
+		}
+	}()
+	http.Redirect(w, r, "/memoria?aba=diario", http.StatusSeeOther)
 }

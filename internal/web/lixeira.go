@@ -61,6 +61,7 @@ func (s *Servidor) candidatosLixeira() []linhaLixeira {
 		todas = append(todas, l)
 	}
 	rows.Close()
+	limiar := memoria.LimiarDescartavel(s.db)
 	porHabito := map[int64]string{}
 	for _, h := range memoria.Lixeira(s.db) {
 		porHabito[h.ItemID] = h.Motivo
@@ -70,7 +71,7 @@ func (s *Servidor) candidatosLixeira() []linhaLixeira {
 		if m, ok := porHabito[l.ItemID]; ok {
 			l.Motivo = m
 			habito = append(habito, l)
-		} else if desc[l.ItemID] >= 0.8 && len(ia) < 200 {
+		} else if desc[l.ItemID] >= limiar && len(ia) < 200 {
 			l.Motivo = "IA: " + strconv.Itoa(int(desc[l.ItemID]*100+0.5)) + "% de chance de ser descartável"
 			ia = append(ia, l)
 		}
@@ -79,13 +80,14 @@ func (s *Servidor) candidatosLixeira() []linhaLixeira {
 }
 
 func contaLixeira(db *sql.DB) int {
+	limiar := memoria.LimiarDescartavel(db)
 	var n int
 	_ = db.QueryRow(`SELECT COUNT(*) FROM item i JOIN sugestao g ON g.item_id = i.id
-		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando') AND g.estado <> 'ignorada' AND g.descartavel >= 0.8
-		AND EXISTS (SELECT 1 FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)`).Scan(&n)
+		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando') AND g.estado <> 'ignorada' AND g.descartavel >= ?
+		AND EXISTS (SELECT 1 FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)`, limiar).Scan(&n)
 	for _, h := range memoria.Lixeira(db) {
 		var ia int
-		_ = db.QueryRow(`SELECT COUNT(*) FROM sugestao WHERE item_id = ? AND estado <> 'ignorada' AND descartavel >= 0.8`, h.ItemID).Scan(&ia)
+		_ = db.QueryRow(`SELECT COUNT(*) FROM sugestao WHERE item_id = ? AND estado <> 'ignorada' AND descartavel >= ?`, h.ItemID, limiar).Scan(&ia)
 		if ia == 0 {
 			n++
 		}

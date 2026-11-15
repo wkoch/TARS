@@ -33,6 +33,7 @@ type EntradaTriagem struct {
 type SugestaoIA struct {
 	AcaoBruta, ProjetoBruto                              string
 	AcaoProb, ProjetoProb                                float64
+	ProjetoCabe                                          float64 // Noul companheiro, antes do limiar
 	Urgencia, UrgenciaConf                               float64 // 0 a 1
 	Acao                                                 string  // "" = sem opinião
 	AcaoConf                                             float64
@@ -199,6 +200,9 @@ func (c *Cliente) triar(ctx context.Context, finalidade, modelo string, e Entrad
 		if comp := r.Respostas["acao_cabe"]; comp.Noul != nil && *comp.Noul >= acaoCabe && probEscolhida(a) >= acaoProb {
 			s.Acao, s.AcaoConf = a.Choice, probEscolhida(a)
 		}
+	}
+	if comp := r.Respostas["projeto_cabe"]; comp.Noul != nil {
+		s.ProjetoCabe = *comp.Noul
 	}
 	if p := r.Respostas["projeto"]; p.Choice != "" {
 		if comp := r.Respostas["projeto_cabe"]; comp.Noul != nil && *comp.Noul >= projCabe && probEscolhida(p) >= projProb {
