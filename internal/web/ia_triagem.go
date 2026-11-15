@@ -174,7 +174,8 @@ func (s *Servidor) itemSugestaoPedir(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) IniciarIA(ctx context.Context) func() {
 	triagem := s.triador.Iniciar(ctx)
 	prompts := s.prompts.Iniciar(ctx)
-	return func() { <-triagem; <-prompts }
+	mem := s.mem.Iniciar(ctx)
+	return func() { <-triagem; <-prompts; <-mem }
 }
 
 var _ = dados.Hoje

@@ -1,7 +1,31 @@
 {{template "inicio" .}}
 <div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "memoria"}}</div>
-<p class="mudo intro-pag">O que o TARS aprendeu observando você. Ele conta o que você faz, propõe uma vez e só aplica o que você aprovar. Nada disto usa a IA nem sai do seu PC.</p>
-{{if .Pausada}}<div class="cartao aviso-modo"><p>Memória e aprendizado pausados: o TARS não observa nem aplica hábitos.</p></div>{{end}}
+<p class="mudo intro-pag">O que o TARS aprendeu e lembra de você. Ele grava, resume e arquiva sozinho; hábitos só valem depois que você aprova. Tudo aqui fica no seu PC.</p>
+{{if .Pausada}}<div class="cartao aviso-modo"><p>Memória e aprendizado pausados: o TARS não observa, não guarda lembranças nem aplica hábitos.</p></div>{{end}}
+<nav class="seg-v2 seg-memoria" aria-label="Partes da memória"><a href="/memoria" {{if eq .Aba "habitos"}}aria-current="page"{{end}}>Hábitos</a><a href="/memoria?aba=lembrancas" {{if eq .Aba "lembrancas"}}aria-current="page"{{end}}>Lembranças{{if .EmUso}} <span class="n">{{.EmUso}}</span>{{end}}</a></nav>
+{{if eq .Aba "lembrancas"}}
+<form class="lembr-busca" method="get" action="/memoria" role="search"><input type="hidden" name="aba" value="lembrancas">
+ <input type="search" name="q" value="{{.Q}}" placeholder="Procurar nas lembranças" aria-label="Procurar nas lembranças">
+ <select name="faixa" aria-label="Quais lembranças"><option value="">Em uso</option><option value="quente" {{if eq .Faixa "quente"}}selected{{end}}>Só as quentes</option><option value="arquivada" {{if eq .Faixa "arquivada"}}selected{{end}}>Arquivadas{{with .Contagem}} ({{index . "arquivada"}}){{end}}</option><option value="substituida" {{if eq .Faixa "substituida"}}selected{{end}}>Substituídas</option></select>
+ {{if gt (len .Escopos) 1}}<select name="escopo" aria-label="Escopo"><option value="">Todos os escopos</option>{{range .Escopos}}<option value="{{.Valor}}" {{if eq .Valor $.Escopo}}selected{{end}}>{{.Texto}}</option>{{end}}</select>{{end}}
+ <button class="btn" type="submit">Procurar</button>
+</form>
+<p class="mudo lembr-ajuda">As quentes vão sempre para a IA; as mornas entram quando têm a ver com o pedido. Sem uso por 180 dias, a lembrança é arquivada, nunca apagada.</p>
+<section class="habitos" aria-label="Lembranças">
+{{range .Lembrancas}}<article class="habito lembr estado-{{.Estado}}" id="lembranca-{{.ID}}">
+ <div class="habito-txt">
+  <p class="habito-frase">{{.Texto}}</p>
+  <p class="mudo lembr-meta"><span class="chip habito faixa-{{.Estado}}">{{.Faixa}}</span> <span>{{rotulo .Tipo}} · {{.EscopoTxt}} · {{if .OrigemLink}}<a href="{{.OrigemLink}}">{{.Origem}}</a>{{else}}{{.Origem}}{{end}}{{if .Usos}} · {{pl .Usos "uso" "usos"}}{{end}}</span></p>
+  {{if ne .Estado "substituida"}}<details class="lembr-editar"><summary>Editar</summary><form method="post" action="/memoria/lembranca/{{.ID}}/editar"><input type="hidden" name="csrf" value="{{$.CSRF}}"><textarea name="texto" maxlength="200" rows="2" aria-label="Texto da lembrança">{{.Texto}}</textarea><div class="form-linha"><button class="btn peq tinta" type="submit">Salvar</button></div></form></details>{{end}}
+ </div>
+ <div class="habito-acoes">
+  {{if eq .Estado "arquivada"}}<form method="post" action="/memoria/lembranca/{{.ID}}/reativar"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq" type="submit">Voltar a usar</button></form>{{else if ne .Estado "substituida"}}<form method="post" action="/memoria/lembranca/{{.ID}}/arquivar"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq" type="submit">Arquivar</button></form>{{end}}
+  <button class="btn peq leve" type="button" popovertarget="pop-apagar-{{.ID}}">Apagar</button>
+  <div popover id="pop-apagar-{{.ID}}"><form class="pop-form" method="post" action="/memoria/lembranca/{{.ID}}/apagar"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="confirmar" value="1"><p>Apagar de verdade? Não tem volta. Para só tirar de uso, arquive.</p><div class="form-linha"><button class="btn tinta" type="submit">Apagar</button><button class="btn leve" type="button" popovertarget="pop-apagar-{{.ID}}" popovertargetaction="hide">Cancelar</button></div></form></div>
+ </div>
+</article>{{else}}<p class="mudo vazio-habitos">{{if .Q}}Nenhuma lembrança com essas palavras.{{else if .Faixa}}Nada nesta faixa.{{else}}Nenhuma lembrança ainda. Elas nascem das conversas com o TARS, meia hora depois da última mensagem, e quando você diz “lembre que…”.{{end}}</p>{{end}}
+</section>
+{{else}}
 <section class="habitos" aria-labelledby="h-propostos">
  <h2 id="h-propostos">Para você decidir{{if .Propostos}} <span class="n">{{len .Propostos}}</span>{{end}}</h2>
  {{range .Propostos}}{{template "habito-linha" .}}{{else}}<p class="mudo vazio-habitos">Nenhuma proposta agora.{{if .Observando}} O TARS acompanha {{.Observando}} {{if eq .Observando 1}}padrão{{else}}padrões{{end}} e só propõe quando um deles se repete com folga (pelo menos 9 vezes seguidas, ou 12 em 13).{{else}} Ele começa a propor depois de ver você decidir os mesmos casos várias vezes.{{end}}</p>{{end}}
@@ -16,6 +40,7 @@
  {{range .Pausados}}{{template "habito-linha" .}}{{end}}
  {{range .Recusados}}{{template "habito-linha" .}}{{end}}
 </details>
+{{end}}
 {{end}}
 <section class="cartao interruptor">
  <h2>Pausar tudo</h2>

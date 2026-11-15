@@ -21,6 +21,7 @@ import (
 	"tars/internal/atualizacao"
 	"tars/internal/dados"
 	"tars/internal/ia"
+	"tars/internal/memoria"
 	"tars/internal/painel"
 	"tars/internal/segredo"
 	"tars/internal/transferencia"
@@ -133,6 +134,10 @@ func executarContexto(vida context.Context, args []string) error {
 	defer db.Close()
 
 	ag := agendador.Novo(db, log, *dirDados)
+	ag.UsarAprendizado(func(agora time.Time) (bool, error) {
+		r, err := memoria.Ciclo(db, agora)
+		return r.MudouPrioridade, err
+	})
 
 	srvWeb, err := web.Novo(log, *porta, db)
 	if err != nil {

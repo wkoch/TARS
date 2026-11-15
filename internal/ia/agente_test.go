@@ -130,7 +130,7 @@ func TestCatalogoNaoTemFerramentasProibidas(t *testing.T) {
 			t.Errorf("o catálogo não pode ter %q: %s", proibida, nomes)
 		}
 	}
-	if len(NomesDoCatalogo()) != len(FerramentasEscrita)+len(FerramentasLeitura) {
+	if len(NomesDoCatalogo()) != len(FerramentasEscrita)+len(FerramentasLeitura)+len(FerramentasMemoria) {
 		t.Fatal("o catálogo enviado ao modelo é exatamente as listas oficiais")
 	}
 }

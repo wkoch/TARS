@@ -82,7 +82,7 @@ func catalogo() []any {
 			"id": {tipo: "integer", desc: "Id do item."}, "estado": {tipo: "string", desc: "triado, aguardando, concluido ou descartado."},
 			"aguardando_ate": {tipo: "string", desc: "AAAA-MM-DD, obrigatório para aguardando."}, "aguardando_quem": {tipo: "string", desc: "De quem se espera."}}, "id", "estado")),
 	}
-	return append(base, catalogoAssistente()...)
+	return append(append(base, catalogoAssistente()...), catalogoMemoria()...)
 }
 
 // NomesDoCatalogo devolve os nomes de todas as ferramentas oferecidas ao modelo.
@@ -182,6 +182,7 @@ func (c *Cliente) ligaAoPlano(chamadaID, planoID int64) {
 type Agente struct {
 	cli  *Cliente
 	docs *biblioteca.Repositorio
+	mem  Memoria
 }
 
 // NovoAgente cria o agente sobre o cliente da IA.
@@ -215,6 +216,14 @@ func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem,
 		return 0, err
 	}
 	sistema := sistemaAgente + sistemaAssistente
+	memTokens := 0
+	if a.mem != nil {
+		sistema += sistemaMemoria
+		if b, t := a.mem.Bloco(ctx, pedido, contexto); b != "" {
+			sistema += "\n\n" + b
+			memTokens = t
+		}
+	}
 	if resumo = strings.TrimSpace(resumo); resumo != "" {
 		sistema += "\n\nResumo do começo desta conversa (as mensagens mais recentes vêm a seguir, literais):\n" + Mascarar(resumo)
 	}
@@ -263,6 +272,9 @@ func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem,
 		}
 	}
 	_, _ = a.cli.db.Exec(`UPDATE plano SET resposta = ? WHERE id = ?`, strings.TrimSpace(resposta), planoID)
+	if memTokens > 0 {
+		_, _ = a.cli.db.Exec(`UPDATE chamada_ia SET memoria_tokens = ? WHERE plano_id = ?`, memTokens, planoID)
+	}
 	var n int
 	_ = a.cli.db.QueryRow(`SELECT COUNT(*) FROM plano_acao WHERE plano_id = ?`, planoID).Scan(&n)
 	if n == 0 && strings.TrimSpace(resposta) == "" {
@@ -284,6 +296,9 @@ func (a *Agente) executarFerramenta(planoID int64, ordem *int, aliases map[strin
 		return leituraItem(db, args)
 	}
 	if s, ok := a.leituraAssistente(nome, args); ok {
+		return s
+	}
+	if s, ok := a.ferramentaMemoria(planoID, nome, args); ok {
 		return s
 	}
 	ehEscrita := false

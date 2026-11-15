@@ -3,12 +3,17 @@ package web
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"tars/internal/memoria"
 )
 
-// memoriaTela é IA → Memória. Nesta etapa só há a aba Hábitos.
+// memoriaTela é IA → Memória: as abas Hábitos e Lembranças.
 func (s *Servidor) memoriaTela(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("aba") == "lembrancas" {
+		s.lembrancasTela(w, r)
+		return
+	}
 	hs, err := memoria.Lista(s.db)
 	if err != nil {
 		s.erro(w, err)
@@ -20,8 +25,100 @@ func (s *Servidor) memoriaTela(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, "memoria.html", base{Titulo: "Memória"}, map[string]any{
 		"Propostos": grupos["proposto"], "Ativos": grupos["ativo"], "Pausados": grupos["pausado"], "Recusados": grupos["recusado"],
-		"Observando": memoria.Observando(s.db), "Pausada": memoria.Pausada(s.db),
+		"Observando": memoria.Observando(s.db), "Pausada": memoria.Pausada(s.db), "Aba": "habitos",
+		"Contagem": memoria.ContarLembrancas(s.db), "EmUso": emUso(s),
 	})
+}
+
+type lembrancaVisao struct {
+	memoria.Lembranca
+	Origem, OrigemLink, Faixa, EscopoTxt string
+}
+
+// escopoTxt diz o escopo em português: geral, projeto Fulano, sobre Ana.
+func (s *Servidor) escopoTxt(e string) string {
+	switch {
+	case e == "global":
+		return "geral"
+	case strings.HasPrefix(e, "projeto:"):
+		var nome string
+		if s.db.QueryRow(`SELECT nome FROM projeto WHERE id = ?`, strings.TrimPrefix(e, "projeto:")).Scan(&nome) == nil {
+			return "projeto " + nome
+		}
+	case strings.HasPrefix(e, "pessoa:"):
+		return "sobre " + strings.TrimPrefix(e, "pessoa:")
+	}
+	return e
+}
+
+func (s *Servidor) lembrancasTela(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	faixa := r.URL.Query().Get("faixa")
+	escopo := r.URL.Query().Get("escopo")
+	ls, err := memoria.ListaLembrancas(s.db, q, faixa, escopo, 200)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	var vis []lembrancaVisao
+	for _, l := range ls {
+		v := lembrancaVisao{Lembranca: l, Faixa: map[string]string{"quente": "quente", "morna": "morna", "arquivada": "arquivada", "substituida": "substituída"}[l.Estado]}
+		v.EscopoTxt = s.escopoTxt(l.Escopo)
+		data := dataLegivel(l.CriadaEm)
+		switch l.OrigemTipo {
+		case "conversa":
+			v.Origem = "da conversa com o TARS, " + data
+		case "dono":
+			v.Origem = "você pediu para lembrar, " + data
+			if l.OrigemID > 0 {
+				v.OrigemLink = "/ia/plano/" + strconv.FormatInt(l.OrigemID, 10)
+			}
+		case "email":
+			v.Origem = "de um e-mail, " + data
+		default:
+			v.Origem = data
+		}
+		vis = append(vis, v)
+	}
+	s.render(w, "memoria.html", base{Titulo: "Memória"}, map[string]any{
+		"Aba": "lembrancas", "Lembrancas": vis, "Q": q, "Faixa": faixa, "Escopo": escopo,
+		"Escopos": s.opcoesEscopo(), "Contagem": memoria.ContarLembrancas(s.db), "Pausada": memoria.Pausada(s.db), "EmUso": emUso(s),
+	})
+}
+
+// memoriaLembranca edita, arquiva, reativa ou apaga (de verdade) uma lembrança.
+func (s *Servidor) memoriaLembranca(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "lembrança inválida", http.StatusBadRequest)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	switch r.PathValue("acao") {
+	case "editar":
+		err = s.mem.Editar(id, r.FormValue("texto"))
+	case "arquivar":
+		err = s.mem.Arquivar(id)
+	case "reativar":
+		err = s.mem.Reativar(id)
+	case "apagar":
+		if r.FormValue("confirmar") != "1" {
+			http.Error(w, "confirme para apagar", http.StatusBadRequest)
+			return
+		}
+		err = s.mem.Apagar(id)
+	default:
+		http.Error(w, "ação inválida", http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	http.Redirect(w, r, voltaSegura(r, "/memoria?aba=lembrancas"), http.StatusSeeOther)
 }
 
 var frasesDecisao = map[string]string{
@@ -79,4 +176,19 @@ func (s *Servidor) memoriaPausa(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/memoria", http.StatusSeeOther)
+}
+
+func emUso(s *Servidor) int {
+	c := memoria.ContarLembrancas(s.db)
+	return c["quente"] + c["morna"]
+}
+
+type opcaoEscopo struct{ Valor, Texto string }
+
+func (s *Servidor) opcoesEscopo() []opcaoEscopo {
+	var out []opcaoEscopo
+	for _, e := range memoria.Escopos(s.db) {
+		out = append(out, opcaoEscopo{e, s.escopoTxt(e)})
+	}
+	return out
 }

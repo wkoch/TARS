@@ -12,7 +12,6 @@ import (
 	"tars/internal/dados"
 	imapfonte "tars/internal/fonte/imap"
 	"tars/internal/itens"
-	"tars/internal/memoria"
 )
 
 type Agendador struct {
@@ -25,6 +24,8 @@ type Agendador struct {
 	pronto   chan struct{}
 	encerrar sync.Once
 	ultDia   string
+	// aprenderFn é o ciclo dos hábitos, ligado no main.
+	aprenderFn func(time.Time) (bool, error)
 }
 
 func Novo(db *sql.DB, log *slog.Logger, dir string) *Agendador {
@@ -146,15 +147,23 @@ func (a *Agendador) SincronizarAgora() error {
 	return nil
 }
 
+// UsarAprendizado liga o batimento dos hábitos (internal/memoria.Ciclo). A
+// função devolve true quando o score de todos precisa ser recalculado. Fica
+// como função para o agendador não depender da memória (que usa a IA).
+func (a *Agendador) UsarAprendizado(fn func(time.Time) (bool, error)) { a.aprenderFn = fn }
+
 // aprender é o batimento da memória: conta os eventos novos e reavalia os
-// hábitos (internal/memoria). Sem evento novo, quase não custa nada.
+// hábitos. Sem evento novo, quase não custa nada.
 func (a *Agendador) aprender(agora time.Time) {
-	r, err := memoria.Ciclo(a.db, agora)
+	if a.aprenderFn == nil {
+		return
+	}
+	recalcular, err := a.aprenderFn(agora)
 	if err != nil {
 		a.log.Error("hábitos", "erro", err)
 		return
 	}
-	if r.MudouPrioridade {
+	if recalcular {
 		a.recalcularTudo("hábitos")
 	}
 }

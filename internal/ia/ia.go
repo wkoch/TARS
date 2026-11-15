@@ -51,6 +51,7 @@ type Cliente struct {
 	fila                filaChamadas
 	falhaMu             sync.RWMutex
 	falhaContabilizacao error
+	mem                 Memoria // bloco de memória nos prompts e na Biblioteca
 }
 
 // transporteSeguro recusa qualquer host diferente de openrouter.ai.
@@ -216,8 +217,21 @@ func excedeu(cfg map[string]string, dia, mes float64) string {
 	return ""
 }
 
-// Chat faz uma chamada de texto.
+// Chat faz uma chamada de texto. Prompts agendados e perguntas à Biblioteca
+// levam o bloco de memória (spec-memoria-aprendizado.md 5).
 func (c *Cliente) Chat(ctx context.Context, p Pedido) (*Resposta, error) {
+	memTokens := 0
+	if p.Finalidade == "prompt" || p.Finalidade == "biblioteca" {
+		p.Sistema, memTokens = c.blocoMemoria(ctx, p.Sistema, p.Usuario)
+	}
+	r, err := c.chatComReserva(ctx, p)
+	if r != nil {
+		c.marcarTokensMemoria(r.ChamadaID, memTokens)
+	}
+	return r, err
+}
+
+func (c *Cliente) chatComReserva(ctx context.Context, p Pedido) (*Resposta, error) {
 	r, err := c.chat(ctx, p)
 	if justificaReserva(err) {
 		if reserva := c.modeloDeReserva(ctx, p.Modelo); reserva != "" {

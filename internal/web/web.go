@@ -56,6 +56,7 @@ type Servidor struct {
 	desfazerEmail  func(ctx context.Context, ops []int64) (*imap.Resultado, error)
 	lixeiraChave   []byte
 	// O resumo rolante da conversa roda depois da resposta (spec de memória 3.4).
+	mem      *memoria.Motor
 	muResumo sync.Mutex
 	resumos  sync.WaitGroup
 }
@@ -165,6 +166,8 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	}
 	s.triador = ia.NovoTriador(db, s.ia, log)
 	s.agente = ia.NovoAgente(s.ia)
+	s.mem = memoria.NovoMotor(db, s.ia, log)
+	s.agente.UsarMemoria(s.mem)
 	s.prompts = prompts.NovoExecutor(db, s.ia, log)
 	s.benchmark = &ia.Rodada{}
 	s.moverLixeira = s.moverLixeiraReal

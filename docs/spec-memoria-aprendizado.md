@@ -225,7 +225,7 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
 
 ## 8. Tela Memória (IA → Memória)
 
-- **Lembranças.**
+- **Lembranças** (feita na etapa 3).
   - Busca, com filtro quente, morna ou arquivada, e escopo.
   - Cada lembrança mostra a origem, com link.
   - Dá para editar, arquivar (esquecer) ou **apagar de verdade**, que pede confirmação e é o único apagamento.
@@ -289,6 +289,11 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - A chamada tem a finalidade nova `memoria`, com o teto próprio `memoria.teto_dia_usd` (0,15). O modelo é `ia.modelo_memoria`, se aprovado; sem ele, o modelo de texto aprovado mais barato. O benchmark de memória (etapa 6) é que vai escolher de vez.
    - `chamada_ia.memoria_tokens` e `conversa.extraida_ate` já existem, mas só passam a ser preenchidos na etapa 3.
 3. **Episódios e lembranças.** O índice de episódios (3.6) entra primeiro. Tabela, FTS, extração das conversas, calor e faixas, `lembrar`/`memorizar`/`esquecer`, empacotador com teto e aba Lembranças.
+   - **Feito em 15/11/2026** (migração `0049`, `internal/memoria/lembrancas.go` e `consolidar.go`). `episodio_fts` é FTS5 sem conteúdo (`contentless_delete`): o rowid é `id × 8 + tipo` (1 mensagem, 2 item, 3 motivo do dia, 4 e-mail ligado a item), e os gatilhos mantêm o índice. O texto é lido da origem na hora de responder.
+   - O empacotador vai no agente (assistente e "Pedir ao TARS") e nas chamadas `prompt` e `biblioteca`, e grava `chamada_ia.memoria_tokens`. O cabeçalho do bloco também conta no teto. O Jev só reordena quando as mornas candidatas não cabem nos 200 tokens.
+   - A extração roda pelo laço da IA, a cada minuto, numa conversa parada há 30 minutos ou encerrada. O Jev responde "há algo durável?" antes do modelo de texto. Ids que o modelo cita só valem se estavam entre as parecidas mostradas a ele.
+   - A IA fala com a memória pela interface `ia.Memoria`. O ciclo dos hábitos entra no agendador como função ligada no `main`, porque `internal/ia` importa o agendador.
+   - **Ficou para depois:** os +3 pontos quando o plano da conversa é aprovado (falta ligar o plano às lembranças que estavam no bloco) e o cache do bloco por conversa.
 4. **Fichas de projeto e mapa.** Inclui os e-mails mascarados.
 5. **Fichas de pessoa e delegação inteligente.**
 6. **Revisão semanal, Diário e métricas,** com o benchmark do modelo de memória e as perguntas do Jev (seção 16), medidas com a chave real.

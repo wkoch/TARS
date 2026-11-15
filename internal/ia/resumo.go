@@ -60,6 +60,16 @@ func (c *Cliente) gastoMemoria() (float64, error) {
 	return v, err
 }
 
+// DentroDoTetoMemoria diz se a memória ainda pode gastar hoje.
+func (c *Cliente) DentroDoTetoMemoria() bool {
+	teto, err := strconv.ParseFloat(c.cfg()["memoria.teto_dia_usd"], 64)
+	if err != nil || teto <= 0 {
+		return true
+	}
+	gasto, err := c.gastoMemoria()
+	return err == nil && gasto < teto
+}
+
 // ResumirConversa devolve o resumo novo: o anterior mais as mensagens que
 // saíram da janela (só o delta vai ao modelo). O texto já volta mascarado.
 func (c *Cliente) ResumirConversa(ctx context.Context, anterior string, saindo []Mensagem) (string, error) {

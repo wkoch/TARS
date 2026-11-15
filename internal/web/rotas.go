@@ -101,6 +101,7 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("GET /memoria", s.memoriaTela)
 	s.Mux.HandleFunc("POST /memoria/habito/{id}/{decisao}", s.memoriaDecidir)
 	s.Mux.HandleFunc("POST /memoria/pausa", s.memoriaPausa)
+	s.Mux.HandleFunc("POST /memoria/lembranca/{id}/{acao}", s.memoriaLembranca)
 	s.Mux.HandleFunc("GET /ia/plano", s.planosTela)
 	s.Mux.HandleFunc("POST /ia/plano", s.planoPedir)
 	s.Mux.HandleFunc("GET /ia/plano/{id}", s.planoTela)
