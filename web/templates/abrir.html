@@ -1,9 +1,10 @@
 {{template "inicio" .}}
-<div class="dia">
- <div class="bloco"><div class="pilha">{{template "folha" .}}</div></div>
- <form id="f-abrir" action="/dia/abrir" method="post">
+<div class="cabeca-pag"><h1>Hoje</h1><span class="sub">Abra o dia: marque até seis. Eles entram na folha na ordem em que você marcar.</span></div>
+<div class="hoje-v2">
+ <div class="pilha">{{template "folha" .}}</div>
+ <form id="f-abrir" class="lado-hoje" action="/dia/abrir" method="post">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <div class="cabeca"><div><h1 class="h-tela">Abrir o dia</h1><p>Marque até seis. Eles entram na folha na ordem em que você marcar.</p></div></div>
+  <h2 class="tit-lado">Sugestões para hoje</h2>
   <ul class="lista sug">{{range .Sugestao}}
    <li class="item"><label class="linha">
     <input type="checkbox" name="id" value="{{.ID}}" data-titulo="{{.Titulo}}" data-tipo="{{.TipoNome}}">
@@ -12,8 +13,7 @@
     <div class="lado"><span class="score">{{score .Score}}</span></div>
    </label></li>{{end}}</ul>
   <p class="limite" id="limite" aria-live="polite"></p>
-  <h2>Buscar outro</h2>
-  <input id="busca" name="q" placeholder="buscar por título" hx-get="/busca?para=abrir" hx-trigger="keyup changed delay:300ms" hx-target="#resultado-busca">
+  <label class="campo">Buscar outro<input id="busca" name="q" placeholder="Buscar por título" hx-get="/busca?para=abrir" hx-trigger="keyup changed delay:300ms" hx-target="#resultado-busca"></label>
   <div id="resultado-busca"></div>
   <div><button class="btn tinta" type="submit">Abrir o dia</button></div>
  </form>

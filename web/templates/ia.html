@@ -1,5 +1,6 @@
 {{template "inicio" .}}
-<div class="cabeca"><div><h1>IA</h1><p>Quanto a IA gastou, quem respondeu e o que falhou. Nada aqui é enviado a ninguém: é o registro das chamadas.</p></div><div class="acoes-item"><a class="btn tinta" href="/ia/plano">Pedir ao TARS</a><a class="btn" href="/ia/prompts">Prompts agendados</a><a class="btn" href="/ia/benchmark">Benchmark</a><a class="btn" href="/config?aba=ia">Configurar IA</a></div></div>
+<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "uso"}}<div class="direita"><a class="btn peq leve" href="/config?aba=ia">Configurar IA</a><a class="btn peq tinta" href="/ia/plano">Pedir ao TARS</a></div></div>
+<p class="mudo intro-pag">Quanto a IA gastou, quem respondeu e o que falhou. É só o registro das chamadas; nada aqui é enviado a ninguém.</p>
 {{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Quando ligada, o TARS usa modelos do OpenRouter com retenção zero e texto mascarado. Guarde a chave, escolha os modelos e faça o teste em Configuração → IA.</p><div class="form-linha"><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></div></section>{{end}}
 <div class="pn-cartoes">
  <div class="pn-cartao"><span class="pn-rot">Hoje</span><b class="pn-num">US$ {{.Uso.Dia}}</b><span class="mudo">teto US$ {{.Uso.TetoDia}}</span></div>
@@ -7,6 +8,14 @@
  <div class="pn-cartao"><span class="pn-rot">Triagem</span><span class="ref">{{if .ModeloTriagem}}{{.ModeloTriagem}}{{else}}não escolhido{{end}}</span></div>
  <div class="pn-cartao"><span class="pn-rot">Modelo forte</span><span class="ref">{{if .ModeloForte}}{{.ModeloForte}}{{else}}não escolhido{{end}}</span></div>
 </div>
+{{with .Grafico}}{{$g := .}}<section class="grafico"><h2>Gasto por dia neste mês</h2>
+<svg viewBox="0 0 {{.Larg}} {{.Alt}}" role="img" aria-label="{{.Rotulo}}">
+{{range .Grade}}<line class="grade" x1="34" y1="{{.Y}}" x2="{{$g.Larg}}" y2="{{.Y}}"/><text class="eixo" x="0" y="{{.Y}}" dy="3">{{.Texto}}</text>{{end}}
+{{range $i, $s := .Series}}<path class="area-{{if eq $i 0}}1{{else}}2{{end}}" d="{{$s.Area}}"/><path class="linha-{{if eq $i 0}}1{{else}}2{{end}}" d="{{$s.Linha}}"/>{{end}}
+{{range .Rotulos}}<text class="eixo" x="{{.X}}" y="{{$g.Alt}}" text-anchor="middle">{{.Texto}}</text>{{end}}
+</svg>
+<div class="legenda"><span><i class="l1"></i>Triagem</span><span><i class="l2"></i>O resto (prompts, biblioteca, planos)</span></div>
+</section>{{end}}
 {{if .Uso.Falhas}}
 <section class="cartao"><h2>Falhas recentes</h2>
  <div class="rolagem"><table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Para quê</th><th scope="col">Erro</th></tr></thead>
@@ -25,4 +34,6 @@
  {{if .Uso.Ultimas}}<div class="rolagem"><table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Para quê</th><th scope="col">Modelo</th><th scope="col">Provedor</th><th scope="col" class="num-c">Tokens</th><th scope="col" class="num-c">US$</th><th scope="col">Estado</th></tr></thead>
  <tbody>{{range .Uso.Ultimas}}<tr><td class="ref">{{.Em}}</td><td>{{.Finalidade}}</td><td class="ref">{{.Modelo}}</td><td>{{.Provedor}}</td><td class="num-c">{{.TokensIn}} / {{.TokensOut}}</td><td class="num-c">{{.Custo}}</td><td>{{if eq .Status "ok"}}ok{{else}}<span class="selo alerta">{{.Status}}</span>{{end}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="mudo">Nenhuma chamada ainda.</p>{{end}}
 </section>
+<p class="mudo"><a href="/ia/benchmark">Medir os modelos (benchmark)</a></p>
 {{template "fim" .}}
+{{define "ia-segmentos"}}<nav class="seg-v2" aria-label="Partes da IA"><a href="/ia" {{if eq . "uso"}}aria-current="page"{{end}}>Uso</a><a href="/ia/prompts" {{if eq . "prompts"}}aria-current="page"{{end}}>Prompts agendados</a><a href="/ia/plano" {{if eq . "planos"}}aria-current="page"{{end}}>Planos</a></nav>{{end}}

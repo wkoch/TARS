@@ -193,5 +193,6 @@ func (s *Servidor) iaTela(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "ia.html", base{Titulo: "IA"}, map[string]any{
 		"Uso": s.ia.Uso(), "IALigada": cfg["ia.ativa"] == "true",
 		"ModeloTriagem": cfg["ia.modelo_triagem"], "ModeloForte": cfg["ia.modelo_forte"],
+		"Grafico": s.graficoGastoIA(),
 	})
 }

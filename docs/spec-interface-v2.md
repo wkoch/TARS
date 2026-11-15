@@ -149,3 +149,15 @@ Uma etapa por vez; cada uma termina com os quatro comandos do `AGENTS.md` e `tra
 1. **Pôr no dia direto da Entrada: sim.** A barra de decisão tem "Pôr na fila" (tinta, tecla `T`) e "Pôr no dia" lado a lado. O botão chama `POST /dia/adicionar` com o `item_id`; `foco.Adicionar` já passa o item de `novo` para `triado` e recusa com folha cheia ou dia fechado. Com folha cheia ou dia fechado, o botão fica `disabled` com `title` "A folha está cheia" ou "O dia já foi fechado".
 2. **Projetos da lateral: os 5 ativos mais recentes**, `WHERE estado = 'ativo' ORDER BY atualizado_em DESC LIMIT 5`. Nada para configurar, sem coluna nova.
 3. **IA na paleta: confirmar antes.** Tab não envia: troca a lista da paleta por uma confirmação com o texto do pedido, o modelo forte configurado e o gasto do mês (`CustoIA.Mes`, de "US$ X de US$ teto"). Só um segundo Enter (ou o botão "Pedir ao TARS") faz `POST /ia/plano`; Esc volta à busca. Não existe estimativa de custo por pedido no TARS; não invente uma. Sem `IAAtiva`, a dica "Tab pedir à IA" não aparece.
+
+## 10. Implementação (15/11/2026, branch `interface-v2`)
+
+Implementado: barra lateral e camadas globais (painel do item, Novo, paleta Ctrl K, popovers de Fontes e Conta, toast), Hoje com coluna lateral e Fechar o dia em diálogo, manhã (abrir o dia) no mesmo layout, Entrada em lista + leitura com atalhos J/K/T/E/X e barra de lote, Fila em `/fila`, painel do item (`?painel=1`), `/busca?formato=paleta`, Projeto com abas, IA com segmentos e gráfico de área, tema escolhido na conta (`tema.js`).
+
+Diferenças em relação às seções 2 a 7, decididas na implementação:
+
+- **Sem redirecionamentos.** `/faxina`, `/frescor`, `/fechamento`, `/triagem/lixeira` e `/trabalho` continuam como páginas. O fechamento de dia esquecido (`exigirFechamento`) depende de `/fechamento?data=`; a Faxina tem ações próprias (copiar números, pôr no foco); `/trabalho` é o "Só a folha" (sem lateral). Todas saíram da navegação principal e são alcançadas pela paleta, pelos popovers ou por botões contextuais.
+- **`/triagem` abre em Novos.** `/triagem?aba=fila` continua existindo (lista com projeto e lote), mas a navegação leva à tabela de `/fila`.
+- **Configuração mantém as abas horizontais** que já existiam (uma seção por vez via `?aba=`), em vez da sub-navegação lateral.
+- **Fechar o dia em diálogo** usa `POST /fechamento/{id}` com `painel=1`, que devolve o bloco `fech-dialogo`. Cada linha aberta tem o chip "Feito", um chip por motivo e o campo opcional de justificativa.
+- **Ícones novos:** `pontos` e `lista` em `web/static/icones.svg`.

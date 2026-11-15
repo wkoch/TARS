@@ -85,7 +85,7 @@ func (s *Servidor) projetoDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Feitas": feitas, "Total": len(tarefas), "Pct": pct,
 		"PrazoTexto": prazoTexto, "PrazoClasse": prazoClasse,
 		"Volta": "/projetos/" + itoa(int(id)), "Ligados": s.itensLigados(id),
-		"NavProjeto": id,
+		"NavProjeto": id, "Aba": r.URL.Query().Get("aba"),
 	})
 }
 

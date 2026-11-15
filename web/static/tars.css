@@ -1080,3 +1080,21 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 .item-pagina .camada-picote .fechar{color:inherit}
 .painel .painel-corpo>.camada-picote{border-radius:var(--r) 0 0 0}
 .tabela .ref,.tabela .prazo{white-space:nowrap}
+.migalha{text-decoration:none;font-size:var(--fs-1)}
+.migalha:hover{color:var(--tinta);text-decoration:underline}
+.proj-abas{margin:1.25rem 0 1.25rem}
+.projeto-conteudo .proj-grade{grid-template-columns:minmax(0,46rem)}
+.intro-pag{font-size:var(--fs-1);margin:-.75rem 0 1.25rem;max-width:70ch}
+.area main .cabeca h1{font-size:var(--fs-4)}
+.grupo{grid-template-columns:minmax(0,1fr)}
+.lat-item{min-width:0}
+.lat-item .rot{min-width:0;flex:0 1 auto}
+.grafico svg path,.grafico svg line{vector-effect:non-scaling-stroke}
+.grafico svg{max-width:46rem}
+@media (max-width:860px){.leitura .tri-acoes .btn{min-height:2rem;padding:0 .7rem}.cabeca-pag .direita{margin-left:0}}
+.tit-lado{font-size:var(--fs-1);font-weight:700}
+#f-abrir.lado-hoje{gap:1rem}
+#f-abrir .lista .linha{grid-template-columns:auto 1.5rem minmax(0,1fr) auto;padding:.7rem .8rem}
+#f-abrir .lista .linha input{margin-top:.2rem}
+#f-abrir .lista .sob,#f-abrir .lista .porque{grid-column:3}
+#f-abrir .lista .lado{grid-column:4}

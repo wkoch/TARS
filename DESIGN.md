@@ -38,6 +38,10 @@ colors:
   ocre-escuro: "#e3ad52"
   ocre-suave-escuro: "#33280f"
   foco-escuro: "#7aa7ff"
+  lateral: "#dfe2e6"
+  lateral-escuro: "#0d0e10"
+  verde: "#2f6b3f"
+  verde-escuro: "#7cc48f"
 typography:
   display:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
@@ -402,3 +406,8 @@ Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos
 - **Don't** introduzir uma segunda família tipográfica ou um segundo tamanho de exibição.
 - **Don't** pôr sobretítulo em caixa alta acima de títulos; a marca TARS é o único texto espaçado.
 - **Don't** carregar fontes de fora no produto: Atkinson Hyperlegible Next e Mono são servidas localmente.
+
+
+## Interface v2 "Bloco" (15/11/2026)
+
+Barra lateral recolhível no lugar da barra superior preta; cada tela faz uma coisa e o secundário abre por cima. Tudo que abre por cima (painel do item, diálogos, paleta) tem a faixa de picote no topo, como uma folha arrancada do bloco: é a única decoração forte além da própria folha. Popovers nativos (`popover`) para prazo, projeto, filtros, fontes e conta; `dialog` para painel e janelas. Verde só para fonte em dia e linha feita no fechamento. Gabarito: `docs/prototipo-v2.html`; regras: `docs/spec-interface-v2.md`.

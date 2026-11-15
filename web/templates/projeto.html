@@ -1,6 +1,10 @@
 {{template "inicio" .}}
 <div class="projeto-conteudo">
-<a class="voltar" href="/projetos"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>Projetos</a>
+<div class="cabeca-pag">
+ <a class="mudo migalha" href="/projetos">Projetos</a><span class="mudo" aria-hidden="true">/</span>
+ <span class="sub">{{.Projeto.Nome}}</span>
+ <div class="direita proj-acoes"><a class="btn peq" href="/projetos/{{.Projeto.ID}}/editar" data-overlay-url="/projetos/{{.Projeto.ID}}/editar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#editar"/></svg>Editar projeto</a></div>
+</div>
 <header class="proj-cab">
  <span class="proj-lombada cor-{{corClasse .Projeto.Cor}}" aria-hidden="true"></span>
  <div class="proj-titulo">
@@ -10,9 +14,13 @@
  </div>
  <div class="proj-prog"><meter min="0" max="{{if .Total}}{{.Total}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{.Total}} tarefas"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}tarefa{{else}}tarefas{{end}}</span></div>
 </header>
-<div class="proj-acoes"><a class="btn tinta" href="/biblioteca?projeto={{.Projeto.ID}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#biblioteca"/></svg>Biblioteca do projeto</a><a class="btn" href="/projetos/{{.Projeto.ID}}/editar" data-overlay-url><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#editar"/></svg>Editar projeto</a></div>
+<nav class="abas proj-abas" aria-label="Partes do projeto">
+ <a href="/projetos/{{.Projeto.ID}}" {{if ne .Aba "ligados"}}aria-current="page"{{end}}>Tarefas<span class="n">{{.Total}}</span></a>
+ <a href="/projetos/{{.Projeto.ID}}?aba=ligados" {{if eq .Aba "ligados"}}aria-current="page"{{end}}>Itens ligados<span class="n">{{len .Ligados}}</span></a>
+ <a href="/biblioteca?projeto={{.Projeto.ID}}">Biblioteca do projeto</a>
+</nav>
 <div class="proj-grade">
- <section aria-label="Tarefas">
+ {{if ne .Aba "ligados"}}<section aria-label="Tarefas">
   <article class="bloco-tarefas">
    <div class="picote">Tarefas</div>
    <ol class="linhas" id="tarefas">
@@ -20,7 +28,7 @@
     <li class="slot{{if .Feito}} feito{{end}}">
      <form class="marca-form" action="/item/{{.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="volta" value="{{$.Volta}}"><input type="hidden" name="estado" value="{{if .Feito}}triado{{else}}concluido{{end}}">
       <button class="marcar" type="submit" aria-pressed="{{.Feito}}" aria-label="{{if .Feito}}Reabrir{{else}}Concluir{{end}}: {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button></form>
-     <span class="t"><a href="/item/{{.ID}}"><span class="txt">{{.Titulo}}</span></a></span>
+     <span class="t"><a href="/item/{{.ID}}" data-painel><span class="txt">{{.Titulo}}</span></a></span>
      <div class="meta">{{if .Aguardando}}<span class="selo aviso">aguardando</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}{{if and .ProntoQuando .Aberta}}<span>Pronto quando: {{.ProntoQuando}}</span>{{end}}</div>
      {{if .Aberta}}<div class="acoes">
       <form action="/tarefas/{{.ID}}/subir" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Subir {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#sobe"/></svg></button></form>
@@ -47,13 +55,14 @@
    <footer class="pe"><span class="conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}concluída{{else}}concluídas{{end}}</span></footer>
   </article>
  </section>
+ {{else}}
  <section aria-label="Itens ligados" class="ligados">
-  <h2>Itens ligados <span class="mudo">e-mails, chamados, protocolos e outros que pertencem a este projeto</span></h2>
+  <p class="mudo">E-mails, chamados, protocolos e outros que pertencem a este projeto.</p>
   <ul class="lista">
   {{range .Ligados}}
    <li class="item"><div class="in"><div class="linha">
     <span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span>
-    <span class="t"><a href="/item/{{.ID}}">{{.Titulo}}</a></span>
+    <span class="t"><a href="/item/{{.ID}}" data-painel>{{.Titulo}}</a></span>
     <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}<span class="selo">{{.Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
     <div class="lado"><form action="/item/{{.ID}}/projeto" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="projeto_id" value=""><input type="hidden" name="volta" value="{{$.Volta}}"><button class="btn peq leve" type="submit">Tirar do projeto</button></form></div>
    </div></div></li>
@@ -61,7 +70,7 @@
    <li class="vazio"><strong>Nada ligado ainda</strong>Em qualquer e-mail, chamado ou protocolo, use o botão “Projeto” para ligá-lo aqui.</li>
   {{end}}
   </ul>
- </section>
+ </section>{{end}}
 
 </div>
 </div>

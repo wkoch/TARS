@@ -539,7 +539,7 @@ func TestMarcarItemComoDeUmProjeto(t *testing.T) {
 		t.Fatalf("projeto inválido = %d", w.Code)
 	}
 	// A página do projeto mostra os itens ligados; a capa conta.
-	pag := chama(t, s, "GET", "/projetos/2", nil, false).Body.String()
+	pag := chama(t, s, "GET", "/projetos/2?aba=ligados", nil, false).Body.String()
 	if !strings.Contains(pag, "Itens ligados") || !strings.Contains(pag, "Item chamado 000") || !strings.Contains(pag, "Tirar do projeto") {
 		t.Fatalf("a página do projeto devia listar os itens ligados")
 	}
