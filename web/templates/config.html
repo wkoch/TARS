@@ -148,7 +148,7 @@
 </section>
 <section class="cartao">
  <h2>Últimas capturas</h2>
- {{if .Capturas}}<ul class="rolagem plano">{{range .Capturas}}<li>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{data .Quando}} · {{.Linhas}} linhas · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</li>{{end}}</ul>{{else}}<p class="mudo">Nenhuma captura ainda. Abra o eProtocolo ou o Workflow com a extensão instalada.</p>{{end}}
+ {{if .Capturas}}<ul class="rolagem plano">{{range .Capturas}}<li>{{.Fonte}} · {{.Lista}} · {{.Escopo}} · {{data .Quando}} · {{pl (.Linhas) "linha" "linhas"}} · {{if .Completa}}completa{{else}}parcial{{end}}{{if .Divergente}} · divergente{{end}}{{if .Erro}} · erro: {{.Erro}}{{end}}</li>{{end}}</ul>{{else}}<p class="mudo">Nenhuma captura ainda. Abra o eProtocolo ou o Workflow com a extensão instalada.</p>{{end}}
 </section>
 {{end}}
 

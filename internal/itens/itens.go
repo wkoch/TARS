@@ -287,6 +287,8 @@ func CalcularComIA(tipo, prazo, solicitante, ultimoMovimento string, cfg ConfigS
 			v = 1.0
 			if dias == 0 {
 				txt = "vence hoje"
+			} else if dias == -1 {
+				txt = "venceu ontem"
 			} else {
 				txt = fmt.Sprintf("venceu há %d dias", -dias)
 			}

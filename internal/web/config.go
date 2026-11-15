@@ -67,10 +67,10 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 	}
 	pesos := []pesoLinha{}
 	for _, p := range [][2]string{{"Prazo", "peso.prazo"}, {"Solicitante", "peso.solicitante"}, {"Parado", "peso.parado"}, {"Tipo", "peso.tipo"}, {"Sinal IA", "peso.sinal_ia"}} {
-		pesos = append(pesos, pesoLinha{p[0], strings.ReplaceAll(p[1], ".", "_"), cfg[p[1]]})
+		pesos = append(pesos, pesoLinha{p[0], strings.ReplaceAll(p[1], ".", "_"), decimalBR(cfg[p[1]])})
 	}
 	for _, t := range []string{"assinatura", "reuniao", "chamado", "protocolo", "tarefa", "email", "nota"} {
-		pesos = append(pesos, pesoLinha{"Tipo " + nomeTipoItem(t), "tipo_" + t, cfg["tipo."+t]})
+		pesos = append(pesos, pesoLinha{"Tipo " + nomeTipoItem(t), "tipo_" + t, decimalBR(cfg["tipo."+t])})
 	}
 	pesos = append(pesos, pesoLinha{"Parado: dias para pontuar cheio", "parado_dias_cheio", cfg["parado.dias_cheio"]})
 	pesos = append(pesos, pesoLinha{"Encalhado após (dias)", "encalhado_dias", cfg["encalhado.dias"]})
@@ -131,7 +131,7 @@ func (s *Servidor) listaSolicitantes() []linhaSimples {
 		var l linhaSimples
 		var peso float64
 		rows.Scan(&l.ID, &l.Padrao, &peso)
-		l.Peso = strconv.FormatFloat(peso, 'f', -1, 64)
+		l.Peso = decimalBR(strconv.FormatFloat(peso, 'f', -1, 64))
 		out = append(out, l)
 	}
 	return out
@@ -262,7 +262,14 @@ func (s *Servidor) configPesos(w http.ResponseWriter, r *http.Request) {
 		"parado_dias_cheio", "encalhado_dias"}
 	valores := map[string]string{}
 	for _, c := range chaves {
-		valores[strings.Replace(c, "_", ".", 1)] = strings.TrimSpace(r.FormValue(c))
+		v := strings.ReplaceAll(strings.TrimSpace(r.FormValue(c)), ",", ".")
+		if v != "" {
+			if _, err := strconv.ParseFloat(v, 64); err != nil {
+				s.status(w, "erro", "Use só números nos pesos, como 0,8 ou 1.")
+				return
+			}
+		}
+		valores[strings.Replace(c, "_", ".", 1)] = v
 	}
 	if err := dados.GravarConfig(s.db, valores); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -383,7 +390,7 @@ func (s *Servidor) configSolicitantes(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		peso, err := strconv.ParseFloat(strings.TrimSpace(r.FormValue("peso")), 64)
+		peso, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(r.FormValue("peso")), ",", "."), 64)
 		if err != nil || peso < 0 || peso > 1 {
 			http.Error(w, "peso deve estar entre 0 e 1", http.StatusBadRequest)
 			return
@@ -460,3 +467,6 @@ func (s *Servidor) parcial(w http.ResponseWriter, nome string, d map[string]any)
 		s.erro(w, err)
 	}
 }
+
+// decimalBR mostra um número guardado com ponto usando vírgula ("0.8" → "0,8").
+func decimalBR(v string) string { return strings.Replace(v, ".", ",", 1) }

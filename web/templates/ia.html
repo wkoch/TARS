@@ -12,27 +12,27 @@
 <svg viewBox="0 0 {{.Larg}} {{.Alt}}" role="img" aria-label="{{.Rotulo}}">
 {{range .Grade}}<line class="grade" x1="34" y1="{{.Y}}" x2="{{$g.Larg}}" y2="{{.Y}}"/><text class="eixo" x="0" y="{{.Y}}" dy="3">{{.Texto}}</text>{{end}}
 {{range $i, $s := .Series}}<path class="area-{{if eq $i 0}}1{{else}}2{{end}}" d="{{$s.Area}}"/><path class="linha-{{if eq $i 0}}1{{else}}2{{end}}" d="{{$s.Linha}}"/>{{end}}
-{{range .Rotulos}}<text class="eixo" x="{{.X}}" y="{{$g.Alt}}" text-anchor="middle">{{.Texto}}</text>{{end}}
+{{range .Rotulos}}<text class="eixo" x="{{.X}}" y="{{$g.Alt}}" text-anchor="{{.Ancora}}">{{.Texto}}</text>{{end}}
 </svg>
 <div class="legenda"><span><i class="l1"></i>Triagem</span><span><i class="l2"></i>O resto (prompts, biblioteca, planos)</span></div>
 </section>{{end}}
 {{if .Uso.Falhas}}
 <section class="cartao"><h2>Falhas recentes</h2>
- <div class="rolagem"><table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Para quê</th><th scope="col">Erro</th></tr></thead>
- <tbody>{{range .Uso.Falhas}}<tr><td class="ref">{{.Em}}</td><td class="ref">{{.Modelo}}</td><td>{{.Finalidade}}</td><td>{{.Erro}}</td></tr>{{end}}</tbody></table></div>
+ <div class="rolagem-x"><table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Modelo</th><th scope="col">Para quê</th><th scope="col">Erro</th></tr></thead>
+ <tbody>{{range .Uso.Falhas}}<tr><td class="ref">{{.Em}}</td><td class="ref">{{.Modelo}}</td><td>{{rotulo .Finalidade}}</td><td>{{.Erro}}</td></tr>{{end}}</tbody></table></div>
 </section>
 {{end}}
 <div class="ia-duas">
  <section class="cartao"><h2>Neste mês, por finalidade</h2>
-  {{if .Uso.PorFinalidade}}<table class="pn-tabela"><thead><tr><th scope="col">Finalidade</th><th scope="col" class="num-c">Chamadas</th><th scope="col" class="num-c">US$</th></tr></thead><tbody>{{range .Uso.PorFinalidade}}<tr><th scope="row">{{.Chave}}</th><td class="num-c">{{.Chamadas}}</td><td class="num-c">{{.Custo}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhuma chamada neste mês.</p>{{end}}
+  {{if .Uso.PorFinalidade}}<table class="pn-tabela"><thead><tr><th scope="col">Finalidade</th><th scope="col" class="num-c">Chamadas</th><th scope="col" class="num-c">US$</th></tr></thead><tbody>{{range .Uso.PorFinalidade}}<tr><th scope="row">{{rotulo .Chave}}</th><td class="num-c">{{.Chamadas}}</td><td class="num-c">{{.Custo}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhuma chamada neste mês.</p>{{end}}
  </section>
  <section class="cartao"><h2>Neste mês, por modelo</h2>
   {{if .Uso.PorModelo}}<table class="pn-tabela"><thead><tr><th scope="col">Modelo</th><th scope="col" class="num-c">Chamadas</th><th scope="col" class="num-c">US$</th></tr></thead><tbody>{{range .Uso.PorModelo}}<tr><th scope="row" class="ref">{{.Chave}}</th><td class="num-c">{{.Chamadas}}</td><td class="num-c">{{.Custo}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhuma chamada neste mês.</p>{{end}}
  </section>
 </div>
 <section class="cartao"><h2>Últimas chamadas</h2>
- {{if .Uso.Ultimas}}<div class="rolagem"><table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Para quê</th><th scope="col">Modelo</th><th scope="col">Provedor</th><th scope="col" class="num-c">Tokens</th><th scope="col" class="num-c">US$</th><th scope="col">Estado</th></tr></thead>
- <tbody>{{range .Uso.Ultimas}}<tr><td class="ref">{{.Em}}</td><td>{{.Finalidade}}</td><td class="ref">{{.Modelo}}</td><td>{{.Provedor}}</td><td class="num-c">{{.TokensIn}} / {{.TokensOut}}</td><td class="num-c">{{.Custo}}</td><td>{{if eq .Status "ok"}}ok{{else}}<span class="selo alerta">{{.Status}}</span>{{end}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="mudo">Nenhuma chamada ainda.</p>{{end}}
+ {{if .Uso.Ultimas}}<div class="rolagem-x"><table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Para quê</th><th scope="col">Modelo</th><th scope="col">Provedor</th><th scope="col" class="num-c">Tokens</th><th scope="col" class="num-c">US$</th><th scope="col">Estado</th></tr></thead>
+ <tbody>{{range .Uso.Ultimas}}<tr><td class="ref">{{.Em}}</td><td>{{rotulo .Finalidade}}</td><td class="ref">{{.Modelo}}</td><td>{{.Provedor}}</td><td class="num-c">{{.TokensIn}} / {{.TokensOut}}</td><td class="num-c">{{.Custo}}</td><td>{{if eq .Status "ok"}}ok{{else}}<span class="selo alerta">{{.Status}}</span>{{end}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="mudo">Nenhuma chamada ainda.</p>{{end}}
 </section>
 <p class="mudo"><a href="/ia/benchmark">Medir os modelos (benchmark)</a></p>
 {{template "fim" .}}

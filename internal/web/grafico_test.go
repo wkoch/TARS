@@ -1,6 +1,7 @@
 package web
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -50,5 +51,18 @@ func TestDataLegivel(t *testing.T) {
 	}
 	if got := dataLegivel("2026-10-03T14:05:00Z"); len(got) != 16 || got[:6] != "03/10/" && got[:6] != "02/10/" {
 		t.Errorf("RFC 3339: %q", got)
+	}
+}
+
+func TestEscalaGrafico(t *testing.T) {
+	for _, c := range []struct {
+		max   float64
+		topo  float64
+		casas int
+	}{{0.013, 0.02, 2}, {0.0031, 0.005, 4}, {0.8, 1, 2}, {3.2, 5, 2}, {0, 1, 0}} {
+		topo, casas := escalaGrafico(c.max)
+		if math.Abs(topo-c.topo) > 1e-12 || casas != c.casas {
+			t.Errorf("escalaGrafico(%v) = %v, %d; queria %v, %d", c.max, topo, casas, c.topo, c.casas)
+		}
 	}
 }

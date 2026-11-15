@@ -21,6 +21,6 @@
 <section class="cartao">
  <h2>Planos recentes</h2>
  {{if .Planos}}<table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Pedido</th><th scope="col" class="num-c">Ações</th><th scope="col">Estado</th></tr></thead>
- <tbody>{{range .Planos}}<tr><td>{{data .Quando}}</td><th scope="row"><a href="/ia/plano/{{.ID}}">{{.Pedido}}</a></th><td class="num-c">{{.Acoes}}</td><td>{{.Estado}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhum plano ainda.</p>{{end}}
+ <tbody>{{range .Planos}}<tr><td>{{data .Quando}}</td><th scope="row"><a href="/ia/plano/{{.ID}}">{{.Pedido}}</a></th><td class="num-c">{{.Acoes}}</td><td>{{rotulo .Estado}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhum plano ainda.</p>{{end}}
 </section>
 {{template "fim" .}}

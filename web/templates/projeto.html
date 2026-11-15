@@ -12,7 +12,7 @@
   <div class="sob"><span class="selo{{if eq .Projeto.Estado "pausado"}} aviso{{end}}">{{.Projeto.Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">prazo {{.PrazoTexto}}</span>{{end}}</div>
   {{if .Projeto.Descricao}}<p class="mudo">{{.Projeto.Descricao}}</p>{{end}}
  </div>
- <div class="proj-prog"><meter min="0" max="{{if .Total}}{{.Total}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{.Total}} tarefas"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}tarefa{{else}}tarefas{{end}}</span></div>
+ <div class="proj-prog"><meter min="0" max="{{if .Total}}{{.Total}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{pl (.Total) "tarefa" "tarefas"}}"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}tarefa{{else}}tarefas{{end}}</span></div>
 </header>
 <nav class="abas proj-abas" aria-label="Partes do projeto">
  <a href="/projetos/{{.Projeto.ID}}" {{if ne .Aba "ligados"}}aria-current="page"{{end}}>Tarefas<span class="n">{{.Total}}</span></a>
@@ -63,7 +63,7 @@
    <li class="item"><div class="in"><div class="linha">
     <span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span>
     <span class="t"><a href="/item/{{.ID}}" data-painel>{{.Titulo}}</a></span>
-    <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}<span class="selo">{{.Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
+    <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}<span class="selo">{{rotulo .Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
     <div class="lado"><form action="/item/{{.ID}}/projeto" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="projeto_id" value=""><input type="hidden" name="volta" value="{{$.Volta}}"><button class="btn peq leve" type="submit">Tirar do projeto</button></form></div>
    </div></div></li>
   {{else}}

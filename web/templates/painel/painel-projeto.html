@@ -1,12 +1,12 @@
 {{template "pn-inicio" .}}
 <a class="voltar" href="/projetos">Projetos</a>
-<div class="cabeca"><div><h1><span class="cor cor-{{cor .Projeto.Cor}}"></span> {{.Projeto.Nome}}</h1><p>{{.Projeto.Estado}}{{if .Projeto.Prazo}} · prazo {{.Projeto.Prazo}}{{end}} · {{.Feitas}} de {{.Total}} tarefas concluídas</p></div></div>
+<div class="cabeca"><div><h1><span class="cor cor-{{cor .Projeto.Cor}}"></span> {{.Projeto.Nome}}</h1><p>{{rotulo .Projeto.Estado}}{{if .Projeto.Prazo}} · prazo {{.Projeto.Prazo}}{{end}} · {{.Feitas}} de {{.Total}} {{if eq .Total 1}}tarefa concluída{{else}}tarefas concluídas{{end}}</p></div></div>
 {{if .Descricao}}<p>{{.Descricao}}</p>{{end}}
 <div class="cartao">
 <div class="rolagem-x"><table class="pn-tabela">
 <thead><tr><th scope="col">Tarefa</th><th scope="col">Estado</th><th scope="col">Prazo</th><th scope="col">Pronto quando</th><th scope="col">Concluída</th></tr></thead>
 <tbody>
-{{range .Tarefas}}<tr{{if .Concluida}} class="feita"{{end}}><th scope="row">{{.Titulo}}</th><td>{{.Estado}}</td><td{{if .Atrasada}} class="vermelho"{{end}}>{{.Prazo}}{{if .Atrasada}} (atrasada){{end}}</td><td>{{.ProntoQuando}}</td><td>{{.ConcluidaEm}}</td></tr>
+{{range .Tarefas}}<tr{{if .Concluida}} class="feita"{{end}}><th scope="row">{{.Titulo}}</th><td>{{rotulo .Estado}}</td><td{{if .Atrasada}} class="vermelho"{{end}}>{{.Prazo}}{{if .Atrasada}} (atrasada){{end}}</td><td>{{.ProntoQuando}}</td><td>{{.ConcluidaEm}}</td></tr>
 {{else}}<tr><td colspan="5" class="mudo">Este projeto ainda não tem tarefas.</td></tr>{{end}}
 </tbody>
 </table></div>

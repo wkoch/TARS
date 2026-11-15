@@ -159,7 +159,7 @@ func lotesArquivo(db *sql.DB) ([]Lote, error) {
 	var out []Lote
 	for local, lt := range porLocal {
 		lt.Contagem = len(lt.Numeros)
-		lt.Titulo = fmt.Sprintf("Arquivar %d protocolos (%s)", lt.Contagem, local)
+		lt.Titulo = fmt.Sprintf("Arquivar %s (%s)", plural(lt.Contagem, "protocolo", "protocolos"), local)
 		out = append(out, *lt)
 	}
 	return out, nil
@@ -206,7 +206,7 @@ func lotesEncaminhar(db *sql.DB) ([]Lote, error) {
 	var out []Lote
 	for local, lt := range porLocal {
 		lt.Contagem = len(lt.Numeros)
-		lt.Titulo = fmt.Sprintf("Encaminhar %d protocolos (%s)", lt.Contagem, local)
+		lt.Titulo = fmt.Sprintf("Encaminhar %s (%s)", plural(lt.Contagem, "protocolo", "protocolos"), local)
 		out = append(out, *lt)
 	}
 	return out, nil
@@ -242,7 +242,7 @@ func loteChamadosAntigos(db *sql.DB) (Lote, error) {
 		}
 	}
 	lt.Contagem = len(lt.Numeros)
-	lt.Titulo = fmt.Sprintf("Revisar %d chamados antigos", lt.Contagem)
+	lt.Titulo = "Revisar " + plural(lt.Contagem, "chamado antigo", "chamados antigos")
 	return lt, rows.Err()
 }
 
@@ -274,7 +274,7 @@ func loteEmailsAntigos(db *sql.DB) (Lote, error) {
 		}
 	}
 	lt.Contagem = len(lt.Numeros)
-	lt.Titulo = fmt.Sprintf("Descartar %d e-mails antigos", lt.Contagem)
+	lt.Titulo = "Descartar " + plural(lt.Contagem, "e-mail antigo", "e-mails antigos")
 	return lt, rows.Err()
 }
 
@@ -314,4 +314,12 @@ func proximoDia(d string) string {
 		}
 	}
 	return fmt.Sprintf("%04d-%02d-%02d", a, m, dia)
+}
+
+// plural escreve "1 chamado antigo" ou "3 chamados antigos".
+func plural(n int, um, varios string) string {
+	if n == 1 {
+		return "1 " + um
+	}
+	return fmt.Sprintf("%d %s", n, varios)
 }

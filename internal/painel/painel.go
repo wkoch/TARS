@@ -23,6 +23,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	"tars/internal/rotulo"
 	webfs "tars/web"
 )
 
@@ -65,7 +66,9 @@ func Abrir(caminho string) (*sql.DB, error) {
 // Novo cria o painel sobre uma conexão somente leitura já aberta.
 func Novo(db *sql.DB, log *slog.Logger) (*Painel, error) {
 	tpls, err := template.New("painel").Funcs(template.FuncMap{
-		"cor": func(c string) string { return strings.TrimPrefix(strings.ToLower(strings.TrimSpace(c)), "#") },
+		"cor":    func(c string) string { return strings.TrimPrefix(strings.ToLower(strings.TrimSpace(c)), "#") },
+		"rotulo": rotulo.De,
+		"pl":     rotulo.Plural,
 	}).ParseFS(webfs.TemplatesPainel, "templates/painel/*.html")
 	if err != nil {
 		return nil, err
