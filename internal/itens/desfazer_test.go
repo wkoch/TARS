@@ -82,3 +82,30 @@ func TestDesfazerRestauraEspera(t *testing.T) {
 		t.Fatalf("depois: %s %s %s", estado, ate, quem)
 	}
 }
+
+// O desfazer devolve o tempo parado: o score volta igual.
+func TestDesfazerMantemScore(t *testing.T) {
+	r := bancoTeste(t)
+	id := criarItemTeste(t, r, "nota", "novo")
+	antigo := time.Now().AddDate(0, 0, -9).UTC().Format(time.RFC3339)
+	if _, err := r.db.Exec(`UPDATE item SET ultimo_movimento = ? WHERE id = ?`, antigo, id); err != nil {
+		t.Fatal(err)
+	}
+	tx, _ := r.db.Begin()
+	if err := RecalcularTx(tx, id); err != nil {
+		t.Fatal(err)
+	}
+	tx.Commit()
+	var antes float64
+	r.db.QueryRow(`SELECT score FROM item WHERE id = ?`, id).Scan(&antes)
+	r.MudarEstado(id, "triado", "usuario", "{}", "", "")
+	if err := r.Desfazer(id, r.UltimaMudanca(id)); err != nil {
+		t.Fatal(err)
+	}
+	var depois float64
+	var mov string
+	r.db.QueryRow(`SELECT score, ultimo_movimento FROM item WHERE id = ?`, id).Scan(&depois, &mov)
+	if mov != antigo || depois != antes {
+		t.Fatalf("depois do desfazer: score %v (antes %v), movimento %q (antes %q)", depois, antes, mov, antigo)
+	}
+}

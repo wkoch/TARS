@@ -63,12 +63,13 @@ type prazoSemana struct {
 // (até 4) do que já venceu (até 5, com o total). Vencido é alarme; o resto é
 // só agenda, para a coluna não virar uma parede vermelha.
 type prazosHoje struct {
+	Hoje      []prazoSemana // vence hoje: um grupo, sem repetir o aviso em cada linha
 	Semana    []prazoSemana
 	Vencidos  []prazoSemana
 	NVencidos int
 }
 
-func (p prazosHoje) Vazio() bool { return len(p.Semana) == 0 && p.NVencidos == 0 }
+func (p prazosHoje) Vazio() bool { return len(p.Hoje) == 0 && len(p.Semana) == 0 && p.NVencidos == 0 }
 
 func (s *Servidor) prazosSemana(hoje string) prazosHoje {
 	var out prazosHoje
@@ -80,7 +81,8 @@ func (s *Servidor) prazosSemana(hoje string) prazosHoje {
 	const aberto = `prazo IS NOT NULL AND prazo <> '' AND estado NOT IN ('concluido','descartado')`
 	s.db.QueryRow(`SELECT COUNT(*) FROM item WHERE `+aberto+` AND substr(prazo,1,10) < ?`, hoje).Scan(&out.NVencidos)
 	out.Vencidos = s.prazosDe(hoje, `SELECT id FROM item WHERE `+aberto+` AND substr(prazo,1,10) < ? ORDER BY score DESC, prazo LIMIT 5`, hoje)
-	out.Semana = s.prazosDe(hoje, `SELECT id FROM item WHERE `+aberto+` AND substr(prazo,1,10) >= ? AND substr(prazo,1,10) <= ? ORDER BY prazo, score DESC LIMIT 4`, hoje, limite)
+	out.Hoje = s.prazosDe(hoje, `SELECT id FROM item WHERE `+aberto+` AND substr(prazo,1,10) = ? ORDER BY score DESC LIMIT 5`, hoje)
+	out.Semana = s.prazosDe(hoje, `SELECT id FROM item WHERE `+aberto+` AND substr(prazo,1,10) > ? AND substr(prazo,1,10) <= ? ORDER BY prazo, score DESC LIMIT 4`, hoje, limite)
 	return out
 }
 

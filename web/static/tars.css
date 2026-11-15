@@ -313,6 +313,10 @@ details.nao-feito[open]::details-content{block-size:auto}
 .folha-entra{view-transition-name:folha-entra}
 ::view-transition-old(folha-sai){transform-origin:12% 0;animation:destacar var(--t-destacar) var(--mover) both}
 ::view-transition-new(folha-entra){animation:none}
+/* A folha que sai cai por cima da de amanhã, como numa folhinha de verdade. */
+::view-transition-group(folha-sai){z-index:2}
+::view-transition-group(folha-entra){z-index:1}
+.folha-sai .slot,.folha.amanha .slot{view-transition-name:none}
 ::view-transition-old(root),::view-transition-new(root){animation:none}
 @keyframes destacar{
   0%{transform:none;opacity:1}
@@ -958,7 +962,7 @@ body.foco .hoje-v2{grid-template-columns:minmax(0,42rem)}
 
 /* Entrada: lista à esquerda, leitura à direita */
 .entrada{display:grid;grid-template-columns:minmax(17rem,24rem) minmax(0,1fr);background:var(--folha);border-radius:var(--r);box-shadow:0 0 0 1px var(--fio);min-height:calc(100vh - 12rem);overflow:hidden}
-.entrada .lista{border-radius:0;box-shadow:none;background:transparent;border-right:1px solid var(--fio);max-height:calc(100vh - 12rem);overflow:auto;align-self:stretch}
+.entrada .lista,.entrada #lista-tri{border-radius:0;box-shadow:none;background:transparent;border-right:1px solid var(--fio);max-height:calc(100vh - 12rem);overflow:auto;overscroll-behavior:contain;align-self:stretch}
 .entrada .tri-item .tri-revisao>summary{cursor:pointer}
 .entrada .tri-preview{display:none}
 .leitura{min-width:0;max-height:calc(100vh - 12rem);overflow:auto}
@@ -1033,7 +1037,7 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
   .entrada .leitura{display:none}
   .entrada.lendo .lista{display:none}
   .entrada.lendo .leitura{display:block;max-height:none}
-  .entrada .lista{max-height:none;border-right:0}
+  .entrada .lista,.entrada #lista-tri{max-height:none;overflow:visible;border-right:0}
   .voltar-lista{display:inline-flex}
   .painel-lado{width:100vw;margin-top:3rem;height:calc(100vh - 3rem);border-radius:var(--r) var(--r) 0 0}
   .painel-lado .camada-picote{border-radius:var(--r) var(--r) 0 0}
@@ -1209,7 +1213,7 @@ body.painel .marca{color:var(--barra-tinta)}
 .slot.decidida .marcar::after{content:"";position:absolute;width:.6rem;height:2px;border-radius:1px;background:var(--tinta-3)}
 .acoes-fech{display:flex;gap:.5rem;margin-left:auto}
 .acoes-fech form{margin:0}
-.hoje-v2:has(.folha.fechando) .lado-hoje{opacity:.35;pointer-events:none;transition:opacity var(--t-medio)}
+.hoje-v2:has(.folha.fechando) .lado-hoje{opacity:.35;transition:opacity var(--t-medio)}
 @media (max-width:860px){.fechando .pe{position:sticky;bottom:0;z-index:4;background:var(--folha);border-radius:0 0 var(--r) var(--r)}}
 /* Dia fechado: por baixo fica a folha de amanhã; ao lado, os motivos */
 .folha.amanha .slot.vazia{min-height:3.1rem}
@@ -1220,3 +1224,8 @@ body.painel .marca{color:var(--barra-tinta)}
 /* IA: áreas leves, a linha carrega o dado; cartões lado a lado alinhados pelo topo */
 .grafico .area-1{fill-opacity:.07}.grafico .area-2{fill-opacity:.07}
 .ia-duas{align-items:start}
+/* Hoje: prazos agrupados; o vermelho fica só na contagem do que vence hoje */
+.mini .lado-mini{font-size:var(--fs-0)}
+.grupo-prazo{font-size:var(--fs-0);font-weight:600;color:var(--tinta-2);display:flex;align-items:center;gap:.4rem;margin:.35rem 0 0}
+.n-hoje{display:inline-grid;place-items:center;min-width:1.375rem;height:1.25rem;padding:0 .35rem;border-radius:999px;background:var(--vermelho-suave);color:var(--vermelho);font-variant-numeric:tabular-nums}
+.ate-amanha{margin-top:.75rem;font-weight:600}

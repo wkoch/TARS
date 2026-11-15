@@ -749,3 +749,9 @@ document.addEventListener("click", function (ev) {
   var d = sum.parentElement; d.open = true;
   var i = d.querySelector("input"); if (i) i.focus();
 });
+// Enquanto a folha fecha, a coluna ao lado fica esmaecida e fora do Tab e do leitor de tela.
+document.addEventListener("htmx:afterSettle", function (ev) {
+  if (!ev.detail.elt || ev.detail.elt.id !== "folha") return;
+  var lado = document.querySelector(".hoje-v2 .lado-hoje");
+  if (lado) lado.inert = ev.detail.elt.classList.contains("fechando");
+});

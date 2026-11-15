@@ -81,8 +81,12 @@ func DesfazerTx(tx *sql.Tx, db *sql.DB, itemID, eventoID int64) error {
 	if !tiposEstado[de] {
 		return fmt.Errorf("estado anterior desconhecido")
 	}
+	mov, _ := info["mov_antes"].(string)
+	if mov == "" {
+		mov = dados.Agora()
+	}
 	sets := []string{"estado = ?", "ultimo_movimento = ?", "atualizado_em = ?"}
-	args := []any{de, dados.Agora(), dados.Agora()}
+	args := []any{de, mov, dados.Agora()}
 	if de == "aguardando" {
 		ate, _ := info["aguardando_ate"].(string)
 		quem, _ := info["aguardando_quem"].(string)

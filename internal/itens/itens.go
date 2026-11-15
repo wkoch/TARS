@@ -109,12 +109,12 @@ func (r *Repositorio) Obter(id int64) (*Item, error) {
 }
 
 func MudarEstado_tx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSON string, aguardandoAte, aguardandoQuem string) error {
-	var atual, tipo string
+	var atual, tipo, movAntes string
 	var ateAtual sql.NullString
 	var quemAtual string
 	var encAtual int
-	err := tx.QueryRow(`SELECT estado, tipo, aguardando_ate, aguardando_quem, encalhado FROM item WHERE id = ?`, itemID).
-		Scan(&atual, &tipo, &ateAtual, &quemAtual, &encAtual)
+	err := tx.QueryRow(`SELECT estado, tipo, aguardando_ate, aguardando_quem, encalhado, ultimo_movimento FROM item WHERE id = ?`, itemID).
+		Scan(&atual, &tipo, &ateAtual, &quemAtual, &encAtual, &movAntes)
 	if err == sql.ErrNoRows {
 		return fmt.Errorf("item não encontrado")
 	}
@@ -154,6 +154,17 @@ func MudarEstado_tx(tx *sql.Tx, db *sql.DB, itemID int64, novo, origem, dadosJSO
 	}
 	if dadosJSON == "" {
 		dadosJSON = "{}"
+	}
+	// Guarda o último movimento de antes, para o desfazer devolver o item
+	// com o mesmo tempo parado (e o mesmo score).
+	if origem == "usuario" {
+		var info map[string]any
+		if json.Unmarshal([]byte(dadosJSON), &info) == nil && info != nil {
+			info["mov_antes"] = movAntes
+			if b, err := json.Marshal(info); err == nil {
+				dadosJSON = string(b)
+			}
+		}
 	}
 	q := `UPDATE item SET ` + strings.Join(sets, ", ") + ` WHERE id = ?`
 	args = append(args, itemID)
