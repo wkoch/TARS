@@ -25,3 +25,13 @@ func TestGraficoArea(t *testing.T) {
 		t.Fatalf("escala errada: %s", dois[0].Linha)
 	}
 }
+
+func TestAtalhosPrazo(t *testing.T) {
+	a := atalhosPrazo("2026-11-13", map[string]bool{"2026-11-20": true}) // sexta
+	quer := []string{"2026-11-13", "2026-11-14", "2026-11-20", "2026-11-23"}
+	for i, q := range quer {
+		if a[i].Data != q {
+			t.Errorf("%s = %s, queria %s", a[i].Rotulo, a[i].Data, q)
+		}
+	}
+}

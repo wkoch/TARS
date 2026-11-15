@@ -544,8 +544,9 @@ document.addEventListener("toggle", function (ev) {
   p.style.setProperty("left", x + "px"); p.style.setProperty("top", y + "px");
 }, true);
 // Painel do item: abre por cima de qualquer tela; sem JS o link abre a página inteira.
-var painelMudou = false;
+var painelMudou = false, painelURL = "";
 async function abrirPainel(url) {
+  painelURL = url;
   var d = document.getElementById("painel"), corpo = document.getElementById("painel-corpo");
   if (!d) { location.assign(url); return; }
   var alvo = new URL(url, location.origin); alvo.searchParams.set("painel", "1");
@@ -570,7 +571,11 @@ document.addEventListener("click", function (ev) {
 });
 document.addEventListener("htmx:afterRequest", function (ev) {
   if (!ev.detail.successful) return;
-  if (ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest("#painel")) painelMudou = true;
+  if (ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest("#painel")) {
+    painelMudou = true;
+    var pop = ev.detail.elt.closest("[popover]"); if (pop && pop.hidePopover) pop.hidePopover();
+    if (ev.detail.elt.closest("[data-recarrega]") && painelURL) abrirPainel(painelURL);
+  }
   var fonte = ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest("[data-aviso]");
   if (fonte) avisar(fonte.dataset.aviso);
 });
