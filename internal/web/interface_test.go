@@ -166,15 +166,39 @@ func TestMontarFolha(t *testing.T) {
 
 // 5. magnitude e porqueTexto.
 func TestMagnitudeEPorque(t *testing.T) {
-	for _, c := range []struct {
-		score float64
-		mag   int
-	}{
-		{2.9, 1}, {3, 2}, {4.9, 2}, {5, 3}, {7.9, 3}, {8, 4},
-	} {
-		if got := magnitude(c.score); got != c.mag {
-			t.Errorf("magnitude(%v) = %d, queria %d", c.score, got, c.mag)
+	// 20 itens com scores 100, 95, ..., 5: os 2 maiores (10%) são vermelhos,
+	// os 4 seguintes m3, os 6 seguintes m2 e os 8 últimos m1.
+	var sc []float64
+	for v := 100.0; v >= 5; v -= 5 {
+		sc = append(sc, v)
+	}
+	c := cortesDe(sc)
+	conta := map[int]int{}
+	for _, v := range sc {
+		conta[magnitude(v, c)]++
+	}
+	if conta[4] != 2 || conta[3] != 4 || conta[2] != 6 || conta[1] != 8 {
+		t.Errorf("distribuição = %v, queria 2/4/6/8", conta)
+	}
+	if magnitude(50, cortesMag{}) != 1 {
+		t.Error("sem itens abertos, nada deve ficar vermelho")
+	}
+	var muitos []float64
+	for v := 200.0; v > 0; v-- {
+		muitos = append(muitos, v)
+	}
+	cm := cortesDe(muitos)
+	vermelhos := 0
+	for _, v := range muitos {
+		if magnitude(v, cm) == 4 {
+			vermelhos++
 		}
+	}
+	if vermelhos != 5 {
+		t.Errorf("200 itens deram %d vermelhos, queria no máximo 5", vermelhos)
+	}
+	if got := cortesDe([]float64{9}); magnitude(9, got) != 4 {
+		t.Error("um item só é o mais importante")
 	}
 	det := itens.Detalhe{
 		Prazo:       itens.DetalheComp{Pts: 4, Txt: "vence hoje"},
@@ -334,6 +358,30 @@ func TestSemIdRepetido(t *testing.T) {
 			if n > 1 {
 				t.Errorf("GET %s: id %q aparece %d vezes", alvo, id, n)
 			}
+		}
+	}
+}
+
+// Hoje separa os prazos da semana dos vencidos, que ficam recolhidos com o total.
+func TestPrazosHojeSeparaVencidos(t *testing.T) {
+	s := servidorFluxo(t)
+	hoje := "2026-11-16"
+	for i, p := range []string{"2026-11-10", "2026-11-12", "2026-11-13", "2026-11-17", "2026-11-30"} {
+		chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {fmt.Sprintf("P%d", i)}}, false)
+		if _, err := s.db.Exec(`UPDATE item SET prazo = ? WHERE titulo = ?`, p, fmt.Sprintf("P%d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := s.prazosSemana(hoje)
+	if p.NVencidos != 3 || len(p.Vencidos) != 3 {
+		t.Fatalf("vencidos = %d (%d listados), queria 3", p.NVencidos, len(p.Vencidos))
+	}
+	if len(p.Semana) != 1 || p.Semana[0].Titulo != "P3" {
+		t.Fatalf("semana = %+v, queria só P3", p.Semana)
+	}
+	for _, v := range p.Vencidos {
+		if v.Classe != "vencido" {
+			t.Fatalf("vencido com classe %q", v.Classe)
 		}
 	}
 }

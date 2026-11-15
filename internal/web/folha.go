@@ -5,6 +5,7 @@ package web
 import (
 	"database/sql"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -184,14 +185,65 @@ func vazias(n int) []int {
 	return out
 }
 
-// magnitude converte o score em 4 tamanhos fixos.
-func magnitude(score float64) int {
+// cortesMagnitude devolve os scores de corte entre os itens abertos: os 10%
+// de maior score, até 5 itens, ficam com magnitude 4 (o único ponto vermelho), os 20%
+// seguintes com 3, os 30% seguintes com 2 e o resto com 1. Os cortes são
+// relativos porque a escala do score muda com os fatores (prazo, IA, tipo);
+// um corte fixo deixava a lista inteira vermelha.
+type cortesMag [3]float64 // m4, m3, m2
+
+func cortesMagnitude(db *sql.DB) cortesMag {
+	var sc []float64
+	rows, err := db.Query(`SELECT score FROM item WHERE estado IN ('novo','triado','no_foco','aguardando') ORDER BY score DESC`)
+	if err != nil {
+		return cortesMag{}
+	}
+	for rows.Next() {
+		var v float64
+		if rows.Scan(&v) == nil {
+			sc = append(sc, v)
+		}
+	}
+	rows.Close()
+	return cortesDe(sc)
+}
+
+// cortesDe recebe scores em ordem decrescente.
+func cortesDe(sc []float64) cortesMag {
+	n := len(sc)
+	if n == 0 {
+		return cortesMag{}
+	}
+	at := func(frac float64) float64 {
+		i := int(math.Ceil(frac*float64(n))) - 1
+		if i < 0 {
+			i = 0
+		}
+		if i >= n {
+			i = n - 1
+		}
+		return sc[i]
+	}
+	// O vermelho é exceção: no máximo 5 itens, mesmo numa lista grande.
+	i4 := int(math.Ceil(0.10*float64(n))) - 1
+	if i4 > 4 {
+		i4 = 4
+	}
+	if i4 < 0 {
+		i4 = 0
+	}
+	return cortesMag{sc[i4], at(0.30), at(0.60)}
+}
+
+func magnitude(score float64, c cortesMag) int {
 	switch {
-	case score >= 8:
+	case c == cortesMag{}:
+		return 1
+	case score >= c[0]:
 		return 4
-	case score >= 5:
+	case score >= c[1]:
 		return 3
-	case score >= 3:
+	case score >= c[2]:
 		return 2
 	}
 	return 1
@@ -229,14 +281,14 @@ type linhaFilaVisao struct {
 	Sug         *sugVisao
 }
 
-func visaoLinha(db *sql.DB, l itens.LinhaFila) linhaFilaVisao {
+func visaoLinha(db *sql.DB, l itens.LinhaFila, cortes cortesMag) linhaFilaVisao {
 	feriados, _ := dados.CarregarFeriados(db)
 	prazo, classe := prazoFolha(l.Prazo, dados.Hoje(), feriados)
 	if l.Estado == "aguardando" {
 		prazo, classe = "", ""
 	}
 	return linhaFilaVisao{
-		LinhaFila: l, Magnitude: magnitude(l.Score),
+		LinhaFila: l, Magnitude: magnitude(l.Score, cortes),
 		PorqueTexto: porqueTexto(l.Detalhe), PrazoTexto: prazo, PrazoClasse: classe,
 		TipoNome: nomeTipoItem(l.Tipo),
 	}
@@ -260,8 +312,9 @@ func visaoLinhas(db *sql.DB, lista []itens.LinhaFila) []linhaFilaVisao {
 		ids = append(ids, l.ID)
 	}
 	sugs := sugestoesDe(db, ids)
+	cortes := cortesMagnitude(db)
 	for _, l := range lista {
-		v := visaoLinha(db, l)
+		v := visaoLinha(db, l, cortes)
 		v.Sug = sugs[l.ID]
 		if l.ProjetoID != nil {
 			v.ProjetoNome, v.ProjetoCor = nomes[*l.ProjetoID][0], nomes[*l.ProjetoID][1]

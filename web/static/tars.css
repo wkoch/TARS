@@ -1166,3 +1166,12 @@ body.painel .marca{color:var(--barra-tinta)}
 .bib-painel .h-sec{font-size:var(--fs-0);font-weight:600;color:var(--tinta-2);margin-bottom:.5rem}
 .doc-detalhes{margin-top:.5rem;border-bottom:1px solid var(--fio)}
 .doc-detalhes>.h-sec{padding-top:1rem}
+/* Hoje: vencidos recolhidos sob os prazos da semana; o vermelho fica só no número */
+.prazos-lado>.vazio-mini{font-size:var(--fs-1);color:var(--tinta-2);margin:.25rem 0 .5rem}
+.vencidos{border-top:1px solid var(--fio);margin-top:.25rem}
+.vencidos>summary{display:flex;align-items:center;gap:.5rem;min-height:2.5rem;cursor:pointer;list-style:none;font-size:var(--fs-1);font-weight:600}
+.vencidos>summary::-webkit-details-marker{display:none}
+.vencidos>summary .ic{margin-left:auto;transition:transform var(--t-rapido)}
+.vencidos[open]>summary .ic{transform:rotate(180deg)}
+.n-venc{display:inline-grid;place-items:center;min-width:1.5rem;height:1.375rem;padding:0 .4rem;border-radius:999px;background:var(--vermelho-suave);color:var(--vermelho);font-variant-numeric:tabular-nums}
+.vencidos .vazio-mini{font-size:.75rem;color:var(--tinta-2);margin:.25rem 0 0}

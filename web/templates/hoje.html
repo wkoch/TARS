@@ -16,9 +16,14 @@
   </section>
   {{else}}
   <a class="chamada{{if not .Novos}} calma{{end}}" href="/triagem"><b>{{.Novos}}</b><span>{{if eq .Novos 1}}novo na Entrada{{else}}novos na Entrada{{end}}<br>{{if .Novos}}esperando decisão{{else}}nada esperando{{end}}</span>{{if .Novos}}<span class="btn peq">Triar</span>{{end}}</a>
-  {{if .Prazos}}<section class="bloco-lado">
+  {{if not .Prazos.Vazio}}<section class="bloco-lado prazos-lado">
    <h2>Prazos desta semana</h2>
-   <ul class="mini">{{range .Prazos}}<li><a class="t" href="/item/{{.ID}}" data-painel title="{{.Titulo}}">{{.Titulo}}</a><span class="lado-mini prazo {{.Classe}}">{{.Texto}}</span>{{if .Referencia}}<span class="sob"><span class="ref">{{.Referencia}}</span></span>{{end}}</li>{{end}}</ul>
+   {{if .Prazos.Semana}}<ul class="mini">{{range .Prazos.Semana}}{{template "prazo-mini" .}}{{end}}</ul>{{else}}<p class="vazio-mini">Nada vence nos próximos 7 dias.</p>{{end}}
+   {{if .Prazos.NVencidos}}<details class="vencidos"{{if le .Prazos.NVencidos 2}} open{{end}}>
+    <summary><span class="n-venc">{{.Prazos.NVencidos}}</span> {{if eq .Prazos.NVencidos 1}}prazo vencido{{else}}prazos vencidos{{end}}<svg class="ic" aria-hidden="true"><use href="/static/icones.svg#desce"/></svg></summary>
+    <ul class="mini">{{range .Prazos.Vencidos}}{{template "prazo-mini" .}}{{end}}</ul>
+    {{if gt .Prazos.NVencidos (len .Prazos.Vencidos)}}<p class="vazio-mini">Mostrando os {{len .Prazos.Vencidos}} de maior score.</p>{{end}}
+   </details>{{end}}
   </section>{{end}}
   <section class="bloco-lado fila-wrap{{if .Troca}} trocando{{end}}" id="fila">
    {{if .Troca}}<div class="aviso-troca" role="status"><span>Escolha o item que entra no lugar de <b>{{.TrocaTitulo}}</b>.</span><a class="btn peq leve" href="/">Cancelar</a></div>{{end}}
@@ -33,3 +38,5 @@
  <div class="camada-corpo" id="fech-corpo">{{template "fech-dialogo" .}}</div>
 </dialog>{{end}}{{end}}
 {{template "fim" .}}
+
+{{define "prazo-mini"}}<li><a class="t" href="/item/{{.ID}}" data-painel title="{{.Titulo}}">{{.Titulo}}</a><span class="lado-mini prazo {{.Classe}}">{{.Texto}}</span>{{if .Referencia}}<span class="sob"><span class="ref">{{.Referencia}}</span></span>{{end}}</li>{{end}}

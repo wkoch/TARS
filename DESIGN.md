@@ -372,7 +372,7 @@ O objeto central do sistema.
 - **Pé:** contagem ("**4** de 6 feitos") e ações, separados por fio.
 
 ### Linha da Fila
-Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos fixos (5, 8, 11, 14px): m1 `tinta-3`, m2 `tinta-2`, m3 `tinta`, m4 `vermelho`. Abaixo do título vêm tipo (caption 700 em minúsculas), ref em Mono, prazo e selos; abaixo, o porquê em `tinta-3`. O lado tem score e "Pôr no dia".
+Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos fixos (5, 8, 11, 14px): m1 `tinta-3`, m2 `tinta-2`, m3 `tinta`, m4 `vermelho`. Os cortes são relativos aos itens abertos, não ao valor do score: os 10% de maior score (no máximo 5 itens) são m4, os 20% seguintes m3, os 30% seguintes m2 e o resto m1 (`cortesMagnitude` em `internal/web/folha.go`). Na coluna de Hoje, os prazos da semana vêm à vista e os vencidos ficam recolhidos sob um contador vermelho (aberto quando são até 2). Abaixo do título vêm tipo (caption 700 em minúsculas), ref em Mono, prazo e selos; abaixo, o porquê em `tinta-3`. O lado tem score e "Pôr no dia".
 
 ### Movimento
 - **Tokens:** `--t-rapido` para cor e hover, `--t-medio` para entradas, colapsos e a entrada do check, `--t-lento` para o risco à tinta e a chegada na folha, `--t-destacar` para a folha que cai. `--sair` desacelera ao chegar; `--mover` acelera e desacelera em deslocamentos.

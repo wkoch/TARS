@@ -59,15 +59,33 @@ type prazoSemana struct {
 	Texto, Classe      string
 }
 
-// prazosSemana lista até 4 itens abertos com prazo vencido ou nos próximos 7 dias.
-func (s *Servidor) prazosSemana(hoje string) []prazoSemana {
+// prazosHoje separa, para a coluna de Hoje, o que vence nos próximos 7 dias
+// (até 4) do que já venceu (até 5, com o total). Vencido é alarme; o resto é
+// só agenda, para a coluna não virar uma parede vermelha.
+type prazosHoje struct {
+	Semana    []prazoSemana
+	Vencidos  []prazoSemana
+	NVencidos int
+}
+
+func (p prazosHoje) Vazio() bool { return len(p.Semana) == 0 && p.NVencidos == 0 }
+
+func (s *Servidor) prazosSemana(hoje string) prazosHoje {
+	var out prazosHoje
 	t, err := time.Parse("2006-01-02", hoje)
 	if err != nil {
-		return nil
+		return out
 	}
 	limite := t.AddDate(0, 0, 7).Format("2006-01-02")
-	rows, err := s.db.Query(`SELECT id FROM item WHERE prazo IS NOT NULL AND prazo <> '' AND prazo <= ?
-	 AND estado NOT IN ('concluido','descartado') ORDER BY prazo, score DESC LIMIT 4`, limite)
+	const aberto = `prazo IS NOT NULL AND prazo <> '' AND estado NOT IN ('concluido','descartado')`
+	s.db.QueryRow(`SELECT COUNT(*) FROM item WHERE `+aberto+` AND substr(prazo,1,10) < ?`, hoje).Scan(&out.NVencidos)
+	out.Vencidos = s.prazosDe(hoje, `SELECT id FROM item WHERE `+aberto+` AND substr(prazo,1,10) < ? ORDER BY score DESC, prazo LIMIT 5`, hoje)
+	out.Semana = s.prazosDe(hoje, `SELECT id FROM item WHERE `+aberto+` AND substr(prazo,1,10) >= ? AND substr(prazo,1,10) <= ? ORDER BY prazo, score DESC LIMIT 4`, hoje, limite)
+	return out
+}
+
+func (s *Servidor) prazosDe(hoje, consulta string, args ...any) []prazoSemana {
+	rows, err := s.db.Query(consulta, args...)
 	if err != nil {
 		return nil
 	}
