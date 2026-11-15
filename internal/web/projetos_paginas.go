@@ -238,3 +238,23 @@ func (s *Servidor) tarefaMover(w http.ResponseWriter, r *http.Request, dir int) 
 	}
 	http.Redirect(w, r, "/projetos", http.StatusSeeOther)
 }
+
+func (s *Servidor) projetoFormulario(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		s.naoEncontrado(w, r)
+		return
+	}
+	p, err := projetos.Novo(s.db).Obter(id)
+	if err != nil {
+		s.naoEncontrado(w, r)
+		return
+	}
+	d := map[string]any{"Projeto": p, "Cores": projetos.Cores, "CSRF": s.csrf}
+	if r.URL.Query().Get("overlay") == "1" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		s.tpls.ExecuteTemplate(w, "projeto-editar-painel", d)
+		return
+	}
+	s.render(w, "projeto_editar.html", base{Titulo: "Editar projeto"}, d)
+}

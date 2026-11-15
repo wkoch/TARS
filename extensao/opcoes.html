@@ -5,6 +5,8 @@
 <title>TARS leitor — opções</title>
 <style>
 body { font-family: sans-serif; max-width: 640px; margin: 2em auto; padding: 0 1em; }
+h1 { font-size: 2rem; line-height: 1.2; }
+h2 { font-size: 1.4rem; line-height: 1.3; }
 label { display: block; margin: 1em 0 0.3em; font-weight: bold; }
 input { width: 100%; box-sizing: border-box; }
 .botoes { margin-top: 0.6em; }
@@ -29,6 +31,12 @@ th, td { border: 1px solid #999; padding: 0.3em 0.6em; text-align: left; }
 <tbody id="ultimos"></tbody>
 </table>
 <p id="statusDetalhe"></p>
+<h2>Diagnóstico da coleta</h2>
+<p>Estrutura das listas e situação do envio. Sem conteúdo das células, endereço da página, filtros ou credenciais.</p>
+<button id="diagnosticar" type="button">Atualizar diagnóstico</button>
+<button id="copiarDiagnostico" type="button">Copiar diagnóstico</button>
+<pre id="diagnostico" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+<p id="estadoDiagnostico" role="status"></p>
 <script src="opcoes.js"></script>
 </body>
 </html>

@@ -22,10 +22,11 @@
 {{if .IAAtiva}}<a href="/ia" {{if eq .Nav "ia"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg>IA</a>{{end}}
 <a href="/config" {{if eq .Nav "config"}}aria-current="page"{{end}}><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#config"/></svg>Configuração</a>
 </nav>
-<a class="frescor" href="/frescor" title="{{.FrescorDetalhe}}">
-{{range .Frescor}}<span class="{{.Estado}}"><i></i>{{.Rotulo}} <span class="det">{{if .Idade}}<span class="ha">há </span>{{.Idade}}{{end}}{{.Sufixo}}</span></span>{{end}}
-</a>
-<form class="sair" action="/sair" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">Sair</button></form>
+<div class="fontes-topo" role="group" aria-label="Estado das fontes">
+{{range .Frescor}}<a class="fonte-status {{.Estado}}" href="/frescor" aria-label="{{.Rotulo}}: {{if .Idade}}há {{.Idade}}{{end}}{{.Sufixo}}" data-tooltip="{{.Rotulo}}: {{if .Idade}}há {{.Idade}}{{end}}{{.Sufixo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{if eq .Rotulo "e-mail"}}email{{else if eq .Rotulo "eProtocolo"}}protocolo{{else}}workflow{{end}}"/></svg></a>{{end}}
+</div>
+{{if .CustoIA}}<a href="/ia" class="custo-topo {{.CustoIA.Tom}}" aria-label="Gasto com IA: hoje US$ {{.CustoIA.Dia}}, mês US$ {{.CustoIA.Mes}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg><span>IA hoje US$ {{.CustoIA.Dia}}<span class="custo-mes"> · mês US$ {{.CustoIA.Mes}}</span></span></a>{{end}}
+<form class="sair" action="/sair" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Sair" title="Sair"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sair"/></svg></button></form>
 </div></header>
 {{if .AvisoAtualizacao}}<div class="aviso-versao" role="status"><span>Nova versão <b>{{.AvisoAtualizacao.Nova}}</b> disponível{{if .AvisoAtualizacao.Pronta}} e já baixada: reinicie o TARS para usar{{end}}.</span><a class="btn peq" href="/config?aba=atualizacao">Ver atualização</a></div>{{end}}
 {{if .AvisoIA}}<div class="aviso-ia {{.AvisoIA.Tipo}}" role="alert"><span>{{.AvisoIA.Texto}}</span><a class="btn peq" href="/ia">Ver em IA</a></div>{{end}}
@@ -47,6 +48,6 @@
 <main><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "fim"}}</main>
-{{if .CustoIA}}<footer class="rodape-ia"><a href="/ia" class="{{.CustoIA.Tom}}" title="Gasto com a IA">IA hoje US$ {{.CustoIA.Dia}} · mês US$ {{.CustoIA.Mes}}</a></footer>{{end}}
+
 </body>
 </html>{{end}}

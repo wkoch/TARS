@@ -9,11 +9,16 @@ Binário Go único, SQLite e interface HTMX, rodando no próprio PC (Windows e L
 - [AGENTS.md](AGENTS.md): regras que o código nunca pode quebrar.
 - [docs/roteiro.md](docs/roteiro.md): o que falta até a versão completa, em que ordem.
 - [docs/spec-v0.1.md](docs/spec-v0.1.md) a [docs/spec-v0.5.md](docs/spec-v0.5.md): especificação de cada versão.
+- [docs/spec-biblioteca-projetos.md](docs/spec-biblioteca-projetos.md): bibliotecas isoladas, pasta externa e permissões por operação.
 - [docs/arquitetura.html](docs/arquitetura.html): contêineres, componentes e decisões.
 - [docs/planta-fase1.html](docs/planta-fase1.html): problema, modelo e telas.
 - [docs/teste-porta-7879.ps1](docs/teste-porta-7879.ps1): teste da porta do painel na rede interna.
 
 ## Estado
+
+A biblioteca agora organiza pastas e arquivos em painéis, com índice exclusivo de cada projeto. Uma pasta externa é conferida sob demanda antes do RAG, no máximo uma vez por hora, ou por **Atualizar RAG**. Escritas na origem exigem ação do dono e edição/exclusão/renomeação exigem confirmação concreta. Projeto oferece Biblioteca e edição no cabeçalho; tarefa mostra acompanhamento no corpo principal. O custo da IA fica no topo preso.
+
+Extensão **0.2.1** corrige o agendamento sob mutações contínuas do eProtocolo, inclui filtros na identidade da coleta e oferece diagnóstico estrutural sem conteúdo das células ou credenciais. Recarregue a extensão e as páginas já abertas; instruções em [docs/instalar.md](docs/instalar.md).
 
 Implementação da revisão técnica de 14/11: os 11 defeitos foram corrigidos,
 com regressões permanentes. A biblioteca v0.5 inclui conversores, versões,
@@ -118,7 +123,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 - **Triagem** agora mostra os 25 mais importantes por vez, com filtro por tipo,
   busca e "Mostrar mais".
 - **Itens e projetos.** Em qualquer e-mail, chamado ou protocolo (na Triagem e na tela do item) o botão **Projeto** liga o item a um projeto com um clique, ou cria um projeto novo a partir dele. Na Triagem dá para marcar vários e ligar em lote, e filtrar por projeto. A página do projeto lista os itens ligados.
-- **IA.** Configuração → IA: chave do OpenRouter no cofre, lista de modelos aprovados, tetos de gasto e teste de conexão. Todo pedido sai mascarado e só por provedores de retenção zero. O custo do dia e do mês fica no rodapé, e falha de modelo aparece numa faixa até 3 acertos seguidos.
+- **IA.** Configuração → IA: chave do OpenRouter no cofre, lista de modelos aprovados, tetos de gasto e teste de conexão. Todo pedido sai mascarado e só por provedores de retenção zero. O custo do dia e do mês fica no topo fixo, e falha de modelo aparece numa faixa até 3 acertos seguidos.
 - **Triagem pela IA.** Com a IA ligada e o Jev como modelo da triagem, cada item novo (e-mail, nota, protocolo, assinatura, chamado) recebe, em segundo plano, urgência, próxima providência, projeto sugerido, "parece descartável" e "tem prazo". A urgência entra no score (peso `sinal_ia`); o projeto só vale com o seu aceite (botão Aceitar na linha). Confiança baixa vira "sem opinião". O que você aceita ou corrige fica registrado para medir o acerto. 
 - **Pedir ao TARS (plano de ações).** Em IA → Pedir ao TARS você descreve o que quer (ou usa o atalho "Propor projetos" para os itens soltos) e o modelo forte olha seus dados e monta um plano: criar projeto, criar tarefas, ligar itens, mudar prazo ou estado. **Nada muda até você marcar o que aprova**; o texto de cada ação é escrito pelo TARS a partir do que será feito, e cada ação aprovada deixa um evento "ia" no histórico. A IA nunca abre nem fecha o dia, não marca linha feita, não mexe em configuração nem escreve no Expresso. Cada plano custa alguns centavos (o custo aparece nele).
 - **Prompts agendados.** Em IA → Prompts agendados: textos seus que rodam numa recorrência (uma vez, todo dia, dias úteis, dias da semana, todo mês, ou cron), com um contexto dos seus dados (a fila, os itens novos, um projeto ou o foco da semana). A resposta vira uma **nota nova** na Triagem. Não rodam no horário de silêncio (rodam quando acabar); execução perdida há mais de 24 h é pulada; nunca acumulam. "Rodar agora" testa na hora.

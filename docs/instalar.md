@@ -111,9 +111,19 @@ não preenche nada e não executa nada nos sistemas.
    minuto as pendências, assinaturas e chamados aparecem em Novos no TARS.
 6. O indicador de frescor no topo mostra a idade da última captura de
    cada fonte (verde até `frescor.verde_h`, âmbar até `frescor.ambar_h`,
-   vermelho depois; `!` quando há erro ou divergência nas últimas 24 h).
-   Passe o mouse para ver cada lista com hora, linhas e
-   completa/parcial/divergente.
+   vermelho depois ou quando há erro/divergência nas últimas 24 h).
+   Passe o mouse ou dê foco ao ícone para ler o estado; clique nele para
+   conferir as listas com hora, linhas e completa/parcial/divergente.
+
+### Atualizar e diagnosticar a extensão
+
+Depois de atualizar a pasta `extensao/`, clique em **Recarregar** na página de extensões e recarregue também as abas do eProtocolo e Workflow já abertas. A versão corrigida é **0.2.1**.
+
+O eProtocolo troca as listas por AJAX sem mudar o endereço. Abra **Minhas Pendências** ou pesquise o local desejado em **Protocolos no Local** e aguarde alguns segundos. A coleta tem espera limitada mesmo com mudanças contínuas no DOM. Trocar o local/filtros participa da identidade da captura.
+
+Se uma lista não aparecer, abra as opções da extensão → **Atualizar diagnóstico** → **Copiar diagnóstico**. O diagnóstico distingue tabela encontrada, captura preparada, falta de token, erro HTTP e recebimento pelo TARS. Inclui somente IDs conhecidos das tabelas, contagens e estados; não inclui células, endereço, filtros, cookies, token ou conteúdo da fila. `401` pede conferir o token; `422` indica leitura recusada e deve ser conferido em Frescor no TARS. A fila continua guardada para nova tentativa.
+
+Listas parciais continuam parciais: percorra as páginas e confira os filtros/ano no próprio eProtocolo. O leitor nunca altera esses campos ou executa ações no sistema.
 
 ## 9. Senha de acesso
 
@@ -294,3 +304,13 @@ da Lixeira continua com um prompt curto e o limite de 50 mensagens.
 Se a leitura for marcada, mas a movimentação não for confirmada, confira o Expresso
 e a operação pendente em **Lixeira proposta** antes de repetir. A reconciliação só
 completa o registro local; não repete STORE nem MOVE automaticamente.
+
+## Biblioteca de um projeto
+
+No cabeçalho do projeto, abra **Biblioteca do projeto**. **Pasta do projeto** permite conectar um caminho completo neste PC. Salvar a conexão ou abrir a biblioteca não varre arquivos. **Atualizar RAG** importa e atualiza as cópias imediatamente; perguntas e prompts do projeto conferem a origem antes de usar seus trechos, no máximo uma vez por hora. Não há varredura periódica nem chamada à IA durante essa atualização.
+
+Biblioteca principal e cada projeto têm arquivos e buscas separados. Pastas ficam na lateral; documentos abrem em painel com edição e histórico. Em **Novo documento** ou **Nova pasta**, escolha guardar somente no TARS ou criar na pasta conectada.
+
+Para alterar uma origem, abra a cópia → **Editar ou apagar na origem**. Cada edição, substituição, exclusão ou renomeação exige autorização expressa para aquela operação. O TARS confere novamente a identidade antes da escrita e preserva a versão anterior. Pastas só podem ser apagadas vazias. PDF/DOCX são substituídos por arquivo do mesmo formato. A IA nunca escreve na origem.
+
+Um backup mantém as cópias, versões e vínculos, mas pausa o acesso externo na cópia exportada. No PC de destino, confira o caminho e ative a pasta novamente.

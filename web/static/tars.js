@@ -340,3 +340,85 @@ document.addEventListener('submit', async function(ev) {
     if (rotulo) rotulo.textContent = original;
   }
 });
+
+// Painéis da biblioteca: dialog nativo protege o foco e devolve-o ao fechar.
+var bibliotecaAbridor = null;
+var bibliotecaAbridorHref = '';
+function devolverFocoBiblioteca() {
+  var alvo = bibliotecaAbridor && bibliotecaAbridor.isConnected ? bibliotecaAbridor : null;
+  if (!alvo && bibliotecaAbridorHref) alvo = Array.from(document.querySelectorAll('a[data-overlay-url]')).find(function(a) { return a.href === bibliotecaAbridorHref && !a.closest('dialog'); });
+  if (!alvo) { alvo = document.querySelector('main h1'); if (alvo) alvo.tabIndex = -1; }
+  if (alvo) alvo.focus({preventScroll:true});
+}
+function fecharBibliotecaOverlay() {
+  var dialog = document.getElementById('biblioteca-overlay');
+  if (dialog && dialog.open) dialog.close();
+}
+async function abrirBibliotecaOverlay(url, abridor) {
+  var dialog = document.getElementById('biblioteca-overlay');
+  if (!dialog) { location.assign(url); return; }
+  var corpo = document.getElementById('biblioteca-overlay-corpo');
+  if (abridor && !dialog.open) {
+    bibliotecaAbridor = abridor;
+    bibliotecaAbridorHref = abridor.href || '';
+  }
+  if (!dialog.open) dialog.showModal();
+  corpo.textContent = 'Abrindo…'; corpo.setAttribute('aria-busy', 'true');
+  try {
+    var alvo = new URL(url, location.origin); alvo.searchParams.set('overlay', '1');
+    var res = await fetch(alvo);
+    if (res.redirected && new URL(res.url).pathname === '/entrar') { location.assign('/entrar'); return; }
+    if (!res.ok) throw new Error('Não foi possível abrir. Feche e tente novamente.');
+    corpo.innerHTML = await res.text();
+    if (window.htmx) htmx.process(corpo);
+    var foco = corpo.querySelector('[autofocus],h1');
+    if (foco) { if (foco.tagName === 'H1') foco.tabIndex = -1; foco.focus({preventScroll:true}); }
+    dialog.scrollTop = 0;
+  } catch (erro) { corpo.textContent = erro.message; }
+  finally { corpo.removeAttribute('aria-busy'); }
+}
+document.addEventListener('click', function(ev) {
+  if (ev.target.closest('[data-overlay-fechar]')) { fecharBibliotecaOverlay(); return; }
+  var link = ev.target.closest('a[data-overlay-url]');
+  if (!link || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+  if (!document.getElementById('biblioteca-overlay')) return;
+  ev.preventDefault(); abrirBibliotecaOverlay(link.href, link);
+});
+document.addEventListener('DOMContentLoaded', function() {
+  var dialog = document.getElementById('biblioteca-overlay'); if (!dialog) return;
+  dialog.addEventListener('close', devolverFocoBiblioteca);
+  dialog.addEventListener('click', function(ev) { if (ev.target === dialog) { var r=dialog.getBoundingClientRect(); if (ev.clientX<r.left || ev.clientX>r.right) dialog.close(); } });
+});
+document.addEventListener('submit', async function(ev) {
+  var form = ev.target, dialog = form.closest('#biblioteca-overlay');
+  if (!dialog) return;
+  ev.preventDefault(); if (form.dataset.salvando) return;
+  form.dataset.salvando = 'true'; form.setAttribute('aria-busy','true');
+  var corpo = document.getElementById('biblioteca-overlay-corpo');
+  var status = corpo.querySelector('[data-bib-recado]');
+  if (!status) { status=document.createElement('p');status.dataset.bibRecado='true';corpo.prepend(status); }
+  status.className='status';status.setAttribute('role','status');status.textContent='Salvando…';
+  var dados = new FormData(form), controles=Array.from(form.querySelectorAll('button[type=submit]'));
+  controles.forEach(function(b){b.disabled=true});
+  try {
+    var headers=JSON.parse(document.body.getAttribute('hx-headers') || '{}');
+    if(form.matches('[data-projeto-editar]')){headers['Content-Type']='application/x-www-form-urlencoded';dados=new URLSearchParams(dados);}
+    var resposta=await fetch(form.action,{method:'POST',headers:headers,body:dados});
+    if (resposta.redirected && new URL(resposta.url).pathname==='/entrar'){location.assign('/entrar');return;}
+    var html=await resposta.text(), doc=new DOMParser().parseFromString(html,'text/html');
+    if (!resposta.ok) { var erro=doc.querySelector('main');throw new Error(erro?erro.textContent.trim():html.slice(0,400)); }
+    if(form.matches('[data-projeto-editar]')){var projeto=doc.querySelector('.projeto-conteudo'),atual=document.querySelector('.projeto-conteudo');if(projeto&&atual){atual.replaceWith(projeto);document.title=doc.title;dialog.close();return;}}
+    var painel=doc.querySelector('#documento-painel,.bib-painel');
+    if (painel) { corpo.replaceChildren(painel);if(window.htmx)htmx.process(corpo);dialog.scrollTop=0; }
+    else { if(new URL(resposta.url).pathname==='/biblioteca')history.replaceState(null,'',resposta.url);dialog.close(); }
+    var pagina=await fetch(location.href);
+    if(pagina.ok){var atual=new DOMParser().parseFromString(await pagina.text(),'text/html');var novo=atual.querySelector('.bib-gestor'),antigo=document.querySelector('.bib-gestor');if(novo&&antigo)antigo.replaceWith(novo);var custo=atual.querySelector('.custo-topo'),custoAntigo=document.querySelector('.custo-topo');if(custo&&custoAntigo)custoAntigo.replaceWith(custo);}
+    if(!dialog.open)devolverFocoBiblioteca();
+  } catch(erro) {status.className='status erro';status.setAttribute('role','alert');status.textContent='Não foi possível salvar. '+erro.message;}
+  finally {delete form.dataset.salvando;form.removeAttribute('aria-busy');controles.forEach(function(b){b.disabled=false});}
+});
+
+document.addEventListener('submit',async function(ev){
+ var form=ev.target;if(!form.matches('[data-rag-atualizar]'))return;ev.preventDefault();if(form.dataset.atualizando)return;form.dataset.atualizando='true';var b=form.querySelector('button');b.disabled=true;var status=document.createElement('p');status.className='status';status.setAttribute('role','status');status.textContent='Conferindo arquivos e atualizando o RAG…';form.after(status);
+ try{var headers=JSON.parse(document.body.getAttribute('hx-headers')||'{}');var res=await fetch(form.action,{method:'POST',headers:headers,body:new FormData(form)});if(res.redirected&&new URL(res.url).pathname==='/entrar'){location.assign('/entrar');return;}var doc=new DOMParser().parseFromString(await res.text(),'text/html');if(!res.ok)throw new Error((doc.querySelector('main')||doc.body).textContent.trim());var novo=doc.querySelector('.bib-gestor'),antigo=document.querySelector('.bib-gestor');if(novo&&antigo)antigo.replaceWith(novo);recadoLixeira('RAG atualizado. Nenhuma chamada à IA foi feita.',false);}catch(e){status.className='status erro';status.setAttribute('role','alert');status.textContent=e.message;}finally{delete form.dataset.atualizando;b.disabled=false;}
+});

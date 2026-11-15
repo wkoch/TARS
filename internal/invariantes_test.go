@@ -135,7 +135,7 @@ func TestExtensaoManifest(t *testing.T) {
 	c := lerExtensao(t, "manifest.json")
 	for _, esperado := range []string{
 		`"name": "TARS leitor"`,
-		`"version": "0.2.0"`,
+		`"version": "0.2.1"`,
 		`"description": "Lê as listas do eProtocolo e do Workflow que você abre e manda para o TARS no seu PC."`,
 		`"service_worker": "servico.js"`,
 		`"options_page": "opcoes.html"`,
@@ -324,7 +324,7 @@ func TestPainelSoLeitura(t *testing.T) {
 		}
 		for _, sigiloso := range []string{
 			`FROM email`, `JOIN email`, `item_email`, `corpo_texto`, `resumo`, `solicitante`,
-			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`,
+			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`, `biblioteca_pasta`, `projeto_biblioteca`,
 		} {
 			if regexp.MustCompile(`\b` + sigiloso + `\b`).MatchString(c) {
 				t.Errorf("%s: o painel não pode ler %q", arq, sigiloso)

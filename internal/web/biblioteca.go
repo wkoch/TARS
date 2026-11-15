@@ -19,6 +19,7 @@ func (s *Servidor) UsarBiblioteca(dir string) {
 	s.biblioteca = biblioteca.Novo(s.db, dir)
 	s.dirDados = dir
 	s.benchmark.DirDados = dir
+	s.ia.UsarBiblioteca(dir)
 }
 func (s *Servidor) bib(w http.ResponseWriter) *biblioteca.Repositorio {
 	if s.biblioteca == nil {
@@ -38,18 +39,31 @@ func (s *Servidor) bibliotecaLista(w http.ResponseWriter, r *http.Request) {
 	if repo == nil {
 		return
 	}
+	projeto, err := s.escopoBiblioteca(r)
+	if err != nil {
+		s.paginaErro(w, 400, "Biblioteca indisponível", err.Error())
+		return
+	}
 	q, tag, cor := r.URL.Query().Get("q"), r.URL.Query().Get("tag"), r.URL.Query().Get("cor")
-	ds, err := repo.Listar(tag, cor, r.URL.Query().Get("arquivados") == "1")
+	pasta := r.URL.Query().Get("pasta")
+	arquivados := r.URL.Query().Get("arquivados") == "1"
+	ds, err := repo.ListarProjeto(projeto, tag, cor, arquivados)
 	if err != nil {
 		s.erro(w, err)
 		return
+	}
+	var documentos []biblioteca.Documento
+	for _, d := range ds {
+		if d.Pasta == pasta {
+			documentos = append(documentos, d)
+		}
 	}
 	tags, err := repo.Tags()
 	if err != nil {
 		s.erro(w, err)
 		return
 	}
-	ts, err := biblioteca.Buscar(s.db, q, tag, 30)
+	ts, err := biblioteca.BuscarProjeto(s.db, q, tag, 30, projeto)
 	if err != nil {
 		s.erro(w, err)
 		return
@@ -78,10 +92,32 @@ func (s *Servidor) bibliotecaLista(w http.ResponseWriter, r *http.Request) {
 		}
 		grupos[i].Trechos = append(grupos[i].Trechos, t)
 	}
-	s.render(w, "biblioteca.html", base{Titulo: "Biblioteca"}, map[string]any{"Documentos": ds, "Resultados": grupos, "Tags": tags, "Cores": projetos.Cores, "Busca": q, "Tag": tag, "Cor": cor, "Arquivados": r.URL.Query().Get("arquivados") == "1"})
+	pastas, err := repo.Pastas(projeto)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	projetosLista, err := s.projetosBiblioteca()
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	origem, err := repo.OrigemProjeto(projeto)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	nome := "Biblioteca principal"
+	for _, p := range projetosLista {
+		if p.ID == projeto {
+			nome = p.Nome
+		}
+	}
+	s.render(w, "biblioteca.html", base{Titulo: "Biblioteca"}, map[string]any{"Documentos": documentos, "Resultados": grupos, "Tags": tags, "Cores": projetos.Cores, "Busca": q, "Tag": tag, "Cor": cor, "Arquivados": arquivados, "Escopo": projeto, "NomeEscopo": nome, "Pastas": pastas, "PastaAtual": pasta, "ProjetosBiblioteca": projetosLista, "OrigemProjeto": origem})
 }
 func metadadosBiblioteca(r *http.Request) biblioteca.Metadados {
-	return biblioteca.Metadados{Titulo: r.FormValue("titulo"), Descricao: r.FormValue("descricao"), Cor: r.FormValue("cor"), Tags: strings.Split(r.FormValue("tags"), ",")}
+	id, _ := strconv.ParseInt(r.FormValue("projeto"), 10, 64)
+	return biblioteca.Metadados{ProjetoID: id, Pasta: r.FormValue("pasta"), Titulo: r.FormValue("titulo"), Descricao: r.FormValue("descricao"), Cor: r.FormValue("cor"), Tags: strings.Split(r.FormValue("tags"), ",")}
 }
 func arquivoBiblioteca(r *http.Request) (string, []byte, error) {
 	f, h, err := r.FormFile("arquivo")
@@ -127,7 +163,26 @@ func (s *Servidor) bibliotecaEnviar(w http.ResponseWriter, r *http.Request) {
 		s.paginaErro(w, 400, "O documento não foi salvo", err.Error())
 		return
 	}
-	id, err = repo.Enviar(r.Context(), id, metadadosBiblioteca(r), nome, r.FormValue("nota"), b)
+	if _, err = s.escopoBiblioteca(r); err != nil {
+		s.paginaErro(w, 400, "Projeto inválido", err.Error())
+		return
+	}
+	if id > 0 {
+		d, e := repo.Obter(id)
+		if e != nil || d.Origem != "" {
+			s.paginaErro(w, 400, "Documento monitorado", "Envie alterações na pasta de origem.")
+			return
+		}
+	}
+	if id == 0 && r.FormValue("destino") == "origem" {
+		m := metadadosBiblioteca(r)
+		if h := strings.TrimSpace(r.FormValue("nome_arquivo")); h != "" {
+			nome = h
+		}
+		id, err = repo.CriarArquivoOrigem(r.Context(), m.ProjetoID, m.Pasta, nome, m, b)
+	} else {
+		id, err = repo.Enviar(r.Context(), id, metadadosBiblioteca(r), nome, r.FormValue("nota"), b)
+	}
 	if err != nil {
 		s.paginaErro(w, 400, "O documento não foi salvo", err.Error())
 		return
@@ -171,7 +226,13 @@ func (s *Servidor) bibliotecaDocumento(w http.ResponseWriter, r *http.Request) {
 	for _, t := range d.Tags {
 		tags = append(tags, t.Nome)
 	}
-	s.render(w, "documento.html", base{Titulo: d.Titulo}, map[string]any{"Documento": d, "Versoes": vs, "Conteudo": md, "Numero": n, "Cores": projetos.Cores, "TagsTexto": strings.Join(tags, ", ")})
+	view := map[string]any{"Documento": d, "Versoes": vs, "Conteudo": md, "Numero": n, "Cores": projetos.Cores, "TagsTexto": strings.Join(tags, ", "), "CSRF": s.csrf}
+	if r.URL.Query().Get("overlay") == "1" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		s.tpls.ExecuteTemplate(w, "documento-painel", view)
+		return
+	}
+	s.render(w, "documento.html", base{Titulo: d.Titulo}, view)
 }
 func (s *Servidor) bibliotecaEditar(w http.ResponseWriter, r *http.Request) {
 	repo := s.bib(w)
@@ -260,19 +321,30 @@ func (s *Servidor) bibliotecaPerguntar(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
-	d := map[string]any{"IALigada": cfg["ia.ativa"] == "true", "Tags": tags}
+	projeto, err := s.escopoBiblioteca(r)
+	if err != nil {
+		s.paginaErro(w, 400, "Projeto inválido", err.Error())
+		return
+	}
+	d := map[string]any{"Escopo": projeto, "IALigada": cfg["ia.ativa"] == "true", "Tags": tags}
 	if r.Method == "POST" {
 		q := strings.TrimSpace(r.FormValue("pergunta"))
 		if q == "" || len([]rune(q)) > 4000 {
 			http.Error(w, "escreva uma pergunta de até 4000 caracteres", 400)
 			return
 		}
-		out, err := s.ia.PerguntarBiblioteca(r.Context(), q, r.FormValue("tag"))
+		out, err := s.ia.PerguntarBibliotecaProjeto(r.Context(), q, r.FormValue("tag"), projeto)
 		if err != nil {
 			s.paginaErro(w, 400, "Não foi possível responder", err.Error())
 			return
 		}
 		d["Resposta"] = out
+	}
+	d["CSRF"] = s.csrf
+	if r.URL.Query().Get("overlay") == "1" {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		s.tpls.ExecuteTemplate(w, "biblioteca-pergunta-painel", d)
+		return
 	}
 	s.render(w, "biblioteca_pergunta.html", base{Titulo: "Perguntar à biblioteca"}, d)
 }

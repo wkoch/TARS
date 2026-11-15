@@ -118,3 +118,13 @@ test("eventos recebem capturas e mantêm alarme de dez minutos",async()=>{
  const r=await new Promise(resolve=>{assert.equal(a.eventos.mensagem({tipo:"captura",corpo:{id:1}},{},resolve),true);});
  assert.equal(r.ok,true);assert.equal(a.estado.filaN,0);
 });
+
+test("diagnóstico admite somente estrutura, nunca dados arbitrários", async()=>{
+ const a=ambiente(async()=>({ok:true,status:200,json:async()=>({capturas:[]})}));
+ await a.rodar('guardarDiagnostico({estrutura:{fonte:"eprotocolo",pronta:"complete",quadro:"principal",estado:"captura preparada",token:"segredo",url:"https://ficticio/?chave=segredo",tabelas:[{id:"tabela_minhas_pendencias_protocolos",linhas:10,colunas:13,texto:"segredo"},{id:"segredo",linhas:1,colunas:1}]}},{tab:{id:3},frameId:0})');
+ const d=a.estado.diagnosticos[0];assert.equal(d.tabelas.length,1);assert.equal(d.tabelas[0].linhas,10);
+ assert.doesNotMatch(JSON.stringify(d),/segredo|https|token/);
+ await a.rodar('enviarAoTars({fonte:"eprotocolo",partes:{}})');
+ assert.equal(a.estado.envios.eprotocolo.estado,'TARS recebeu');
+ assert.equal(a.estado.envios.eprotocolo.http,200);
+});

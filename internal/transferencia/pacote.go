@@ -112,8 +112,16 @@ func quantidades(db *sql.DB) (Quantidades, error) {
 	return q, nil
 }
 func limparAcesso(db *sql.DB) error {
-	// Apaga também o conteúdo das páginas livres: segredos de sessão não podem
-	// sobreviver ao DELETE dentro do arquivo portátil.
+	// Credenciais não viajam e pastas externas precisam ser confirmadas neste PC.
+	var tem int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='projeto_biblioteca'`).Scan(&tem); err != nil {
+		return err
+	}
+	if tem > 0 {
+		if _, err := db.Exec(`UPDATE projeto_biblioteca SET ativa=0`); err != nil {
+			return err
+		}
+	}
 	_, err := db.Exec(`PRAGMA secure_delete=ON; DELETE FROM config WHERE chave LIKE 'acesso.%'; VACUUM;`)
 	return err
 }

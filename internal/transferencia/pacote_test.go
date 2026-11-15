@@ -311,3 +311,35 @@ func TestBackupComCaminhoRelativo(t *testing.T) {
 		t.Fatal("pasta de destino relativa não funciona", err)
 	}
 }
+
+func TestBackupPausaMonitorSemAlterarInstalacaoAtual(t *testing.T) {
+	dir := t.TempDir()
+	db, err := dados.Abrir(filepath.Join(dir, "tars.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err = db.Exec(`INSERT INTO projeto(id,nome,criado_em,atualizado_em) VALUES(1,'Projeto sintético','x','x'); INSERT INTO projeto_biblioteca(projeto_id,diretorio,ativa) VALUES(1,'pasta-sintetica-a-reconfirmar',1)`); err != nil {
+		t.Fatal(err)
+	}
+	destino := filepath.Join(t.TempDir(), "backup.zip")
+	if _, err = Exportar(context.Background(), db, dir, destino); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Preparar(context.Background(), dir, destino)
+	if err != nil {
+		t.Fatal(err)
+	}
+	copia, err := abrir(filepath.Join(dir, ".importacoes", p.ID, "tars.db"), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer copia.Close()
+	var ativa int
+	if err = copia.QueryRow(`SELECT ativa FROM projeto_biblioteca WHERE projeto_id=1`).Scan(&ativa); err != nil || ativa != 0 {
+		t.Fatal("monitor viajou ativo", ativa, err)
+	}
+	if err = db.QueryRow(`SELECT ativa FROM projeto_biblioteca WHERE projeto_id=1`).Scan(&ativa); err != nil || ativa != 1 {
+		t.Fatal("mudou instalação original", ativa, err)
+	}
+}

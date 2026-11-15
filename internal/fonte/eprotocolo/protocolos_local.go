@@ -154,14 +154,14 @@ func LerProtocolosLocal(paginaHTML string, formulario map[string]string) (Protoc
 		if mot := tr.Find("#" + cod + "_motivo").First(); mot.Length() > 0 {
 			p.Motivo = Texto(mot)
 		}
-		img := tr.Find("img[title^='Protocolo ']").First()
+		img := tr.Find("img[title^='Protocolo '], img[data-bs-original-title^='Protocolo '], img[aria-label^='Protocolo ']").First()
 		if img.Length() == 0 {
 			err = fmt.Errorf("coluna Situação não encontrada na linha %s", cod)
 			return
 		}
 		src, _ := img.Attr("src")
 		p.Situacao = situacaoLocal(src)
-		titulo, _ := img.Attr("title")
+		titulo := dica(img)
 		p.PendenciaCom, p.Passagens, p.AssinadoPor = lerTituloSituacao(titulo)
 		p.PodeCapturar = tr.Find("a[href^='javascript:capturarProtocolo']").Length() > 0
 		out.Linhas = append(out.Linhas, p)

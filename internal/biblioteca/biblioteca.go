@@ -24,6 +24,9 @@ type Repositorio struct {
 func Novo(db *sql.DB, dir string) *Repositorio { return &Repositorio{db, dir} }
 
 type Documento struct {
+	ProjetoID                            int64
+	Pasta, Origem                        string
+	Ausente                              bool
 	ID                                   int64
 	Titulo, Descricao, Cor, AtualizadoEm string
 	VersaoAtual                          int64
@@ -44,6 +47,8 @@ type Tag struct {
 	Nome, Cor string
 }
 type Metadados struct {
+	ProjetoID              int64
+	Pasta, Origem          string
 	Titulo, Descricao, Cor string
 	Tags                   []string
 }
@@ -78,6 +83,9 @@ func (r *Repositorio) Enviar(ctx context.Context, id int64, m Metadados, nome, n
 		if m.Titulo == "" {
 			m.Titulo = strings.TrimSuffix(filepath.Base(nome), filepath.Ext(nome))
 		}
+		if err = validarEscopo(r.DB, m.ProjetoID, m.Pasta); err != nil {
+			return 0, err
+		}
 		m, err = limpar(m)
 		if err != nil {
 			return 0, err
@@ -102,7 +110,7 @@ func (r *Repositorio) Enviar(ctx context.Context, id int64, m Metadados, nome, n
 	}
 	defer tx.Rollback()
 	if id == 0 {
-		res, err := tx.Exec(`INSERT INTO documento(titulo,descricao,cor,criado_em,atualizado_em) VALUES (?,?,?,?,?)`, m.Titulo, m.Descricao, m.Cor, dados.Agora(), dados.Agora())
+		res, err := tx.Exec(`INSERT INTO documento(titulo,descricao,cor,criado_em,atualizado_em,projeto_id,pasta,origem) VALUES (?,?,?,?,?,NULLIF(?,0),?,?)`, m.Titulo, m.Descricao, m.Cor, dados.Agora(), dados.Agora(), m.ProjetoID, m.Pasta, m.Origem)
 		if err != nil {
 			return 0, err
 		}
@@ -202,7 +210,7 @@ func tagsTx(tx *sql.Tx, id int64, tags []string) error {
 }
 func (r *Repositorio) Obter(id int64) (Documento, error) {
 	var d Documento
-	err := r.DB.QueryRow(`SELECT d.id,d.titulo,d.descricao,d.cor,COALESCE(d.versao_atual,0),d.arquivado,d.atualizado_em,COALESCE(v.numero,0),COALESCE(v.aviso,'') FROM documento d LEFT JOIN versao v ON v.id=d.versao_atual WHERE d.id=?`, id).Scan(&d.ID, &d.Titulo, &d.Descricao, &d.Cor, &d.VersaoAtual, &d.Arquivado, &d.AtualizadoEm, &d.Numero, &d.Aviso)
+	err := r.DB.QueryRow(`SELECT d.id,d.titulo,d.descricao,d.cor,COALESCE(d.versao_atual,0),d.arquivado,d.atualizado_em,COALESCE(v.numero,0),COALESCE(v.aviso,''),COALESCE(d.projeto_id,0),d.pasta,d.origem,d.ausente FROM documento d LEFT JOIN versao v ON v.id=d.versao_atual WHERE d.id=?`, id).Scan(&d.ID, &d.Titulo, &d.Descricao, &d.Cor, &d.VersaoAtual, &d.Arquivado, &d.AtualizadoEm, &d.Numero, &d.Aviso, &d.ProjetoID, &d.Pasta, &d.Origem, &d.Ausente)
 	if err != nil {
 		return d, err
 	}
@@ -210,7 +218,10 @@ func (r *Repositorio) Obter(id int64) (Documento, error) {
 	return d, err
 }
 func (r *Repositorio) Listar(tag, cor string, arquivados bool) ([]Documento, error) {
-	rows, err := r.DB.Query(`SELECT id FROM documento WHERE arquivado=? AND (?='' OR cor=?) AND (?='' OR EXISTS(SELECT 1 FROM documento_tag dt JOIN tag t ON t.id=dt.tag_id WHERE dt.documento_id=documento.id AND t.nome=?)) ORDER BY atualizado_em DESC,id DESC`, arquivados, cor, cor, tag, tag)
+	return r.ListarProjeto(0, tag, cor, arquivados)
+}
+func (r *Repositorio) ListarProjeto(projeto int64, tag, cor string, arquivados bool) ([]Documento, error) {
+	rows, err := r.DB.Query(`SELECT id FROM documento WHERE COALESCE(projeto_id,0)=? AND arquivado=? AND (?='' OR cor=?) AND (?='' OR EXISTS(SELECT 1 FROM documento_tag dt JOIN tag t ON t.id=dt.tag_id WHERE dt.documento_id=documento.id AND t.nome=?)) ORDER BY atualizado_em DESC,id DESC`, projeto, arquivados, cor, cor, tag, tag)
 	if err != nil {
 		return nil, err
 	}

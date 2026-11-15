@@ -164,3 +164,13 @@ func textoCelula(tr *goquery.Selection, cod, sufixo, coluna string) (string, err
 	}
 	return Texto(sel), nil
 }
+
+// dica aceita os atributos usados antes e depois da inicialização do Bootstrap.
+func dica(sel *goquery.Selection) string {
+	for _, attr := range []string{"aria-label", "data-bs-original-title", "title"} {
+		if v, ok := sel.Attr(attr); ok && strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}

@@ -123,7 +123,7 @@ func LerMinhasPendencias(paginaHTML string) (MinhasPendencias, error) {
 			return
 		}
 		p.Finalidade = Texto(fin)
-		p.FinalidadeObs, _ = fin.Attr("title")
+		p.FinalidadeObs = dica(fin)
 		p.FinalidadeObs = strings.Join(strings.Fields(strings.ReplaceAll(p.FinalidadeObs, " ", " ")), " ")
 		det := tr.Find("div[data-numero-protocolo]").First()
 		if det.Length() == 0 {
@@ -138,7 +138,7 @@ func LerMinhasPendencias(paginaHTML string) (MinhasPendencias, error) {
 		}
 		src, _ := img.Attr("src")
 		p.Situacao = situacaoPendencia(src)
-		label, _ := img.Attr("aria-label")
+		label := dica(img)
 		p.SituacaoTexto = situacaoTexto(label)
 		out.Linhas = append(out.Linhas, p)
 	})

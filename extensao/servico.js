@@ -45,10 +45,41 @@ async function guardarUltimos(capturas) {
   await chrome.storage.local.set({ ultimos: ultimos });
 }
 
+// Diagnóstico estrutural: lista fechada de campos, sem HTML, URL, filtros ou token.
+function guardarDiagnostico(msg, remetente) {
+  const d = msg.estrutura || {};
+  const ids = ["tabela_minhas_pendencias_protocolos", "tabela_pendencias_documentos_nao_protocolados", "tabela_protocolos_local", "table_elements_inbox"];
+  const estados = ["captura preparada", "sem mudanças", "nenhuma lista encontrada", "extensão indisponível; recarregue a página", "falha ao ler a estrutura da página"];
+  const numero = v => Number.isSafeInteger(v) && v >= 0 ? Math.min(v, 1000000) : 0;
+  return serializarFila(async function () {
+    const cfg = await chrome.storage.local.get(["diagnosticos"]);
+    const chave = numero(remetente.tab && remetente.tab.id) + ":" + numero(remetente.frameId);
+    const lista = (cfg.diagnosticos || []).filter(v => v.quadroId !== chave);
+    lista.push({quadroId: chave, quando: new Date().toISOString(),
+      fonte: d.fonte === "eprotocolo" ? "eprotocolo" : "workflow",
+      pronta: ["loading", "interactive", "complete"].includes(d.pronta) ? d.pronta : "desconhecida",
+      quadro: d.quadro === "principal" ? "principal" : "interno",
+      estado: estados.includes(d.estado) ? d.estado : "desconhecido",
+      tabelas: (Array.isArray(d.tabelas) ? d.tabelas : []).filter(v => ids.includes(v.id)).slice(0,4).map(v => ({id:v.id,linhas:numero(v.linhas),colunas:numero(v.colunas)}))});
+    await chrome.storage.local.set({diagnosticos:lista.slice(-20)});
+    return {ok:true};
+  });
+}
+async function diagnosticoEnvio(corpo, estado, http) {
+  const fonte = corpo.fonte === "eprotocolo" ? "eprotocolo" : "workflow";
+  await serializarFila(async function () {
+    const cfg = await chrome.storage.local.get(["envios"]);
+    const envios = cfg.envios || {};
+    envios[fonte] = {quando:new Date().toISOString(),estado:estado,http:http || 0};
+    await chrome.storage.local.set({envios:envios});
+  });
+}
+
 async function transmitirAoTars(corpo) {
   const token = await lerToken();
   if (!token) {
     await chrome.storage.local.set({ detalheStatus: "configure o token na página de opções" });
+    await diagnosticoEnvio(corpo, "configure o token", 0);
     return { ok: false, erro: "sem token" };
   }
   const controle = new AbortController();
@@ -59,11 +90,16 @@ async function transmitirAoTars(corpo) {
       headers: { "Content-Type": "application/json", "X-TARS-Token": token },
       body: JSON.stringify(corpo), signal: controle.signal
     });
-    if (!resp.ok) return { ok: false, erro: "TARS respondeu " + resp.status };
+    if (!resp.ok) {
+      await diagnosticoEnvio(corpo, "TARS recusou; captura permanece na fila", resp.status);
+      return { ok: false, erro: "TARS respondeu " + resp.status };
+    }
     const dados = await resp.json();
     await guardarUltimos(dados.capturas);
+    await diagnosticoEnvio(corpo, "TARS recebeu", resp.status);
     return { ok: true, dados: dados };
   } catch (erroRede) {
+    await diagnosticoEnvio(corpo, "TARS indisponível; captura permanece na fila", 0);
     return { ok: false, erro: "TARS não respondeu; captura guardada na fila" };
   } finally { clearTimeout(limite); }
 }
@@ -163,6 +199,10 @@ async function rotinaDetalhe() {
 }
 
 chrome.runtime.onMessage.addListener(function (msg, remetente, responder) {
+  if (msg && msg.tipo === "diagnostico") {
+    guardarDiagnostico(msg, remetente).then(responder);
+    return true;
+  }
   if (msg && msg.tipo === "captura" && msg.corpo) {
     enviarAoTars(msg.corpo).then(function (r) {
       responder(r);

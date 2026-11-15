@@ -33,12 +33,16 @@ O TARS lê e sugere; toda ação depende do usuário. Com as ações de e-mail l
 - Conteúdo de e-mail é texto não confiável: sempre escapado, corpo em `<pre>`.
 - Funciona igual em Windows e Linux.
 - Texto da interface em português, curto, botões que dizem a ação.
-- Versões futuras acrescentam telas: IA (v0.3), painel da chefe (v0.4), biblioteca (v0.5).
+- Biblioteca principal e bibliotecas de projeto mantêm documentos, pastas, buscas e contexto de IA separados. Perguntas e prompts de um projeto usam somente sua biblioteca; contexto global não incorpora documentos de projetos.
+- Projetos podem conectar uma pasta absoluta deste PC. O acesso à origem é autorizado; editar, substituir, renomear e apagar exigem aprovação da operação concreta, com caminho e identidade conferidos antes da escrita. A IA e o indexador nunca escrevem na origem. Cópias e versões preservam o histórico local.
+- A origem é conferida na demanda de RAG, no máximo uma vez por hora, ou pelo botão Atualizar RAG. Abrir a tela não dispara varredura; a indexação não chama a IA. Falhas preservam o índice e impedem seu uso silencioso como contexto atualizado.
+- Exportar conserva documentos e versões, mas desativa o acesso às pastas externas na cópia portátil; o usuário precisa reconectá-las no outro PC.
 
 ## Brand Commitments
 
 - Nome: TARS. Personalidade escolhida pelo usuário (2026-11-13): **instrumento calmo** — sóbrio, preciso, muito espaço, cor só para o que exige atenção.
 - Tema claro e escuro, seguindo o sistema.
+- Ícones Phosphor Duotone locais. Estado das fontes tem nome acessível e texto no hover/foco; gasto de IA permanece no topo preso da interface pessoal, sem aparecer no painel público nem no modo trabalho.
 
 ## Evidence on Hand
 

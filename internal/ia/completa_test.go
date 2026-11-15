@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"tars/internal/biblioteca"
 	"tars/internal/dados"
@@ -149,4 +151,71 @@ func sugestaoTeste(t *testing.T, c *Cliente, id int64) map[string]any {
 		t.Fatal(err)
 	}
 	return map[string]any{"estado": estado, "contexto": contexto, "urgencia": urg}
+}
+
+func TestPerguntaProjetoNaoEnviaTrechosDeOutrasBibliotecas(t *testing.T) {
+	chamadas := 0
+	cli := novo(t, falso(func(r *http.Request) (*http.Response, error) {
+		chamadas++
+		b, _ := io.ReadAll(r.Body)
+		texto := string(b)
+		if !strings.Contains(texto, "SEGREDOAURORA") || strings.Contains(texto, "SEGREDOHORIZONTE") || strings.Contains(texto, "PRINCIPALGERAL") {
+			t.Fatal("contexto cruzou bibliotecas", texto)
+		}
+		return resp(200, `{"choices":[{"message":{"content":"Resposta do projeto [1]."}}],"usage":{"cost":0.01}}`), nil
+	}))
+	dados.GravarConfig(cli.db, map[string]string{"ia.modelo_forte": modeloOK})
+	if _, err := cli.db.Exec(`INSERT INTO projeto(id,nome,criado_em,atualizado_em) VALUES(1,'Aurora','x','x'),(2,'Horizonte','x','x')`); err != nil {
+		t.Fatal(err)
+	}
+	repo := biblioteca.Novo(cli.db, t.TempDir())
+	for i, txt := range []string{"PRINCIPALGERAL", "SEGREDOAURORA", "SEGREDOHORIZONTE"} {
+		if _, e := repo.Enviar(context.Background(), 0, biblioteca.Metadados{ProjetoID: int64(i)}, "manual.md", "", []byte("# Manual\nEntrega "+txt)); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if out, err := cli.PerguntarBibliotecaProjeto(context.Background(), "entrega", "", 1); err != nil || len(out.Fontes) != 1 {
+		t.Fatal(out, err)
+	}
+	if _, err := cli.PerguntarBibliotecaProjeto(context.Background(), "palavraausente", "", 1); err != nil {
+		t.Fatal(err)
+	}
+	if chamadas != 1 {
+		t.Fatal("chamou IA sem fontes", chamadas)
+	}
+}
+
+func TestPerguntaProjetoAtualizaOrigemAntesDoRAG(t *testing.T) {
+	chamadas := 0
+	cli := novo(t, falso(func(r *http.Request) (*http.Response, error) {
+		chamadas++
+		return resp(200, `{"choices":[{"message":{"content":"Resposta com fonte [1]."}}],"usage":{"cost":0.01}}`), nil
+	}))
+	dados.GravarConfig(cli.db, map[string]string{"ia.modelo_forte": modeloOK})
+	cli.db.Exec(`INSERT INTO projeto(id,nome,criado_em,atualizado_em) VALUES(1,'Aurora','x','x')`)
+	dir := t.TempDir()
+	raiz := t.TempDir()
+	repo := biblioteca.Novo(cli.db, dir)
+	cli.UsarBiblioteca(dir)
+	os.WriteFile(filepath.Join(raiz, "manual.md"), []byte("Manual de nebulosidade. Guia sintético."), 0600)
+	if e := repo.ConfigurarOrigem(1, raiz, true); e != nil {
+		t.Fatal(e)
+	}
+	out, e := cli.PerguntarBibliotecaProjeto(context.Background(), "nebulosidade", "", 1)
+	if e != nil || len(out.Fontes) == 0 || chamadas != 1 {
+		t.Fatal(out, e, chamadas)
+	}
+	// Nova consulta dentro da hora usa a cópia e não lê novamente a origem.
+	os.Remove(filepath.Join(raiz, "manual.md"))
+	out, e = cli.PerguntarBibliotecaProjeto(context.Background(), "nebulosidade", "", 1)
+	if e != nil || len(out.Fontes) == 0 {
+		t.Fatal(out, e)
+	}
+	if e := repo.AtualizarProjeto(context.Background(), 1, true); e != nil {
+		t.Fatal(e)
+	}
+	out, e = cli.PerguntarBibliotecaProjeto(context.Background(), "nebulosidade", "", 1)
+	if e != nil || len(out.Fontes) != 0 || chamadas != 2 {
+		t.Fatal(out, e, chamadas)
+	}
 }

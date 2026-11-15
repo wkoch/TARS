@@ -1,0 +1,15 @@
+{{template "inicio" .}}{{template "projeto-editar-painel" .}}{{template "fim" .}}
+{{define "projeto-editar-painel"}}<div class="bib-painel"><h1>Editar projeto</h1>
+   <form action="/projetos/{{.Projeto.ID}}" method="post" class="capa-form" data-projeto-editar>
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="campo">Nome<input name="nome" value="{{.Projeto.Nome}}" required maxlength="80"></label>
+    <label class="campo">Descrição<input name="descricao" value="{{.Projeto.Descricao}}" maxlength="160"></label>
+    <fieldset class="cores"><legend>Cor do bloco</legend>
+     {{range .Cores}}<label class="amostra cor-{{corClasse .}}"><input type="radio" name="cor" value="{{.}}" {{if eq . $.Projeto.Cor}}checked{{end}}><span class="sr">{{.}}</span></label>{{end}}
+    </fieldset>
+    <label class="campo">Estado<select name="estado"><option value="ativo" {{if eq .Projeto.Estado "ativo"}}selected{{end}}>Ativo</option><option value="pausado" {{if eq .Projeto.Estado "pausado"}}selected{{end}}>Pausado</option><option value="concluido" {{if eq .Projeto.Estado "concluido"}}selected{{end}}>Concluído</option></select></label>
+    <label class="campo">Prazo<input type="date" name="prazo" value="{{.Projeto.Prazo}}"></label>
+    <label class="marca-linha"><input type="checkbox" name="descartar" value="1"> Descartar tarefas abertas ao concluir</label>
+    <div class="form-linha"><button class="btn tinta" type="submit">Salvar projeto</button></div>
+   </form>
+</div>{{end}}

@@ -19,6 +19,8 @@ colors:
   ocre: "#94600a"
   ocre-suave: "#f8edd8"
   foco: "#1f5fd1"
+  aviso-topo: "#f0c27a"
+  erro-topo: "#ff8a80"
   mesa-escuro: "#121315"
   folha-escuro: "#1d1f22"
   folha-2-escuro: "#25272b"
@@ -171,6 +173,27 @@ components:
     size: "1.125rem"
   switch-knob-checked:
     backgroundColor: "{colors.folha}"
+  fonte-status:
+    textColor: "{colors.barra-tinta}"
+    width: "2.25rem"
+    height: "2.75rem"
+  fonte-status-tooltip:
+    backgroundColor: "{colors.folha}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.r}"
+    padding: "0.55rem 0.75rem"
+  custo-topo:
+    textColor: "{colors.barra-2}"
+    typography: "{typography.caption}"
+  bib-gestor:
+    backgroundColor: "{colors.folha}"
+    rounded: "{rounded.r}"
+  bib-overlay:
+    backgroundColor: "{colors.folha}"
+    textColor: "{colors.tinta}"
+    width: "min(52rem, 100vw)"
+    height: "100dvh"
+    padding: "0"
 ---
 
 # Design System: TARS
@@ -198,7 +221,7 @@ Recusado de forma explícita na direção: o app de tarefas genérico, de barra 
 
 ## Colors
 
-Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um azul reservado ao foco. Todo valor tem par escuro com o sufixo `-escuro` no frontmatter; no código, o mesmo nome de variável é redefinido em `prefers-color-scheme: dark` e em `[data-theme="dark"]`.
+Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um azul reservado ao foco. Os tokens de papel e tinta têm par escuro com o sufixo `-escuro` no frontmatter; no código, o mesmo nome de variável é redefinido em `prefers-color-scheme: dark` e em `[data-theme="dark"]`. Os sinais `aviso-topo` e `erro-topo` são os valores implementados sobre a faixa sempre escura, iguais nos dois temas.
 
 ### Primary
 - **Tinta Preta** (`tinta`): texto principal, botão principal (`.btn.tinta`), bolinha de Feito preenchida, risco do Feito, barra do `meter`, magnitude m3. É a cor que faz a hierarquia.
@@ -209,6 +232,7 @@ Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um 
 ### Tertiary
 - **Ocre de Aviso** (`ocre`): prazo perto, selo de aviso, a mensagem de limite de seis ao abrir o dia. Fundo associado: **Creme de Aviso** (`ocre-suave`).
 - **Azul de Foco** (`foco`): exclusivamente anel de foco, campo em foco, linha-alvo da troca e o aviso de troca. Nunca preenche botão nem marca estado.
+- **Aviso na Faixa** (`aviso-topo`) e **Erro na Faixa** (`erro-topo`): estado das fontes e aviso/teto do gasto de IA, exclusivamente sobre a barra escura. O nome acessível e o texto do estado acompanham a cor.
 
 ### Neutral
 - **Mesa Cinza-Fria** (`mesa`): fundo da página; também a cor dos furos do picote, para que pareçam vazados.
@@ -257,6 +281,8 @@ Coluna centrada de no máximo 84rem, com 2rem de margem lateral (1rem no celular
 Abaixo de 64rem tudo vira uma coluna e a folha deixa de ser presa, limitada a 34rem. Abaixo de 44rem a barra superior quebra em duas linhas, a navegação rola na horizontal com fade na borda direita, o seletor de tema some e o "há" do frescor é omitido; a linha da fila empilha as ações sob o título.
 
 O ritmo vertical é denso por dentro e generoso entre blocos: linhas de 0.7–0.85rem de respiro interno, seções separadas por 1.25rem, telas com 2rem de topo. Linhas da folha têm altura mínima de 3.6rem, para que seis linhas vazias ainda pareçam uma folha.
+
+A biblioteca acrescenta uma superfície contínua de papel: lateral de 14rem e lista fluida, separadas por fio, com altura mínima de 34rem. A lateral organiza bibliotecas e pastas; a navegação principal continua no topo. Abaixo de 44rem, a lateral passa para cima da lista com navegação horizontal. O painel sobreposto ocupa a borda direita; no celular, toda a largura. Tarefa e projeto mantêm a grade existente: acompanhamento na área principal da tarefa e ações do projeto junto ao cabeçalho.
 
 Em dispositivos sem hover, as ações de cada linha da folha aparecem só no modo de troca, estáticas sob o título, com alvos de 2.25rem.
 
@@ -319,10 +345,20 @@ Phosphor Icons Duotone, servidos pelo sprite SVG local `web/static/icones.svg`, 
 - **Rótulos:** ícones acompanham texto de ação ou de navegação e ficam ocultos da árvore acessível quando decorativos. Botões só com ícone conservam nome acessível.
 
 ### Navigation
-- **Topo (`.topo`):** faixa `barra` presa no topo, 3.25rem, com a marca TARS em 800 e espaçamento de 0.14em, a navegação e o frescor das capturas à direita.
+- **Topo (`.topo`):** faixa `barra` presa no topo, 3.25rem como base no desktop, com a marca TARS em 800 e espaçamento de 0.14em, navegação, estado das fontes, gasto de IA e Sair. A altura cresce conforme a quebra dos controles no celular.
 - **Navegação:** ícones Duotone junto dos rótulos, ocultos até 64rem; links em `barra-2`, 0.875rem 500; o ativo fica em `barra-tinta` com um traço de 3px na base. Contagens em 0.8125rem.
-- **Frescor:** ponto de 0.5rem e texto por fonte; captura velha muda ponto e texto para âmbar.
+- **Estado das fontes:** ícones Duotone de 1.15rem em alvos de 2.25rem × 2.75rem; nome e idade acessíveis, com tooltip no hover e no foco visível. Sem dados usa `barra-2` a 70%; aviso usa `aviso-topo` e erro usa `erro-topo`. No celular, a largura do alvo passa a 2rem.
+- **Gasto de IA:** caption em `barra-2`, valores de hoje e mês juntos na faixa presa; aviso e teto usam os mesmos sinais das fontes. No celular, ocupa uma linha própria, alinhada à direita. Sair usa ícone com nome acessível, título nativo e alvo de 2.75rem.
 - **Abas (`.abas`):** texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. A contagem entra com um pequeno tique vertical quando muda. Quando há rolagem horizontal, a aba ou o link atual é trazido para a área visível sem animação.
+
+### Gestor de biblioteca
+Papel contínuo, sem sombra ambiente. Lateral e lista se separam por fio; seleção e hover usam `folha-2`, com peso 700 na pasta atual. Nome do arquivo em `tinta`, metadados em caption, linhas separadas por fio. Cabeçalhos da tabela usam papel sombreado; os botões reutilizam as variantes existentes. Caminhos e nomes longos podem quebrar sem alargar a página.
+
+### Painel sobreposto
+O mesmo painel atende documento, formulários, origem e edição de projeto. Dialog nativo com nome acessível, foco contido, Escape e devolução do foco ao abridor; erros preservam o formulário. Sem animação de entrada inventada.
+- **Forma:** encostado à direita, largura e altura do componente `bib-overlay`, cantos retos, fio forte na borda esquerda e rolagem interna. O fundo da página fica coberto por preto a 35%, sem sombra ambiente.
+- **Cabeçalho:** preso no topo do painel, papel, fio inferior e botão Fechar com alvo de 2.75rem. Corpo com 1.5rem de respiro, reduzido a 1rem no celular; seções internas planas, separadas por fio.
+- **Estados:** carregamento anuncia Abrindo; envio anuncia Salvando, desabilita o submit e evita duplicação. Erro anuncia a falha no próprio painel; salvar atualiza o contexto de origem.
 
 ### A Folha (assinatura)
 O objeto central do sistema.

@@ -350,3 +350,22 @@ func mustLer(t *testing.T) []Pendencia {
 	}
 	return out.Linhas
 }
+
+func TestDicasBootstrapDepoisDeInicializar(t *testing.T) {
+	for _, attr := range []string{"data-bs-original-title", "aria-label"} {
+		html := strings.ReplaceAll(ler(t, "local_normal_cosist.html"), "title=", attr+"=")
+		r, err := LerProtocolosLocal(html, map[string]string{"codLocal": "FICTICIO"})
+		if err != nil || len(r.Linhas) == 0 {
+			t.Fatalf("%s: %v", attr, err)
+		}
+		original, err := LerProtocolosLocal(ler(t, "local_normal_cosist.html"), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, p := range r.Linhas {
+			if p.PendenciaCom != original.Linhas[i].PendenciaCom || p.Passagens != original.Linhas[i].Passagens {
+				t.Fatalf("%s: dica perdida", attr)
+			}
+		}
+	}
+}

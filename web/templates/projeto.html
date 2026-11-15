@@ -1,4 +1,5 @@
 {{template "inicio" .}}
+<div class="projeto-conteudo">
 <a class="voltar" href="/projetos"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>Projetos</a>
 <header class="proj-cab">
  <span class="proj-lombada cor-{{corClasse .Projeto.Cor}}" aria-hidden="true"></span>
@@ -9,6 +10,7 @@
  </div>
  <div class="proj-prog"><meter min="0" max="{{if .Total}}{{.Total}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{.Total}} tarefas"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}tarefa{{else}}tarefas{{end}}</span></div>
 </header>
+<div class="proj-acoes"><a class="btn tinta" href="/biblioteca?projeto={{.Projeto.ID}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#biblioteca"/></svg>Biblioteca do projeto</a><a class="btn" href="/projetos/{{.Projeto.ID}}/editar" data-overlay-url><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#editar"/></svg>Editar projeto</a></div>
 <div class="proj-grade">
  <section aria-label="Tarefas">
   <article class="bloco-tarefas">
@@ -60,22 +62,8 @@
   {{end}}
   </ul>
  </section>
- <aside>
-  <details class="secao editar">
-   <summary>Editar projeto</summary>
-   <form action="/projetos/{{.Projeto.ID}}" method="post" class="capa-form">
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <label class="campo">Nome<input name="nome" value="{{.Projeto.Nome}}" required maxlength="80"></label>
-    <label class="campo">Descrição<input name="descricao" value="{{.Projeto.Descricao}}" maxlength="160"></label>
-    <fieldset class="cores"><legend>Cor do bloco</legend>
-     {{range .Cores}}<label class="amostra cor-{{corClasse .}}"><input type="radio" name="cor" value="{{.}}" {{if eq . $.Projeto.Cor}}checked{{end}}><span class="sr">{{.}}</span></label>{{end}}
-    </fieldset>
-    <label class="campo">Estado<select name="estado"><option value="ativo" {{if eq .Projeto.Estado "ativo"}}selected{{end}}>Ativo</option><option value="pausado" {{if eq .Projeto.Estado "pausado"}}selected{{end}}>Pausado</option><option value="concluido" {{if eq .Projeto.Estado "concluido"}}selected{{end}}>Concluído</option></select></label>
-    <label class="campo">Prazo<input type="date" name="prazo" value="{{.Projeto.Prazo}}"></label>
-    <label class="marca-linha"><input type="checkbox" name="descartar" value="1"> Descartar tarefas abertas ao concluir</label>
-    <div class="form-linha"><button class="btn tinta" type="submit">Salvar projeto</button></div>
-   </form>
-  </details>
- </aside>
+
 </div>
+</div>
+<dialog class="bib-overlay" id="biblioteca-overlay" aria-label="Editar projeto"><div class="bib-overlay-topo"><span>Projeto</span><button class="btn leve" type="button" data-overlay-fechar aria-label="Fechar painel"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div><div id="biblioteca-overlay-corpo"></div></dialog>
 {{template "fim" .}}

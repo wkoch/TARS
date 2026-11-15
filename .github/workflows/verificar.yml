@@ -36,8 +36,8 @@ jobs:
         run: |
           go test ./... -coverprofile=cobertura-go.out
           go tool cover -func=cobertura-go.out | tail -n 1 >> "$GITHUB_STEP_SUMMARY"
-      - name: Fila da extensão
-        run: node --experimental-test-coverage --test extensao/servico_test.cjs
+      - name: Coleta e fila da extensão
+        run: node --experimental-test-coverage --test extensao/*_test.cjs
       - name: Concorrência
         if: runner.os == 'Linux'
         run: go test -race ./...

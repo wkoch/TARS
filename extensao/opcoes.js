@@ -78,5 +78,21 @@
     }
   });
 
+  async function diagnostico() {
+    const cfg = await chrome.storage.local.get(["diagnosticos", "envios", "filaN"]);
+    const seguro = {versao: chrome.runtime.getManifest().version, paginas:cfg.diagnosticos || [], envios:cfg.envios || {}, fila:cfg.filaN || 0};
+    document.getElementById("diagnostico").textContent = JSON.stringify(seguro, null, 2);
+  }
+  document.getElementById("diagnosticar").addEventListener("click", diagnostico);
+  document.getElementById("copiarDiagnostico").addEventListener("click", async function () {
+    await diagnostico();
+    try {
+      await navigator.clipboard.writeText(document.getElementById("diagnostico").textContent);
+      document.getElementById("estadoDiagnostico").textContent = "Diagnóstico copiado.";
+    } catch (e) {
+      document.getElementById("estadoDiagnostico").textContent = "Selecione o diagnóstico acima e copie com Ctrl+C.";
+    }
+  });
+  diagnostico();
   carregar();
 })();

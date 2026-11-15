@@ -120,6 +120,9 @@ func Consulta(s string) string {
 	return strings.Join(termos, " OR ")
 }
 func Buscar(db *sql.DB, q, tag string, limite int) ([]Trecho, error) {
+	return BuscarProjeto(db, q, tag, limite, 0)
+}
+func BuscarProjeto(db *sql.DB, q, tag string, limite int, projeto int64) ([]Trecho, error) {
 	q = Consulta(q)
 	if q == "" {
 		return nil, nil
@@ -127,7 +130,7 @@ func Buscar(db *sql.DB, q, tag string, limite int) ([]Trecho, error) {
 	if limite < 1 || limite > 30 {
 		limite = 30
 	}
-	rows, err := db.Query(`SELECT t.documento_id,t.versao_id,t.ordem,t.titulo,t.secao,t.texto,snippet(trecho,2,'[[',']]',' … ',24) FROM trecho t JOIN documento d ON d.id=t.documento_id WHERE trecho MATCH ? AND d.arquivado=0 AND (?='' OR EXISTS(SELECT 1 FROM documento_tag dt JOIN tag g ON g.id=dt.tag_id WHERE dt.documento_id=d.id AND g.nome=?)) ORDER BY bm25(trecho) LIMIT ?`, q, tag, tag, limite)
+	rows, err := db.Query(`SELECT t.documento_id,t.versao_id,t.ordem,t.titulo,t.secao,t.texto,snippet(trecho,2,'[[',']]',' … ',24) FROM trecho t JOIN documento d ON d.id=t.documento_id WHERE trecho MATCH ? AND d.arquivado=0 AND d.ausente=0 AND COALESCE(d.projeto_id,0)=? AND (?='' OR EXISTS(SELECT 1 FROM documento_tag dt JOIN tag g ON g.id=dt.tag_id WHERE dt.documento_id=d.id AND g.nome=?)) ORDER BY bm25(trecho) LIMIT ?`, q, projeto, tag, tag, limite)
 	if err != nil {
 		return nil, fmt.Errorf("buscar biblioteca: %w", err)
 	}
@@ -143,7 +146,10 @@ func Buscar(db *sql.DB, q, tag string, limite int) ([]Trecho, error) {
 	return ts, rows.Err()
 }
 func Contexto(db *sql.DB, q, tag string) (string, []Trecho, error) {
-	ts, err := Buscar(db, q, tag, 8)
+	return ContextoProjeto(db, q, tag, 0)
+}
+func ContextoProjeto(db *sql.DB, q, tag string, projeto int64) (string, []Trecho, error) {
+	ts, err := BuscarProjeto(db, q, tag, 8, projeto)
 	if err != nil {
 		return "", nil, err
 	}

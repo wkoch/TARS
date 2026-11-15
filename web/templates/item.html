@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<a class="voltar" href="/triagem"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>Triagem</a>
+<a class="voltar" href="{{if .Item.ProjetoID}}/projetos/{{.Item.ProjetoID}}{{else}}/triagem{{end}}"><svg class="ic"><use href="/static/icones.svg#volta"/></svg>{{if .Item.ProjetoID}}Voltar ao projeto{{else}}Triagem{{end}}</a>
 <div class="item-cab">
  <div>
   <h1>{{.Item.Titulo}}</h1>
@@ -17,7 +17,7 @@
  </div>
 </div>
 <div class="item-grade">
- <div>
+ <section class="item-principal" aria-label="Detalhes e acompanhamento">
   {{if .Resumo}}<div class="secao"><h2>Resumo</h2><p class="pre-linha">{{.Resumo}}</p></div>{{end}}
   {{if .Emails}}<div class="secao"><h2>E-mails da conversa</h2>
   {{if gt .EmailsOcultos 0}}<p class="mudo">Mostrando os {{len .Emails}} mais recentes de {{.EmailsTotal}}. Os {{.EmailsOcultos}} mais antigos ficam guardados e não aparecem aqui.</p>{{end}}
@@ -27,8 +27,39 @@
    <pre class="corpo">{{.Corpo}}</pre>
   </div>{{end}}
   </div>{{end}}
- </div>
- <aside>
+  <form class="secao" hx-post="/item/{{.Item.ID}}/pronto" hx-target="this" hx-swap="outerHTML">
+   <h2>Pronto quando</h2>
+   {{if not .Item.ProntoQuando}}<p class="mudo">Defina o resultado que permite considerar este item concluído.</p>{{end}}
+   <input class="largo" name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200">
+   <div class="form-linha"><button class="btn" type="submit">Salvar</button></div>
+  </form>
+  <div class="secao" id="estado">
+   <h2>Estado: {{.Item.Estado}}</h2>
+   {{if or .Acoes .PodeAguardar}}
+   <div class="acoes-item">
+    {{range .Acoes}}<form action="/item/{{$.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="{{.Estado}}"><button class="btn{{if .Principal}} tinta{{end}}" type="submit">{{.Rotulo}}</button></form>{{end}}
+   </div>
+   {{if .PodeAguardar}}
+   <details class="nao-feito"><summary class="btn">Aguardando alguém</summary>
+    <form class="campos" action="/item/{{.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+     <input type="hidden" name="estado" value="aguardando">
+     <label class="campo">De quem<input name="aguardando_quem" maxlength="80" placeholder="Pessoa ou setor"></label>
+     <label class="campo">Checar de novo em<input type="date" name="aguardando_ate" min="{{.Hoje}}" required></label>
+     <div><button class="btn tinta" type="submit">Marcar como aguardando</button></div>
+    </form>
+   </details>
+   {{end}}
+   {{else}}<p class="mudo">Nenhuma mudança de estado disponível.</p>{{end}}
+   {{if eq .Item.Estado "aguardando"}}<p class="mudo">Esperando {{if .Item.AguardandoQuem}}{{.Item.AguardandoQuem}}{{else}}retorno{{end}}{{if .Item.AguardandoAte}} · checar em {{.Item.AguardandoAte}}{{end}}</p>{{end}}
+  </div>
+  <div class="secao">
+   <h2>Histórico</h2>
+   <ol class="hist">
+    {{range .Historico}}<li><time datetime="{{.Em}}">{{dataHora .Em}}</time><span>{{.Tipo}} {{.De}} → {{.Para}} ({{.Origem}})</span></li>{{end}}
+   </ol>
+  </div>
+ </section>
+ <aside class="item-contexto" aria-label="Contexto do item">
   {{if or .Sug .IALigada}}<div class="secao" id="ia-item">
    <h2>IA</h2>
    {{if .Sug}}
@@ -51,25 +82,6 @@
    <form action="/item/{{.Item.ID}}/sugestao/pedir" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn peq" type="submit">Pedir sugestão agora</button></form>
    {{end}}
   </div>{{end}}
-  <div class="secao" id="estado">
-   <h2>Estado: {{.Item.Estado}}</h2>
-   {{if or .Acoes .PodeAguardar}}
-   <div class="acoes-item">
-    {{range .Acoes}}<form action="/item/{{$.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="estado" value="{{.Estado}}"><button class="btn{{if .Principal}} tinta{{end}}" type="submit">{{.Rotulo}}</button></form>{{end}}
-   </div>
-   {{if .PodeAguardar}}
-   <details class="nao-feito"><summary class="btn">Aguardando alguém</summary>
-    <form class="campos" action="/item/{{.Item.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-     <input type="hidden" name="estado" value="aguardando">
-     <label class="campo">De quem<input name="aguardando_quem" maxlength="80" placeholder="Pessoa ou setor"></label>
-     <label class="campo">Checar de novo em<input type="date" name="aguardando_ate" min="{{.Hoje}}" required></label>
-     <div><button class="btn tinta" type="submit">Marcar como aguardando</button></div>
-    </form>
-   </details>
-   {{end}}
-   {{else}}<p class="mudo">Nenhuma mudança de estado disponível.</p>{{end}}
-   {{if eq .Item.Estado "aguardando"}}<p class="mudo">Esperando {{if .Item.AguardandoQuem}}{{.Item.AguardandoQuem}}{{else}}retorno{{end}}{{if .Item.AguardandoAte}} · checar em {{.Item.AguardandoAte}}{{end}}</p>{{end}}
-  </div>
   <div class="secao">
    <h2>Por que está aqui</h2>
    <dl class="fatores">
@@ -90,23 +102,12 @@
    <div class="form-linha"><button class="btn" type="submit">Salvar projeto</button></div>
   </form>
   {{end}}
-  <form class="secao" hx-post="/item/{{.Item.ID}}/pronto" hx-target="this" hx-swap="outerHTML">
-   <h2>Pronto quando</h2>
-   <input class="largo" name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200">
-   <div class="form-linha"><button class="btn" type="submit">Salvar</button></div>
-  </form>
   {{if .NaFonte}}<div class="secao">
    <h2>Na fonte</h2>
    <table class="fonte">
     {{range .NaFonte}}<tr><th>{{.Rotulo}}</th><td>{{.Valor}}</td></tr>{{end}}
    </table>
   </div>{{end}}
-  <div class="secao">
-   <h2>Histórico</h2>
-   <ol class="hist">
-    {{range .Historico}}<li><time>{{.Em}}</time><span>{{.Tipo}} {{.De}} → {{.Para}} ({{.Origem}})</span></li>{{end}}
-   </ol>
-  </div>
  </aside>
 </div>
 {{template "fim" .}}

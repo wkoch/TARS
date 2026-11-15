@@ -42,6 +42,7 @@ var (
 
 // Cliente faz as chamadas. Uma por vez no programa todo.
 type Cliente struct {
+	atualizarBiblioteca func(context.Context, int64) error
 	db                  *sql.DB
 	http                *http.Client
 	chave               func() (string, error)
