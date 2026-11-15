@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"tars/internal/foco"
 	"time"
 
 	"tars/internal/dados"
@@ -218,6 +219,10 @@ func (s *Servidor) planoDescartar(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
+	if r.FormValue("volta") == "assistente" {
+		s.fragmentoAssistente(w, "")
+		return
+	}
 	http.Redirect(w, r, "/ia/plano", http.StatusSeeOther)
 }
 
@@ -323,6 +328,10 @@ func (s *Servidor) planoAprovar(w http.ResponseWriter, r *http.Request) {
 			s.erro(w, err)
 			return
 		}
+	}
+	if r.FormValue("volta") == "assistente" {
+		s.fragmentoAssistente(w, "")
+		return
 	}
 	http.Redirect(w, r, "/ia/plano/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
 }
@@ -447,6 +456,58 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 		}
 		itemID = &id
 		res = "Estado mudado para " + str(a.Args, "estado")
+	case "delegar":
+		id := num(a.Args, "item_id")
+		if err := rep.Delegar(id, str(a.Args, "quem"), str(a.Args, "cobrar_em"), str(a.Args, "nota")); err != nil {
+			return "", err
+		}
+		itemID = &id
+		res = "Delegado a " + str(a.Args, "quem")
+	case "mover_documento":
+		pid, err := resolverProjeto(str(a.Args, "projeto"), aliases)
+		if err != nil {
+			return "", err
+		}
+		if s.biblioteca == nil {
+			return "", fmt.Errorf("biblioteca indisponível")
+		}
+		if err := s.biblioteca.MoverDocumento(num(a.Args, "documento_id"), pid, ""); err != nil {
+			return "", err
+		}
+		projID = &pid
+		res = "Documento na biblioteca do projeto"
+	case "por_no_dia":
+		id := num(a.Args, "item_id")
+		if err := foco.Novo(s.db).Adicionar(hojeLocal(), id); err != nil {
+			return "", err
+		}
+		itemID = &id
+		res = "Posto na folha de hoje"
+	case "abrir_dia":
+		var ids []int64
+		if v, ok := a.Args["item_ids"].([]any); ok {
+			for _, x := range v {
+				if f, ok := x.(float64); ok {
+					ids = append(ids, int64(f))
+				}
+			}
+		}
+		if err := foco.Novo(s.db).AbrirDia(hojeLocal(), ids); err != nil {
+			return "", err
+		}
+		res = "Dia aberto com " + strconv.Itoa(len(ids)) + " linhas"
+	case "trocar_linha":
+		id := num(a.Args, "item_id")
+		if err := foco.Novo(s.db).Trocar(num(a.Args, "escolha_id"), id); err != nil {
+			return "", err
+		}
+		itemID = &id
+		res = "Linha trocada"
+	case "marcar_feito":
+		if err := foco.Novo(s.db).MarcarFeito(num(a.Args, "escolha_id")); err != nil {
+			return "", err
+		}
+		res = "Linha marcada como feita"
 	default:
 		return "", fmt.Errorf("ferramenta desconhecida: %s", a.Ferramenta)
 	}

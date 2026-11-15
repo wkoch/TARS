@@ -22,6 +22,7 @@
   <button class="btn leve peq icone fechar-gaveta" type="button" data-gaveta-fechar aria-label="Fechar a navegação"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
  <div class="lat-acoes">
   <button class="btn tinta" type="button" data-abre="dlg-novo" data-tecla="n" aria-keyshortcuts="N" title="Novo [N]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg><span class="rot">Novo</span></button>
+  <button class="lat-item assist-botao" type="button" data-assistente aria-keyshortcuts="A" title="Falar com o TARS [A]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg><span class="rot">Falar com o TARS</span></button>
   <a class="busca-falsa" href="/triagem" data-abre="dlg-paleta" title="Buscar [Ctrl K]" aria-keyshortcuts="Control+K"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg><span class="rot">Buscar</span><kbd class="rot">Ctrl K</kbd></a>
  </div>
  <nav class="grupo" aria-label="Principal">
@@ -84,6 +85,19 @@
  <details class="anotar"><summary>Anotar o que combinou (só você vê)</summary><input name="nota" maxlength="500" aria-label="O que combinou, só você vê"></details>
  <div class="form-linha"><button class="btn tinta" type="submit">Delegar</button><button class="btn leve" type="button" popovertarget="pop-delegar" popovertargetaction="hide">Cancelar</button></div>
 </form></div>
+<dialog class="assistente" id="assistente" aria-labelledby="assist-tit">
+ <div class="camada-picote"><span id="assist-tit">TARS</span><button class="btn leve peq assist-nova" type="button" hx-post="/assistente/nova" hx-target="#assist-msgs" hx-swap="outerHTML">Nova conversa</button><button class="fechar" type="button" data-fecha-assistente aria-label="Fechar o assistente"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
+ <div class="assist-corpo">
+  <div id="assist-msgs" class="assist-msgs"><p class="mudo assist-carregando">Carregando a conversa…</p></div>
+  <form id="f-assist" class="assist-form" hx-post="/assistente" hx-target="#assist-msgs" hx-swap="outerHTML" hx-indicator="#assist-pensando" hx-disabled-elt="find button[type=submit]">
+   <input type="hidden" name="rota" value=""><input type="hidden" name="item" value=""><input type="hidden" name="confirmar" value="">
+   <p class="assist-pensando" id="assist-pensando" role="status">O TARS está pensando…</p>
+   <label class="sr" for="assist-texto">Mensagem para o TARS</label>
+   <textarea id="assist-texto" name="texto" rows="2" maxlength="2000" placeholder="Peça ou pergunte. Arraste um arquivo para cá."></textarea>
+   <div class="assist-barra"><label class="btn leve peq assist-clipe" title="Entregar um arquivo (PDF, DOCX, HTML, CSV, MD, TXT)"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#arquivo"/></svg><span>Arquivo</span><input type="file" name="arquivo" accept=".pdf,.docx,.html,.htm,.csv,.md,.markdown,.txt" hidden></label><span class="mudo assist-dica">Enter envia · Shift+Enter quebra a linha</span><button class="btn tinta peq" type="submit">Enviar</button></div>
+  </form>
+ </div>
+</dialog>
 <dialog class="janela atalhos" id="dlg-atalhos" aria-labelledby="atalhos-tit">
  <div class="camada-picote"><span id="atalhos-tit">Atalhos do teclado</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
  <div class="camada-corpo">
@@ -92,6 +106,7 @@
    <div><dt><kbd>N</kbd></dt><dd>Novo item, nota ou tarefa</dd></div>
    <div><dt><kbd>[</kbd></dt><dd>Recolher ou abrir a barra lateral</dd></div>
    <div><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Desfazer, enquanto o aviso mostra Desfazer</dd></div>
+   <div><dt><kbd>A</kbd></dt><dd>Falar com o TARS (Esc fecha o painel)</dd></div>
    <div><dt><kbd>?</kbd></dt><dd>Esta lista</dd></div>
   </dl></section>
   <section><h2>Hoje</h2><dl>
@@ -143,6 +158,7 @@
    hx-get="/busca?formato=paleta" hx-trigger="input changed delay:200ms" hx-target="#paleta-dinamica" hx-sync="this:replace"></form>
  <div class="resultados" id="paleta-r" role="listbox" aria-label="Resultados">
   <div class="tit">Ações</div>
+  <button class="op" type="button" role="option" data-assistente><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg>Falar com o TARS<kbd>A</kbd></button>
   <button class="op" type="button" role="option" data-abre="dlg-novo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg>Novo item<kbd>N</kbd></button>
   {{if .PodeFechar}}<a class="op" role="option" href="/fechamento"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#check"/></svg>Fechar o dia</a>{{end}}
   <button class="op" type="button" role="option" hx-post="/sync" hx-swap="none" data-aviso="Sincronizando o e-mail"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#atualizar"/></svg>Sincronizar e-mail agora</button>
@@ -157,10 +173,7 @@
   <a class="op" role="option" href="/config"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#config"/></svg>Configuração</a>
   <div id="paleta-dinamica"></div>
  </div>
- {{if .IAAtiva}}<form class="paleta-ia" id="paleta-ia" action="/ia/plano" method="post" hidden><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="pedido" id="paleta-pedido">
-  <p class="tit">Pedir ao TARS</p><p class="paleta-texto" id="paleta-texto"></p>
-  <p class="mudo">Cria um plano com o modelo forte configurado. Gasto com IA neste mês: US$ {{if .CustoIA}}{{.CustoIA.Mes}}{{end}}. Nada é executado sem a sua aprovação.</p>
-  <div class="camada-acoes"><button class="btn leve" type="button" data-paleta-voltar>Voltar à busca</button><button class="btn tinta" type="submit">Pedir ao TARS</button></div></form>{{end}}
+ 
  <div class="rodape-p" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> escolher</span><span><kbd>Enter</kbd> abrir</span>{{if .IAAtiva}}<span><kbd>Tab</kbd> pedir à IA</span>{{end}}<span><kbd>Esc</kbd> fechar</span></div>
 </dialog>
 
@@ -183,3 +196,22 @@
 {{if .Documentos}}<div class="tit">Documentos</div>{{range .Documentos}}<a class="op" role="option" href="{{.Href}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{.Icone}}"/></svg><span>{{.Titulo}}</span><span class="lado-op">{{.Lado}}</span></a>{{end}}{{end}}
 {{if not (or .Itens .Projetos .Documentos)}}<p class="vazio-p">Nada encontrado para “{{.Termo}}”.</p>{{end}}
 {{end}}
+
+{{define "assistente-msgs"}}<div id="assist-msgs" class="assist-msgs" aria-live="polite">
+{{if not .IALigada}}<div class="cartao aviso-modo"><p>A IA está desligada ou sem modelo forte. <a href="/config?aba=ia">Ligar em Configuração</a>. Arquivos entregues aqui vão para a Biblioteca mesmo assim.</p></div>{{end}}
+{{if not .Mensagens}}<div class="assist-vazio"><p><b>Peça qualquer coisa.</b> O TARS propõe e você aprova aqui mesmo.</p><ul><li>“Monte um projeto com a lista de tarefas deste arquivo.”</li><li>“Delegue isto para a Ana, cobrar na sexta.”</li><li>“O que vence esta semana?”</li></ul></div>{{end}}
+<ol class="conversa">{{range .Mensagens}}<li class="msg {{.Autor}}">
+ {{if .DocumentoID}}<a class="anexo" href="/biblioteca/{{.DocumentoID}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#documento"/></svg>{{.DocTitulo}}</a>{{end}}
+ {{if .Texto}}<p class="pre-linha">{{.Texto}}</p>{{end}}
+ {{with .Plano}}{{if .Acoes}}<div class="plano-card">
+  {{if eq .Estado "pendente"}}<form hx-post="/ia/plano/{{.ID}}/aprovar" hx-target="#assist-msgs" hx-swap="outerHTML"><input type="hidden" name="volta" value="assistente"><input type="hidden" name="csrf" value="{{$.CSRF}}">
+   <p class="tit">O TARS propõe</p>
+   <ul>{{range .Acoes}}<li><label><input type="checkbox" name="acao" value="{{.ID}}" checked> <span>{{.Resumo}}</span></label>{{if .Motivo}}<small>{{.Motivo}}</small>{{end}}</li>{{end}}</ul>
+   <div class="form-linha"><button class="btn tinta peq" type="submit">Aprovar as marcadas</button><button class="btn leve peq" type="button" hx-post="/ia/plano/{{.ID}}/descartar" hx-vals='{"volta":"assistente"}' hx-target="#assist-msgs" hx-swap="outerHTML">Recusar</button><a class="btn leve peq" href="/ia/plano/{{.ID}}">Revisar com calma</a></div>
+  </form>
+  {{else}}<p class="tit">{{if eq .Estado "aplicado"}}Feito{{else}}{{rotulo .Estado}}{{end}}</p>
+   <ul>{{range .Acoes}}<li class="acao-{{.Estado}}"><span>{{.Resumo}}</span><small>{{if eq .Estado "feita"}}{{.Resultado}}{{else if eq .Estado "falhou"}}não deu: {{.Resultado}}{{else}}{{rotulo .Estado}}{{end}}</small></li>{{end}}</ul>{{end}}
+ </div>{{end}}{{if .Custo}}<small class="custo">US$ {{.Custo}}</small>{{end}}{{end}}
+</li>{{end}}</ol>
+{{if .Aviso}}<p class="status erro" role="alert">{{.Aviso}}</p>{{end}}
+</div>{{end}}

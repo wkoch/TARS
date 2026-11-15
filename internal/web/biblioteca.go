@@ -20,6 +20,7 @@ func (s *Servidor) UsarBiblioteca(dir string) {
 	s.dirDados = dir
 	s.benchmark.DirDados = dir
 	s.ia.UsarBiblioteca(dir)
+	s.agente.UsarBiblioteca(s.biblioteca)
 }
 func (s *Servidor) bib(w http.ResponseWriter) *biblioteca.Repositorio {
 	if s.biblioteca == nil {

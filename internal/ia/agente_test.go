@@ -61,7 +61,7 @@ func TestAgenteLeNaHoraEPropoeEscritaSemExecutar(t *testing.T) {
 			`criar_tarefa|{"projeto":"@portal","titulo":"Levantar requisitos","prazo":"2026-12-01"}`,
 			`ligar_itens|{"projeto":"@portal","item_ids":[1,2]}`,
 			`criar_tarefa|{"projeto":"@inexistente","titulo":"Vai falhar na validação"}`,
-			`abrir_dia|{}`,
+			`fechar_dia|{}`,
 		),
 		texto2("Achei 2 chamados sobre o portal e proponho um projeto."),
 	}}
@@ -105,7 +105,7 @@ func TestAgenteLeNaHoraEPropoeEscritaSemExecutar(t *testing.T) {
 		t.Fatalf("o resultado da leitura devia voltar ao modelo: %s", b)
 	}
 	b, _ = json.Marshal(r.corpos[2]["messages"])
-	if !strings.Contains(string(b), "alias @inexistente não foi criado") || !strings.Contains(string(b), "ferramenta desconhecida: abrir_dia") {
+	if !strings.Contains(string(b), "alias @inexistente não foi criado") || !strings.Contains(string(b), "ferramenta desconhecida: fechar_dia") {
 		t.Fatalf("os erros voltam ao modelo: %s", b)
 	}
 	// Pedido com ferramentas, retenção zero e modelo forte; custo ligado ao plano.
@@ -123,7 +123,9 @@ func TestAgenteLeNaHoraEPropoeEscritaSemExecutar(t *testing.T) {
 
 func TestCatalogoNaoTemFerramentasProibidas(t *testing.T) {
 	nomes := strings.Join(NomesDoCatalogo(), ",")
-	for _, proibida := range []string{"abrir_dia", "fechar_dia", "resolver_escolha", "marcar_feito", "config", "senha", "chave", "token", "justificativa", "lixeira"} {
+	// Desde 15/11/2026 a IA pode propor o dia (abrir, pôr no dia, trocar linha, marcar feito);
+	// fechar o dia, motivos, configuração, segredos, e-mail e apagar continuam fora.
+	for _, proibida := range []string{"fechar", "resolver_escolha", "motivo_", "config", "senha", "chave", "token", "justificativa", "lixeira", "email", "mover_email", "apagar", "excluir", "enviar"} {
 		if strings.Contains(nomes, proibida) {
 			t.Errorf("o catálogo não pode ter %q: %s", proibida, nomes)
 		}

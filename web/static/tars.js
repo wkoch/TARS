@@ -287,7 +287,7 @@ document.addEventListener('click', function (ev) {
 });
 document.addEventListener('keydown', function (ev) {
   if (!document.getElementById('leitura') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-  if ((ev.target.closest && ev.target.closest('input,textarea,select')) || document.querySelector('dialog[open]')) return;
+  if ((ev.target.closest && ev.target.closest('input,textarea,select')) || document.querySelector('dialog[open]:not(#assistente)')) return;
   var k = ev.key.toLowerCase(), itens = Array.from(document.querySelectorAll('#lista-tri .tri-item')), atual = itemLendo(), i = itens.indexOf(atual);
   if (k === 'j' || k === 'k') {
     ev.preventDefault();
@@ -560,7 +560,7 @@ document.addEventListener("click", function (ev) {
   if (t) {
     var pop = t.closest("[popover]");
     if (pop && pop.hidePopover) pop.hidePopover();
-    if (t.dataset.abre) { var aberto = document.querySelector("dialog[open]"); if (aberto && aberto.id !== t.dataset.abre) aberto.close(); if (abrirCamada(t.dataset.abre)) ev.preventDefault(); }
+    if (t.dataset.abre) { var aberto = document.querySelector("dialog[open]:not(#assistente)"); if (aberto && aberto.id !== t.dataset.abre) aberto.close(); if (abrirCamada(t.dataset.abre)) ev.preventDefault(); }
     if (t.hasAttribute("data-fecha")) { var d = t.closest("dialog"); if (d) d.close(); }
     if (t.hasAttribute("data-tema")) { var v = t.dataset.tema === "escuro" ? "dark" : t.dataset.tema === "claro" ? "light" : ""; if (v) document.documentElement.setAttribute("data-theme", v); else document.documentElement.removeAttribute("data-theme"); guardar("tars.tema", v); }
     if (t.hasAttribute("data-recolher") && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); }
@@ -621,7 +621,7 @@ document.addEventListener("click", function (ev) {
   var a = ev.target.closest("a[data-painel]");
   if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || ev.button) return;
   ev.preventDefault();
-  var aberto = document.querySelector("dialog[open]:not(#painel)"); if (aberto) aberto.close();
+  var aberto = document.querySelector("dialog[open]:not(#painel):not(#assistente)"); if (aberto) aberto.close();
   abrirPainel(a.href);
 });
 document.addEventListener("htmx:afterRequest", function (ev) {
@@ -659,22 +659,19 @@ document.addEventListener("input", function (ev) { if (ev.target.id === "paleta-
 document.addEventListener("htmx:afterSwap", function (ev) { if (ev.target.id === "paleta-dinamica") marcarPaleta(0); });
 document.addEventListener("keydown", function (ev) {
   var pal = document.getElementById("dlg-paleta");
-  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); var a = document.querySelector("dialog[open]"); if (a && a !== pal) a.close(); abrirCamada("dlg-paleta"); return; }
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); var a = document.querySelector("dialog[open]:not(#assistente)"); if (a && a !== pal) a.close(); abrirCamada("dlg-paleta"); return; }
   if (pal && pal.open && !pal.classList.contains("pedindo")) {
     var v = opcoesPaleta(), i = v.findIndex(function (o) { return o.getAttribute("aria-selected") === "true"; });
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); marcarPaleta(((i < 0 ? 0 : i) + (ev.key === "ArrowDown" ? 1 : -1) + v.length) % Math.max(v.length, 1)); return; }
     if (ev.key === "Enter" && v[i]) { ev.preventDefault(); v[i].click(); if (v[i].tagName !== "A") pal.close(); return; }
-    var ia = document.getElementById("paleta-ia"), q = document.getElementById("paleta-q");
-    if (ev.key === "Tab" && !ev.shiftKey && ia && q && q.value.trim() && ev.target === q) {
-      ev.preventDefault(); pal.classList.add("pedindo"); ia.hidden = false;
-      document.getElementById("paleta-pedido").value = q.value.trim();
-      document.getElementById("paleta-texto").textContent = q.value.trim();
-      ia.querySelector("button[type=submit]").focus(); return;
+    var q = document.getElementById("paleta-q");
+    if (ev.key === "Tab" && !ev.shiftKey && q && q.value.trim() && ev.target === q) {
+      ev.preventDefault(); pal.close(); abrirAssistente(q.value.trim()); return;
     }
   }
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
-  if (document.querySelector("dialog[open]")) return;
+  if (document.querySelector("dialog[open]:not(#assistente)")) return;
   if (ev.key === "?") { ev.preventDefault(); abrirCamada("dlg-atalhos"); return; }
   if (ev.key === "[" && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); return; }
   var alvo = document.querySelector('[data-tecla="' + ev.key.toLowerCase() + '"]');
@@ -686,7 +683,7 @@ document.addEventListener("keydown", function (ev) {
 // fica fora do Tab: tudo o que ele oferece também está no link e na folha.
 document.addEventListener("keydown", function (ev) {
   if (document.getElementById("leitura") || !document.getElementById("folha")) return;
-  if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector("dialog[open]")) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector("dialog[open]:not(#assistente)")) return;
   if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
   var links = Array.from(document.querySelectorAll("#folha [data-linha-folha]"));
   if (!links.length) return;
@@ -738,7 +735,7 @@ document.addEventListener("click", function (ev) {
 });
 document.addEventListener("keydown", function (ev) {
   var f = document.querySelector("#folha.fechando");
-  if (!f || ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector("dialog[open]")) return;
+  if (!f || ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector("dialog[open]:not(#assistente)")) return;
   if (ev.target.closest && ev.target.closest("input,textarea,select")) { if (ev.key === "Escape") ev.target.blur(); return; }
   if (/^[1-9]$/.test(ev.key)) {
     var b = f.querySelector('.slot.ativa [data-tecla-motivo="' + ev.key + '"]');
@@ -845,7 +842,7 @@ document.addEventListener("keydown", function (ev) {
   if (!pop || !pop.showPopover) return;
   var b = null, perto = null;
   if (painel && painel.open) { b = painel.querySelector("[data-delegar]"); perto = b; }
-  else if (!document.querySelector("dialog[open]")) {
+  else if (!document.querySelector("dialog[open]:not(#assistente)")) {
     var li = ev.target.closest && ev.target.closest("#folha .slot");
     if (li) { b = li.querySelector("[data-delegar]"); perto = li.querySelector("[data-linha-folha]"); }
   }
@@ -853,3 +850,110 @@ document.addEventListener("keydown", function (ev) {
   ev.preventDefault(); ev.stopImmediatePropagation();
   prepararDelegar(b); invocador = perto || b; pop.showPopover();
 }, true);
+
+// ===== Assistente (spec-delegacao-assistente.md 3): painel flutuante, não modal =====
+function assistente() { return document.getElementById("assistente"); }
+function rolarAssistente() { var m = document.getElementById("assist-msgs"); if (m) m.scrollTop = m.scrollHeight; }
+async function carregarAssistente() {
+  var r = await fetch("/assistente");
+  if (r.redirected && new URL(r.url).pathname === "/entrar") return;
+  if (!r.ok) return;
+  trocarMsgsAssistente(await r.text());
+}
+function trocarMsgsAssistente(html) {
+  var velho = document.getElementById("assist-msgs");
+  var t = document.createElement("template"); t.innerHTML = html.trim();
+  var novo = t.content.querySelector("#assist-msgs");
+  if (velho && novo) { velho.replaceWith(novo); if (window.htmx) htmx.process(novo); rolarAssistente(); }
+}
+function abrirAssistente(rascunho, semFoco) {
+  var d = assistente(); if (!d) return;
+  if (!d.open) { d.show(); carregarAssistente(); }
+  guardar("tars.assistente", "aberto");
+  var tx = document.getElementById("assist-texto");
+  if (tx) { if (rascunho) tx.value = rascunho; if (!semFoco) tx.focus(); }
+}
+function fecharAssistente() { var d = assistente(); if (d && d.open) d.close(); guardar("tars.assistente", ""); }
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest && ev.target.closest("[data-assistente]");
+  if (b) {
+    var pal = document.getElementById("dlg-paleta"), q = document.getElementById("paleta-q");
+    var texto = pal && pal.open && q ? q.value.trim() : "";
+    if (pal && pal.open) pal.close();
+    abrirAssistente(texto); return;
+  }
+  if (ev.target.closest && ev.target.closest("[data-fecha-assistente]")) fecharAssistente();
+});
+document.addEventListener("keydown", function (ev) {
+  var d = assistente(); if (!d) return;
+  if (ev.key === "Escape" && d.open && d.contains(document.activeElement)) { ev.preventDefault(); fecharAssistente(); return; }
+  if (ev.target.id === "assist-texto" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+    ev.preventDefault(); var f = document.getElementById("f-assist"); if (f) f.requestSubmit(); return;
+  }
+  if (ev.key.toLowerCase() !== "a" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
+  if (document.querySelector("dialog[open]:not(#assistente)")) return;
+  ev.preventDefault(); abrirAssistente("");
+});
+// O pedido leva a tela atual e o item aberto, para "delegue isto" funcionar.
+document.addEventListener("htmx:configRequest", function (ev) {
+  if (!ev.detail.elt || ev.detail.elt.id !== "f-assist") return;
+  ev.detail.parameters.rota = location.pathname + location.search;
+  var item = "", painel = document.getElementById("painel");
+  if (painel && painel.open && painelURL) item = (painelURL.match(/\/item\/(\d+)/) || [])[1] || "";
+  if (!item) { var l = document.getElementById("leitura"); if (l && l.dataset.itemId) item = l.dataset.itemId; }
+  if (!item) { var m = location.pathname.match(/^\/item\/(\d+)/); if (m) item = m[1]; }
+  ev.detail.parameters.item = item;
+});
+document.addEventListener("htmx:afterRequest", function (ev) {
+  var elt = ev.detail.elt; if (!elt) return;
+  if (elt.id === "f-assist" && ev.detail.successful) {
+    elt.querySelector("textarea").value = ""; elt.querySelector("[name=confirmar]").value = "";
+    var c = elt.querySelector(".assist-confirmar"); if (c) c.remove();
+  }
+  // Plano aprovado no painel: a tela de baixo mudou; recarrega (o painel reabre sozinho).
+  var path = ev.detail.pathInfo && ev.detail.pathInfo.requestPath || "";
+  if (ev.detail.successful && /\/ia\/plano\/\d+\/aprovar$/.test(path) && elt.closest && elt.closest("#assistente")) location.reload();
+});
+document.addEventListener("htmx:afterSettle", function (ev) { if (ev.detail.elt && ev.detail.elt.id === "assist-msgs") rolarAssistente(); });
+// Documentos grandes: o servidor pede confirmação com o custo estimado.
+document.addEventListener("htmx:responseError", function (ev) {
+  var f = ev.detail.elt; if (!f || f.id !== "f-assist") return;
+  var x = ev.detail.xhr;
+  if (x.status === 409 && x.getResponseHeader("X-Confirmar")) {
+    var c = f.querySelector(".assist-confirmar") || document.createElement("div");
+    c.className = "assist-confirmar"; c.innerHTML = "";
+    var p = document.createElement("p"); p.textContent = x.getResponseHeader("X-Confirmar");
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn tinta peq"; b.textContent = "Enviar mesmo assim";
+    b.addEventListener("click", function () { f.querySelector("[name=confirmar]").value = "1"; f.requestSubmit(); });
+    c.append(p, b); f.prepend(c); return;
+  }
+  avisar("O TARS não respondeu. Tente de novo.");
+});
+async function entregarArquivo(arq) {
+  var d = assistente(); if (!d || !arq) return;
+  var h = JSON.parse(document.body.getAttribute("hx-headers") || "{}");
+  var fd = new FormData(); fd.append("arquivo", arq);
+  var st = document.getElementById("assist-pensando");
+  if (st) { st.textContent = "Guardando " + arq.name + " na Biblioteca…"; st.classList.add("ativo"); }
+  try {
+    var r = await fetch("/assistente/arquivo", { method: "POST", headers: h, body: fd });
+    if (!r.ok) { avisar((await r.text()).trim() || "Não deu para guardar o arquivo."); return; }
+    trocarMsgsAssistente(await r.text());
+  } catch (_) { avisar("Não deu para guardar o arquivo."); }
+  finally { if (st) { st.classList.remove("ativo"); st.textContent = "O TARS está pensando…"; } }
+}
+document.addEventListener("change", function (ev) {
+  if (ev.target.name !== "arquivo" || !ev.target.closest("#f-assist")) return;
+  Array.from(ev.target.files || []).forEach(entregarArquivo); ev.target.value = "";
+});
+document.addEventListener("dragover", function (ev) { var d = assistente(); if (d && d.open && d.contains(ev.target)) { ev.preventDefault(); d.classList.add("soltando"); } });
+document.addEventListener("dragleave", function (ev) { var d = assistente(); if (d && ev.target === d) d.classList.remove("soltando"); });
+document.addEventListener("drop", function (ev) {
+  var d = assistente(); if (!d || !d.open || !d.contains(ev.target)) return;
+  ev.preventDefault(); d.classList.remove("soltando");
+  Array.from(ev.dataTransfer.files || []).forEach(entregarArquivo);
+});
+document.addEventListener("DOMContentLoaded", function () {
+  try { if (localStorage.getItem("tars.assistente") === "aberto") abrirAssistente("", true); } catch (_) { /* opcional */ }
+});

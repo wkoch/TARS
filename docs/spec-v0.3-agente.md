@@ -80,6 +80,8 @@ O `resumo` é montado pelo TARS a partir dos argumentos validados, para o modelo
 | `propor_lixeira(item_ids[])` | escrita | marca para o lote da seção 5; **não move nada** |
 | `sugerir_foco(item_ids[≤6])` | escrita | só preenche a sugestão da tela Abrir o dia |
 
+**Atualização de 15/11/2026** (`docs/spec-delegacao-assistente.md` 3.4): entraram `delegar`, `mover_documento`, `por_no_dia`, `abrir_dia`, `trocar_linha` e `marcar_feito` (escrita) e `ler_documento`, `buscar_documentos`, `listar_delegados` e `ver_dia` (leitura). Abrir o dia e marcar linha feita saíram da lista abaixo por decisão do dono.
+
 **Fora do catálogo, para sempre:** abrir ou fechar o dia, marcar linha feita ou não feita e escrever justificativa (a prestação de contas é do dono), configuração, senha, chaves, token da extensão, qualquer escrita em fonte externa que não seja a lixeira aprovada.
 
 ### 3.4 Limites de gasto (sem desperdício)

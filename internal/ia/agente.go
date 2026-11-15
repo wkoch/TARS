@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"tars/internal/biblioteca"
 	"tars/internal/dados"
 )
 
@@ -28,8 +29,9 @@ const (
 
 // Ferramentas de escrita do catálogo (só propostas) e de leitura (rodam na hora).
 var (
-	FerramentasEscrita = []string{"criar_projeto", "criar_tarefa", "ligar_itens", "editar_projeto", "editar_item", "mudar_estado"}
-	FerramentasLeitura = []string{"buscar_itens", "listar_projetos", "obter_item"}
+	FerramentasEscrita = []string{"criar_projeto", "criar_tarefa", "ligar_itens", "editar_projeto", "editar_item", "mudar_estado",
+		"delegar", "mover_documento", "por_no_dia", "abrir_dia", "trocar_linha", "marcar_feito"}
+	FerramentasLeitura = []string{"buscar_itens", "listar_projetos", "obter_item", "ler_documento", "buscar_documentos", "listar_delegados", "ver_dia"}
 )
 
 type campo struct {
@@ -56,7 +58,7 @@ func ferramenta(nome, desc string, params map[string]any) map[string]any {
 // catalogo monta as definições enviadas ao modelo.
 func catalogo() []any {
 	ref := "Projeto existente (o número do id) ou um projeto criado neste plano (escreva @alias, o mesmo alias dado em criar_projeto)."
-	return []any{
+	base := []any{
 		ferramenta("buscar_itens", "Procura itens abertos (e-mails, chamados, protocolos, notas…). Devolve até 20.", esquema(map[string]campo{
 			"q": {tipo: "string", desc: "Texto no título, na referência ou no solicitante."}, "tipo": {tipo: "string", desc: "email, chamado, protocolo, assinatura, reuniao, nota ou tarefa."},
 			"sem_projeto": {tipo: "boolean", desc: "Só os que não pertencem a nenhum projeto."}, "limite": {tipo: "integer", desc: "No máximo 20."}})),
@@ -80,6 +82,7 @@ func catalogo() []any {
 			"id": {tipo: "integer", desc: "Id do item."}, "estado": {tipo: "string", desc: "triado, aguardando, concluido ou descartado."},
 			"aguardando_ate": {tipo: "string", desc: "AAAA-MM-DD, obrigatório para aguardando."}, "aguardando_quem": {tipo: "string", desc: "De quem se espera."}}, "id", "estado")),
 	}
+	return append(base, catalogoAssistente()...)
 }
 
 // NomesDoCatalogo devolve os nomes de todas as ferramentas oferecidas ao modelo.
@@ -176,13 +179,20 @@ func (c *Cliente) ligaAoPlano(chamadaID, planoID int64) {
 }
 
 // Agente conduz a conversa e grava o plano.
-type Agente struct{ cli *Cliente }
+type Agente struct {
+	cli  *Cliente
+	docs *biblioteca.Repositorio
+}
 
 // NovoAgente cria o agente sobre o cliente da IA.
 func NovoAgente(cli *Cliente) *Agente { return &Agente{cli: cli} }
 
 // Pedir cria um plano a partir do pedido do dono. Devolve o id do plano.
 func (a *Agente) Pedir(ctx context.Context, pedido string) (int64, error) {
+	return a.pedir(ctx, nil, pedido, "")
+}
+
+func (a *Agente) pedir(ctx context.Context, historico []Mensagem, pedido, contexto string) (int64, error) {
 	pedido = strings.TrimSpace(pedido)
 	if pedido == "" || len([]rune(pedido)) > 2000 {
 		return 0, errors.New("escreva o pedido (até 2000 caracteres)")
@@ -204,10 +214,16 @@ func (a *Agente) Pedir(ctx context.Context, pedido string) (int64, error) {
 		_, _ = a.cli.db.Exec(`DELETE FROM plano WHERE id = ? AND NOT EXISTS (SELECT 1 FROM plano_acao WHERE plano_id = ?)`, planoID, planoID)
 		return 0, err
 	}
-	msgs := []Mensagem{
-		{"role": "system", "content": sistemaAgente},
-		{"role": "user", "content": Mascarar(pedido)},
+	msgs := []Mensagem{{"role": "system", "content": sistemaAgente + sistemaAssistente}}
+	for _, h := range historico {
+		if c, ok := h["content"].(string); ok && strings.TrimSpace(c) != "" {
+			msgs = append(msgs, Mensagem{"role": h["role"], "content": Mascarar(c)})
+		}
 	}
+	if contexto = strings.TrimSpace(contexto); contexto != "" {
+		pedido = "[" + contexto + "]\n" + pedido
+	}
+	msgs = append(msgs, Mensagem{"role": "user", "content": Mascarar(pedido)})
 	aliases := map[string]string{}
 	ordem := 0
 	var resposta string
@@ -262,6 +278,9 @@ func (a *Agente) executarFerramenta(planoID int64, ordem *int, aliases map[strin
 		return leituraProjetos(db)
 	case "obter_item":
 		return leituraItem(db, args)
+	}
+	if s, ok := a.leituraAssistente(nome, args); ok {
+		return s
 	}
 	ehEscrita := false
 	for _, f := range FerramentasEscrita {
@@ -597,7 +616,7 @@ func ValidarAcao(db *sql.DB, nome string, args map[string]any, aliases map[strin
 		}
 		return norm, res, nil
 	}
-	return nil, "", errors.New("ferramenta desconhecida")
+	return validarAssistente(db, nome, args, aliases)
 }
 
 func plural(n int, um, varios string) string {
