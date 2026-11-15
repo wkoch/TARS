@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fechar na folha</title>
+<style>
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url("../web/static/atkinson-next.ttf") format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Mono";src:url("../web/static/atkinson-mono.ttf") format("truetype");font-weight:200 800;font-display:swap}
+:root{
+  --mesa:#e7e9ec; --folha:#ffffff; --folha-2:#f4f5f7;
+  --tinta:#16171a; --tinta-2:#55585f; --tinta-3:#62656c;
+  --fio:#dcdfe3; --fio-forte:#c3c7cd; --picote:#16171a; --picote-tinta:#f3f4f5;
+  --vermelho:#c0262d; --vermelho-suave:#fbe7e6; --ocre:#85560a; --ocre-suave:#f8edd8;
+  --foco:#1f5fd1;
+  --sombra:0 14px 28px -16px rgb(20 22 26 / .28),0 2px 4px -2px rgb(20 22 26 / .12);
+  --r:.5rem; --r-peq:.375rem;
+  --fs-0:.8125rem; --fs-1:.875rem; --fs-2:1rem; --fs-3:1.2rem; --fs-4:1.44rem; --fs-num:6rem;
+  --ui:"Atkinson Hyperlegible Next",system-ui,sans-serif; --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --t-rapido:120ms; --t-medio:220ms; --t-destacar:760ms;
+  --sair:cubic-bezier(.16,1,.3,1); --cair:cubic-bezier(.5,0,.75,0);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --mesa:#121315; --folha:#1d1f22; --folha-2:#25272b;
+  --tinta:#eceef1; --tinta-2:#a7abb3; --tinta-3:#8e929b;
+  --fio:#2d3035; --fio-forte:#3b3f45; --picote:#3a3d43; --picote-tinta:#eceef1;
+  --vermelho:#ff7066; --vermelho-suave:#3a1b1a; --ocre:#e3ad52; --ocre-suave:#33280f; --foco:#7aa7ff;
+  --sombra:0 14px 28px -16px rgb(0 0 0 / .7),0 2px 4px -2px rgb(0 0 0 / .5);
+  color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--ui);font-size:var(--fs-2);line-height:1.5;color:var(--tinta);background:var(--mesa);font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--foco);outline-offset:2px;border-radius:var(--r-peq)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mudo{color:var(--tinta-2)}
+kbd{font:500 .75rem/1 var(--mono);padding:.15rem .3rem;border:1px solid var(--fio-forte);border-bottom-width:2px;border-radius:.25rem;color:var(--tinta-2);background:var(--folha)}
+.btn{display:inline-flex;align-items:center;gap:.45rem;min-height:2.25rem;padding:0 .9rem;border-radius:var(--r-peq);border:1px solid var(--fio-forte);background:var(--folha);color:var(--tinta);font:500 var(--fs-1)/1 var(--ui);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--folha-2)}
+.btn.tinta{background:var(--tinta);border-color:var(--tinta);color:var(--folha)}
+.btn.leve{border-color:transparent;background:transparent;color:var(--tinta-2)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* Barra de revisão do protótipo (não faz parte do produto) */
+.revisao{position:sticky;top:0;z-index:20;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.6rem 1rem;background:#2b2d31;color:#f3f4f5;font-size:var(--fs-0)}
+.revisao b{margin-right:.5rem}
+.revisao button{font:inherit;background:transparent;color:inherit;border:1px solid #5a5d63;border-radius:999px;padding:.25rem .7rem;cursor:pointer}
+.revisao button[aria-pressed="true"]{background:#f3f4f5;color:#16171a}
+.revisao .dir{margin-left:auto}
+
+.hoje{display:grid;grid-template-columns:minmax(0,40rem) minmax(15rem,20rem);gap:2.5rem;align-items:start;justify-content:center;padding:2rem 1.25rem 5rem}
+.cabeca{grid-column:1 / -1;display:flex;align-items:baseline;gap:.75rem}
+.cabeca h1{font-size:var(--fs-4)}
+
+/* A folha */
+.pilha{position:relative}
+.folha{position:relative;background:var(--folha);border-radius:0 0 var(--r) var(--r);box-shadow:0 2px 0 -1px var(--folha),0 2px 0 0 var(--fio-forte),0 5px 0 -2px var(--folha),0 5px 0 -1px var(--fio-forte),var(--sombra)}
+.picote{height:2rem;background:var(--picote);border-radius:var(--r) var(--r) 0 0;position:relative;color:var(--picote-tinta);font-size:var(--fs-1);font-weight:700;display:flex;align-items:center;padding:0 1.5rem;gap:.75rem;z-index:3}
+.picote::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:6px;background:radial-gradient(circle at 4px 0,transparent 2.4px,var(--folha) 2.6px) 0 3px/8px 6px repeat-x}
+.picote .estado{margin-left:auto;font-weight:500;opacity:0;transition:opacity var(--t-medio)}
+.fechando .picote .estado{opacity:.85}
+.cab{display:grid;grid-template-columns:auto 1fr;column-gap:1.1rem;align-items:end;padding:1.5rem 1.5rem 1.1rem}
+.num{font-size:var(--fs-num);font-weight:800;line-height:.82;letter-spacing:-.04em}
+.vermelha .num,.vermelha .semana{color:var(--vermelho)}
+.semana{font-size:var(--fs-4);font-weight:700;line-height:1.1;padding-bottom:.3rem}
+.semana small{display:block;font-size:var(--fs-1);font-weight:400;color:var(--tinta-2)}
+.linhas{list-style:none;margin:0;padding:0;border-top:2px solid var(--tinta)}
+.slot{display:grid;grid-template-columns:2.5rem 1fr;gap:.15rem .5rem;padding:.75rem 1rem .75rem .9rem;border-bottom:1px solid var(--fio);transition:padding var(--t-medio) var(--sair),background var(--t-medio)}
+.slot:last-child{border-bottom:0}
+.marcar{width:1.6rem;height:1.6rem;border-radius:50%;border:1.5px solid var(--fio-forte);background:var(--folha);display:grid;place-items:center;cursor:pointer;color:transparent;margin-top:.05rem;padding:0;font:700 .9rem/1 var(--ui)}
+.marcar:hover{border-color:var(--tinta)}
+.t{font-weight:500;line-height:1.35}
+.meta{grid-column:2;font-size:var(--fs-0);color:var(--tinta-2);display:flex;gap:.65rem;flex-wrap:wrap}
+.meta .ref{font-family:var(--mono)}
+.prazo.perto{color:var(--ocre);font-weight:600}
+.slot.feito .t{color:var(--tinta-3);text-decoration:line-through;text-decoration-thickness:2px}
+.slot.feito .marcar{background:var(--tinta);border-color:var(--tinta);color:var(--folha)}
+.slot.vazia .marcar{border-style:dashed;cursor:default}
+.slot.vazia .t{color:var(--tinta-3);font-weight:400;font-size:var(--fs-1)}
+.pe{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.9rem 1.5rem;border-top:1px solid var(--fio);background:var(--folha-2);border-radius:0 0 var(--r) var(--r)}
+.pe .conta{font-size:var(--fs-1);color:var(--tinta-2)}
+.pe .conta b{color:var(--tinta)}
+.pe .acoes{margin-left:auto;display:flex;gap:.5rem}
+
+/* ---- Fechando: a folha vira o formulário ---- */
+/* Feitas e vazias recolhem; a atenção fica nas abertas. */
+.fechando .slot.feito,.fechando .slot.vazia{padding-block:.4rem;min-height:0}
+.fechando .slot.feito .meta,.fechando .slot.vazia{display:none}
+.fechando .slot.feito .t{font-size:var(--fs-1)}
+.fechando .cab{padding-block:1rem .8rem}
+.fechando .num{font-size:3.5rem}
+/* Linha aberta à espera de motivo */
+.slot.aberta .pergunta{display:none}
+.fechando .slot.aberta .pergunta{display:grid}
+.fechando .slot.aberta.ativa{background:var(--folha-2)}
+.pergunta{grid-column:2;gap:.5rem;margin-top:.55rem}
+.pergunta .q{font-size:var(--fs-0);font-weight:600;color:var(--tinta-2)}
+.motivos{display:flex;flex-wrap:wrap;gap:.4rem}
+.motivo{display:inline-flex;align-items:center;gap:.4rem;min-height:2rem;padding:0 .7rem;border-radius:999px;border:1px solid var(--fio-forte);background:var(--folha);color:var(--tinta);font:500 var(--fs-0)/1 var(--ui);cursor:pointer}
+.motivo:hover{border-color:var(--tinta)}
+.motivo kbd{padding:.1rem .25rem;font-size:.6875rem}
+.slot:not(.ativa) .motivo kbd{display:none}
+.anotar{justify-self:start;font:500 var(--fs-0)/1 var(--ui);color:var(--tinta-2);background:none;border:0;padding:.25rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.nota{display:none;width:100%;font:inherit;font-size:var(--fs-1);border:1px solid var(--fio-forte);border-radius:var(--r-peq);padding:.45rem .6rem;background:var(--folha);color:var(--tinta)}
+.anotando .nota{display:block}
+.anotando .anotar{display:none}
+/* Linha decidida: o motivo fica escrito na folha, à tinta */
+.escrito{display:none;grid-column:2;margin-top:.3rem;font-size:var(--fs-1);color:var(--tinta-2);align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.escrito i{font-style:italic}
+.escrito .mudar{font:500 var(--fs-0)/1 var(--ui);color:var(--tinta-2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.slot.decidida .pergunta{display:none!important}
+.slot.decidida .escrito{display:flex}
+.slot.decidida .marcar{border-style:solid;border-color:var(--tinta-3);color:transparent;position:relative}
+.slot.decidida .marcar::after{content:"";position:absolute;width:.6rem;height:2px;background:var(--tinta-3);border-radius:1px}
+/* Linha que ainda espera a vez: só a pergunta, sem os motivos; clicar a ativa */
+.fechando .slot.aberta:not(.ativa):not(.decidida) .motivos,.fechando .slot.aberta:not(.ativa):not(.decidida) .anotar,.fechando .slot.aberta:not(.ativa):not(.decidida) .nota{display:none}
+.fechando .slot.aberta:not(.ativa):not(.decidida){cursor:pointer}
+.fechando .slot.aberta:not(.ativa):not(.decidida) .q{font-weight:500;color:var(--tinta-3)}
+.slot.decidida .t{color:var(--tinta-2)}
+
+/* Coluna ao lado fica quieta enquanto fecha */
+.lado{display:grid;gap:1.5rem;transition:opacity var(--t-medio)}
+.lado h2{font-size:var(--fs-1);margin-bottom:.4rem}
+.lado ul{list-style:none;margin:0;padding:0}
+.lado li{font-size:var(--fs-1);padding:.5rem 0;border-bottom:1px solid var(--fio)}
+.modo-fechando .lado{opacity:.35;pointer-events:none}
+.resumo-dia{display:none;border:1px solid var(--fio-forte);border-radius:var(--r);background:var(--folha);padding:1rem 1.1rem}
+.resumo-dia h2{font-size:var(--fs-2);margin-bottom:.35rem}
+.resumo-dia ul{margin-top:.5rem}
+.modo-fechado .resumo-dia{display:block}
+.modo-fechado .lado>.bloco{display:none}
+.modo-fechado .lado{opacity:1;pointer-events:auto}
+
+/* ---- Destacar: a folha de hoje solta pelo picote e cai; a de amanhã fica ---- */
+.amanha{position:absolute;inset:0 0 auto 0;z-index:0;visibility:hidden}
+.modo-destacando .amanha,.modo-fechado .amanha{visibility:visible;position:relative}
+.modo-destacando .hoje-folha,.modo-fechado .hoje-folha{position:absolute;inset:0 0 auto 0;z-index:2}
+.modo-destacando .hoje-folha{animation:destacar var(--t-destacar) var(--cair) forwards;transform-origin:8% 0}
+.modo-fechado .hoje-folha{display:none}
+@keyframes destacar{
+  0%{transform:none}
+  18%{transform:translateY(2px) rotate(-1.2deg)}
+  34%{transform:translateY(6px) rotate(-2.5deg)}
+  100%{transform:translate(-10%,85vh) rotate(-18deg);opacity:.0}}
+.amanha .picote .estado{opacity:.85}
+@media (prefers-reduced-motion:reduce){.modo-destacando .hoje-folha{animation:sumir var(--t-medio) linear forwards}@keyframes sumir{to{opacity:0}}}
+
+.notas{max-width:62rem;margin:0 auto 4rem;padding:0 1.25rem;font-size:var(--fs-1);color:var(--tinta-2)}
+.notas h2{font-size:var(--fs-2);color:var(--tinta);margin:1.5rem 0 .5rem}
+.notas ol,.notas ul{padding-left:1.2rem;margin:0;display:grid;gap:.35rem}
+@media (max-width:860px){
+  .hoje{grid-template-columns:minmax(0,1fr);padding:1rem .75rem 5rem}
+  .num{font-size:4.5rem}
+  .pe{position:sticky;bottom:0;z-index:4}
+  .lado{order:2}
+}
+</style>
+</head>
+<body>
+<div class="revisao" role="toolbar" aria-label="Revisão do protótipo">
+ <b>Protótipo · Fechar na folha</b>
+ <button type="button" data-ir="hoje" aria-pressed="true">1 Hoje</button>
+ <button type="button" data-ir="fechando" aria-pressed="false">2 Fechando</button>
+ <button type="button" data-ir="pronto" aria-pressed="false">3 Tudo decidido</button>
+ <button type="button" data-ir="fechado" aria-pressed="false">4 Destacada</button>
+ <button type="button" class="dir" id="tema">Tema escuro</button>
+</div>
+
+<main class="hoje" id="tela">
+ <div class="cabeca"><h1>Hoje</h1><span class="mudo" id="sub">3 de 6 feitos</span></div>
+
+ <div class="pilha">
+  <!-- Folha de amanhã: fica por baixo, aparece quando a de hoje cai -->
+  <article class="folha amanha" aria-label="Folha de amanhã">
+   <div class="picote">Novembro de 2026<span class="estado">Amanhã</span></div>
+   <header class="cab"><span class="num">16</span><span class="semana">segunda-feira<small>Abra o dia de manhã para escolher as linhas.</small></span></header>
+   <ol class="linhas">
+    <li class="slot vazia"><span class="marcar"></span><span class="t">Linha livre</span></li>
+    <li class="slot vazia"><span class="marcar"></span><span class="t">Linha livre</span></li>
+    <li class="slot vazia"><span class="marcar"></span><span class="t">Linha livre</span></li>
+    <li class="slot vazia"><span class="marcar"></span><span class="t">Linha livre</span></li>
+    <li class="slot vazia"><span class="marcar"></span><span class="t">Linha livre</span></li>
+    <li class="slot vazia"><span class="marcar"></span><span class="t">Linha livre</span></li>
+   </ol>
+   <footer class="pe"><span class="conta">As 3 linhas que ficaram voltam para a fila com o motivo.</span></footer>
+  </article>
+
+  <article class="folha vermelha hoje-folha" id="folha" aria-labelledby="folha-tit">
+   <h2 class="sr" id="folha-tit">Folha do dia 15 (domingo), Novembro de 2026</h2>
+   <div class="picote" aria-hidden="true">Novembro de 2026<span class="estado">Fechando o dia</span></div>
+   <header class="cab"><span class="num">15</span><span class="semana">domingo<small>Sexta-feira, 20: Consciência Negra</small></span></header>
+   <ol class="linhas" id="linhas">
+    <li class="slot feito"><button class="marcar" type="button" aria-pressed="true" aria-label="Feito: Homologar o novo formulário do portal">✓</button><span class="t">Homologar o novo formulário do portal</span><div class="meta">tarefa</div></li>
+    <li class="slot feito"><button class="marcar" type="button" aria-pressed="true" aria-label="Feito: Conferir o termo de recebimento">✓</button><span class="t">Conferir o termo de recebimento das impressoras</span><div class="meta">e-mail</div></li>
+    <li class="slot feito"><button class="marcar" type="button" aria-pressed="true" aria-label="Feito: Revisar acessos">✓</button><span class="t">Revisar acessos da equipe de atendimento</span><div class="meta">chamado <span class="ref">DEMO-1002</span></div></li>
+    <li class="slot aberta"><button class="marcar" type="button" aria-pressed="false" aria-label="Marcar como feito: Responder à consulta">✓</button><span class="t">Responder à consulta sobre certificado digital</span><div class="meta">protocolo <span class="ref">90.100.003-0</span></div>
+     <div class="pergunta" role="group" aria-label="Por que ficou: Responder à consulta sobre certificado digital"></div>
+     <p class="escrito"><i></i><button class="mudar" type="button">mudar</button></p></li>
+    <li class="slot aberta"><button class="marcar" type="button" aria-pressed="false" aria-label="Marcar como feito: Consolidar o inventário">✓</button><span class="t">Consolidar o inventário do segundo andar</span><div class="meta">assinatura <span class="ref">90.100.004-0</span><span class="prazo perto">16/11</span></div>
+     <div class="pergunta" role="group" aria-label="Por que ficou: Consolidar o inventário do segundo andar"></div>
+     <p class="escrito"><i></i><button class="mudar" type="button">mudar</button></p></li>
+    <li class="slot aberta"><button class="marcar" type="button" aria-pressed="false" aria-label="Marcar como feito: Testar a recuperação">✓</button><span class="t">Testar a recuperação do backup de arquivos</span><div class="meta">nota <span class="prazo perto">17/11</span></div>
+     <div class="pergunta" role="group" aria-label="Por que ficou: Testar a recuperação do backup de arquivos"></div>
+     <p class="escrito"><i></i><button class="mudar" type="button">mudar</button></p></li>
+   </ol>
+   <footer class="pe">
+    <span class="conta" id="conta" role="status"><b>3</b> de 6 feitos · 3 em aberto</span>
+    <span class="acoes" id="acoes"><button class="btn" type="button" id="fechar">Fechar o dia</button></span>
+   </footer>
+  </article>
+ </div>
+
+ <aside class="lado" aria-label="Ao lado da folha">
+  <section class="resumo-dia" aria-live="polite">
+   <h2>Domingo, 15 fechado</h2>
+   <p class="mudo">3 de 6 feitos. As outras 3 voltaram para a fila, cada uma com o motivo.</p>
+   <ul id="resumo-motivos"></ul>
+   <p class="mudo" style="margin-top:.75rem">A chefe vê só os motivos; o que você anotou fica com você.</p>
+  </section>
+  <section class="bloco"><h2>Prazos desta semana</h2><ul><li>Testar a recuperação do backup · vence hoje</li><li>Concluir teste de conectividade · vence hoje</li></ul></section>
+  <section class="bloco"><h2>Próximos da fila</h2><ul><li>Organizar documentos da homologação</li><li>Analisar solicitação de expansão da rede</li></ul></section>
+ </aside>
+</main>
+
+<section class="notas">
+ <h2>O que muda em relação ao diálogo de hoje</h2>
+ <ol>
+  <li><b>A folha vira o formulário.</b> "Fechar o dia" não abre um diálogo por cima: a folha entra no modo <i>fechando</i> no lugar (o picote diz "Fechando o dia"). As linhas feitas e vazias encolhem, o numeral diminui e a coluna ao lado esmaece. Nada sai da tela.</li>
+  <li><b>Uma pergunta por vez.</b> Só a linha ativa mostra os cinco motivos, com atalhos <kbd>1</kbd>–<kbd>5</kbd>; as outras mostram só "Ficou por quê?" e se ativam com um clique, para quem quer outra ordem. Ao escolher, o motivo fica escrito na folha em itálico e a próxima linha aberta vira a ativa.</li>
+  <li><b>Feito continua sendo a bolinha.</b> Se a linha foi feita e você esqueceu de marcar, marque a bolinha ali mesmo; não há um chip "Feito" competindo com os motivos (5 opções em vez de 7 controles).</li>
+  <li><b>Anotar é opcional e recolhido.</b> "Anotar (só você vê)" abre o campo de texto naquela linha; antes ele ficava aberto em todas.</li>
+  <li><b>Mudar de ideia.</b> Cada motivo escrito tem "mudar", que volta a pergunta daquela linha. "Voltar" sai do modo; os motivos já escolhidos ficam salvos (cada clique já grava, como hoje).</li>
+  <li><b>O fim acontece à vista.</b> Com tudo decidido, o botão vira "Destacar a folha" (<kbd>Enter</kbd>). A folha de hoje solta pelo picote e cai, e por baixo aparece a de amanhã, vazia. Ao lado, o resumo do dia substitui prazos e fila. Com movimento reduzido, a folha só some.</li>
+  <li><b>Celular.</b> Mesma folha; o pé com o botão fica preso embaixo da tela, no alcance do polegar.</li>
+ </ol>
+ <h2>Para decidir</h2>
+ <ul>
+  <li>A folha de baixo mostra amanhã (o próximo dia útil) ou só uma folha em branco sem data?</li>
+  <li>O fechamento de um dia esquecido (<code>/fechamento?data=</code>) usa o mesmo modo, com a folha daquele dia.</li>
+ </ul>
+</section>
+
+<script>
+var MOTIVOS = ["Entrou urgente", "Dependia de outra pessoa", "Maior do que eu achava", "Reunião não planejada", "Não priorizei"];
+var tela = document.getElementById("tela"), folha = document.getElementById("folha");
+var abertas = Array.from(document.querySelectorAll(".slot.aberta"));
+var decididas = {};
+
+abertas.forEach(function (li, i) {
+  var p = li.querySelector(".pergunta");
+  p.innerHTML = '<span class="q">Ficou por quê?</span><div class="motivos">' +
+    MOTIVOS.map(function (m, k) { return '<button class="motivo" type="button" data-m="' + k + '">' + m + ' <kbd>' + (k + 1) + '</kbd></button>'; }).join("") +
+    '</div><button class="anotar" type="button">Anotar (só você vê)</button><input class="nota" placeholder="Por quê, nas suas palavras (opcional)" maxlength="500" aria-label="Anotação, só você vê">';
+  p.addEventListener("click", function (ev) {
+    var b = ev.target.closest(".motivo");
+    if (b) decidir(li, MOTIVOS[+b.dataset.m]);
+    if (ev.target.closest(".anotar")) { p.classList.add("anotando"); p.querySelector(".nota").focus(); }
+  });
+  li.addEventListener("click", function (ev) {
+    if (!folha.classList.contains("fechando") || li.classList.contains("ativa") || li.classList.contains("decidida") || ev.target.closest("button,input")) return;
+    ativar(li);
+  });
+  li.querySelector(".mudar").addEventListener("click", function () { delete decididas[i]; li.classList.remove("decidida"); ativar(li); atualizar(); });
+  li.querySelector(".marcar").addEventListener("click", function () {
+    li.classList.add("feito"); li.classList.remove("aberta", "ativa", "decidida"); li.querySelector(".marcar").setAttribute("aria-pressed", "true");
+    decididas[i] = "feito"; proxima(); atualizar();
+  });
+});
+
+function decidir(li, motivo) {
+  var i = abertas.indexOf(li);
+  decididas[i] = motivo;
+  var nota = li.querySelector(".nota").value.trim();
+  li.querySelector(".escrito i").textContent = "Não feito: " + motivo.toLowerCase() + (nota ? " · anotado" : "");
+  li.classList.add("decidida"); li.classList.remove("ativa");
+  proxima(); atualizar();
+}
+function ativar(li) { abertas.forEach(function (o) { o.classList.toggle("ativa", o === li); }); if (li) { var b = li.querySelector(".motivo"); if (b) b.focus({ preventScroll: true }); } }
+function proxima() { ativar(abertas.find(function (li, i) { return !(i in decididas) && li.classList.contains("aberta"); }) || null); }
+function faltam() { return abertas.filter(function (li, i) { return !(i in decididas); }).length; }
+function feitos() { return document.querySelectorAll("#linhas .slot.feito").length; }
+
+function atualizar() {
+  var conta = document.getElementById("conta"), acoes = document.getElementById("acoes");
+  if (!tela.classList.contains("modo-fechando")) {
+    conta.innerHTML = "<b>" + feitos() + "</b> de 6 feitos · " + (6 - feitos()) + " em aberto";
+    acoes.innerHTML = '<button class="btn" type="button" id="fechar">Fechar o dia</button>';
+    document.getElementById("fechar").onclick = entrar;
+    return;
+  }
+  var f = faltam();
+  conta.innerHTML = f ? "Falta" + (f > 1 ? "m <b>" + f + "</b> linhas" : " <b>1</b> linha") + " para decidir" : "Tudo decidido.";
+  acoes.innerHTML = '<button class="btn leve" type="button" id="voltar">Voltar</button>' +
+    '<button class="btn tinta" type="button" id="destacar"' + (f ? " disabled" : "") + '>Destacar a folha</button>';
+  document.getElementById("voltar").onclick = sair;
+  document.getElementById("destacar").onclick = destacar;
+  if (!f) document.getElementById("destacar").focus();
+}
+function entrar() { tela.classList.add("modo-fechando"); folha.classList.add("fechando"); proxima(); atualizar(); marcarEstado("fechando"); }
+function sair() { tela.classList.remove("modo-fechando"); folha.classList.remove("fechando"); ativar(null); atualizar(); marcarEstado("hoje"); }
+function destacar() {
+  var ul = document.getElementById("resumo-motivos"); ul.innerHTML = "";
+  abertas.forEach(function (li, i) { if (decididas[i] && decididas[i] !== "feito") { var e = document.createElement("li"); e.textContent = li.querySelector(".t").textContent + " · " + decididas[i]; ul.appendChild(e); } });
+  tela.classList.add("modo-destacando");
+  var r = matchMedia("(prefers-reduced-motion: reduce)").matches ? 220 : 780;
+  setTimeout(function () { tela.classList.remove("modo-destacando", "modo-fechando"); tela.classList.add("modo-fechado"); document.getElementById("sub").textContent = "Dia fechado"; marcarEstado("fechado"); }, r);
+}
+document.addEventListener("keydown", function (ev) {
+  if (!tela.classList.contains("modo-fechando") || ev.target.matches("input")) return;
+  var ativa = document.querySelector(".slot.ativa");
+  if (ativa && /^[1-5]$/.test(ev.key)) { ev.preventDefault(); decidir(ativa, MOTIVOS[+ev.key - 1]); }
+  if (ev.key === "Escape") sair();
+});
+
+// Barra de revisão: pular entre os estados.
+function reiniciar() {
+  tela.className = "hoje"; folha.className = "folha vermelha hoje-folha"; decididas = {};
+  abertas.forEach(function (li) { li.className = "slot aberta"; li.querySelector(".marcar").setAttribute("aria-pressed", "false"); li.querySelector(".pergunta").classList.remove("anotando"); });
+  document.getElementById("sub").textContent = "3 de 6 feitos";
+}
+function marcarEstado(e) { document.querySelectorAll("[data-ir]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ir === e || (e === "pronto" && b.dataset.ir === "pronto"))); }); }
+document.querySelectorAll("[data-ir]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    reiniciar();
+    var e = b.dataset.ir;
+    if (e !== "hoje") entrar();
+    if (e === "pronto" || e === "fechado") { decidir(abertas[0], MOTIVOS[1]); decidir(abertas[1], MOTIVOS[2]); decidir(abertas[2], MOTIVOS[0]); }
+    if (e === "fechado") { destacar(); return; }
+    if (e === "hoje") atualizar();
+    marcarEstado(e);
+  });
+});
+document.getElementById("tema").addEventListener("click", function () {
+  var d = document.documentElement, escuro = d.dataset.theme !== "dark";
+  d.dataset.theme = escuro ? "dark" : "light"; this.textContent = escuro ? "Tema claro" : "Tema escuro";
+});
+atualizar();
+</script>
+</body>
+</html>
