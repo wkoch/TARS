@@ -17,6 +17,14 @@ func (s *Servidor) memoriaTela(w http.ResponseWriter, r *http.Request) {
 	case "projetos":
 		s.fichasTela(w, r)
 		return
+	case "pessoas":
+		ps, err := memoria.Pessoas(s.db)
+		if err != nil {
+			s.erro(w, err)
+			return
+		}
+		s.render(w, "memoria.html", base{Titulo: "Memória"}, map[string]any{"Aba": "pessoas", "Pessoas": ps, "Pausada": memoria.Pausada(s.db), "EmUso": emUso(s)})
+		return
 	}
 	hs, err := memoria.Lista(s.db)
 	if err != nil {
@@ -239,4 +247,15 @@ func (s *Servidor) memoriaFichaVoltar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/memoria?aba=projetos#ficha-"+strconv.FormatInt(p, 10), http.StatusSeeOther)
+}
+
+// delegarSugestoes devolve as pessoas prováveis para o popover Delegar.
+func (s *Servidor) delegarSugestoes(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "item inválido", http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = s.tpls.ExecuteTemplate(w, "delegar-sugestoes", memoria.SugerirDelegacao(s.db, id))
 }

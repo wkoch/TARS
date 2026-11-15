@@ -22,6 +22,7 @@ func (m *memoriaFalsa) Memorizar(texto, tipo, escopo string, planoID int64) stri
 func (m *memoriaFalsa) Esquecer(id int64) string     { return `{"ok":true}` }
 func (m *memoriaFalsa) FichaProjeto(id int64) string { return `{}` }
 func (m *memoriaFalsa) Mapa() string                 { return `{}` }
+func (m *memoriaFalsa) FichaPessoa(n string) string  { return `{}` }
 
 // "Lembre que…" grava na hora e não vira ação do plano; o bloco de memória vai
 // no prompt do sistema e seus tokens ficam medidos.

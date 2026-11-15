@@ -5,6 +5,7 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("POST /triagem/{id}/email/{acao}", s.triagemEmailAcao)
 	s.Mux.HandleFunc("POST /item/{id}/desfazer", s.itemDesfazer)
 	s.Mux.HandleFunc("POST /item/{id}/delegar", s.itemDelegar)
+	s.Mux.HandleFunc("GET /item/{id}/delegar/sugestoes", s.delegarSugestoes)
 	s.Mux.HandleFunc("POST /triagem/email/desfazer", s.triagemEmailDesfazer)
 	s.Mux.HandleFunc("POST /config/dados/exportar", s.exportarDados)
 	s.Mux.HandleFunc("POST /config/dados/importar", s.importarDados)

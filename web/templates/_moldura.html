@@ -77,6 +77,7 @@
  <input type="hidden" name="csrf" value="{{.CSRF}}">
  <span class="tit" id="delegar-tit">Delegar</span>
  <label class="campo">Para quem<input name="quem" list="pessoas" maxlength="80" required autocomplete="off" placeholder="Nome da pessoa"></label>
+ <div class="delegar-sug" id="delegar-sugestoes" aria-live="polite"></div>
  <datalist id="pessoas">{{range .Pessoas}}<option value="{{.}}">{{end}}</datalist>
  <fieldset class="cobrar"><legend>Cobrar em</legend>
   {{range .OpcoesCobrar}}<label class="chip-radio"><input type="radio" name="cobrar_em" value="{{.Data}}"{{if .Padrao}} checked{{end}}><span>{{.Rotulo}} <small>{{data .Data}}</small></span></label>{{end}}

@@ -775,7 +775,23 @@ function prepararDelegar(b) {
   var t = document.getElementById("delegar-tit");
   if (t) t.textContent = "Delegar: " + (b.dataset.titulo || "");
   var st = f.querySelector(".status"); if (st) st.remove();
+  // Quem já recebeu itens parecidos aparece primeiro (memória, etapa 5).
+  var sug = document.getElementById("delegar-sugestoes");
+  if (sug) {
+    sug.innerHTML = "";
+    var item = b.dataset.delegar;
+    fetch("/item/" + item + "/delegar/sugestoes", { headers: { "HX-Request": "true" } })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (h) { if (f.action.indexOf("/item/" + item + "/") >= 0) sug.innerHTML = h; })
+      .catch(function () {});
+  }
 }
+document.addEventListener("click", function (ev) {
+  var c = ev.target.closest && ev.target.closest("[data-sugere-quem]");
+  if (!c) return;
+  var q = document.querySelector("#f-delegar input[name=quem]");
+  if (q) { q.value = c.dataset.sugereQuem; q.focus(); }
+});
 document.addEventListener("click", function (ev) {
   var b = ev.target.closest && ev.target.closest("[data-delegar]");
   if (b) prepararDelegar(b);

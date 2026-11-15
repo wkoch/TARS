@@ -230,7 +230,7 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
   - Cada lembrança mostra a origem, com link.
   - Dá para editar, arquivar (esquecer) ou **apagar de verdade**, que pede confirmação e é o único apagamento.
 - **Projetos** (feita na etapa 4). As fichas, com as versões e um "voltar a esta", e o mapa.
-- **Pessoas.** As fichas de pessoa.
+- **Pessoas** (feita na etapa 5). As fichas de pessoa.
 - **Hábitos.** Os ativos (com a evidência e o efeito), os propostos, os pausados e os recusados, com os botões pausar, desfazer e reativar.
 - **Diário.** O que o TARS aprendeu e mudou na semana, o custo da memória e as métricas da seção 9.
 - **Interruptor geral.** "Pausar memória e aprendizado". O dono não precisa tocar nele; existe para a confiança.
@@ -301,6 +301,15 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - **E-mails.** `email_memoria` garante que cada e-mail seja lido uma vez. Se a chamada ao modelo falha, os e-mails voltam a ser candidatos no dia seguinte.
    - **Telas.** IA → Memória → Projetos (fichas e versões) e Projetos → Mapa. Ferramentas novas do agente: `ficha_projeto` e `mapa_projetos`.
 5. **Fichas de pessoa e delegação inteligente.**
+   - **Feito em 15/11/2026** (`internal/memoria/pessoas.go`), sem tabela e sem IA. Entra quem aparece 3 vezes ou mais, como solicitante, remetente do primeiro e-mail ou pessoa que recebeu delegação. A ficha mostra:
+     - os pedidos e os tipos mais comuns;
+     - os dias até concluir;
+     - as delegações, os dias até voltar e as que estão em aberto;
+     - os 3 projetos mais frequentes;
+     - a anotação, que é a lembrança mais quente de escopo `pessoa:<nome>`.
+   - **Delegar.** O popover mostra até 3 pessoas que já receberam itens parecidos. A pontuação é 3 por palavra do título em comum, 2 por mesmo projeto e 1 por mesmo tipo. Isso só muda a ordem, sem aprovação (4.2), e um clique preenche o nome.
+   - **Ferramenta e tela.** A ferramenta é `ficha_pessoa`; a aba é IA → Memória → Pessoas.
+   - **Ficou para depois:** a classificação do tipo de tarefa pelo Jev (seção 16), porque a contagem por tipo, projeto e palavras já cobre o caso. Ela volta quando a etapa 6 medir o acerto com a chave real.
 6. **Revisão semanal, Diário e métricas,** com o benchmark do modelo de memória e as perguntas do Jev (seção 16), medidas com a chave real.
 7. **Jev no resto do app**: triagem personalizada, roteador do assistente e reordenação da Biblioteca.
 8. **Aceite.** Uma semana de uso real: medir tokens por chamada e aceite das propostas e ajustar os tetos.

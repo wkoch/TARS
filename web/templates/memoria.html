@@ -2,8 +2,21 @@
 <div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "memoria"}}</div>
 <p class="mudo intro-pag">O que o TARS aprendeu e lembra de você. Ele grava, resume e arquiva sozinho; hábitos só valem depois que você aprova. Tudo aqui fica no seu PC.</p>
 {{if .Pausada}}<div class="cartao aviso-modo"><p>Memória e aprendizado pausados: o TARS não observa, não guarda lembranças nem aplica hábitos.</p></div>{{end}}
-<nav class="seg-v2 seg-memoria" aria-label="Partes da memória"><a href="/memoria" {{if eq .Aba "habitos"}}aria-current="page"{{end}}>Hábitos</a><a href="/memoria?aba=lembrancas" {{if eq .Aba "lembrancas"}}aria-current="page"{{end}}>Lembranças{{if .EmUso}} <span class="n">{{.EmUso}}</span>{{end}}</a><a href="/memoria?aba=projetos" {{if eq .Aba "projetos"}}aria-current="page"{{end}}>Projetos</a></nav>
-{{if eq .Aba "projetos"}}
+<nav class="seg-v2 seg-memoria" aria-label="Partes da memória"><a href="/memoria" {{if eq .Aba "habitos"}}aria-current="page"{{end}}>Hábitos</a><a href="/memoria?aba=lembrancas" {{if eq .Aba "lembrancas"}}aria-current="page"{{end}}>Lembranças{{if .EmUso}} <span class="n">{{.EmUso}}</span>{{end}}</a><a href="/memoria?aba=projetos" {{if eq .Aba "projetos"}}aria-current="page"{{end}}>Projetos</a><a href="/memoria?aba=pessoas" {{if eq .Aba "pessoas"}}aria-current="page"{{end}}>Pessoas</a></nav>
+{{if eq .Aba "pessoas"}}
+<p class="mudo lembr-ajuda">Quem aparece com frequência nos seus pedidos e delegações, tudo por contagem. A anotação vem das lembranças sobre a pessoa. É daqui que o Delegar tira quem sugerir primeiro.</p>
+<section class="habitos" aria-label="Pessoas">
+{{range .Pessoas}}<article class="habito pessoa">
+ <div class="habito-txt">
+  <h2 class="ficha-nome">{{.Nome}}</h2>
+  <p>{{if .Pedidos}}{{pl .Pedidos "pedido" "pedidos"}}{{with .Tipos}} ({{range $i, $t := .}}{{if $i}}, {{end}}{{$t}}{{end}}){{end}}{{if .DiasResposta}}, concluídos em {{pts .DiasResposta}} dias em média{{end}}.{{end}}
+   {{if .Delegados}}{{if .Pedidos}} {{end}}Recebeu {{pl .Delegados "delegação" "delegações"}}{{if .DiasRetorno}}, que voltam em {{pts .DiasRetorno}} dias em média{{end}}{{if .EmAberto}}; {{.EmAberto}} em aberto agora{{end}}.{{end}}</p>
+  {{if .Projetos}}<p class="mudo">Projetos: {{range $i, $p := .Projetos}}{{if $i}}, {{end}}{{$p}}{{end}}.</p>{{end}}
+  {{if .Anotacao}}<p class="mudo"><b>Anotação.</b> {{.Anotacao}}</p>{{end}}
+ </div>
+</article>{{else}}<p class="mudo vazio-habitos">Ninguém aparece 3 vezes ou mais ainda.</p>{{end}}
+</section>
+{{else if eq .Aba "projetos"}}
 <p class="mudo lembr-ajuda">A ficha guarda o significado de cada projeto (resumo, decisões, riscos, pessoas, siglas); tarefas e prazos vêm sempre do banco. Ela é reescrita uma vez por dia, só quando algo importante mudou, e cada versão fica guardada. <a href="/projetos?vista=mapa">Ver o mapa</a></p>
 <section class="habitos" aria-label="Fichas dos projetos">
 {{range .Fichas}}<article class="habito ficha" id="ficha-{{.ProjetoID}}">
@@ -115,3 +128,5 @@
  </div>
 </article>{{else}}<p class="mudo vazio-habitos">Nenhum projeto aberto.</p>{{end}}
 </div>{{end}}
+
+{{define "delegar-sugestoes"}}{{if .}}<span class="mudo">Quem já recebeu parecidos:</span>{{range .}}<button class="chip" type="button" data-sugere-quem="{{.Nome}}" title="{{.Motivo}}">{{.Nome}}</button>{{end}}{{end}}{{end}}

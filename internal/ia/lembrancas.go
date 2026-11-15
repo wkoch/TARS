@@ -15,11 +15,12 @@ type Memoria interface {
 	Esquecer(id int64) string
 	FichaProjeto(id int64) string
 	Mapa() string
+	FichaPessoa(nome string) string
 }
 
 // FerramentasMemoria rodam na hora, sem aprovação: são escrita interna da
 // memória (spec-memoria-aprendizado.md 5), nunca ação nas coisas do dono.
-var FerramentasMemoria = []string{"lembrar", "memorizar", "esquecer", "ficha_projeto", "mapa_projetos"}
+var FerramentasMemoria = []string{"lembrar", "memorizar", "esquecer", "ficha_projeto", "mapa_projetos", "ficha_pessoa"}
 
 const sistemaMemoria = `
 - Memória: o bloco MEMÓRIA, quando vier, traz o que o TARS lembra do dono; os dados do banco (prazos, estados, folha) valem mais que ele. Use lembrar antes de dizer que não sabe, e não repita o que já está no bloco.
@@ -41,13 +42,15 @@ func catalogoMemoria() []any {
 		ferramenta("ficha_projeto", "A ficha de um projeto: resumo, decisões, riscos, pessoas e vocabulário (sem tarefas nem prazos).", esquema(map[string]campo{
 			"id": {tipo: "integer", desc: "Id do projeto."}}, "id")),
 		ferramenta("mapa_projetos", "O mapa dos projetos abertos: para cada um, as 3 ligações mais fortes com outros e o motivo.", esquema(map[string]campo{})),
+		ferramenta("ficha_pessoa", "O que o TARS sabe de uma pessoa: pedidos e tipos, delegações e quanto tempo levam para voltar, projetos e a anotação.", esquema(map[string]campo{
+			"nome": {tipo: "string", desc: "Nome da pessoa."}}, "nome")),
 	}
 }
 
 // ferramentaMemoria roda lembrar, memorizar e esquecer; ok=false quando o nome não é delas.
 func (a *Agente) ferramentaMemoria(planoID int64, nome string, args map[string]any) (string, bool) {
 	switch nome {
-	case "lembrar", "memorizar", "esquecer", "ficha_projeto", "mapa_projetos":
+	case "lembrar", "memorizar", "esquecer", "ficha_projeto", "mapa_projetos", "ficha_pessoa":
 	default:
 		return "", false
 	}
@@ -64,6 +67,8 @@ func (a *Agente) ferramentaMemoria(planoID int64, nome string, args map[string]a
 		return a.mem.FichaProjeto(inteiro(args, "id")), true
 	case "mapa_projetos":
 		return a.mem.Mapa(), true
+	case "ficha_pessoa":
+		return a.mem.FichaPessoa(texto(args, "nome")), true
 	default:
 		return a.mem.Esquecer(inteiro(args, "id")), true
 	}
