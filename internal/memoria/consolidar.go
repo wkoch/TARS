@@ -59,6 +59,7 @@ func (m *Motor) Iniciar(ctx context.Context) <-chan struct{} {
 			if _, err := m.Consolidar(ctx, agora); err != nil {
 				m.log.Warn("extrair lembranças", "erro", err)
 			}
+			m.Diario(ctx, agora)
 			select {
 			case <-ctx.Done():
 				return

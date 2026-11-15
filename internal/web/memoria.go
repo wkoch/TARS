@@ -10,8 +10,12 @@ import (
 
 // memoriaTela é IA → Memória: as abas Hábitos e Lembranças.
 func (s *Servidor) memoriaTela(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Query().Get("aba") == "lembrancas" {
+	switch r.URL.Query().Get("aba") {
+	case "lembrancas":
 		s.lembrancasTela(w, r)
+		return
+	case "projetos":
+		s.fichasTela(w, r)
 		return
 	}
 	hs, err := memoria.Lista(s.db)
@@ -191,4 +195,48 @@ func (s *Servidor) opcoesEscopo() []opcaoEscopo {
 		out = append(out, opcaoEscopo{e, s.escopoTxt(e)})
 	}
 	return out
+}
+
+type fichaVisao struct {
+	ProjetoID int64
+	Nome, Cor string
+	Atual     *memoria.VersaoFicha
+	Antigas   []memoria.VersaoFicha
+	Ligacoes  []memoria.Ligacao
+}
+
+// fichasTela é a aba Projetos da Memória: a ficha de cada projeto aberto,
+// as versões anteriores (com "voltar a esta") e as ligações do mapa.
+func (s *Servidor) fichasTela(w http.ResponseWriter, r *http.Request) {
+	nos, err := memoria.Mapa(s.db)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	var fichas []fichaVisao
+	for _, n := range nos {
+		f := fichaVisao{ProjetoID: n.ProjetoID, Nome: n.Nome, Cor: n.Cor, Ligacoes: n.Ligacoes}
+		if vs, err := memoria.Versoes(s.db, n.ProjetoID); err == nil && len(vs) > 0 {
+			f.Atual, f.Antigas = &vs[0], vs[1:]
+		}
+		fichas = append(fichas, f)
+	}
+	s.render(w, "memoria.html", base{Titulo: "Memória"}, map[string]any{
+		"Aba": "projetos", "Fichas": fichas, "Pausada": memoria.Pausada(s.db), "EmUso": emUso(s),
+	})
+}
+
+// memoriaFichaVoltar cria uma versão nova igual a uma antiga.
+func (s *Servidor) memoriaFichaVoltar(w http.ResponseWriter, r *http.Request) {
+	p, err1 := strconv.ParseInt(r.PathValue("projeto"), 10, 64)
+	v, err2 := strconv.Atoi(r.PathValue("versao"))
+	if err1 != nil || err2 != nil {
+		http.Error(w, "versão inválida", http.StatusBadRequest)
+		return
+	}
+	if _, err := memoria.VoltarVersao(s.db, p, v); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	http.Redirect(w, r, "/memoria?aba=projetos#ficha-"+strconv.FormatInt(p, 10), http.StatusSeeOther)
 }

@@ -324,7 +324,7 @@ func TestPainelSoLeitura(t *testing.T) {
 		}
 		for _, sigiloso := range []string{
 			`FROM email`, `JOIN email`, `item_email`, `corpo_texto`, `resumo`, `solicitante`,
-			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`, `biblioteca_pasta`, `projeto_biblioteca`, `aguardando_quem`, `delegado_em`, `habito`, `habito_conta`, `habito_obs`, `memoria_cursor`, `lembranca`, `ficha_projeto`, `lembranca_uso`, `episodio_fts`, `conversa_msg`, `conversa`,
+			`e\.justificativa`, `extra`, `chamada_ia`, `sugestao`, `documento`, `versao`, `tag`, `documento_tag`, `trecho`, `biblioteca_pasta`, `projeto_biblioteca`, `aguardando_quem`, `delegado_em`, `habito`, `habito_conta`, `habito_obs`, `memoria_cursor`, `lembranca`, `ficha_projeto`, `lembranca_uso`, `episodio_fts`, `conversa_msg`, `conversa`, `email_memoria`,
 		} {
 			if regexp.MustCompile(`\b` + sigiloso + `\b`).MatchString(c) {
 				t.Errorf("%s: o painel não pode ler %q", arq, sigiloso)
@@ -578,7 +578,7 @@ func TestStoreSomenteSeenAoArquivar(t *testing.T) {
 // rede, a não ser pelo cliente da IA (internal/ia). Um hábito aprovado
 // prepara; quem age é o dono.
 func TestHabitosSoEmMemoria(t *testing.T) {
-	escrita := regexp.MustCompile(`(?i)(INSERT( OR [A-Z]+)? INTO|UPDATE|DELETE FROM|REPLACE INTO)\s+(habito|habito_conta|habito_obs|memoria_cursor|lembranca|lembranca_uso|lembranca_fts)\b`)
+	escrita := regexp.MustCompile(`(?i)(INSERT( OR [A-Z]+)? INTO|UPDATE|DELETE FROM|REPLACE INTO)\s+(habito|habito_conta|habito_obs|memoria_cursor|lembranca|lembranca_uso|lembranca_fts|ficha_projeto|email_memoria)\b`)
 	achou := false
 	for _, arq := range listarGo(t) {
 		c := codigoSemComentarios(conteudo(t, arq))

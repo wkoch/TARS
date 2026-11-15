@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"tars/internal/itens"
+	"tars/internal/memoria"
 	"tars/internal/projetos"
 )
 
@@ -18,9 +19,16 @@ func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
-	s.render(w, "projetos.html", base{Titulo: "Projetos"}, map[string]any{
-		"Projetos": lista, "CSRF": s.csrf, "Cores": projetos.Cores,
-	})
+	d := map[string]any{"Projetos": lista, "CSRF": s.csrf, "Cores": projetos.Cores, "Vista": "capas"}
+	if r.URL.Query().Get("vista") == "mapa" {
+		nos, err := memoria.Mapa(s.db)
+		if err != nil {
+			s.erro(w, err)
+			return
+		}
+		d["Vista"], d["Mapa"] = "mapa", nos
+	}
+	s.render(w, "projetos.html", base{Titulo: "Projetos"}, d)
 }
 
 func (s *Servidor) projetoCriar(w http.ResponseWriter, r *http.Request) {

@@ -1368,3 +1368,16 @@ dialog.assistente.soltando{outline:2px dashed var(--foco);outline-offset:-6px}
 .habito.estado-arquivada .habito-frase,.habito.estado-substituida .habito-frase{color:var(--tinta-2)}
 .lembr-meta{display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:center}
 .lembr-meta .chip{flex:none;min-height:0;height:auto;padding:.15rem .55rem;line-height:1.3}
+.ficha-nome{display:flex;align-items:center;gap:.5rem;font-size:var(--fs-2);margin:0 0 .25rem}
+.ficha-nome a{color:inherit;text-decoration:none}
+.ficha-nome a:hover{text-decoration:underline}
+.ficha-corpo{display:grid;gap:.3rem;max-width:72ch}
+.ficha-corpo p{margin:0}
+.ficha-lig{margin-top:.35rem}
+.ficha-antiga{display:grid;gap:.35rem;padding:.75rem 0;border-top:1px solid var(--fio)}
+.ficha-antiga form{margin:0}
+.mapa-proj{display:grid;gap:.5rem}
+.mapa-lig{list-style:none;margin:.35rem 0 0;padding:0;display:grid;gap:.25rem;font-size:var(--fs-1)}
+.mapa-lig a{font-weight:500}
+.ficha-antiga form{justify-self:start}
+.ficha-antiga form .btn{width:auto}

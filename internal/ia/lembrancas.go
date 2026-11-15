@@ -13,11 +13,13 @@ type Memoria interface {
 	Lembrar(q, escopo string, incluirArquivo bool) string
 	Memorizar(texto, tipo, escopo string, planoID int64) string
 	Esquecer(id int64) string
+	FichaProjeto(id int64) string
+	Mapa() string
 }
 
 // FerramentasMemoria rodam na hora, sem aprovação: são escrita interna da
 // memória (spec-memoria-aprendizado.md 5), nunca ação nas coisas do dono.
-var FerramentasMemoria = []string{"lembrar", "memorizar", "esquecer"}
+var FerramentasMemoria = []string{"lembrar", "memorizar", "esquecer", "ficha_projeto", "mapa_projetos"}
 
 const sistemaMemoria = `
 - Memória: o bloco MEMÓRIA, quando vier, traz o que o TARS lembra do dono; os dados do banco (prazos, estados, folha) valem mais que ele. Use lembrar antes de dizer que não sabe, e não repita o que já está no bloco.
@@ -36,13 +38,16 @@ func catalogoMemoria() []any {
 			"escopo": {tipo: "string", desc: "global, projeto:<id> ou pessoa:<nome>."}}, "texto", "tipo")),
 		ferramenta("esquecer", "Arquiva uma lembrança (não apaga). Use o id que lembrar devolveu.", esquema(map[string]campo{
 			"id": {tipo: "integer", desc: "Id da lembrança."}}, "id")),
+		ferramenta("ficha_projeto", "A ficha de um projeto: resumo, decisões, riscos, pessoas e vocabulário (sem tarefas nem prazos).", esquema(map[string]campo{
+			"id": {tipo: "integer", desc: "Id do projeto."}}, "id")),
+		ferramenta("mapa_projetos", "O mapa dos projetos abertos: para cada um, as 3 ligações mais fortes com outros e o motivo.", esquema(map[string]campo{})),
 	}
 }
 
 // ferramentaMemoria roda lembrar, memorizar e esquecer; ok=false quando o nome não é delas.
 func (a *Agente) ferramentaMemoria(planoID int64, nome string, args map[string]any) (string, bool) {
 	switch nome {
-	case "lembrar", "memorizar", "esquecer":
+	case "lembrar", "memorizar", "esquecer", "ficha_projeto", "mapa_projetos":
 	default:
 		return "", false
 	}
@@ -55,6 +60,10 @@ func (a *Agente) ferramentaMemoria(planoID int64, nome string, args map[string]a
 		return a.mem.Lembrar(texto(args, "q"), texto(args, "escopo"), arq), true
 	case "memorizar":
 		return a.mem.Memorizar(texto(args, "texto"), texto(args, "tipo"), texto(args, "escopo"), planoID), true
+	case "ficha_projeto":
+		return a.mem.FichaProjeto(inteiro(args, "id")), true
+	case "mapa_projetos":
+		return a.mem.Mapa(), true
 	default:
 		return a.mem.Esquecer(inteiro(args, "id")), true
 	}

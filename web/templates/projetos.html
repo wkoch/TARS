@@ -1,5 +1,7 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>Projetos</h1><span class="sub">Cada projeto é um bloco de tarefas; a próxima aparece na capa.</span></div>
+<div class="cabeca-pag"><h1>Projetos</h1><span class="sub">{{if eq .Vista "mapa"}}O que liga um projeto aos outros: pessoas, documentos e citações.{{else}}Cada projeto é um bloco de tarefas; a próxima aparece na capa.{{end}}</span>
+ <div class="direita"><nav class="seg-v2" aria-label="Vistas"><a href="/projetos" {{if eq .Vista "capas"}}aria-current="page"{{end}}>Capas</a><a href="/projetos?vista=mapa" {{if eq .Vista "mapa"}}aria-current="page"{{end}}>Mapa</a></nav></div></div>
+{{if eq .Vista "mapa"}}{{template "mapa-projetos" .Mapa}}{{else}}
 <div class="capas">
 {{range .Projetos}}
  <a class="capa{{if ne .Estado "ativo"}} quieta{{end}}" href="/projetos/{{.ID}}">
@@ -26,4 +28,5 @@
   </form>
  </details>
 </div>
+{{end}}
 {{template "fim" .}}

@@ -534,9 +534,9 @@ func (m *Motor) Orcamento() int {
 }
 
 // Bloco monta o bloco "MEMÓRIA" para um pedido, nesta ordem e com estes
-// tetos: quentes (150), hábitos ativos ligados ao pedido (100) e mornas
-// relevantes (200), tudo dentro de memoria.orcamento_tokens. A ficha do
-// projeto (250) entra na etapa 4. Sem nada a dizer, devolve vazio.
+// tetos: quentes (150), a ficha do projeto em foco (250), hábitos ativos
+// ligados ao pedido (100) e mornas relevantes (200), tudo dentro de
+// memoria.orcamento_tokens. Sem nada a dizer, devolve vazio.
 func (m *Motor) Bloco(ctx context.Context, pedido, contexto string) (string, int) {
 	if Pausada(m.db) {
 		return "", 0
@@ -565,6 +565,18 @@ func (m *Motor) Bloco(ctx context.Context, pedido, contexto string) (string, int
 				usadas = append(usadas, l.ID)
 				ja[l.ID] = true
 			}
+		}
+	}
+	if p := m.projetoEmFoco(contexto); p > 0 {
+		if f := FichaAtual(m.db, p); f != nil {
+			var nome string
+			_ = m.db.QueryRow(`SELECT nome FROM projeto WHERE id = ?`, p).Scan(&nome)
+			teto := TetoFicha
+			txt := "Ficha do projeto " + nome + ":\n" + f.Ficha.Texto()
+			for tokens(txt) > TetoFicha && len([]rune(txt)) > 40 {
+				txt = cortar(txt, len([]rune(txt))*9/10)
+			}
+			cabe(txt, &teto)
 		}
 	}
 	consulta := strings.TrimSpace(pedido + " " + contexto)
@@ -725,3 +737,5 @@ func Escopos(db *sql.DB) []string {
 	}
 	return out
 }
+
+func jsonUnmarshal(s string, v any) error { return json.Unmarshal([]byte(s), v) }

@@ -2,8 +2,24 @@
 <div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "memoria"}}</div>
 <p class="mudo intro-pag">O que o TARS aprendeu e lembra de você. Ele grava, resume e arquiva sozinho; hábitos só valem depois que você aprova. Tudo aqui fica no seu PC.</p>
 {{if .Pausada}}<div class="cartao aviso-modo"><p>Memória e aprendizado pausados: o TARS não observa, não guarda lembranças nem aplica hábitos.</p></div>{{end}}
-<nav class="seg-v2 seg-memoria" aria-label="Partes da memória"><a href="/memoria" {{if eq .Aba "habitos"}}aria-current="page"{{end}}>Hábitos</a><a href="/memoria?aba=lembrancas" {{if eq .Aba "lembrancas"}}aria-current="page"{{end}}>Lembranças{{if .EmUso}} <span class="n">{{.EmUso}}</span>{{end}}</a></nav>
-{{if eq .Aba "lembrancas"}}
+<nav class="seg-v2 seg-memoria" aria-label="Partes da memória"><a href="/memoria" {{if eq .Aba "habitos"}}aria-current="page"{{end}}>Hábitos</a><a href="/memoria?aba=lembrancas" {{if eq .Aba "lembrancas"}}aria-current="page"{{end}}>Lembranças{{if .EmUso}} <span class="n">{{.EmUso}}</span>{{end}}</a><a href="/memoria?aba=projetos" {{if eq .Aba "projetos"}}aria-current="page"{{end}}>Projetos</a></nav>
+{{if eq .Aba "projetos"}}
+<p class="mudo lembr-ajuda">A ficha guarda o significado de cada projeto (resumo, decisões, riscos, pessoas, siglas); tarefas e prazos vêm sempre do banco. Ela é reescrita uma vez por dia, só quando algo importante mudou, e cada versão fica guardada. <a href="/projetos?vista=mapa">Ver o mapa</a></p>
+<section class="habitos" aria-label="Fichas dos projetos">
+{{range .Fichas}}<article class="habito ficha" id="ficha-{{.ProjetoID}}">
+ <div class="habito-txt">
+  <h2 class="ficha-nome"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span><a href="/projetos/{{.ProjetoID}}">{{.Nome}}</a></h2>
+  {{with .Atual}}{{template "ficha-corpo" .Ficha}}
+  <p class="mudo ref">versão {{.Versao}} · {{data .CriadaEm}}{{if eq .Origem "volta"}} · voltou a uma versão anterior{{end}}</p>{{else}}<p class="mudo">Ainda sem ficha. Ela nasce quando o projeto tiver alguns eventos (5 ou mais) e a IA estiver ligada.</p>{{end}}
+  {{if .Ligacoes}}<p class="mudo ficha-lig"><b>Ligado a</b> {{range $i, $l := .Ligacoes}}{{if $i}}; {{end}}<a href="/memoria?aba=projetos#ficha-{{$l.ProjetoID}}">{{$l.Nome}}</a> ({{$l.Motivo}}){{end}}</p>{{end}}
+  {{if .Antigas}}<details class="lembr-editar"><summary>Versões anteriores ({{len .Antigas}})</summary>
+   {{$p := .ProjetoID}}{{range .Antigas}}<div class="ficha-antiga"><p class="mudo ref">versão {{.Versao}} · {{data .CriadaEm}}</p>{{template "ficha-corpo" .Ficha}}
+   <form method="post" action="/memoria/ficha/{{$p}}/{{.Versao}}/voltar"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq" type="submit">Voltar a esta</button></form></div>{{end}}
+  </details>{{end}}
+ </div>
+</article>{{else}}<p class="mudo vazio-habitos">Nenhum projeto ativo.</p>{{end}}
+</section>
+{{else if eq .Aba "lembrancas"}}
 <form class="lembr-busca" method="get" action="/memoria" role="search"><input type="hidden" name="aba" value="lembrancas">
  <input type="search" name="q" value="{{.Q}}" placeholder="Procurar nas lembranças" aria-label="Procurar nas lembranças">
  <select name="faixa" aria-label="Quais lembranças"><option value="">Em uso</option><option value="quente" {{if eq .Faixa "quente"}}selected{{end}}>Só as quentes</option><option value="arquivada" {{if eq .Faixa "arquivada"}}selected{{end}}>Arquivadas{{with .Contagem}} ({{index . "arquivada"}}){{end}}</option><option value="substituida" {{if eq .Faixa "substituida"}}selected{{end}}>Substituídas</option></select>
@@ -81,3 +97,21 @@
 </aside>{{end}}
 
 {{define "habito-feito"}}<p class="habito-prop feito" role="status">{{.}}</p>{{end}}
+
+{{define "ficha-corpo"}}<div class="ficha-corpo">
+ {{if .Resumo}}<p>{{.Resumo}}</p>{{end}}
+ {{if .Decisoes}}<p><b>Decisões.</b> {{range $i, $d := .Decisoes}}{{if $i}}; {{end}}{{$d}}{{end}}.</p>{{end}}
+ {{if .Riscos}}<p><b>Riscos.</b> {{range $i, $d := .Riscos}}{{if $i}}; {{end}}{{$d}}{{end}}.</p>{{end}}
+ {{if .Pessoas}}<p><b>Pessoas.</b> {{range $i, $p := .Pessoas}}{{if $i}}, {{end}}{{$p.Nome}}{{if $p.Papel}} ({{$p.Papel}}){{end}}{{end}}.</p>{{end}}
+ {{if .Vocabulario}}<p class="mudo"><b>Vocabulário.</b> {{range $i, $v := .Vocabulario}}{{if $i}}, {{end}}{{$v}}{{end}}.</p>{{end}}
+</div>{{end}}
+
+{{define "mapa-projetos"}}<div class="mapa-proj">
+{{range .}}<article class="habito mapa-no" id="mapa-{{.ProjetoID}}">
+ <div class="habito-txt">
+  <h2 class="ficha-nome"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span><a href="/projetos/{{.ProjetoID}}">{{.Nome}}</a>{{if ne .Estado "ativo"}} <span class="selo">{{rotulo .Estado}}</span>{{end}}</h2>
+  {{if .Frase}}<p class="mudo">{{.Frase}}</p>{{end}}
+  {{if .Ligacoes}}<ul class="mapa-lig">{{range .Ligacoes}}<li><a href="#mapa-{{.ProjetoID}}">{{.Nome}}</a> <span class="mudo">{{.Motivo}}</span></li>{{end}}</ul>{{else}}<p class="mudo">Sem ligação com outros projetos.</p>{{end}}
+ </div>
+</article>{{else}}<p class="mudo vazio-habitos">Nenhum projeto aberto.</p>{{end}}
+</div>{{end}}

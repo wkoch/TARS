@@ -229,7 +229,7 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
   - Busca, com filtro quente, morna ou arquivada, e escopo.
   - Cada lembrança mostra a origem, com link.
   - Dá para editar, arquivar (esquecer) ou **apagar de verdade**, que pede confirmação e é o único apagamento.
-- **Projetos.** As fichas, com as versões e um "voltar a esta", e o mapa.
+- **Projetos** (feita na etapa 4). As fichas, com as versões e um "voltar a esta", e o mapa.
 - **Pessoas.** As fichas de pessoa.
 - **Hábitos.** Os ativos (com a evidência e o efeito), os propostos, os pausados e os recusados, com os botões pausar, desfazer e reativar.
 - **Diário.** O que o TARS aprendeu e mudou na semana, o custo da memória e as métricas da seção 9.
@@ -295,6 +295,11 @@ São jobs novos no `internal/agendador`. Cada um tem um cursor próprio em `memo
    - A IA fala com a memória pela interface `ia.Memoria`. O ciclo dos hábitos entra no agendador como função ligada no `main`, porque `internal/ia` importa o agendador.
    - **Ficou para depois:** os +3 pontos quando o plano da conversa é aprovado (falta ligar o plano às lembranças que estavam no bloco) e o cache do bloco por conversa.
 4. **Fichas de projeto e mapa.** Inclui os e-mails mascarados.
+   - **Feito em 15/11/2026** (migração `0050`, `internal/memoria/fichas.go`, `mapa.go` e `emails.go`). O ciclo diário roda uma vez por dia, no primeiro minuto fora do silêncio sem mensagem ao assistente nos últimos 10 minutos: primeiro as fichas dos projetos ativos, depois os e-mails. Cada parte para quando a memória chega ao teto.
+   - Quando o Jev diz que as novidades não mudam nada importante, a ficha não é reescrita, mas o cursor do projeto avança (`memoria_cursor`, job `ficha:<id>`), para os mesmos eventos não serem relidos. "Voltar a esta" grava uma versão nova igual à antiga, com origem `volta`.
+   - **Mapa.** Quem aparece em mais da metade dos projetos (com 4 ou mais projetos) não conta como pessoa em comum: o próprio dono ou uma caixa de equipe ligariam tudo com tudo.
+   - **E-mails.** `email_memoria` garante que cada e-mail seja lido uma vez. Se a chamada ao modelo falha, os e-mails voltam a ser candidatos no dia seguinte.
+   - **Telas.** IA → Memória → Projetos (fichas e versões) e Projetos → Mapa. Ferramentas novas do agente: `ficha_projeto` e `mapa_projetos`.
 5. **Fichas de pessoa e delegação inteligente.**
 6. **Revisão semanal, Diário e métricas,** com o benchmark do modelo de memória e as perguntas do Jev (seção 16), medidas com a chave real.
 7. **Jev no resto do app**: triagem personalizada, roteador do assistente e reordenação da Biblioteca.
