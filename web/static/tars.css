@@ -1482,3 +1482,4 @@ details.dobra-form>summary h2 .n{font-size:var(--fs-0);font-weight:400;color:var
 /* Campo empilhado depois de outro elemento no formulário da configuração: o mesmo respiro da grade de campos. */
 .config-grade .cartao form>*+.campo,.config-grade .cartao form>*+.grade-campos{margin-top:.75rem}
 .config-grade .cartao form>.campo+.alternancia{margin-top:.5rem}
+.lat-item .n[hidden]{display:none}

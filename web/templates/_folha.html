@@ -1,5 +1,5 @@
 {{define "folha"}}{{$fech := eq .Modo "fech"}}
-<article class="folha{{if .Folha.Vermelha}} vermelha{{end}}{{if .FolhaExtra}} {{.FolhaExtra}}{{end}}{{if .Escolhendo}} escolhendo{{end}}{{if $fech}} fechando{{end}}" id="folha" aria-label="Folha do dia {{.Folha.Numero}}">
+<article class="folha{{if .Folha.Vermelha}} vermelha{{end}}{{if .FolhaExtra}} {{.FolhaExtra}}{{end}}{{if .Escolhendo}} escolhendo{{end}}{{if $fech}} fechando{{end}}" id="folha" aria-label="Folha do dia {{.Folha.Numero}}" data-feitos="{{.Feitos}}" data-total="{{.Total}}"{{if .Fechado}} data-fechado="{{.FechadoEm}}"{{end}}>
 <h2 class="sr">Folha do dia {{.Folha.Numero}} ({{.Folha.Semana}}), {{.Folha.MesAno}}</h2>
 <div class="picote" aria-hidden="true">{{.Folha.MesAno}}{{if $fech}}<span class="estado">Fechando o dia</span>{{end}}</div>
 <header class="cab"><span class="num">{{.Folha.Numero}}</span><span class="semana">{{.Folha.Semana}}</span>{{if .Folha.Nota}}<span class="nota-dia">{{.Folha.NotaAntes}}<b>{{.Folha.NotaDia}}</b>{{.Folha.NotaDepois}}</span>{{end}}
@@ -33,7 +33,7 @@
 {{end}}
 
 {{define "folha-amanha"}}
-<article class="folha amanha{{if .Amanha.Vermelha}} vermelha{{end}} folha-entra" id="folha" aria-label="Folha de amanhã, dia {{.Amanha.Numero}}">
+<article class="folha amanha{{if .Amanha.Vermelha}} vermelha{{end}} folha-entra" id="folha" aria-label="Folha de amanhã, dia {{.Amanha.Numero}}" data-total="0" data-fechado="{{.FechadoEm}}">
 <h2 class="sr">Folha de amanhã: {{.Amanha.Numero}} ({{.Amanha.Semana}}), {{.Amanha.MesAno}}</h2>
 <div class="picote" aria-hidden="true">{{.Amanha.MesAno}}<span class="estado">Amanhã</span></div>
 <header class="cab"><span class="num">{{.Amanha.Numero}}</span><span class="semana">{{.Amanha.Semana}}</span><span class="nota-dia">Abra o dia de manhã para escolher as linhas.</span></header>

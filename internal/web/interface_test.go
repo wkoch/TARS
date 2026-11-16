@@ -235,6 +235,14 @@ func TestFragmentoFolha(t *testing.T) {
 	if corpo := w.Body.String(); !strings.Contains(corpo, `<article class="folha`) || !strings.Contains(corpo, "feito") {
 		t.Errorf("folha sem linha feita: %s", corpo)
 	}
+	// A folha devolvida traz a contagem; o subtítulo do Hoje e a lateral se acertam por ela.
+	if corpo := w.Body.String(); !strings.Contains(corpo, `data-feitos="1" data-total="1"`) {
+		t.Errorf("folha sem contagem para os contadores: %s", corpo)
+	}
+	pagina := chama(t, s, "GET", "/", nil, false).Body.String()
+	if !strings.Contains(pagina, `id="hoje-sub"`) || !strings.Contains(pagina, `id="cont-hoje"`) {
+		t.Errorf("Hoje sem os contadores que a folha atualiza")
+	}
 	chama(t, s, "POST", "/item/novo", url.Values{"tipo": {"nota"}, "titulo": {"B"}}, false)
 	var id2 int64
 	_ = s.db.QueryRow(`SELECT id FROM item WHERE titulo = 'B'`).Scan(&id2)

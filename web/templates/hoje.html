@@ -1,7 +1,7 @@
 {{template "inicio" .}}
 <div class="cabeca-pag">
  <h1>Hoje</h1>
- <span class="sub">{{if .Fechado}}Dia fechado{{if .FechadoEm}} às {{.FechadoEm}}{{end}}{{else}}{{.Feitos}} de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}{{end}}</span>
+ <span class="sub" id="hoje-sub">{{if .Fechado}}Dia fechado{{if .FechadoEm}} às {{.FechadoEm}}{{end}}{{else}}{{.Feitos}} de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}{{end}}</span>
  {{if not .Fechado}}<div class="direita"><a class="btn leve" href="/trabalho" data-tecla="f" aria-keyshortcuts="F" title="Mostra só as linhas do dia [F]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#focar"/></svg>Focar</a></div>{{end}}
 </div>
 {{if not .Fechado}}{{with .HabitoProposta}}{{template "habito-proposta" .}}{{end}}{{end}}

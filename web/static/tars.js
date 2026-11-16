@@ -698,7 +698,7 @@ document.addEventListener("keydown", function (ev) {
     links[n].focus(); return;
   }
   if (!li) return;
-  if (k === "x") { var m = li.querySelector(".marcar"); if (m && !m.disabled) { ev.preventDefault(); linhaEmFoco = li.id; m.click(); } return; }
+  if (k === "x") { var m = li.querySelector(".marcar"); if (!m) return; ev.preventDefault(); if (m.disabled) { avisar(li.classList.contains("feito") ? "Esta linha já está feita." : "Esta linha já foi decidida."); return; } linhaEmFoco = li.id; m.click(); return; }
   if (k === "." || k === "ContextMenu" || (k === "F10" && ev.shiftKey)) {
     var b = li.querySelector(".mais-acoes[popovertarget]"), p = b && document.getElementById(b.getAttribute("popovertarget"));
     if (p && p.showPopover) {
@@ -849,7 +849,7 @@ async function atualizarDepoisDeDelegar() {
   if (folha && !document.querySelector(".folha-grande")) {
     var h = JSON.parse(document.body.getAttribute("hx-headers") || "{}"); h["HX-Request"] = "true";
     var r = await fetch("/", { headers: h });
-    if (r.ok) { var t = document.createElement("template"); t.innerHTML = (await r.text()).trim(); var nova = t.content.querySelector("#folha"); if (nova) { folha.replaceWith(nova); if (window.htmx) htmx.process(nova); } }
+    if (r.ok) { var t = document.createElement("template"); t.innerHTML = (await r.text()).trim(); var nova = t.content.querySelector("#folha"); if (nova) { folha.replaceWith(nova); if (window.htmx) htmx.process(nova); sincronizarContadores(); } }
     return;
   }
   location.reload();
@@ -1176,4 +1176,21 @@ document.addEventListener("submit", function (ev) {
 });
 window.addEventListener("pageshow", function () {
   document.querySelectorAll("form[data-enviado]").forEach(function (f) { delete f.dataset.enviado; f.removeAttribute("aria-busy"); });
+});
+
+// A folha traz a própria contagem; o subtítulo do Hoje e a lateral seguem a folha depois de cada troca.
+function sincronizarContadores() {
+  var f = document.getElementById("folha");
+  if (!f || !f.hasAttribute("data-total")) return;
+  var feitos = parseInt(f.dataset.feitos, 10) || 0, total = parseInt(f.dataset.total, 10) || 0, fechado = f.hasAttribute("data-fechado");
+  var n = document.getElementById("cont-hoje");
+  if (n) {
+    n.textContent = fechado ? "fechado" : (total ? feitos + "/" + total : "");
+    n.hidden = !fechado && !total;
+  }
+  var sub = document.getElementById("hoje-sub");
+  if (sub) sub.textContent = fechado ? "Dia fechado" + (f.dataset.fechado ? " às " + f.dataset.fechado : "") : feitos + " de " + total + (total === 1 ? " feito" : " feitos");
+}
+document.addEventListener("htmx:afterSettle", function (ev) {
+  if (ev.detail.elt && (ev.detail.elt.id === "folha" || (ev.detail.elt.querySelector && ev.detail.elt.querySelector("#folha")))) sincronizarContadores();
 });
