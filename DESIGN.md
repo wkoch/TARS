@@ -19,8 +19,6 @@ colors:
   ocre: "#85560a"
   ocre-suave: "#f8edd8"
   foco: "#1f5fd1"
-  aviso-topo: "#f0c27a"
-  erro-topo: "#ff8a80"
   mesa-escuro: "#121315"
   folha-escuro: "#1d1f22"
   folha-2-escuro: "#25272b"
@@ -42,6 +40,14 @@ colors:
   lateral-escuro: "#0d0e10"
   verde: "#2f6b3f"
   verde-escuro: "#7cc48f"
+  veu: "rgb(18 19 21 / .38)"
+  veu-escuro: "rgb(0 0 0 / .6)"
+  projeto-ardosia: "#5f6d7d"
+  projeto-oliva: "#727645"
+  projeto-areia: "#807262"
+  projeto-ameixa: "#a2567c"
+  projeto-violeta: "#7a62a9"
+  projeto-petroleo: "#227982"
 typography:
   display:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
@@ -140,7 +146,7 @@ components:
     rounded: "{rounded.r}"
     padding: "0.45rem 0.65rem"
     height: "2.25rem"
-  topo:
+  topo-painel:
     backgroundColor: "{colors.barra}"
     textColor: "{colors.barra-tinta}"
     height: "3.25rem"
@@ -152,7 +158,7 @@ components:
   folha:
     backgroundColor: "{colors.folha}"
     textColor: "{colors.tinta}"
-    width: "26rem"
+    width: "min(42rem, 100%)"
   secao:
     backgroundColor: "{colors.folha}"
     rounded: "{rounded.r}"
@@ -183,18 +189,39 @@ components:
     size: "1.125rem"
   switch-knob-checked:
     backgroundColor: "{colors.folha}"
-  fonte-status:
+  lateral:
+    backgroundColor: "{colors.lateral}"
+    textColor: "{colors.tinta-2}"
+    width: "15rem"
+    padding: "0.75rem 0.6rem"
+  lateral-recolhida:
+    width: "3.5rem"
+  lateral-item:
+    textColor: "{colors.tinta-2}"
+    typography: "{typography.label}"
+    rounded: "{rounded.r}"
+    padding: "0 0.55rem"
+    height: "2.1rem"
+  lateral-item-atual:
+    backgroundColor: "{colors.folha}"
+    textColor: "{colors.tinta}"
+  camada-picote:
+    backgroundColor: "{colors.picote}"
     textColor: "{colors.barra-tinta}"
-    width: "2.25rem"
-    height: "2.75rem"
-  fonte-status-tooltip:
+    typography: "{typography.caption}"
+    height: "1.75rem"
+    padding: "0 0.75rem 0 1.25rem"
+  painel-item:
     backgroundColor: "{colors.folha}"
     textColor: "{colors.tinta}"
     rounded: "{rounded.r}"
-    padding: "0.55rem 0.75rem"
-  custo-topo:
-    textColor: "{colors.barra-2}"
-    typography: "{typography.caption}"
+    width: "min(40rem, 100vw)"
+    height: "100vh"
+  janela:
+    backgroundColor: "{colors.folha}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.r}"
+    width: "min(36rem, calc(100vw - 2rem))"
   bib-gestor:
     backgroundColor: "{colors.folha}"
     rounded: "{rounded.r}"
@@ -218,10 +245,12 @@ A personalidade é de instrumento calmo: sóbrio, preciso, com espaço. Tinta pr
 
 O movimento é físico e curto. Feito traça um risco à tinta sobre o texto; um item da fila voa para a linha livre da folha; a folha se destaca e cai ao fechar o dia. Fora desses três momentos, as transições são trocas rápidas de cor e opacidade, com deslocamento curto do botão do switch para comunicar ligado/desligado. Com movimento reduzido, tudo é instantâneo.
 
-Recusado de forma explícita na direção: o app de tarefas genérico, de barra lateral cinza com um azul.
+Recusado de forma explícita na direção: o app de tarefas genérico, de barra lateral cinza com um azul. A interface v2 (15/11/2026) adotou uma barra lateral, mas sem acento de cor: o item atual é um retalho de papel, não um azul.
+
+Gabarito visual da interface v2 ("Bloco", 15/11/2026): `docs/prototipo-v2.html`; regras de telas e camadas: `docs/spec-interface-v2.md`. Onde a spec e o código divergem, este documento descreve o código.
 
 **Key Characteristics:**
-- Mesa cinza fria, folha branca, faixa preta: três planos, nada mais.
+- Mesa cinza fria, folha branca, lateral cinza mais escura: três planos. A faixa preta ficou só no picote (da folha e das camadas) e no painel da chefe.
 - Uma só família tipográfica (Atkinson Hyperlegible Next) com a Mono para números de protocolo e refs.
 - Numeral do dia em 6rem, peso 800: a única tipografia de exibição.
 - Cor como alarme: vermelho e ocre só com significado de prazo ou estado.
@@ -231,7 +260,7 @@ Recusado de forma explícita na direção: o app de tarefas genérico, de barra 
 
 ## Colors
 
-Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um azul reservado ao foco. Os tokens de papel e tinta têm par escuro com o sufixo `-escuro` no frontmatter; no código, o mesmo nome de variável é redefinido em `prefers-color-scheme: dark` e em `[data-theme="dark"]`. Os sinais `aviso-topo` e `erro-topo` são os valores implementados sobre a faixa sempre escura, iguais nos dois temas.
+Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um azul reservado ao foco. Os tokens de papel e tinta têm par escuro com o sufixo `-escuro` no frontmatter; no código, o mesmo nome de variável é redefinido em `prefers-color-scheme: dark` e em `[data-theme="dark"]`.
 
 ### Primary
 - **Tinta Preta** (`tinta`): texto principal, botão principal (`.btn.tinta`), bolinha de Feito preenchida, risco do Feito, barra do `meter`, magnitude m3. É a cor que faz a hierarquia.
@@ -242,7 +271,7 @@ Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um 
 ### Tertiary
 - **Ocre de Aviso** (`ocre`): prazo perto, selo de aviso, a mensagem de limite de seis ao abrir o dia. Fundo associado: **Creme de Aviso** (`ocre-suave`).
 - **Azul de Foco** (`foco`): exclusivamente anel de foco, campo em foco, linha-alvo da troca e o aviso de troca. Nunca preenche botão nem marca estado.
-- **Aviso na Faixa** (`aviso-topo`) e **Erro na Faixa** (`erro-topo`): estado das fontes e aviso/teto do gasto de IA, exclusivamente sobre a barra escura. O nome acessível e o texto do estado acompanham a cor.
+- **Verde de Fonte em Dia** (`verde`): só o ponto de fonte em dia no pé da lateral e a linha feita no fechamento. Nunca em botão, selo de sucesso ou projeto.
 
 ### Neutral
 - **Mesa Cinza-Fria** (`mesa`): fundo da página; também a cor dos furos do picote, para que pareçam vazados.
@@ -251,7 +280,7 @@ Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um 
 - **Tinta Cinza** (`tinta-2`): metadados, legendas, abas inativas, botão leve.
 - **Tinta Apagada** (`tinta-3`): texto riscado de Feito, linha vazia, placeholder, o porquê da fila, magnitude m1.
 - **Fio** (`fio`) e **Fio Forte** (`fio-forte`): divisórias entre linhas; contorno de botão e campo, e as bordas das folhas de baixo.
-- **Faixa do Mês** (`barra`, `barra-tinta`, `barra-2`): barra superior sempre escura, com texto claro e navegação inativa em cinza.
+- **Faixa do Mês** (`barra`, `barra-tinta`, `barra-2`): sempre escura, com texto claro. Hoje vive no picote da folha e das camadas e na barra superior do painel da chefe, a única tela sem lateral.
 - **Picote** (`picote`): faixa do mês no topo de cada folha. No claro é igual à barra; no escuro sobe para um grafite (`picote-escuro`) para se separar da mesa escura.
 
 ### Named Rules
@@ -296,29 +325,34 @@ Pesos: 400 texto, 500 rótulo e título de linha, 700 títulos, rótulos de seç
 
 ## Layout
 
-Coluna centrada de no máximo 84rem, com 2rem de margem lateral (1rem no celular). A tela Hoje é uma grade de duas colunas: a folha com 26rem fixos à esquerda, presa no topo (`sticky`, 5.25rem abaixo do topo da janela) e a fila fluida à direita, com 2.5rem de vão. A tela do item usa conteúdo fluido e uma coluna lateral de 22rem com 2rem de vão.
+Duas colunas fixas na moldura: a **lateral** de 15rem (`--lat-l`), presa e da altura da janela, e a **área** fluida. A lateral recolhe para 3.5rem (`--lat-c`, só ícones; tecla `[`, lembrada no navegador). Abaixo de 860px ela vira gaveta, aberta por um botão de menu numa barra de topo do celular, e fecha ao navegar ou ao tocar fora. O conteúdo da área tem no máximo 80rem, com 2rem de topo e de lados e 5rem de pé.
 
-Abaixo de 64rem tudo vira uma coluna e a folha deixa de ser presa, limitada a 34rem. Abaixo de 44rem a barra superior quebra em duas linhas, a navegação rola na horizontal com fade na borda direita, o seletor de tema some e o "há" do frescor é omitido; a linha da fila empilha as ações sob o título.
+Cada tela começa com o **cabeçalho de página**: `h1`, uma frase curta em `tinta-2` e, à direita, no máximo duas ações. Abaixo dele vêm as abas da área, quando há.
 
-O ritmo vertical é denso por dentro e generoso entre blocos: linhas de 0.7–0.85rem de respiro interno, seções separadas por 1.25rem, telas com 2rem de topo. Linhas da folha têm altura mínima de 3.6rem, para que seis linhas vazias ainda pareçam uma folha.
+A tela **Hoje** é uma grade de duas colunas: a folha (30 a 42rem) à esquerda e a coluna do lado (prazos da semana, cobranças, próximos da fila) à direita, com 2.5rem a 3rem de vão; a coluna do lado fica presa no topo. Abaixo de 1100px tudo vira uma coluna e a folha se limita a 42rem. No Focar (`/trabalho`) a folha fica sozinha, sem lateral nem coluna.
 
-A biblioteca acrescenta uma superfície contínua de papel: lateral de 14rem e lista fluida, separadas por fio, com altura mínima de 34rem. A lateral organiza bibliotecas e pastas; a navegação principal continua no topo. Abaixo de 44rem, a lateral passa para cima da lista com navegação horizontal. O painel sobreposto ocupa a borda direita; no celular, toda a largura. Tarefa e projeto mantêm a grade existente: acompanhamento na área principal da tarefa e ações do projeto junto ao cabeçalho.
+O que é secundário abre **por cima**, sem trocar de tela: o painel do item à direita (até 40rem; no celular, a largura toda), janelas centradas de até 36rem (Novo, Fechar o dia, Editar projeto, Adicionar documento) e a paleta de 38rem a 12% do topo. Menus, filtros, prazo, projeto, fontes e conta são popovers nativos ancorados no botão que os abre.
 
-Em dispositivos sem hover, as ações de cada linha da folha aparecem só no modo de troca, estáticas sob o título, com alvos de 2.25rem.
+O ritmo vertical é denso por dentro e generoso entre blocos: linhas de 0.7–0.85rem de respiro interno, seções separadas por 1.25rem. Linhas da folha têm altura mínima de 3.6rem, para que seis linhas vazias ainda pareçam uma folha.
+
+A biblioteca é uma superfície contínua de papel: coluna de pastas de 14rem e lista fluida, separadas por fio, com altura mínima de 34rem; abaixo de 44rem as pastas passam para cima da lista. A tela do item em página inteira usa conteúdo fluido e uma coluna lateral de 22rem com 2rem de vão.
+
+Em dispositivos sem hover, as ações de cada linha da folha ficam visíveis, com alvo de 44px; a bolinha de Feito ganha a mesma área de toque sem mudar de tamanho.
 
 ## Elevation & Depth
 
-Híbrido: a página é plana e a profundidade pertence à folha. A folha carrega uma sombra ambiente longa e duas bordas de 1px empilhadas por baixo, que desenham as folhas seguintes do bloco. Listas, cartões e seções ficam no plano do papel com uma linha de 1px de `fio` sob o fundo, sem sombra.
+Híbrido: a página é plana e a profundidade pertence à folha e ao que abre por cima dela. A folha carrega uma sombra ambiente longa e duas bordas de 1px empilhadas por baixo, que desenham as folhas seguintes do bloco. Listas, cartões e seções ficam no plano do papel com uma linha de 1px de `fio` sob o fundo, sem sombra.
 
 ### Shadow Vocabulary
 - **Sombra da Folha** (`--sombra`): sombra ambiente da folha do dia; no escuro fica mais densa.
+- **Sombra Alta** (`--sombra-alta`): painel do item, janelas, paleta, popovers e o aviso; o fundo da página fica sob um véu (`--veu`, preto a 38% no claro e 60% no escuro).
 - **Folhas de Baixo** (pilha de `box-shadow` de 0 e 1px deslocados 2px e 5px, alternando `folha` e `fio-forte`): as bordas das duas folhas sob a do dia. Só na folha.
 - **Base de Papel** (`box-shadow: 0 1px 0 var(--fio)`): fio inferior de lista, cartão e seção.
 - **Botão Pressionado do Segmentado** (`box-shadow: 0 1px 2px rgb(0 0 0 / .12)`): a opção ativa do controle segmentado.
 - **Anel Interno de Alvo** (`box-shadow: inset 0 0 0 2px var(--foco)`): linha da folha escolhida para troca e aviso de troca.
 
 ### Named Rules
-**The Só a Folha Tem Corpo Rule.** Sombra ambiente é exclusiva da folha do dia. Qualquer outro contêiner fica no papel, com no máximo um fio de 1px.
+**The Só a Folha Tem Corpo Rule.** Sombra ambiente é exclusiva da folha do dia e das camadas que abrem por cima (painel, janela, paleta, popover). Qualquer contêiner que fica na página fica no papel, com no máximo um fio de 1px.
 
 ## Shapes
 
@@ -365,11 +399,12 @@ Phosphor Icons Duotone, servidos pelo sprite SVG local `web/static/icones.svg`, 
 - **Rótulos:** ícones acompanham texto de ação ou de navegação e ficam ocultos da árvore acessível quando decorativos. Botões só com ícone conservam nome acessível.
 
 ### Navigation
-- **Topo (`.topo`):** faixa `barra` presa no topo, 3.25rem como base no desktop, com a marca TARS em 800 e espaçamento de 0.14em, navegação, estado das fontes, gasto de IA e Sair. A altura cresce conforme a quebra dos controles no celular.
-- **Navegação:** ícones Duotone junto dos rótulos, ocultos até 64rem; links em `barra-2`, 0.875rem 500; o ativo fica em `barra-tinta` com um traço de 3px na base. Contagens em 0.8125rem.
-- **Estado das fontes:** ícones Duotone de 1.15rem em alvos de 2.25rem × 2.75rem; nome e idade acessíveis, com tooltip no hover e no foco visível. Sem dados usa `barra-2` a 70%; aviso usa `aviso-topo` e erro usa `erro-topo`. No celular, a largura do alvo passa a 2rem.
-- **Gasto de IA:** caption em `barra-2`, valores de hoje e mês juntos na faixa presa; aviso e teto usam os mesmos sinais das fontes. No celular, ocupa uma linha própria, alinhada à direita. Sair usa ícone com nome acessível, título nativo e alvo de 2.75rem.
-- **Abas (`.abas`):** texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. A contagem entra com um pequeno tique vertical quando muda. Quando há rolagem horizontal, a aba ou o link atual é trazido para a área visível sem animação.
+- **Lateral (`.lateral`):** fundo `lateral` (cinza mais escuro que a mesa no claro, quase preto no escuro), fio à direita. De cima para baixo: marca TARS (800, espaçada) com o botão de recolher; **Novo** em tinta cheia (tecla N); campo falso **Buscar** com `Ctrl K`, que abre a paleta; Hoje, Entrada, Fila e Delegados; o grupo **Projetos** (os 5 ativos mais recentes, cada um com o quadrado da cor e as tarefas abertas, e "Todos os projetos"); Biblioteca; e, no pé, separados por fio, Fontes, IA (só com a IA ligada, com o gasto do dia), Configuração e Conta e tema.
+- **Item da lateral:** ícone Duotone e rótulo 500 em 0.875rem, `tinta-2`, alvo de 2.1rem. O atual vira um retalho de papel (`folha`, peso 700, sombra mínima). Contagens em pílula de `fio` com `fs-mini` 700; a de novos da Entrada em tinta cheia (pede decisão, não é prazo); cobrança vencida em Delegados em ocre. Recolhida, mostra só os ícones.
+- **Estado das fontes:** três pontos de 0.5rem no pé da lateral: verde em dia, ocre velha, vermelho parada, vazio sem captura; o nome e a idade de cada uma estão no popover de Fontes.
+- **Abas sublinhadas (`.abas`):** partes de uma área (Configuração, Projeto, IA). Texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. Quando rolam no celular, a atual é trazida à vista sem animação.
+- **Segmentado (`.seg-v2`):** vistas de uma mesma lista (Entrada, Delegados, Projetos, partes da Memória). Trilho `lateral`, opção ativa em papel com sombra mínima, contagem em `fs-0`.
+- **Painel da chefe:** é o único lugar que ainda usa a faixa preta do topo (`.topo`, `barra`), porque não tem lateral.
 
 ### Gestor de biblioteca
 Papel contínuo, sem sombra ambiente. Lateral e lista se separam por fio; seleção e hover usam `folha-2`, com peso 700 na pasta atual. Nome do arquivo em `tinta`, metadados em caption, linhas separadas por fio. Cabeçalhos da tabela usam papel sombreado; os botões reutilizam as variantes existentes. Caminhos e nomes longos podem quebrar sem alargar a página.
@@ -379,6 +414,13 @@ O mesmo painel atende documento, formulários, origem e edição de projeto. Dia
 - **Forma:** encostado à direita, largura e altura do componente `bib-overlay`, cantos retos, fio forte na borda esquerda e rolagem interna. O fundo da página fica coberto por preto a 35%, sem sombra ambiente.
 - **Cabeçalho:** preso no topo do painel, papel, fio inferior e botão Fechar com alvo de 2.75rem. Corpo com 1.5rem de respiro, reduzido a 1rem no celular; seções internas planas, separadas por fio.
 - **Estados:** carregamento anuncia Abrindo; envio anuncia Salvando, desabilita o submit e evita duplicação. Erro anuncia a falha no próprio painel; salvar atualiza o contexto de origem.
+
+### Camadas (o que abre por cima)
+Tudo o que abre por cima tem no topo a **faixa de picote** (1.75rem, `picote` com texto `picote-tinta` em 0.8125rem 700 e a borda serrilhada de furos), como uma folha arrancada do bloco. É a única decoração forte além da própria folha; nenhum outro contêiner usa picote.
+- **Painel do item:** `dialog` encostado à direita, até 40rem, cantos arredondados só à esquerda, Sombra Alta e véu; entra deslizando da direita (some só por opacidade com movimento reduzido). Picote com tipo e referência e o botão Fechar.
+- **Janelas:** `dialog` centrado de até 36rem para Novo, Fechar o dia, Editar projeto e Adicionar documento; corpo com 1.5rem de respiro e ações à direita no pé.
+- **Paleta:** `dialog` de 38rem a 12% do topo, campo sem borda de 3.25rem, resultados agrupados por rótulo de seção, opção ativa em `folha-2`.
+- **Popovers:** `popover` nativo ancorado no botão para menus `⋯`, Mais, filtros, prazo, projeto, fontes e conta; papel, fio forte, Sombra Alta, opções de 2rem.
 
 ### A Folha (assinatura)
 O objeto central do sistema.
@@ -405,7 +447,7 @@ Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos
 ## Do's and Don'ts
 
 ### Do:
-- **Do** manter a folha do dia com 26rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas.
+- **Do** manter a folha do dia entre 30 e 42rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas.
 - **Do** usar `.btn.tinta` para a única ação principal de cada contexto e contorno fino para o resto.
 - **Do** usar `vermelho` só para domingo, feriado, prazo de hoje, prazo vencido, score máximo e selo de alerta; `ocre` para prazo perto e avisos.
 - **Do** pôr refs e números de protocolo em Atkinson Hyperlegible Mono, 0.8125rem, `tinta-2`.
@@ -416,14 +458,9 @@ Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos
 - **Do** usar switches nativos para ligado/desligado, com rótulo clicável, foco visível e estados legíveis nos dois temas.
 
 ### Don't:
-- **Don't** criar barra lateral cinza com acento azul: a navegação vive na faixa preta do topo.
+- **Don't** pôr acento de cor na lateral: o item atual é papel, as contagens são neutras ou tinta, e azul só aparece no foco.
 - **Don't** usar o azul de `foco` para preencher botão, link, selo ou estado.
-- **Don't** dar sombra ambiente a nada além da folha do dia.
+- **Don't** dar sombra ambiente a nada além da folha do dia e das camadas que abrem por cima.
 - **Don't** introduzir uma segunda família tipográfica ou um segundo tamanho de exibição.
 - **Don't** pôr sobretítulo em caixa alta acima de títulos; a marca TARS é o único texto espaçado.
 - **Don't** carregar fontes de fora no produto: Atkinson Hyperlegible Next e Mono são servidas localmente.
-
-
-## Interface v2 "Bloco" (15/11/2026)
-
-Barra lateral recolhível no lugar da barra superior preta; cada tela faz uma coisa e o secundário abre por cima. Tudo que abre por cima (painel do item, diálogos, paleta) tem a faixa de picote no topo, como uma folha arrancada do bloco: é a única decoração forte além da própria folha. Popovers nativos (`popover`) para prazo, projeto, filtros, fontes e conta; `dialog` para painel e janelas. Verde só para fonte em dia e linha feita no fechamento. Gabarito: `docs/prototipo-v2.html`; regras: `docs/spec-interface-v2.md`.

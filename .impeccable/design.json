@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-15T01:26:13.175612Z",
+  "generatedAt": "2026-11-16T03:29:45.460195+00:00",
   "title": "Design System: TARS",
   "extensions": {
     "colorMeta": {
@@ -514,15 +514,40 @@
           "oklch(95% 0.034 263)"
         ]
       },
-      "aviso-topo": {
-        "role": "tertiary",
-        "displayName": "Aviso na Faixa",
-        "purpose": "Sinal de estado sobre a faixa sempre escura; mesmo valor nos dois temas."
+      "projeto-ardosia": {
+        "role": "data",
+        "displayName": "Ardósia",
+        "purpose": "Cor de identificação de projeto, documento e tag; nunca sinal."
       },
-      "erro-topo": {
-        "role": "tertiary",
-        "displayName": "Erro na Faixa",
-        "purpose": "Sinal de estado sobre a faixa sempre escura; mesmo valor nos dois temas."
+      "projeto-oliva": {
+        "role": "data",
+        "displayName": "Oliva",
+        "purpose": "Cor de identificação de projeto, documento e tag; nunca sinal."
+      },
+      "projeto-areia": {
+        "role": "data",
+        "displayName": "Areia",
+        "purpose": "Cor de identificação de projeto, documento e tag; nunca sinal."
+      },
+      "projeto-ameixa": {
+        "role": "data",
+        "displayName": "Ameixa",
+        "purpose": "Cor de identificação de projeto, documento e tag; nunca sinal."
+      },
+      "projeto-violeta": {
+        "role": "data",
+        "displayName": "Violeta",
+        "purpose": "Cor de identificação de projeto, documento e tag; nunca sinal."
+      },
+      "projeto-petroleo": {
+        "role": "data",
+        "displayName": "Petróleo",
+        "purpose": "Cor de identificação de projeto, documento e tag; nunca sinal."
+      },
+      "veu": {
+        "role": "neutral",
+        "displayName": "Véu",
+        "purpose": "Cobre a página sob painel, janela e paleta."
       }
     },
     "typographyMeta": {
@@ -673,12 +698,20 @@
       "css": ".ds-input{font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;font-size:.875rem;color:var(--tinta,#16171a);background:var(--folha,#fff);border:1px solid var(--fio-forte,#c3c7cd);border-radius:.375rem;padding:.45rem .65rem;min-height:2.25rem;transition:border-color 120ms}.ds-input:hover{border-color:var(--tinta-3,#6d7078)}.ds-input:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:0;border-color:var(--foco,#1f5fd1)}.ds-input::placeholder{color:var(--tinta-3,#6d7078)}"
     },
     {
-      "name": "Faixa do topo",
+      "name": "Barra lateral",
       "kind": "nav",
-      "refersTo": "topo",
-      "description": "Barra preta presa, com navegação Duotone; estado das fontes e custo de IA seguem o componente de estado do topo.",
-      "html": "<header class=\"ds-topo\"><span class=\"ds-marca\">TARS</span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\"><svg class=\"ds-ic\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M216,48V88H40V48a8,8,0,0,1,8-8H208A8,8,0,0,1,216,48Z\" opacity=\"0.2\" /><path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\" /></svg>Hoje</a><a href=\"#\"><svg class=\"ds-ic\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M216,48V160H179.31a8,8,0,0,0-5.66,2.34l-19.31,19.32a8,8,0,0,1-5.66,2.34H107.31a8,8,0,0,1-5.66-2.34L82.34,162.34A8,8,0,0,0,76.68,160H40V48a8,8,0,0,1,8-8H208A8,8,0,0,1,216,48Z\" opacity=\"0.2\" /><path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.68A15.89,15.89,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.32A15.89,15.89,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40ZM90.34,125.66a8,8,0,0,1,11.32-11.32L120,132.69V72a8,8,0,0,1,16,0v60.69l18.34-18.35a8,8,0,0,1,11.32,11.32l-32,32a8,8,0,0,1-11.32,0Z\" /></svg>Triagem<span class=\"ds-n\">3</span></a><a href=\"#\"><svg class=\"ds-ic\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M192.8,165.12,43.93,105.57A110.88,110.88,0,0,1,61.47,82.38a8,8,0,0,1,8.67-1.81L95.52,90.85a16,16,0,0,0,20.82-9l21-53.1c4.15-10,15.47-15.33,25.63-11.53a20,20,0,0,1,11.51,26.39L153.13,96.71a16,16,0,0,0,8.93,20.75L187,127.3a8,8,0,0,1,5,7.43V152A104.58,104.58,0,0,0,192.8,165.12Z\" opacity=\"0.2\" /><path d=\"M235.5,216.81c-22.56-11-35.5-34.58-35.5-64.8V134.73a15.94,15.94,0,0,0-10.09-14.87L165,110a8,8,0,0,1-4.48-10.34l21.32-53a28,28,0,0,0-16.1-37,28.14,28.14,0,0,0-35.82,16,.61.61,0,0,0,0,.12L108.9,79a8,8,0,0,1-10.37,4.49L73.11,73.14A15.89,15.89,0,0,0,55.74,76.8C34.68,98.45,24,123.75,24,152a111.45,111.45,0,0,0,31.18,77.53A8,8,0,0,0,61,232H232a8,8,0,0,0,3.5-15.19ZM67.14,88l25.41,10.3a24,24,0,0,0,31.23-13.45l21-53c2.56-6.11,9.47-9.27,15.43-7a12,12,0,0,1,6.88,15.92L145.69,93.76a24,24,0,0,0,13.43,31.14L184,134.73V152c0,.33,0,.66,0,1L55.77,101.71A108.84,108.84,0,0,1,67.14,88Zm48,128a87.53,87.53,0,0,1-24.34-42,8,8,0,0,0-15.49,4,105.16,105.16,0,0,0,18.36,38H64.44A95.54,95.54,0,0,1,40,152a85.9,85.9,0,0,1,7.73-36.29l137.8,55.12c3,18,10.56,33.48,21.89,45.16Z\" /></svg>Faxina</a></nav><span class=\"ds-frescor\"><i></i>e-mail há 4 min</span></header>",
-      "css": ".ds-topo{display:flex;align-items:center;gap:2rem;height:3.25rem;padding:0 2rem;background:var(--barra,#16171a);color:var(--barra-tinta,#f3f4f5);font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif;}.ds-marca{font-weight:800;letter-spacing:.14em;font-size:.875rem}.ds-nav{display:flex;gap:.25rem;height:100%}.ds-nav a{display:flex;align-items:center;padding:0 .75rem;color:var(--barra-2,#a6a9b0);text-decoration:none;font-size:.875rem;font-weight:500;position:relative;transition:color 120ms}.ds-nav a:hover,.ds-nav a[aria-current=page]{color:var(--barra-tinta,#f3f4f5)}.ds-nav a[aria-current=page]::after{content:\"\";position:absolute;left:.75rem;right:.75rem;bottom:0;height:3px;background:var(--barra-tinta,#f3f4f5);border-radius:2px 2px 0 0}.ds-nav a:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:-2px}.ds-n{font-size:.8125rem;color:var(--barra-2,#a6a9b0);margin-left:.35rem}.ds-frescor{margin-left:auto;display:flex;align-items:center;gap:.4rem;font-size:.8125rem;color:var(--barra-2,#a6a9b0)}.ds-frescor i{width:.5rem;height:.5rem;border-radius:50%;background:var(--barra-2,#a6a9b0)}.ds-nav a{gap:.4rem}.ds-ic{width:1em;height:1em;flex:none;stroke:none;fill:currentColor}@media(max-width:64rem){.ds-nav a .ds-ic{display:none}}"
+      "refersTo": "lateral",
+      "description": "Navegação da interface v2: item atual em papel, contagens neutras, sem acento de cor.",
+      "html": "<nav class=\"ds-lateral\"><b class=\"ds-marca\">TARS</b><a class=\"ds-lat\" aria-current=\"page\">Hoje<span class=\"ds-n\">2/6</span></a><a class=\"ds-lat\">Entrada<span class=\"ds-n ds-n-tinta\">19</span></a><a class=\"ds-lat\">Fila<span class=\"ds-n\">82</span></a><span class=\"ds-grupo\">Projetos</span><a class=\"ds-lat\"><i class=\"ds-cor\"></i>Migração do portal<span class=\"ds-n\">9</span></a></nav>",
+      "css": ".ds-lateral{display:grid;gap:1px;width:15rem;padding:.75rem .6rem;background:var(--lateral,#dfe2e6);font:500 .875rem/1.2 \"Atkinson Hyperlegible Next\",system-ui,sans-serif}.ds-marca{font-weight:800;letter-spacing:.12em;font-size:.875rem;padding:.3rem .55rem .6rem}.ds-lat{display:flex;align-items:center;gap:.65rem;min-height:2.1rem;padding:0 .55rem;border-radius:.375rem;color:var(--tinta-2,#55585f);text-decoration:none;cursor:pointer}.ds-lat:hover{background:color-mix(in srgb,var(--folha,#fff) 60%,transparent)}.ds-lat[aria-current=page]{background:var(--folha,#fff);color:var(--tinta,#16171a);font-weight:700;box-shadow:0 1px 2px rgb(0 0 0/.08)}.ds-lat:focus-visible{outline:2px solid var(--foco,#1f5fd1);outline-offset:2px}.ds-n{margin-left:auto;min-width:1.35rem;height:1.25rem;padding:0 .35rem;border-radius:999px;background:var(--fio,#dcdfe3);color:var(--tinta,#16171a);font-size:.75rem;font-weight:700;display:inline-grid;place-items:center}.ds-n-tinta{background:var(--tinta,#16171a);color:var(--folha,#fff)}.ds-grupo{font-size:.8125rem;font-weight:700;color:var(--tinta-2,#55585f);padding:.6rem .55rem .2rem}.ds-cor{width:.7rem;height:.7rem;border-radius:.2rem;background:#227982;margin:0 .2rem}"
+    },
+    {
+      "name": "Camada com picote",
+      "kind": "custom",
+      "refersTo": "camada-picote",
+      "description": "Tudo o que abre por cima (painel do item, janelas, paleta) tem a faixa de picote no topo.",
+      "html": "<div class=\"ds-camada\"><div class=\"ds-picote\">e-mail · DEMO-1016<button class=\"ds-fechar\" aria-label=\"Fechar\">×</button></div><div class=\"ds-corpo\"><h2>Concluir teste de conectividade</h2><p>Pronto quando: resultado validado pela área solicitante.</p></div></div>",
+      "css": ".ds-camada{width:min(28rem,100%);background:var(--folha,#fff);color:var(--tinta,#16171a);border-radius:.375rem;box-shadow:0 24px 48px -20px rgb(20 22 26/.45),0 4px 10px -4px rgb(20 22 26/.18);overflow:hidden;font-family:\"Atkinson Hyperlegible Next\",system-ui,sans-serif}.ds-picote{position:relative;display:flex;align-items:center;min-height:1.75rem;padding:0 .75rem 0 1.25rem;background:var(--picote,#16171a);color:#f3f4f5;font-size:.8125rem;font-weight:700}.ds-picote::after{content:\"\";position:absolute;left:0;right:0;bottom:-3px;height:6px;background:radial-gradient(circle at 3px 3px,var(--folha,#fff) 2px,transparent 2.4px) 0 0/10px 6px repeat-x}.ds-fechar{margin-left:auto;background:none;border:0;color:inherit;font-size:1rem;width:1.75rem;height:1.75rem;border-radius:.375rem;cursor:pointer}.ds-fechar:focus-visible{outline:2px solid #f3f4f5;outline-offset:-2px}.ds-corpo{padding:1.5rem}.ds-corpo h2{margin:0 0 .5rem;font-size:1.44rem;line-height:1.2}.ds-corpo p{margin:0;font-size:.875rem;color:var(--tinta-2,#55585f)}"
     },
     {
       "name": "Selo",
@@ -721,14 +754,6 @@
       "css": ".ds-icone-rotulo{display:inline-flex;align-items:center;gap:.4rem;font:500 .875rem/1 var(--ui,\"Atkinson Hyperlegible Next\",system-ui,sans-serif);color:var(--tinta,#16171a)}.ds-ic{width:1em;height:1em;flex:none;stroke:none;fill:currentColor}"
     },
     {
-      "name": "Estado das fontes e gasto de IA",
-      "kind": "nav",
-      "refersTo": "fonte-status",
-      "description": "Ícone local com nome e tooltip no hover/foco; custo permanece na faixa presa.",
-      "html": "<div class=\"ds-estados\"><a class=\"ds-fonte ds-aviso\" href=\"#frescor\" aria-label=\"e-mail: captura antiga\" data-tooltip=\"e-mail: captura antiga\"><svg viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M224,56l-96,88L32,56Z\" opacity=\"0.2\" /><path d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48Zm-96,85.15L52.57,64H203.43ZM98.71,128,40,181.81V74.19Zm11.84,10.85,12,11.05a8,8,0,0,0,10.82,0l12-11.05,58,53.15H52.57ZM157.29,128,216,74.18V181.82Z\" /></svg></a><a class=\"ds-custo\" href=\"#ia\" aria-label=\"Gasto com IA: hoje US$ 0,00, mês US$ 0,00\">IA hoje US$ 0,00 · mês US$ 0,00</a></div>",
-      "css": ".ds-estados{display:flex;align-items:center;gap:.4rem;background:var(--barra);color:var(--barra-tinta)}.ds-fonte{position:relative;display:grid;place-items:center;width:2.25rem;height:2.75rem;color:var(--barra-tinta);text-decoration:none}.ds-fonte svg{width:1.15rem;height:1.15rem;fill:currentColor}.ds-fonte.ds-aviso{color:#f0c27a}.ds-fonte::after{content:attr(data-tooltip);position:absolute;right:0;top:calc(100% + .35rem);width:max-content;max-width:min(21rem,85vw);padding:.55rem .75rem;background:var(--folha);color:var(--tinta);border:1px solid var(--fio-forte);border-radius:var(--r);font-size:var(--fs-0);white-space:normal;pointer-events:none;opacity:0;z-index:10}.ds-fonte:hover::after,.ds-fonte:focus-visible::after{opacity:1}.ds-fonte:focus-visible,.ds-custo:focus-visible{outline:2px solid var(--foco);outline-offset:2px}.ds-custo{font-size:var(--fs-0);color:var(--barra-2);text-decoration:none;white-space:nowrap}.ds-custo:hover{color:var(--barra-tinta)}"
-    },
-    {
       "name": "Gestor de biblioteca",
       "kind": "custom",
       "refersTo": "bib-gestor",
@@ -747,9 +772,9 @@
   ],
   "narrative": {
     "northStar": "A Folhinha de Mesa",
-    "overview": "Cada dia é uma folha de um bloco de folhinha sobre a mesa: papel branco com picote no topo, o mês numa faixa escura, o numeral do dia enorme e no máximo seis linhas de compromisso. A mesa é cinza fria e quieta; a folha é o único objeto com corpo. Fechar o dia destaca a folha no picote e revela a próxima, que já estava embaixo. O sistema existe para que o estado do dia seja lido de relance, com a aba aberta num canto da tela.\n\nA personalidade é de instrumento calmo: sóbrio, preciso, com espaço. Tinta preta faz o trabalho de hierarquia; a cor aparece só onde há algo a fazer. O vermelho é o vermelho da folhinha (domingo, feriado, prazo de hoje, prazo vencido); o ocre avisa sem alarmar. Não há acento decorativo, nem azul de marca: o único azul é o anel de foco.\n\nO movimento é físico e curto. Feito traça um risco à tinta sobre o texto; um item da fila voa para a linha livre da folha; a folha se destaca e cai ao fechar o dia. Fora desses três momentos, as transições são trocas rápidas de cor e opacidade, com deslocamento curto do botão do switch para comunicar ligado/desligado. Com movimento reduzido, tudo é instantâneo.\n\nRecusado de forma explícita na direção: o app de tarefas genérico, de barra lateral cinza com um azul.",
+    "overview": "Cada dia é uma folha de um bloco de folhinha sobre a mesa: papel branco com picote no topo, o mês numa faixa escura, o numeral do dia enorme e no máximo seis linhas de compromisso. A mesa é cinza fria e quieta; a folha é o único objeto com corpo. Fechar o dia destaca a folha no picote e revela a próxima, que já estava embaixo. O sistema existe para que o estado do dia seja lido de relance, com a aba aberta num canto da tela.\n\nA personalidade é de instrumento calmo: sóbrio, preciso, com espaço. Tinta preta faz o trabalho de hierarquia; a cor aparece só onde há algo a fazer. O vermelho é o vermelho da folhinha (domingo, feriado, prazo de hoje, prazo vencido); o ocre avisa sem alarmar. Não há acento decorativo, nem azul de marca: o único azul é o anel de foco.\n\nO movimento é físico e curto. Feito traça um risco à tinta sobre o texto; um item da fila voa para a linha livre da folha; a folha se destaca e cai ao fechar o dia. Fora desses três momentos, as transições são trocas rápidas de cor e opacidade, com deslocamento curto do botão do switch para comunicar ligado/desligado. Com movimento reduzido, tudo é instantâneo.\n\nRecusado de forma explícita na direção: o app de tarefas genérico, de barra lateral cinza com um azul. A interface v2 (15/11/2026) adotou uma barra lateral, mas sem acento de cor: o item atual é um retalho de papel, não um azul.\n\nGabarito visual da interface v2 (\"Bloco\", 15/11/2026): `docs/prototipo-v2.html`; regras de telas e camadas: `docs/spec-interface-v2.md`. Onde a spec e o código divergem, este documento descreve o código.",
     "keyCharacteristics": [
-      "Mesa cinza fria, folha branca, faixa preta: três planos, nada mais.",
+      "Mesa cinza fria, folha branca, lateral cinza mais escura: três planos. A faixa preta ficou só no picote (da folha e das camadas) e no painel da chefe.",
       "Uma só família tipográfica (Atkinson Hyperlegible Next) com a Mono para números de protocolo e refs.",
       "Numeral do dia em 6rem, peso 800: a única tipografia de exibição.",
       "Cor como alarme: vermelho e ocre só com significado de prazo ou estado.",
@@ -769,6 +794,11 @@
         "section": "colors"
       },
       {
+        "name": "The Projeto Não É Sinal Rule",
+        "body": "Nenhuma cor de projeto pode lembrar azul de foco, vermelho de prazo, ocre de aviso ou verde de fonte em dia. Contagem de itens novos é tinta, não vermelho; segunda série de gráfico é cinza tracejado, não ocre.",
+        "section": "colors"
+      },
+      {
         "name": "The Um Numeral Rule",
         "body": "Só existe um elemento de exibição: o numeral do dia. Nenhum outro texto passa de 1.728rem.",
         "section": "typography"
@@ -780,7 +810,7 @@
       },
       {
         "name": "The Só a Folha Tem Corpo Rule",
-        "body": "Sombra ambiente é exclusiva da folha do dia. Qualquer outro contêiner fica no papel, com no máximo um fio de 1px.",
+        "body": "Sombra ambiente é exclusiva da folha do dia e das camadas que abrem por cima (painel, janela, paleta, popover). Qualquer contêiner que fica na página fica no papel, com no máximo um fio de 1px.",
         "section": "elevation"
       },
       {
@@ -790,12 +820,12 @@
       },
       {
         "name": "The Movimento Reduzido Rule",
-        "body": "Com `prefers-reduced-motion`, tudo é instantâneo: a folha apenas some, a View Transition não roda.",
+        "body": "Com `prefers-reduced-motion`, nada se desloca: painéis, janelas e menus só esmaecem em 150ms, a folha apenas some e a View Transition não roda.",
         "section": "components"
       }
     ],
     "dos": [
-      "**Do** manter a folha do dia com 26rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas.",
+      "**Do** manter a folha do dia entre 30 e 42rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas.",
       "**Do** usar `.btn.tinta` para a única ação principal de cada contexto e contorno fino para o resto.",
       "**Do** usar `vermelho` só para domingo, feriado, prazo de hoje, prazo vencido, score máximo e selo de alerta; `ocre` para prazo perto e avisos.",
       "**Do** pôr refs e números de protocolo em Atkinson Hyperlegible Mono, 0.8125rem, `tinta-2`.",
@@ -806,9 +836,9 @@
       "**Do** usar switches nativos para ligado/desligado, com rótulo clicável, foco visível e estados legíveis nos dois temas."
     ],
     "donts": [
-      "**Don't** criar barra lateral cinza com acento azul: a navegação vive na faixa preta do topo.",
+      "**Don't** pôr acento de cor na lateral: o item atual é papel, as contagens são neutras ou tinta, e azul só aparece no foco.",
       "**Don't** usar o azul de `foco` para preencher botão, link, selo ou estado.",
-      "**Don't** dar sombra ambiente a nada além da folha do dia.",
+      "**Don't** dar sombra ambiente a nada além da folha do dia e das camadas que abrem por cima.",
       "**Don't** introduzir uma segunda família tipográfica ou um segundo tamanho de exibição.",
       "**Don't** pôr sobretítulo em caixa alta acima de títulos; a marca TARS é o único texto espaçado.",
       "**Don't** carregar fontes de fora no produto: Atkinson Hyperlegible Next e Mono são servidas localmente."
