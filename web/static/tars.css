@@ -774,7 +774,7 @@ body:has(.bib-overlay[open]){overflow:hidden}
 .pular{position:absolute;left:-999px;top:.5rem;z-index:60;padding:.5rem .75rem;background:var(--tinta);color:var(--folha);border-radius:var(--r)}
 .pular:focus{left:.5rem}
 .app{display:grid;grid-template-columns:var(--lat-l) minmax(0,1fr);min-height:100vh;transition:grid-template-columns var(--t-medio) var(--sair)}
-.app.recolhida{grid-template-columns:var(--lat-c) minmax(0,1fr)}
+:is(.app.recolhida,.lateral-recolhida .app){grid-template-columns:var(--lat-c) minmax(0,1fr)}
 .lateral{position:sticky;top:0;height:100vh;background:var(--lateral);display:flex;flex-direction:column;gap:.15rem;padding:.75rem .6rem;overflow-x:hidden;overflow-y:auto;border-right:1px solid var(--fio);scrollbar-width:thin}
 .marca-l{display:flex;align-items:center;gap:.4rem;min-height:2.25rem;padding:0 .2rem 0 .45rem;margin-bottom:.4rem}
 .marca{font-weight:800;letter-spacing:.12em;font-size:var(--fs-1);text-decoration:none;color:var(--tinta)}
@@ -804,9 +804,9 @@ kbd{white-space:nowrap;font:500 .75rem/1 var(--mono);padding:.2rem .35rem;border
 .ponto.ok{background:var(--verde)}.ponto.aviso{background:var(--ocre)}.ponto.erro{background:var(--vermelho)}.ponto.sem{background:transparent;box-shadow:inset 0 0 0 1.5px var(--tinta-3)}
 .gasto{margin-left:auto;font-size:.75rem;color:var(--tinta-2)}
 .gasto.aviso{color:var(--ocre)}.gasto.teto{color:var(--vermelho)}
-.app.recolhida .lateral .rot,.app.recolhida .lateral .n,.app.recolhida .grupo-tit,.app.recolhida .lateral .gasto,.app.recolhida .lateral .pontos,.app.recolhida .marca{display:none}
-.app.recolhida .lat-item,.app.recolhida .busca-falsa,.app.recolhida .lat-acoes .btn{justify-content:center;padding:0}
-.app.recolhida .marca-l .recolher{margin:0 auto;transform:scaleX(-1)}
+:is(.app.recolhida,.lateral-recolhida .app) .lateral .rot,:is(.app.recolhida,.lateral-recolhida .app) .lateral .n,:is(.app.recolhida,.lateral-recolhida .app) .grupo-tit,:is(.app.recolhida,.lateral-recolhida .app) .lateral .gasto,:is(.app.recolhida,.lateral-recolhida .app) .lateral .pontos,:is(.app.recolhida,.lateral-recolhida .app) .marca{display:none}
+:is(.app.recolhida,.lateral-recolhida .app) .lat-item,:is(.app.recolhida,.lateral-recolhida .app) .busca-falsa,:is(.app.recolhida,.lateral-recolhida .app) .lat-acoes .btn{justify-content:center;padding:0}
+:is(.app.recolhida,.lateral-recolhida .app) .marca-l .recolher{margin:0 auto;transform:scaleX(-1)}
 .area{min-width:0;display:flex;flex-direction:column}
 .area main{max-width:80rem;width:100%;margin:0 auto;padding:2rem 2rem 5rem}
 .barra-movel{display:none}
@@ -1024,11 +1024,11 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 /* ===== Responsivo v2 ===== */
 @media (max-width:1100px){.hoje-v2{grid-template-columns:minmax(0,40rem)}.lado-hoje{position:static}}
 @media (max-width:860px){
-  .app,.app.recolhida{grid-template-columns:minmax(0,1fr)}
+  .app,:is(.app.recolhida,.lateral-recolhida .app){grid-template-columns:minmax(0,1fr)}
   .lateral{position:fixed;inset:0 auto 0 0;width:min(17rem,85vw);z-index:50;transform:translateX(-105%);transition:transform var(--t-medio) var(--sair);box-shadow:var(--sombra-alta)}
   .app.gaveta .lateral{transform:none}
-  .app.recolhida .lateral .rot,.app.recolhida .lateral .n,.app.recolhida .grupo-tit,.app.recolhida .lateral .gasto,.app.recolhida .lateral .pontos,.app.recolhida .marca{display:revert}
-  .app.recolhida .lat-item{justify-content:flex-start;padding:0 .55rem}
+  :is(.app.recolhida,.lateral-recolhida .app) .lateral .rot,:is(.app.recolhida,.lateral-recolhida .app) .lateral .n,:is(.app.recolhida,.lateral-recolhida .app) .grupo-tit,:is(.app.recolhida,.lateral-recolhida .app) .lateral .gasto,:is(.app.recolhida,.lateral-recolhida .app) .lateral .pontos,:is(.app.recolhida,.lateral-recolhida .app) .marca{display:revert}
+  :is(.app.recolhida,.lateral-recolhida .app) .lat-item{justify-content:flex-start;padding:0 .55rem}
   .recolher{display:none}.fechar-gaveta{display:inline-flex;margin-left:auto}
   .barra-movel{display:flex;align-items:center;gap:.5rem;position:sticky;top:0;z-index:30;padding:.4rem .6rem;background:var(--mesa);border-bottom:1px solid var(--fio)}
   .barra-movel .marca{margin-right:auto}
@@ -1096,22 +1096,14 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 #f-abrir .lista .sob,#f-abrir .lista .porque{grid-column:3}
 #f-abrir .lista .lado{grid-column:4}
 
-/* Hoje em tela larga: a folha à esquerda, a coluna de atenção ocupa o resto (sem vazio nas bordas) */
-.area main:has(.hoje-v2){max-width:110rem}
+/* Hoje com a mesma largura e as mesmas margens das outras telas (15/11/2026):
+   a folha à esquerda e a coluna de atenção ocupa o resto. */
 .hoje-v2{grid-template-columns:minmax(30rem,42rem) minmax(20rem,1fr);justify-content:stretch;gap:2.5rem 3rem}
 .mini .t,#f-abrir .linha .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #f-abrir .linha .porque{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 #f-abrir .linha .sob{flex-wrap:nowrap;overflow:hidden}
 #f-abrir .linha .sob>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #f-abrir .linha .sob>.tipo,#f-abrir .linha .sob>.ref,#f-abrir .linha .sob>.prazo{flex:none}
-@media (min-width:1500px){
-  .lado-hoje:not(#f-abrir):not(.fech-lado){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:2.5rem}
-  .lado-hoje:not(#f-abrir):not(.fech-lado)>.chamada,.lado-hoje:not(#f-abrir):not(.fech-lado)>.dia-fechado{grid-column:1 / -1}
-  .lado-hoje:not(#f-abrir):not(.fech-lado)>.bloco-lado:only-of-type{grid-column:1 / -1}
-  #f-abrir .lista.sug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  #f-abrir .lista.sug>.item{border-right:1px solid var(--fio)}
-  #f-abrir .lista.sug>.item:nth-child(2n){border-right:0}
-}
 @media (max-width:1100px){.hoje-v2{grid-template-columns:minmax(0,1fr)}.area main:has(.hoje-v2) .pilha{max-width:42rem}}
 
 /* ===== Painel da chefe: mantém a barra superior própria (body.painel) =====
@@ -1389,3 +1381,44 @@ dialog.assistente.soltando{outline:2px dashed var(--foco);outline-offset:-6px}
 .bench-mem{display:grid;gap:.6rem;margin-top:1rem}
 .bench-mem p{margin:0}
 .lista-simples{margin:0;padding-left:1.1rem;display:grid;gap:.3rem}
+
+/* Sino de avisos (15/11/2026): sério em vermelho, falha de IA em ocre, comum em azul.
+   O número fica com a cor do aviso mais urgente. */
+.sino-botao{position:relative}
+.sino-n{margin-left:auto;display:inline-grid;place-items:center;min-width:1.35rem;height:1.25rem;padding:0 .35rem;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--foco);color:var(--folha)}
+.sino-n[hidden]{display:none}
+.sino-n.grave{background:var(--vermelho);color:var(--folha)}
+.sino-n.ia{background:var(--ocre);color:var(--folha)}
+:is(.app.recolhida,.lateral-recolhida .app) .sino-n,.barra-movel .sino-n{position:absolute;top:.15rem;right:.15rem;min-width:1rem;height:1rem;padding:0 .25rem;font-size:.65rem;margin:0}
+.sino-pop{width:24rem;padding:.5rem}
+.sino-topo{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.15rem .25rem .4rem}
+.sino-topo .tit{font-weight:700;font-size:var(--fs-1)}
+.sino-pop ul{list-style:none;margin:0;padding:0}
+.sino-item{display:grid;grid-template-columns:auto 1fr auto;gap:.6rem;align-items:start;padding:.6rem .35rem;border-top:1px solid var(--fio)}
+.sino-item p{margin:0 0 .2rem;font-size:var(--fs-1);line-height:1.4;overflow-wrap:anywhere}
+.sino-item a{font-size:.85rem;font-weight:600}
+.sino-ponto{width:.6rem;height:.6rem;border-radius:999px;margin-top:.4rem;background:var(--foco)}
+.sino-item.grave .sino-ponto{background:var(--vermelho)}
+.sino-item.ia .sino-ponto{background:var(--ocre)}
+.sino-vazio{margin:.25rem .35rem .5rem;font-size:var(--fs-1)}
+/* Seletor de projeto no painel do item: abre para a direita, dentro do painel. */
+.item-v2 .mp-lista,.painel-lado .mp-lista{left:0;right:auto;max-height:min(22rem,60vh);overflow:auto;box-shadow:var(--sombra)}
+/* Entrada: projeto do item, com a sugestão da IA ao lado (some quando há projeto). */
+.tri-proj{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin:.75rem 0 .25rem}
+.tri-proj-rot{font-size:.8rem;font-weight:600;color:var(--tinta-2)}
+.tri-proj .mp-lista{left:0;right:auto;max-height:min(22rem,60vh);overflow:auto;box-shadow:var(--sombra)}
+.sug-proj{display:inline-flex;align-items:center;gap:.4rem;font-size:var(--fs-1);color:var(--tinta-2)}
+.sug-proj b{color:var(--tinta)}
+.tri-proj:has(details.menu-proj[data-projeto]) .sug-proj{display:none}
+/* Projetos parados: o sinal cresce com os dias sem serviço concluído. */
+.velho{flex:none;font-size:.75rem;font-weight:600;padding:.1rem .45rem;border-radius:999px;white-space:nowrap}
+.velho-1{background:var(--folha-2);color:var(--tinta-2);border:1px solid var(--fio-forte)}
+.velho-2{background:var(--ocre-suave);color:var(--ocre)}
+.velho-3{background:var(--vermelho-suave);color:var(--vermelho)}
+.capa.envelhece-2 .capa-faixa,.capa.envelhece-3 .capa-faixa{filter:saturate(.45)}
+.capa.envelhece-3{border-color:var(--vermelho)}
+.seg-v2 .n{font-size:.75rem;color:var(--tinta-2);margin-left:.2rem}
+/* Mapa: ligação com projeto concluído, em cinza e com selo. */
+.lig-concluida>a{color:var(--tinta-3);text-decoration-style:dashed}
+.selo.arquivado{background:var(--folha-2);color:var(--tinta-3);border:1px dashed var(--fio-forte)}
+.bib-volta-proj a{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:var(--fs-1);margin-bottom:.75rem}

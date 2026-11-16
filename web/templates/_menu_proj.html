@@ -1,4 +1,4 @@
-{{define "menu-proj"}}<details class="menu-proj" id="mp-{{.ItemID}}"{{if .Oob}} hx-swap-oob="true"{{end}}>
+{{define "menu-proj"}}<details class="menu-proj" id="mp-{{.ItemID}}"{{if .ProjetoNome}} data-projeto{{end}}{{if .Oob}} hx-swap-oob="true"{{end}}>
 <summary class="btn peq leve" title="Projeto deste item">{{if .ProjetoNome}}<span class="cor cor-{{corClasse .ProjetoCor}}" aria-hidden="true"></span><span class="mp-nome">{{.ProjetoNome}}</span>{{else}}<svg class="ic"><use href="/static/icones.svg#mais"/></svg><span>Projeto</span>{{end}}</summary>
 <div class="mp-lista" role="menu">
 {{range .Projetos}}<button type="button" class="mp-op" role="menuitem" hx-post="/item/{{$.ItemID}}/projeto" hx-vals='{"projeto_id":"{{.ID}}"}' hx-target="#mp-{{$.ItemID}}" hx-swap="outerHTML"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span>{{.Nome}}</button>{{end}}
@@ -6,3 +6,5 @@
 <button type="button" class="mp-op novo" role="menuitem" hx-post="/item/{{.ItemID}}/projeto/novo"><svg class="ic"><use href="/static/icones.svg#mais"/></svg>Novo projeto com este item</button>
 </div>
 </details>{{end}}
+
+{{define "proj-linha"}}<div class="tri-proj"><span class="tri-proj-rot">Projeto</span>{{template "menu-proj" .}}{{if .SugID}}<span class="sug-proj">Sugestão da IA: <span class="cor cor-{{corClasse .SugCor}}" aria-hidden="true"></span><b>{{.SugNome}}</b><button class="btn peq" type="button" hx-post="/item/{{.ItemID}}/sugestao/projeto" hx-vals='{"decisao":"aceitar"}' hx-swap="none">Usar este</button></span>{{end}}</div>{{end}}

@@ -52,17 +52,37 @@ func TestPrazoCitadoAceiteEProtecaoDaFonte(t *testing.T) {
 }
 func TestPrazoInventadoRecusadoECobrado(t *testing.T) {
 	cli := novo(t, falso(func(r *http.Request) (*http.Response, error) {
-		return resp(200, `{"choices":[{"message":{"content":"{\"prazo\":\"2026-11-20\",\"prazo_trecho\":\"citação inventada\"}"}}],"usage":{"cost":0.01}}`), nil
+		return resp(200, `{"choices":[{"message":{"content":"{\"prazo\":\"2026-11-20\",\"prazo_trecho\":\"citação inventada\",\"resumo\":\"Entrega\",\"urgencia_motivo\":\"Prazo\"}"}}],"usage":{"cost":0.01}}`), nil
 	}))
 	s := &SugestaoIA{}
-	if err := cli.completarPrazo(context.Background(), "triagem", modeloOK, EntradaTriagem{Hoje: "2026-11-14", Corpo: "até sexta-feira"}, s); err == nil {
-		t.Fatal("aceitou citação inventada")
+	if err := cli.completarPrazo(context.Background(), "triagem", modeloOK, EntradaTriagem{Hoje: "2026-11-14", Corpo: "até sexta-feira"}, s); err != nil {
+		t.Fatal("prazo duvidoso não é falha da chamada:", err)
+	}
+	if s.Prazo != "" || s.Resumo != "Entrega" {
+		t.Fatalf("o prazo sem citação sai e o resumo fica: %+v", s)
 	}
 	if s.CustoUSD != .01 {
 		t.Fatal("custo perdido")
 	}
-	if linhas(t, cli, `WHERE status='json_invalido'`) != 1 {
-		t.Fatal("falha não registrada")
+	if linhas(t, cli, `WHERE status='ok' AND erro LIKE 'prazo descartado%'`) != 1 {
+		t.Fatal("o descarte do prazo devia ficar anotado na chamada, sem virar falha")
+	}
+}
+
+// A citação vale mesmo com aspas curvas, quebras de linha e maiúsculas
+// diferentes; sem o trecho no texto, não.
+func TestCitacaoTolerante(t *testing.T) {
+	texto := "Texto:\nO relatório deve ser entregue\n  até \"sexta-feira\", dia 20."
+	for trecho, quer := range map[string]bool{
+		"o relatório deve ser entregue até “sexta-feira”": true,
+		"“até sexta-feira, dia 20”":                       false,
+		"Até \"Sexta-feira\", dia 20.":                    true,
+		"até segunda":                                     false,
+		"  ":                                              false,
+	} {
+		if citacaoNoTexto(texto, trecho) != quer {
+			t.Errorf("%q: queria %v", trecho, quer)
+		}
 	}
 }
 func TestPerguntaMascaraESalvaNotaUmaVez(t *testing.T) {

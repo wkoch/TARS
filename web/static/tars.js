@@ -563,7 +563,7 @@ document.addEventListener("click", function (ev) {
     if (t.dataset.abre) { var aberto = document.querySelector("dialog[open]:not(#assistente)"); if (aberto && aberto.id !== t.dataset.abre) aberto.close(); if (abrirCamada(t.dataset.abre)) ev.preventDefault(); }
     if (t.hasAttribute("data-fecha")) { var d = t.closest("dialog"); if (d) d.close(); }
     if (t.hasAttribute("data-tema")) { var v = t.dataset.tema === "escuro" ? "dark" : t.dataset.tema === "claro" ? "light" : ""; if (v) document.documentElement.setAttribute("data-theme", v); else document.documentElement.removeAttribute("data-theme"); guardar("tars.tema", v); }
-    if (t.hasAttribute("data-recolher") && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); }
+    if (t.hasAttribute("data-recolher") && app) { var r = app.classList.toggle("recolhida"); document.documentElement.classList.toggle("lateral-recolhida", r); guardar("tars.lateral", r ? "recolhida" : ""); }
     if (t.hasAttribute("data-gaveta") && app) app.classList.add("gaveta");
     if (t.hasAttribute("data-gaveta-fechar") && app) app.classList.remove("gaveta");
     if (t.hasAttribute("data-paleta-voltar")) { document.getElementById("dlg-paleta").classList.remove("pedindo"); document.getElementById("paleta-ia").hidden = true; document.getElementById("paleta-q").focus(); }
@@ -673,7 +673,7 @@ document.addEventListener("keydown", function (ev) {
   if (ev.target.closest && ev.target.closest("input,textarea,select,[contenteditable]")) return;
   if (document.querySelector("dialog[open]:not(#assistente)")) return;
   if (ev.key === "?") { ev.preventDefault(); abrirCamada("dlg-atalhos"); return; }
-  if (ev.key === "[" && app) { var r = app.classList.toggle("recolhida"); guardar("tars.lateral", r ? "recolhida" : ""); return; }
+  if (ev.key === "[" && app) { var r = app.classList.toggle("recolhida"); document.documentElement.classList.toggle("lateral-recolhida", r); guardar("tars.lateral", r ? "recolhida" : ""); return; }
   var alvo = document.querySelector('[data-tecla="' + ev.key.toLowerCase() + '"]');
   if (alvo && alvo.offsetParent !== null && !alvo.disabled) { ev.preventDefault(); alvo.click(); }
 });
@@ -973,3 +973,44 @@ document.addEventListener("drop", function (ev) {
 document.addEventListener("DOMContentLoaded", function () {
   try { if (localStorage.getItem("tars.assistente") === "aberto") abrirAssistente("", true); } catch (_) { /* opcional */ }
 });
+// Sino: depois de dispensar, o número nos botões acompanha a lista nova.
+document.addEventListener("htmx:afterSwap", function (ev) {
+  var l = document.getElementById("sino-lista");
+  if (!l || !ev.target || (ev.target.id !== "sino-lista" && !ev.target.contains(l))) return;
+  var n = parseInt(l.dataset.n || "0", 10), nivel = l.dataset.nivel || "";
+  document.querySelectorAll("[data-sino-n]").forEach(function (b) {
+    b.textContent = n ? String(n) : ""; b.hidden = !n; b.className = "sino-n" + (nivel ? " " + nivel : "");
+  });
+  document.querySelectorAll("[data-sino-botao]").forEach(function (b) { b.setAttribute("aria-label", n ? "Avisos: " + n : "Avisos"); });
+});
+// Overlays por cima de diálogo modal (15/11/2026): com o painel do item aberto
+// (showModal), tudo fora dele fica inerte e os cliques num popover da moldura
+// atravessavam para o painel. Antes de abrir, o popover vai para dentro do
+// diálogo modal aberto; sem diálogo, volta para a página.
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest && ev.target.closest("[popovertarget]"); if (!b) return;
+  var p = document.getElementById(b.getAttribute("popovertarget")); if (!p) return;
+  var modais = Array.prototype.filter.call(document.querySelectorAll("dialog[open]"), function (d) { return d.matches(":modal"); });
+  var dono = modais.length ? modais[modais.length - 1] : document.body;
+  if (dono !== document.body) { if (!dono.contains(p)) dono.appendChild(p); }
+  else if (p.parentElement !== document.body && p.closest("dialog") && !p.closest("dialog").open) document.body.appendChild(p);
+}, true);
+// Todo overlay fecha com um clique fora dele: o assistente e o menu de projeto
+// (os popovers e os diálogos modais já fecham sozinhos).
+document.addEventListener("pointerdown", function (ev) {
+  var t = ev.target; if (!t.closest) return;
+  document.querySelectorAll("details.menu-proj[open]").forEach(function (d) { if (!d.contains(t)) d.removeAttribute("open"); });
+  var a = assistente();
+  if (!a || !a.open || a.contains(t)) return;
+  // Não fecha ao abrir o próprio assistente, nem quando o clique é num popover
+  // ou diálogo aberto a partir dele.
+  if (t.closest("[data-assistente],[popover],dialog[open]:not(#assistente)")) return;
+  fecharAssistente();
+});
+// A folha só se destaca quando o dia fecha de fato (15/11/2026): o nome da
+// transição entra no envio de /dia/fechar, não ao abrir o fechamento, para
+// que Voltar não anime o destaque.
+document.addEventListener("submit", function (ev) {
+  var f = ev.target; if (!f.getAttribute) return;
+  if (/\/dia\/fechar$/.test(f.getAttribute("action") || "")) { var fo = document.getElementById("folha"); if (fo) fo.classList.add("folha-sai"); }
+}, true);

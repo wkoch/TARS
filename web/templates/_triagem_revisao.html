@@ -14,6 +14,7 @@
  </div>
  <header class="leitura-titulo-v2"><h2 tabindex="-1">{{.Item.Titulo}}</h2>
   <div class="tri-meta"><span class="tipo">{{.TipoNome}}</span>{{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}{{if .Item.Solicitante}}<span>{{.Item.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div></header>
+ {{template "proj-linha" .MenuProj}}
  {{if .AcoesEmail}}
  <p class="mudo tri-abrangencia">{{if eq .MensagensNaCaixa 1}}A ação vale para 1 mensagem.{{else}}A ação vale para as {{.MensagensNaCaixa}} mensagens desta conversa.{{end}} Apagar move para a Lixeira.</p>
  {{if .AvisoEmail}}<p class="status aviso">{{.AvisoEmail}} <a href="{{.AvisoEmailLink}}">{{.AvisoEmailAcao}}</a></p>{{end}}
@@ -21,7 +22,7 @@
  <p class="status" role="status" data-revisao-status></p>
  {{with .HabitoAtivo}}<p class="habito-dica"><span class="chip habito">hábito</span> {{.Texto}} <span class="mudo ref">({{.Evidencia}})</span> <a href="/memoria#habito-{{.ID}}">Ver</a></p>{{end}}
  {{with .HabitoProposta}}{{template "habito-proposta" .}}{{end}}
- {{if .PorHabito}}<p class="habito-dica"><span class="chip habito">hábito</span> Ligado ao projeto por um hábito. Para trocar, use Detalhes.</p>{{end}}
+ {{if .PorHabito}}<p class="habito-dica"><span class="chip habito">hábito</span> Ligado ao projeto por um hábito. Para trocar, escolha outro acima.</p>{{end}}
  {{if .Resumo}}<section class="tri-resumo"><h3>{{.OrigemResumo}}</h3><p class="pre-linha">{{.Resumo}}</p></section>{{end}}
  {{if .Porque}}<p class="porque">{{.Porque}}</p>{{end}}
  {{if .Item.ProntoQuando}}<p class="tri-pronto"><b>Pronto quando:</b> {{.Item.ProntoQuando}}</p>{{end}}

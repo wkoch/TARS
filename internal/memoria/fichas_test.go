@@ -211,3 +211,23 @@ func TestMapaIgnoraQuemEstaEmTudo(t *testing.T) {
 		}
 	}
 }
+
+// Um projeto concluído aparece como ligação marcada, sem cartão próprio.
+func TestMapaMostraLigacaoComConcluido(t *testing.T) {
+	db := banco(t)
+	a := projetoTeste(t, db, "Portal")
+	velho := projetoTeste(t, db, "Portal antigo")
+	itemNoProjeto(t, db, a, "Homologar login", "Ana Lima")
+	itemNoProjeto(t, db, velho, "Migrar contas", "Ana Lima")
+	db.Exec(`UPDATE projeto SET estado = 'concluido' WHERE id = ?`, velho)
+	nos, err := Mapa(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nos) != 1 || nos[0].ProjetoID != a {
+		t.Fatalf("só os abertos têm cartão: %+v", nos)
+	}
+	if len(nos[0].Ligacoes) != 1 || nos[0].Ligacoes[0].ProjetoID != velho || !nos[0].Ligacoes[0].Concluido {
+		t.Fatalf("a ligação com o concluído devia vir marcada: %+v", nos[0].Ligacoes)
+	}
+}

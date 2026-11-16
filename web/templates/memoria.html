@@ -155,7 +155,7 @@
  <div class="habito-txt">
   <h2 class="ficha-nome"><span class="cor cor-{{corClasse .Cor}}" aria-hidden="true"></span><a href="/projetos/{{.ProjetoID}}">{{.Nome}}</a>{{if ne .Estado "ativo"}} <span class="selo">{{rotulo .Estado}}</span>{{end}}</h2>
   {{if .Frase}}<p class="mudo">{{.Frase}}</p>{{end}}
-  {{if .Ligacoes}}<ul class="mapa-lig">{{range .Ligacoes}}<li><a href="#mapa-{{.ProjetoID}}">{{.Nome}}</a> <span class="mudo">{{.Motivo}}</span></li>{{end}}</ul>{{else}}<p class="mudo">Sem ligação com outros projetos.</p>{{end}}
+  {{if .Ligacoes}}<ul class="mapa-lig">{{range .Ligacoes}}<li{{if .Concluido}} class="lig-concluida"{{end}}>{{if .Concluido}}<a href="/projetos/{{.ProjetoID}}">{{.Nome}}</a> <span class="selo arquivado">concluído</span>{{else}}<a href="#mapa-{{.ProjetoID}}">{{.Nome}}</a>{{end}} <span class="mudo">{{.Motivo}}</span></li>{{end}}</ul>{{else}}<p class="mudo">Sem ligação com outros projetos.</p>{{end}}
  </div>
 </article>{{else}}<p class="mudo vazio-habitos">Nenhum projeto aberto.</p>{{end}}
 </div>{{end}}

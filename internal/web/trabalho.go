@@ -41,7 +41,7 @@ func (s *Servidor) dadosTrabalho(hoje string) (map[string]any, error) {
 	}
 	return map[string]any{
 		"Folha": montarFolha(s.db, hoje), "Linhas": out, "Feitos": feitos, "Total": len(out),
-		"Todos": len(out) > 0 && resolvidas == len(out), "Titulo": "Só a folha",
+		"Todos": len(out) > 0 && resolvidas == len(out), "Titulo": "Focar",
 		"Abertas": abertas, "Livre": abertas < 6,
 	}, nil
 }
@@ -61,12 +61,10 @@ func (s *Servidor) trabalhoTela(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
-	d["CSRF"] = s.csrf
+	// Focar usa a moldura inteira, com a barra lateral recolhida: a busca
+	// (Ctrl K), o assistente, o sino e os atalhos continuam funcionando.
 	d["ClasseCorpo"] = "modo-trabalho"
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := s.tpls.ExecuteTemplate(w, "trabalho.html", d); err != nil {
-		s.erro(w, err)
-	}
+	s.render(w, "trabalho.html", base{Titulo: "Focar"}, d)
 }
 
 // trabalhoFeito marca a linha e devolve só a lista do modo trabalho.

@@ -361,6 +361,34 @@ func (s *Servidor) configFoco(w http.ResponseWriter, r *http.Request) {
 	s.status(w, "ok", "Lembretes salvos.")
 }
 
+// configProjetos grava os três limites do envelhecimento dos projetos.
+func (s *Servidor) configProjetos(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		return
+	}
+	var v [3]int
+	for i, k := range []string{"nivel1", "nivel2", "nivel3"} {
+		n, err := strconv.Atoi(strings.TrimSpace(r.FormValue(k)))
+		if err != nil || n < 1 || n > 3650 {
+			s.status(w, "erro", "Use números de dias entre 1 e 3650.")
+			return
+		}
+		v[i] = n
+	}
+	if !(v[0] < v[1] && v[1] < v[2]) {
+		s.status(w, "erro", "Cada nível precisa de mais dias que o anterior.")
+		return
+	}
+	if err := dados.GravarConfig(s.db, map[string]string{
+		"projeto.envelhece_1": strconv.Itoa(v[0]), "projeto.envelhece_2": strconv.Itoa(v[1]), "projeto.envelhece_3": strconv.Itoa(v[2]),
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	s.status(w, "ok", "Salvo.")
+}
+
 func (s *Servidor) configSilencio(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "formulário inválido", http.StatusBadRequest)

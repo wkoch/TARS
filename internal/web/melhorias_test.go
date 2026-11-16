@@ -45,10 +45,17 @@ func TestModoTrabalhoMostraSoAsLinhasDoDia(t *testing.T) {
 			t.Errorf("faltou a linha %d do dia", i)
 		}
 	}
-	// As outras cinco ficam de fora, e nada de menu, fila ou frescor.
-	for _, fora := range []string{"Item chamado 003", "Item chamado 007", `href="/triagem"`, `href="/config"`, "Fila", "frescor", `class="nav"`} {
+	// As outras cinco ficam de fora. Desde 15/11/2026 (pedido do dono), Focar
+	// usa a moldura inteira com a barra recolhida: a busca (Ctrl K), o
+	// assistente e o sino continuam funcionando.
+	for _, fora := range []string{"Item chamado 003", "Item chamado 007", "Só a folha"} {
 		if strings.Contains(corpo, fora) {
-			t.Errorf("o modo trabalho não devia mostrar %q", fora)
+			t.Errorf("o modo Focar não devia mostrar %q", fora)
+		}
+	}
+	for _, dentro := range []string{`id="dlg-paleta"`, `id="assistente"`, `class="app recolhida"`, `popovertarget="pop-sino"`, "#volta"} {
+		if !strings.Contains(corpo, dentro) {
+			t.Errorf("o modo Focar devia ter %q", dentro)
 		}
 	}
 	if !strings.Contains(corpo, "Voltar para Hoje") || !strings.Contains(corpo, "0</b> de 3") {

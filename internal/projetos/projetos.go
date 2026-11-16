@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"tars/internal/dados"
 	"tars/internal/itens"
@@ -21,6 +22,10 @@ type Projeto struct {
 	NTarefas   int
 	Feitas     int
 	Ligados    int // itens abertos (e-mails, chamados, protocolos…) ligados ao projeto, fora as tarefas
+	// Envelhecimento (só projetos ativos): dias desde o último item de serviço
+	// concluído e o nível (0 fresco, 1 a 3).
+	DiasParado int
+	Nivel      int
 }
 
 var Cores = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
@@ -251,4 +256,42 @@ func (r *Repositorio) ConcluirComDescarte(id int64, descartar bool) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// ultimaAtividade é quando o projeto teve serviço de verdade: o último item
+// concluído (e-mail, chamado, protocolo, assinatura, reunião ou tarefa).
+// Notas, arquivos e edições do projeto não contam. Sem nenhum, vale a criação.
+func (r *Repositorio) ultimaAtividade(projetoID int64) time.Time {
+	var em string
+	_ = r.db.QueryRow(`SELECT COALESCE(MAX(e.em), '') FROM evento e JOIN item i ON i.id = e.item_id
+		WHERE e.tipo = 'estado' AND e.para = 'concluido' AND i.projeto_id = ? AND i.tipo <> 'nota' AND i.estado = 'concluido'`, projetoID).Scan(&em)
+	if em == "" {
+		_ = r.db.QueryRow(`SELECT criado_em FROM projeto WHERE id = ?`, projetoID).Scan(&em)
+	}
+	t, err := time.Parse(time.RFC3339, em)
+	if err != nil {
+		return time.Now()
+	}
+	return t
+}
+
+// Envelhecer preenche DiasParado e Nivel dos projetos ativos, com os limites
+// em dias (projeto.envelhece_1, _2 e _3).
+func (r *Repositorio) Envelhecer(lista []Projeto, limites [3]int, agora time.Time) {
+	for i := range lista {
+		if lista[i].Estado != "ativo" {
+			continue
+		}
+		d := int(agora.Sub(r.ultimaAtividade(lista[i].ID)).Hours() / 24)
+		if d < 0 {
+			d = 0
+		}
+		lista[i].DiasParado = d
+		for n := 2; n >= 0; n-- {
+			if limites[n] > 0 && d >= limites[n] {
+				lista[i].Nivel = n + 1
+				break
+			}
+		}
+	}
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/zalando/go-keyring"
 
+	"tars/internal/dados"
 	"tars/internal/ia"
 )
 
@@ -122,21 +123,42 @@ func TestFalhaDeModeloApareceEmTodasAsTelas(t *testing.T) {
 	})
 	keyring.Set("TARS", "openrouter", chaveTeste)
 	s.db.Exec(`UPDATE config SET valor = 'true' WHERE chave = 'ia.ativa'`)
+	dados.GravarConfig(s.db, map[string]string{"foco.lembrete_abrir": "", "foco.lembrete_fechar": ""}) // o teste não depende da hora
+	testar := func() {
+		chama(t, s, "POST", "/config/ia/testar", url.Values{"modelo_teste": {"~anthropic/claude-haiku-latest"}}, true)
+	}
 	if w := chama(t, s, "POST", "/config/ia/testar", url.Values{"modelo_teste": {"~anthropic/claude-haiku-latest"}}, true); !strings.Contains(w.Body.String(), "status erro") {
 		t.Fatalf("o teste devia mostrar o erro: %s", w.Body.String())
 	}
+	// A falha vai para o sino, em todas as telas, com o número na cor da IA;
+	// a faixa no topo não existe mais.
 	for _, alvo := range []string{"/", "/projetos", "/triagem", "/config", "/ia"} {
 		corpo := chama(t, s, "GET", alvo, nil, false).Body.String()
-		if !strings.Contains(corpo, `class="aviso-ia falha"`) || !strings.Contains(corpo, "falhou 1 vez") {
-			t.Errorf("GET %s devia mostrar a faixa de falha do modelo", alvo)
+		if !strings.Contains(corpo, `class="sino-item ia"`) || !strings.Contains(corpo, "falhou 1 vez") || !strings.Contains(corpo, `class="sino-n ia"`) {
+			t.Errorf("GET %s devia mostrar a falha no sino", alvo)
 		}
+		if strings.Contains(corpo, `class="aviso-ia`) {
+			t.Errorf("GET %s ainda tem a faixa de aviso", alvo)
+		}
+	}
+	// Dispensar tira o aviso; uma falha nova o traz de volta.
+	n := s.notificacoes()
+	if len(n) != 1 {
+		t.Fatalf("avisos: %+v", n)
+	}
+	if b := chama(t, s, "POST", "/notificacoes/dispensar", url.Values{"chave": {n[0].Chave}}, true).Body.String(); strings.Contains(b, "falhou") || !strings.Contains(b, "Nenhum aviso") {
+		t.Fatalf("dispensado devia sumir: %s", b)
+	}
+	testar()
+	if corpo := chama(t, s, "GET", "/projetos", nil, false).Body.String(); !strings.Contains(corpo, "falhou 2 vezes") {
+		t.Fatal("uma falha nova devia voltar ao sino")
 	}
 	falhar = false
 	for i := 0; i < 3; i++ {
-		chama(t, s, "POST", "/config/ia/testar", url.Values{"modelo_teste": {"~anthropic/claude-haiku-latest"}}, true)
+		testar()
 	}
-	if corpo := chama(t, s, "GET", "/projetos", nil, false).Body.String(); strings.Contains(corpo, "aviso-ia") {
-		t.Fatal("depois de 3 acertos a faixa devia sumir")
+	if corpo := chama(t, s, "GET", "/projetos", nil, false).Body.String(); strings.Contains(corpo, "sino-item ia") {
+		t.Fatal("depois de 3 acertos o aviso devia sumir")
 	}
 }
 

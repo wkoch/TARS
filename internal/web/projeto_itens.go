@@ -23,11 +23,14 @@ type menuProj struct {
 	ProjetoCor  string
 	Projetos    []opcaoMenu
 	Oob         bool // resposta fora de banda: troca o menu de outro ponto da página
+	// Projeto sugerido pela IA, quando o item ainda não tem projeto (Entrada).
+	SugID           int64
+	SugNome, SugCor string
 }
 
-// projetosAtivos lista os projetos ativos (até 12) para o menu rápido.
+// projetosAtivos lista os projetos ativos para o menu (a lista rola).
 func (s *Servidor) projetosAtivos() []opcaoMenu {
-	rows, err := s.db.Query(`SELECT id, nome, cor FROM projeto WHERE estado = 'ativo' ORDER BY nome LIMIT 12`)
+	rows, err := s.db.Query(`SELECT id, nome, cor FROM projeto WHERE estado = 'ativo' ORDER BY nome LIMIT 60`)
 	if err != nil {
 		return nil
 	}
@@ -49,6 +52,20 @@ func (s *Servidor) menuDoItem(itemID int64) menuProj {
 	if pid != nil {
 		m.ProjetoID = *pid
 		_ = s.db.QueryRow(`SELECT nome, cor FROM projeto WHERE id = ?`, *pid).Scan(&m.ProjetoNome, &m.ProjetoCor)
+	}
+	return m
+}
+
+// menuComSugestao é o menu do item com o projeto que a IA sugeriu, se ele
+// ainda não tem projeto e a sugestão está pendente.
+func (s *Servidor) menuComSugestao(itemID int64) menuProj {
+	m := s.menuDoItem(itemID)
+	if m.ProjetoID != 0 {
+		return m
+	}
+	if v := s.sugestaoDoItem(itemID); v != nil && v.ProjetoID != 0 && v.PodeProjeto {
+		m.SugID, m.SugNome = v.ProjetoID, v.ProjetoNome
+		_ = s.db.QueryRow(`SELECT cor FROM projeto WHERE id = ?`, v.ProjetoID).Scan(&m.SugCor)
 	}
 	return m
 }

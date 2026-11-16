@@ -402,3 +402,23 @@ func DefinirPausa(db *sql.DB, pausar bool) error {
 	}
 	return itens.Novo(db).RecalcularTodos()
 }
+
+// Propostas são as propostas de hábito que estão esperando o dono (não
+// adiadas). O sino só aponta para elas; quem decide é a tela de cada uma.
+func Propostas(db *sql.DB) []Habito {
+	if Pausada(db) {
+		return nil
+	}
+	hs, err := buscar(db, `h.estado = 'proposto' ORDER BY h.id`)
+	if err != nil {
+		return nil
+	}
+	var out []Habito
+	agora := time.Now()
+	for _, h := range hs {
+		if vigente(h, agora) {
+			out = append(out, h)
+		}
+	}
+	return out
+}

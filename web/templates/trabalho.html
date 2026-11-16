@@ -1,11 +1,11 @@
-{{template "inicio-simples" .}}
+{{template "inicio" .}}
 <section class="trabalho" id="trabalho">{{template "trabalho-lista" .}}</section>
-{{template "fim-simples" .}}
+{{template "fim" .}}
 {{define "trabalho-lista"}}
 <article class="folha folha-grande{{if .Folha.Vermelha}} vermelha{{end}}" aria-labelledby="trab-tit">
- <h1 class="sr" id="trab-tit">Só a folha: {{.Folha.Semana}}, {{.Folha.Numero}} de {{.Folha.MesAno}}</h1>
- <div class="picote" aria-hidden="true">{{.Folha.MesAno}}<span class="estado">Só a folha</span></div>
- <header class="cab"><span class="num">{{.Folha.Numero}}</span><span class="semana">{{.Folha.Semana}}</span><a class="btn leve sair-trab" href="/">Voltar para Hoje</a></header>
+ <h1 class="sr" id="trab-tit">Focar: {{.Folha.Semana}}, {{.Folha.Numero}} de {{.Folha.MesAno}}</h1>
+ <div class="picote" aria-hidden="true">{{.Folha.MesAno}}</div>
+ <header class="cab"><span class="num">{{.Folha.Numero}}</span><span class="semana">{{.Folha.Semana}}</span><a class="btn leve sair-trab" href="/" data-tecla="f" aria-keyshortcuts="F" title="Voltar para Hoje [F]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg>Voltar para Hoje</a></header>
  <ol class="linhas trab-lista">
  {{range .Linhas}}
  <li class="slot trab-item{{if .Feito}} feito{{end}}" id="trab-{{.EscolhaID}}">

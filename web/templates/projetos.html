@@ -1,13 +1,13 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>Projetos</h1><span class="sub">{{if eq .Vista "mapa"}}O que liga um projeto aos outros: pessoas, documentos e citações.{{else}}Cada projeto é um bloco de tarefas; a próxima aparece na capa.{{end}}</span>
- <div class="direita"><nav class="seg-v2" aria-label="Vistas"><a href="/projetos" {{if eq .Vista "capas"}}aria-current="page"{{end}}>Capas</a><a href="/projetos?vista=mapa" {{if eq .Vista "mapa"}}aria-current="page"{{end}}>Mapa</a></nav></div></div>
+<div class="cabeca-pag"><h1>Projetos</h1><span class="sub">{{if eq .Vista "mapa"}}O que liga um projeto aos outros: pessoas, documentos e citações.{{else if eq .Vista "concluidos"}}Projetos encerrados, guardados para consulta.{{else}}Cada projeto é um bloco de tarefas; a próxima aparece na capa.{{end}}</span>
+ <div class="direita"><nav class="seg-v2" aria-label="Vistas"><a href="/projetos" {{if eq .Vista "capas"}}aria-current="page"{{end}}>Em andamento <span class="n">{{.NAndamento}}</span></a><a href="/projetos?vista=concluidos" {{if eq .Vista "concluidos"}}aria-current="page"{{end}}>Concluídos <span class="n">{{.NConcluidos}}</span></a><a href="/projetos?vista=mapa" {{if eq .Vista "mapa"}}aria-current="page"{{end}}>Mapa</a></nav></div></div>
 {{if eq .Vista "mapa"}}{{template "mapa-projetos" .Mapa}}{{else}}
 <div class="capas">
 {{range .Projetos}}
- <a class="capa{{if ne .Estado "ativo"}} quieta{{end}}" href="/projetos/{{.ID}}">
+ <a class="capa{{if ne .Estado "ativo"}} quieta{{end}}{{if .Nivel}} envelhece-{{.Nivel}}{{end}}" href="/projetos/{{.ID}}">
   <span class="capa-faixa cor-{{corClasse .Cor}}" aria-hidden="true"></span>
   <span class="capa-corpo">
-   <span class="capa-topo"><span class="capa-nome">{{.Nome}}</span>{{if ne .Estado "ativo"}}<span class="selo">{{rotulo .Estado}}</span>{{end}}</span>
+   <span class="capa-topo"><span class="capa-nome">{{.Nome}}</span>{{if ne .Estado "ativo"}}<span class="selo">{{rotulo .Estado}}</span>{{else if .Nivel}}<span class="velho velho-{{.Nivel}}" title="Dias sem nenhum item de serviço concluído no projeto">parado há {{pl .DiasParado "dia" "dias"}}</span>{{end}}</span>
    {{if .Descricao}}<span class="capa-desc">{{.Descricao}}</span>{{end}}
    <span class="capa-prog"><meter min="0" max="{{if .NTarefas}}{{.NTarefas}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{pl (.NTarefas) "tarefa" "tarefas"}}"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.NTarefas}}</span></span>
    {{if .Ligados}}<span class="capa-lig">{{.Ligados}} {{if eq .Ligados 1}}item ligado{{else}}itens ligados{{end}}</span>{{end}}
@@ -15,7 +15,7 @@
   </span>
  </a>
 {{end}}
- <details class="capa capa-nova"{{if not .Projetos}} open{{end}}>
+ {{if eq .Vista "concluidos"}}{{if not .Projetos}}<p class="mudo">Nenhum projeto concluído ainda.</p>{{end}}{{else}}<details class="capa capa-nova"{{if not .Projetos}} open{{end}}>
   <summary><svg class="ic"><use href="/static/icones.svg#mais"/></svg><span>Novo projeto</span></summary>
   <form action="/projetos" method="post" class="capa-form">
    <label class="campo">Nome<input name="nome" required maxlength="80" placeholder="Ex.: Migração do portal" autocomplete="off"></label>
@@ -26,7 +26,7 @@
    <label class="campo">Prazo (opcional)<input type="date" name="prazo"></label>
    <div class="form-linha"><button class="btn tinta" type="submit">Criar projeto</button></div>
   </form>
- </details>
+ </details>{{end}}
 </div>
 {{end}}
 {{template "fim" .}}

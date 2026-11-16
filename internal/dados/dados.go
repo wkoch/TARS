@@ -220,6 +220,11 @@ var configPadrao = [][2]string{
 	{"parado.dias_cheio", "30"},
 	{"encalhado.dias", "90"},
 	{"frescor.verde_h", "4"},
+	// Envelhecimento dos projetos ativos, em dias sem item de serviço
+	// concluído (decisão do dono, 15/11/2026).
+	{"projeto.envelhece_1", "3"},
+	{"projeto.envelhece_2", "14"},
+	{"projeto.envelhece_3", "30"},
 	{"frescor.ambar_h", "24"},
 	{"workflow.detalhe_ativo", "true"},
 	{"faxina.chamado_dias", "30"},

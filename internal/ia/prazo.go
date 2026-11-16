@@ -57,13 +57,11 @@ func (c *Cliente) completarTextoTriagem(ctx context.Context, finalidade, modelo 
 	if err := json.Unmarshal([]byte(r.Texto), &v); err != nil {
 		return invalida(fmt.Errorf("resposta de prazo inválida"))
 	}
-	if v.Prazo != nil {
-		if *v.Prazo == "" {
-			return invalida(fmt.Errorf("prazo vazio: use null quando não há data"))
-		}
-		if !extrairPrazo {
-			return invalida(fmt.Errorf("resposta incluiu prazo não solicitado"))
-		}
+	// Um prazo que não se sustenta (data inválida, antiga demais, citação que
+	// não está no texto) é descartado, e o resumo fica: o prazo só vale com
+	// citação literal, mas isso não é falha da chamada (medido em 15/11/2026:
+	// era a maior parte dos avisos de falha da IA).
+	if v.Prazo != nil && *v.Prazo != "" && extrairPrazo {
 		dia, err := time.Parse("2006-01-02", *v.Prazo)
 		hoje := c.agora().In(dados.Local())
 		if e.Hoje != "" {
@@ -72,11 +70,12 @@ func (c *Cliente) completarTextoTriagem(ctx context.Context, finalidade, modelo 
 			}
 		}
 		trecho := strings.TrimSpace(v.Trecho)
-		if err != nil || dia.Before(hoje.AddDate(0, 0, -30).Truncate(24*time.Hour)) || trecho == "" || len([]rune(trecho)) > 160 || !strings.Contains(usuario, trecho) {
-			return invalida(fmt.Errorf("prazo sem data válida ou citação literal no contexto"))
+		if err != nil || dia.Before(hoje.AddDate(0, 0, -30).Truncate(24*time.Hour)) || trecho == "" || len([]rune(trecho)) > 160 || !citacaoNoTexto(usuario, trecho) {
+			_, _ = c.db.Exec(`UPDATE chamada_ia SET erro = ? WHERE id = ?`, "prazo descartado: sem data válida ou citação literal no texto", r.ChamadaID)
+		} else {
+			s.Prazo = *v.Prazo
+			s.PrazoTrecho = trecho
 		}
-		s.Prazo = *v.Prazo
-		s.PrazoTrecho = trecho
 	}
 	s.Resumo = cortarTexto(v.Resumo, 240)
 	s.UrgenciaMotivo = cortarTexto(v.Motivo, 120)
@@ -94,4 +93,17 @@ func cortarTexto(s string, n int) string {
 		return string(r[:n])
 	}
 	return s
+}
+
+// citacaoNoTexto confere se o trecho citado está no texto, sem ligar para
+// espaços repetidos, quebras de linha, aspas curvas ou maiúsculas, que os
+// modelos costumam mexer ao citar.
+func citacaoNoTexto(texto, trecho string) bool {
+	n := func(x string) string {
+		x = strings.NewReplacer("“", "\"", "”", "\"", "‘", "'", "’", "'", "«", "\"", "»", "\"").Replace(strings.ToLower(x))
+		return strings.Join(strings.Fields(x), " ")
+	}
+	t := n(trecho)
+	t = strings.Trim(t, "\"' .,;:")
+	return t != "" && strings.Contains(n(texto), t)
 }

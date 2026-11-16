@@ -126,6 +126,7 @@ func (s *Servidor) dadosRevisaoTriagem(id int64, volta string) (map[string]any, 
 		}
 	}
 	d["PorHabito"] = it.ProjetoID != nil && memoria.LigadoPorHabito(s.db, id)
+	d["MenuProj"] = s.menuComSugestao(id)
 	d["PodePorNoDia"] = itens.Aberto(it.Estado) && it.Estado != "no_foco"
 	feriados, _ := dados.CarregarFeriados(s.db)
 	d["PrazoTexto"], d["PrazoClasse"] = prazoFolha(it.Prazo, dados.Hoje(), feriados)

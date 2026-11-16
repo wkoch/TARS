@@ -370,18 +370,9 @@ func (s *Servidor) dadosBase(pagina, titulo string) map[string]any {
 		d["NovosNav"] = novos
 	}
 	s.dadosLateral(d)
-	if h := memoria.AvisoPausa(s.db); h != nil {
-		d["AvisoHabito"] = h
-	}
-	if s.atualizador != nil {
-		if e := s.atualizador.Estado(); e.Nova != "" {
-			d["AvisoAtualizacao"] = e
-		}
-	}
+	// Falhas, atualização e hábitos vão para o sino, não para faixas no topo.
+	d["Sino"] = s.sino()
 	if s.ia != nil {
-		if a := s.ia.Aviso(); a != nil {
-			d["AvisoIA"] = a
-		}
 		if c := s.ia.Custo(); c != nil {
 			d["CustoIA"] = c
 			d["IAAtiva"] = true

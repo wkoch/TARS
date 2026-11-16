@@ -14,6 +14,9 @@ type Ligacao struct {
 	Nome      string `json:"nome"`
 	Peso      int    `json:"peso"`
 	Motivo    string `json:"motivo"`
+	// Concluido: o outro lado é um projeto concluído (arquivado). Ele entra
+	// nas ligações, mas não tem cartão próprio no mapa.
+	Concluido bool `json:"concluido,omitempty"`
 }
 
 // NoMapa é um projeto no mapa: a primeira frase da ficha e as 3 ligações mais fortes.
@@ -33,9 +36,10 @@ type aresta struct {
 
 var reSigla = regexp.MustCompile(`^[A-Z0-9]{2,8}$`)
 
-// Mapa calcula o grafo dos projetos abertos a partir do banco (sem IA).
+// Mapa calcula o grafo dos projetos a partir do banco (sem IA). Os cartões
+// são dos projetos abertos; os concluídos entram só como ligação, marcados.
 func Mapa(db *sql.DB) ([]NoMapa, error) {
-	rows, err := db.Query(`SELECT id, nome, cor, estado FROM projeto WHERE estado IN ('ativo','pausado') ORDER BY estado = 'ativo' DESC, nome`)
+	rows, err := db.Query(`SELECT id, nome, cor, estado FROM projeto ORDER BY estado = 'ativo' DESC, estado = 'concluido', nome`)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +208,7 @@ func Mapa(db *sql.DB) ([]NoMapa, error) {
 	for k, ar := range arestas {
 		for _, lado := range [][2]int64{{k[0], k[1]}, {k[1], k[0]}} {
 			de, para := idx[lado[0]], idx[lado[1]]
-			nos[de].Ligacoes = append(nos[de].Ligacoes, Ligacao{ProjetoID: lado[1], Nome: nos[para].Nome, Peso: ar.peso, Motivo: strings.Join(ar.motivos, "; ")})
+			nos[de].Ligacoes = append(nos[de].Ligacoes, Ligacao{ProjetoID: lado[1], Nome: nos[para].Nome, Peso: ar.peso, Motivo: strings.Join(ar.motivos, "; "), Concluido: nos[para].Estado == "concluido"})
 		}
 	}
 	for i := range nos {
@@ -220,7 +224,16 @@ func Mapa(db *sql.DB) ([]NoMapa, error) {
 		}
 		nos[i].Ligacoes = l
 	}
-	return nos, nil
+	abertos := nos[:0]
+	for _, n := range nos {
+		if n.Estado != "concluido" {
+			abertos = append(abertos, n)
+		}
+	}
+	if len(abertos) == 0 {
+		return nil, nil
+	}
+	return abertos, nil
 }
 
 // termosDe são o nome do projeto e as siglas da ficha, em minúsculas e com

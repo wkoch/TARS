@@ -73,26 +73,30 @@ type Aviso struct {
 	Tipo   string // "falha" ou "teto"
 	Texto  string
 	Modelo string
+	// Chave muda a cada falha nova (o id da última chamada que falhou) e a
+	// cada dia de teto: dispensar o aviso no sino vale até a próxima.
+	Chave string
 }
 
 // Aviso devolve a faixa de falha ou de teto; nil quando está tudo bem.
 // Falha de modelo nunca é silenciosa: a faixa fica até 3 chamadas seguidas darem certo.
 func (c *Cliente) Aviso() *Aviso {
 	if c.erroContabilizacao() != nil {
-		return &Aviso{Tipo: "falha", Texto: ErrContabilizacao.Error()}
+		return &Aviso{Tipo: "falha", Texto: ErrContabilizacao.Error(), Chave: "contabilizacao"}
 	}
 	cfg := c.cfg()
 	if cfg["ia.ativa"] != "true" {
 		return nil
 	}
 	if _, _, err := c.Gasto(); err != nil {
-		return &Aviso{Tipo: "falha", Texto: ErrContabilizacao.Error()}
+		return &Aviso{Tipo: "falha", Texto: ErrContabilizacao.Error(), Chave: "contabilizacao"}
 	}
 	if cu := c.Custo(); cu != nil && cu.Tom == "teto" {
-		return &Aviso{Tipo: "teto", Texto: "IA pausada: teto de gasto atingido (dia US$ " + usd(cu.TetoDia) + ", mês US$ " + usd(cu.TetoMes) + ")."}
+		return &Aviso{Tipo: "teto", Texto: "IA pausada: teto de gasto atingido (dia US$ " + usd(cu.TetoDia) + ", mês US$ " + usd(cu.TetoMes) + ").",
+			Chave: "teto:" + c.agora().In(dados.Local()).Format("2006-01-02")}
 	}
 	corte := inicioUTC(c.agora().Add(-24 * time.Hour))
-	rows, err := c.db.Query(`SELECT modelo, status, COALESCE(erro,'') FROM chamada_ia WHERE em >= ? AND status <> 'teto' ORDER BY id DESC LIMIT 300`, corte)
+	rows, err := c.db.Query(`SELECT id, modelo, status, COALESCE(erro,'') FROM chamada_ia WHERE em >= ? AND status <> 'teto' ORDER BY id DESC LIMIT 300`, corte)
 	if err != nil {
 		return nil
 	}
@@ -101,13 +105,15 @@ func (c *Cliente) Aviso() *Aviso {
 		oks, falhas int
 		parou       bool
 		ultimo      string
+		ultimoID    int64
 		abrir       bool
 	}
 	por := map[string]*est{}
 	var ordem []string
 	for rows.Next() {
+		var id int64
 		var m, st, erro string
-		if rows.Scan(&m, &st, &erro) != nil {
+		if rows.Scan(&id, &m, &st, &erro) != nil {
 			continue
 		}
 		e := por[m]
@@ -125,6 +131,7 @@ func (c *Cliente) Aviso() *Aviso {
 		if !e.parou {
 			e.parou = true
 			e.ultimo = erro
+			e.ultimoID = id
 			e.abrir = e.oks < 3
 		}
 		e.falhas++
@@ -132,7 +139,7 @@ func (c *Cliente) Aviso() *Aviso {
 	for _, m := range ordem {
 		e := por[m]
 		if e.parou && e.abrir {
-			return &Aviso{Tipo: "falha", Modelo: m,
+			return &Aviso{Tipo: "falha", Modelo: m, Chave: fmt.Sprintf("ia:%d", e.ultimoID),
 				Texto: fmt.Sprintf("IA: o modelo %s falhou %d %s nas últimas 24 h (último erro: %s).", m, e.falhas, vez(e.falhas), e.ultimo)}
 		}
 	}

@@ -15,7 +15,7 @@
 {{define "inicio"}}{{template "cabeca-html" .}}
 <body class="{{.ClasseCorpo}}" hx-headers='{"X-CSRF-Token":"{{.CSRF}}"}'>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-<div class="app" id="app">
+<div class="app{{if eq .ClasseCorpo "modo-trabalho"}} recolhida{{end}}" id="app">
 <aside class="lateral" id="lateral" aria-label="Navegação">
  <div class="marca-l"><a class="marca" href="/">TARS</a>
   <button class="btn leve peq icone recolher" type="button" data-recolher aria-label="Recolher a barra lateral" title="Recolher a barra lateral ([)" aria-keyshortcuts="["><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
@@ -23,6 +23,7 @@
  <div class="lat-acoes">
   <button class="btn tinta" type="button" data-abre="dlg-novo" data-tecla="n" aria-keyshortcuts="N" title="Novo [N]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg><span class="rot">Novo</span></button>
   <button class="lat-item assist-botao" type="button" data-assistente aria-keyshortcuts="A" title="Falar com o TARS [A]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg><span class="rot">Falar com o TARS</span></button>
+  {{template "sino-botao" .}}
   <a class="busca-falsa" href="/triagem" data-abre="dlg-paleta" title="Buscar [Ctrl K]" aria-keyshortcuts="Control+K"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg><span class="rot">Buscar</span><kbd class="rot">Ctrl K</kbd></a>
  </div>
  <nav class="grupo" aria-label="Principal">
@@ -48,10 +49,7 @@
 </aside>
 <div class="area">
 <header class="barra-movel"><button class="btn leve icone" type="button" data-gaveta aria-label="Abrir a navegação"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#lista"/></svg></button><a class="marca" href="/">TARS</a>
- <button class="btn leve icone" type="button" data-abre="dlg-paleta" aria-label="Buscar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg></button></header>
-{{if .AvisoAtualizacao}}<div class="aviso-versao" role="status"><span>Nova versão <b>{{.AvisoAtualizacao.Nova}}</b> disponível{{if .AvisoAtualizacao.Pronta}} e já baixada: reinicie o TARS para usar{{end}}.</span><a class="btn peq" href="/config?aba=atualizacao">Ver atualização</a></div>{{end}}
-{{if .AvisoIA}}<div class="aviso-ia {{.AvisoIA.Tipo}}" role="alert"><span>{{.AvisoIA.Texto}}</span><a class="btn peq" href="/ia">Ver em IA</a></div>{{end}}
-{{with .AvisoHabito}}<div class="aviso-ia aviso-habito" role="status"><span>Parei de aplicar um hábito: você fez diferente {{.Contrarias}} vezes. {{.Texto}}</span><a class="btn peq" href="/memoria">Ver hábitos</a><form method="post" action="/memoria/habito/{{.ID}}/visto" hx-post="/memoria/habito/{{.ID}}/visto" hx-target="closest .aviso-habito" hx-swap="delete"><button class="btn peq" type="submit">Entendi</button></form></div>{{end}}
+ {{template "sino-botao-movel" .}}<button class="btn leve icone" type="button" data-abre="dlg-paleta" aria-label="Buscar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg></button></header>
 <main id="conteudo"><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "inicio-simples"}}{{template "cabeca-html" .}}
@@ -116,7 +114,7 @@
    <div><dt><kbd>X</kbd></dt><dd>Marcar a linha como feita</dd></div>
    <div><dt><kbd>.</kbd></dt><dd>Ações da linha</dd></div>
    <div><dt><kbd>D</kbd></dt><dd>Delegar a linha</dd></div>
-   <div><dt><kbd>F</kbd></dt><dd>Só a folha</dd></div>
+   <div><dt><kbd>F</kbd></dt><dd>Focar: só as linhas do dia</dd></div>
    <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Fechando o dia: escolher o motivo</dd></div>
   </dl></section>
   <section><h2>Entrada</h2><dl>
@@ -179,6 +177,7 @@
  <div class="rodape-p" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> escolher</span><span><kbd>Enter</kbd> abrir</span>{{if .IAAtiva}}<span><kbd>Tab</kbd> pedir à IA</span>{{end}}<span><kbd>Esc</kbd> fechar</span></div>
 </dialog>
 
+<div popover id="pop-sino" class="sino-pop" aria-label="Avisos">{{template "sino-lista" .}}</div>
 <div popover id="pop-fontes" class="fontes-pop"><ul>
  {{range .Frescor}}<li><i class="ponto {{.Estado}}" aria-hidden="true"></i><span>{{.Rotulo}}<br><small>{{if .Idade}}há {{.Idade}}{{end}}{{.Sufixo}}</small></span>{{if eq .Rotulo "e-mail"}}<button class="btn peq" type="button" hx-post="/sync" hx-swap="none" data-aviso="Sincronizando o e-mail">Sincronizar</button>{{end}}</li>{{end}}
  </ul><a class="btn peq leve" href="/frescor">Ver últimas capturas</a></div>
@@ -216,4 +215,13 @@
  </div>{{end}}{{if .Custo}}<small class="custo">US$ {{.Custo}}</small>{{end}}{{end}}
 </li>{{end}}</ol>
 {{if .Aviso}}<p class="status erro" role="alert">{{.Aviso}}</p>{{end}}
+</div>{{end}}
+
+{{define "sino-n"}}{{with .Sino}}{{if .Itens}}<span class="sino-n {{.Nivel}}" data-sino-n aria-hidden="true">{{len .Itens}}</span>{{else}}<span class="sino-n" data-sino-n aria-hidden="true" hidden></span>{{end}}{{end}}{{end}}
+{{define "sino-botao"}}<button class="lat-item sino-botao" type="button" popovertarget="pop-sino" data-sino-botao aria-label="Avisos{{with .Sino}}{{if .Itens}}: {{len .Itens}}{{end}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sino"/></svg><span class="rot">Avisos</span>{{template "sino-n" .}}</button>{{end}}
+{{define "sino-botao-movel"}}<button class="btn leve icone sino-botao" type="button" popovertarget="pop-sino" data-sino-botao aria-label="Avisos{{with .Sino}}{{if .Itens}}: {{len .Itens}}{{end}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sino"/></svg>{{template "sino-n" .}}</button>{{end}}
+{{define "sino-lista"}}<div id="sino-lista" data-n="{{len .Sino.Itens}}" data-nivel="{{.Sino.Nivel}}">
+ <div class="sino-topo"><span class="tit">Avisos</span>{{if .Sino.Itens}}<button class="btn leve peq" type="button" hx-post="/notificacoes/limpar" hx-target="#sino-lista" hx-swap="outerHTML">Limpar todos</button>{{end}}</div>
+ {{if .Sino.Itens}}<ul>{{range .Sino.Itens}}<li class="sino-item {{.Nivel}}"><i class="sino-ponto" aria-hidden="true"></i><div><p>{{.Texto}}</p><a href="{{.Link}}">{{.Rotulo}}</a></div><button class="btn leve peq icone" type="button" hx-post="/notificacoes/dispensar" hx-vals='{"chave":"{{.Chave}}"}' hx-target="#sino-lista" hx-swap="outerHTML" aria-label="Dispensar este aviso" title="Dispensar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></li>{{end}}</ul>
+ {{else}}<p class="mudo sino-vazio">Nenhum aviso.</p>{{end}}
 </div>{{end}}

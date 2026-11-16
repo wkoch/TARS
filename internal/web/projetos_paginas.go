@@ -19,8 +19,24 @@ func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
-	d := map[string]any{"Projetos": lista, "CSRF": s.csrf, "Cores": projetos.Cores, "Vista": "capas"}
-	if r.URL.Query().Get("vista") == "mapa" {
+	cfg, _ := dados.ObterConfig(s.db)
+	rep.Envelhecer(lista, limitesEnvelhecer(cfg), time.Now())
+	// Em andamento (ativos e pausados) e Concluídos ficam em abas separadas.
+	var andamento, concluidos []projetos.Projeto
+	for _, p := range lista {
+		if p.Estado == "concluido" {
+			concluidos = append(concluidos, p)
+		} else {
+			andamento = append(andamento, p)
+		}
+	}
+	vista := r.URL.Query().Get("vista")
+	d := map[string]any{"Projetos": andamento, "CSRF": s.csrf, "Cores": projetos.Cores, "Vista": "capas",
+		"NConcluidos": len(concluidos), "NAndamento": len(andamento)}
+	switch vista {
+	case "concluidos":
+		d["Vista"], d["Projetos"] = "concluidos", concluidos
+	case "mapa":
 		nos, err := memoria.Mapa(s.db)
 		if err != nil {
 			s.erro(w, err)
@@ -29,6 +45,17 @@ func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
 		d["Vista"], d["Mapa"] = "mapa", nos
 	}
 	s.render(w, "projetos.html", base{Titulo: "Projetos"}, d)
+}
+
+// limitesEnvelhecer lê os três limites em dias, crescentes (padrão 3, 14 e 30).
+func limitesEnvelhecer(cfg map[string]string) [3]int {
+	l := [3]int{3, 14, 30}
+	for i, k := range []string{"projeto.envelhece_1", "projeto.envelhece_2", "projeto.envelhece_3"} {
+		if v, err := strconv.Atoi(strings.TrimSpace(cfg[k])); err == nil && v > 0 {
+			l[i] = v
+		}
+	}
+	return l
 }
 
 func (s *Servidor) projetoCriar(w http.ResponseWriter, r *http.Request) {

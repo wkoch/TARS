@@ -163,3 +163,30 @@ Diferenças em relação às seções 2 a 7, decididas na implementação:
 - **Ícones novos:** `pontos` e `lista` em `web/static/icones.svg`.
 - **Documento sem painel lateral.** A página do documento também abre dentro da camada da Biblioteca (`documento-painel`), e um painel lateral por cima dela empilharia duas camadas. Em vez disso, o conteúdo da versão vem logo abaixo do título e todo o resto fica recolhido numa seção "Detalhes": editar conteúdo, editar dados e organização, enviar nova versão, histórico e arquivar ou apagar.
 - **Datas na tela em dd/mm/aaaa.** A função de template `data` (`dataLegivel` em `internal/web/prompts.go`) aceita RFC 3339, `AAAA-MM-DD HH:MM:SS` e `AAAA-MM-DD`. Valores de formulário (`value=`, `hx-vals`) continuam em ISO.
+
+## 11. Pedidos do dono (15/11/2026, noite)
+
+- **Sino de avisos.** As faixas do topo (falha da IA, nova versão, hábito pausado) viraram um sino, na lateral e na barra do celular.
+  - **Origem:** os avisos são calculados na hora. Só o que o dono dispensou fica guardado (`notificacao_dispensada`, migração `0052`).
+  - **Volta a aparecer:** cada aviso tem uma chave que muda quando o fato muda (nova falha, nova versão, nova proposta, novo dia), e aí ele volta.
+  - **Cores:** sério em vermelho (contabilização, teto, fonte com erro); falha de IA em ocre; comum em azul (atualização, hábitos propostos ou pausados, hora de abrir ou fechar o dia). O número fica com a cor do aviso mais urgente.
+  - **Propostas de hábito:** continuam na própria tela; o sino só aponta para elas.
+- **Overlays.**
+  - **Dentro do painel do item:** o painel é um diálogo modal. Um popover da moldura (Delegar) aberto sobre ele vai para dentro do diálogo, senão fica inerte e os cliques atravessam.
+  - **Fechar:** todo overlay fecha com um clique fora, inclusive o assistente e o menu de projeto. O menu de projeto abre para dentro do painel, com rolagem.
+- **Hoje.**
+  - **Feito:** marcar uma linha troca a folha sem transição de visualização, que piscava a lista vazia.
+  - **Largura:** a mesma das outras telas (80rem).
+  - **Destacar:** a folha só se destaca no envio de "Destacar a folha", e Voltar não anima.
+- **Focar** (era "Só a folha").
+  - **Moldura:** usa a moldura inteira com a lateral recolhida, então Ctrl K, o assistente e o sino funcionam.
+  - **Sair:** o botão "Voltar para Hoje" tem ícone, e o rótulo "Só a folha" saiu.
+- **Lateral recolhida.** O CSS também lê a marca que o `tema.js` põe no `<html>` antes da pintura, e a barra não aparece aberta por um instante.
+- **Entrada.** Ao abrir um item aparecem o projeto sugerido pela IA ("Usar este", que registra o aceite como antes) e o seletor manual, com todos os projetos ativos.
+- **Projetos.**
+  - **Abas:** "Em andamento" e "Concluídos" separadas.
+  - **Envelhecimento:** nos ativos, conta os dias desde o último item de serviço concluído (e-mail, chamado, protocolo, assinatura, reunião ou tarefa). Nota, arquivo e edição do projeto não contam; sem nenhum, vale a criação.
+  - **Níveis:** 3, 14 e 30 dias, configuráveis em Configuração → Dia e feriados (`projeto.envelhece_1..3`).
+  - **Mapa:** mostra as ligações com projetos concluídos em cinza, com selo, sem cartão próprio.
+  - **Fica para depois:** relações manuais no mapa.
+- **Biblioteca.** A do menu e do Ctrl K é só a principal. A de um projeto se abre pelo projeto, mostra só o que é dele e tem "Voltar ao projeto".

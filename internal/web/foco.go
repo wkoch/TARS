@@ -525,7 +525,7 @@ func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
 	}
 	return map[string]any{
 		"Atrasada": data < hojeLocal(),
-		"Data":     data, "Folha": montarFolha(s.db, data), "FolhaExtra": "folha-sai",
+		"Data":     data, "Folha": montarFolha(s.db, data),
 		"Modo": "fech", "Linhas": fech, "Feitos": feitos, "Total": len(fech),
 		"Pendentes": pend, "Justificados": justif,
 		"ResumoTexto": textoFechResumo(feitos, justif, pend),

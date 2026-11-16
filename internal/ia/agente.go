@@ -48,6 +48,11 @@ func esquema(props map[string]campo, obrigatorios ...string) map[string]any {
 		}
 		p[k] = d
 	}
+	// Sem obrigatórios, a lista vai vazia e nunca null: os modelos da OpenAI
+	// recusam "required": null ("None is not of type 'array'").
+	if obrigatorios == nil {
+		obrigatorios = []string{}
+	}
 	return map[string]any{"type": "object", "properties": p, "required": obrigatorios}
 }
 

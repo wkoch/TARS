@@ -114,7 +114,15 @@ func (s *Servidor) bibliotecaLista(w http.ResponseWriter, r *http.Request) {
 			nome = p.Nome
 		}
 	}
-	s.render(w, "biblioteca.html", base{Titulo: "Biblioteca"}, map[string]any{"Documentos": documentos, "Resultados": grupos, "Tags": tags, "Cores": projetos.Cores, "Busca": q, "Tag": tag, "Cor": cor, "Arquivados": arquivados, "Escopo": projeto, "NomeEscopo": nome, "Pastas": pastas, "PastaAtual": pasta, "ProjetosBiblioteca": projetosLista, "OrigemProjeto": origem})
+	extra := map[string]any{"Documentos": documentos, "Resultados": grupos, "Tags": tags, "Cores": projetos.Cores, "Busca": q, "Tag": tag, "Cor": cor, "Arquivados": arquivados, "Escopo": projeto, "NomeEscopo": nome, "Pastas": pastas, "PastaAtual": pasta, "ProjetosBiblioteca": projetosLista, "OrigemProjeto": origem,
+		// A biblioteca de um projeto pertence à navegação do projeto (15/11/2026).
+		"NavProjeto": projeto}
+	titulo := "Biblioteca"
+	if projeto > 0 {
+		extra["Nav"] = "projetos"
+		titulo = "Biblioteca do projeto " + nome
+	}
+	s.render(w, "biblioteca.html", base{Titulo: titulo}, extra)
 }
 func metadadosBiblioteca(r *http.Request) biblioteca.Metadados {
 	id, _ := strconv.ParseInt(r.FormValue("projeto"), 10, 64)

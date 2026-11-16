@@ -4,14 +4,14 @@
 <div class="picote" aria-hidden="true">{{.Folha.MesAno}}{{if $fech}}<span class="estado">Fechando o dia</span>{{end}}</div>
 <header class="cab"><span class="num">{{.Folha.Numero}}</span><span class="semana">{{.Folha.Semana}}</span>{{if .Folha.Nota}}<span class="nota-dia">{{.Folha.NotaAntes}}<b>{{.Folha.NotaDia}}</b>{{.Folha.NotaDepois}}</span>{{end}}
 {{if and (eq .Modo "hoje") (not .Fechado) .Total}}<span class="ferramentas"><button class="btn leve peq icone" type="button" popovertarget="pop-folha" aria-label="Ações da folha"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#pontos"/></svg></button></span>
-<div popover id="pop-folha"><div class="menu">{{if .Abertas}}<a href="/?escolher=1"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#troca"/></svg>Trocar uma linha por urgente</a>{{end}}<a href="/?fechar=1" hx-get="/fechamento?formato=folha" hx-target="#folha" hx-swap="outerHTML" hx-push-url="/?fechar=1"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#check"/></svg>Fechar o dia</a><a href="/trabalho"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#hoje"/></svg>Só a folha</a></div></div>{{end}}
+<div popover id="pop-folha"><div class="menu">{{if .Abertas}}<a href="/?escolher=1"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#troca"/></svg>Trocar uma linha por urgente</a>{{end}}<a href="/?fechar=1" hx-get="/fechamento?formato=folha" hx-target="#folha" hx-swap="outerHTML" hx-push-url="/?fechar=1"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#check"/></svg>Fechar o dia</a><a href="/trabalho"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#focar"/></svg>Focar</a></div></div>{{end}}
 </header>
 <ol class="linhas">
 {{range .Linhas}}
 <li class="slot{{if .Feito}} feito{{end}}{{if eq .Resultado "nao_feito"}} resolvido-nao{{end}}{{if $fech}}{{if eq .Resultado ""}} aberta{{if .Ativa}} ativa{{end}}{{end}}{{if .ResolvidaNao}} decidida{{end}}{{end}}" id="escolha-{{.EscolhaID}}">
 <button class="marcar" type="button" aria-pressed="{{.Feito}}" {{if .Resultado}}disabled{{end}}
   aria-label="{{if .Feito}}Feito{{else}}Marcar como feito{{end}}: {{.Titulo}}"
-  hx-post="/escolha/{{.EscolhaID}}/feito"{{if $fech}} hx-vals='{"modo":"fech"}'{{end}} hx-target="#folha" hx-swap="outerHTML transition:true">
+  hx-post="/escolha/{{.EscolhaID}}/feito"{{if $fech}} hx-vals='{"modo":"fech"}'{{end}} hx-target="#folha" hx-swap="outerHTML">
   <svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
 <span class="t"><a href="/item/{{.ItemID}}" data-painel data-linha-folha><span class="txt">{{.Titulo}}</span></a></span>
 {{if and (eq .Resultado "") (not $fech)}}{{if $.Escolhendo}}<a class="btn peq tinta mais-acoes troca-agora" href="/?trocar={{.EscolhaID}}#fila">Trocar este</a>{{else}}<button class="btn leve peq icone mais-acoes" type="button" tabindex="-1" popovertarget="pop-linha-{{.EscolhaID}}" aria-label="Ações da linha: {{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#pontos"/></svg></button>
