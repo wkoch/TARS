@@ -1,0 +1,888 @@
+{
+  "started": "2026-11-16T04:59:17.737Z",
+  "tests": [
+    {
+      "name": "Prompt: reabrir preserva agenda semana",
+      "status": "fail",
+      "error": "Agenda semana não foi reposta no editor: {\"agenda\":\"avancado\",\"hour\":\"08:00\",\"month\":\"\",\"days\":[\"1\"]}",
+      "url": "http://127.0.0.1:7890/ia/prompts?editar=5",
+      "screen": "sweep-fail-0.png",
+      "body": "IA\nUso\nPrompts agendados\nPedir ao TARS\nMemória\nPrompts agendados\n\nRodam sozinhos e a resposta vira uma nota nova na Entrada.\n\nA IA está desligada: os prompts não rodam. Ligar em Configuração.\n\nSeus prompts\nNome\tQuando\tDados\tPróxima\tÚltima\t\nLeitura das normas pausado\tToda segunda às 08:00\tbiblioteca:Procedimentos\t\t09/11 08:00 pulada\t\nRodar agora\nEditar\nAtivo\nApagar\n\nPrazos dos próximos dias\tToda segunda às 08:00\tOs 30 itens de maior score\t18/11 08:00\t09/11 08:00 ver nota\t\nRodar agora\nEditar\nAtivo\nApagar\n\nQA agenda semana pausado\tToda quarta e sexta às 13:45\tNenhum\t\tnunca\t\nRodar agora\nEditar\nAtivo\nApagar\n\nResumo da semana\tToda segunda às 08:00\tO foco dos últimos 7 dias\t18/11 08:00\t09/11 08:00 ver nota\t\nRodar agora\nEditar\nAtivo\nApagar\n\nRevisão do portal\tToda segunda às 08:00\tProjeto Migração do portal de serviços\t18/11 08:00\t09/11 08:00 ver nota\t\nRodar agora\nEditar\nAtivo\nApagar\nEditar prompt\nNome\nO que pedir à IA\nDados que vão junto\nNenhum\nOs 30 itens abertos de maior score\nItens novos das últimas 24 h\nO foco dos últimos 7 dias (com as justificativas)\nBiblioteca: Atendimento\nBiblioteca: Infraestrutura\nBiblioteca: Portal\nBiblioteca: Procedimentos\nBiblioteca: QA\nBiblioteca: Teste\nUm projeto e suas tarefas…\nProjeto (se escolheu “Um projeto…”)\nBase de conhecimento\nInventário de equipamentos\nMigração do portal de serviços\nPlano de continuidade\nQA item sintético <img src=x onerror=alert(1)> & ç\nQA projeto editado\nQA projeto editado\nRenovação do parque de impressão\nRotinas e atendimento\nQuando roda\nRecorrência\nToda semana nos dias marcados\nTodo dia\nDias úteis\nTodo mês em um dia\nUma vez, em uma data\nAvançado (cron)\nHora\nData (para “uma vez”)\nDia do mês\nCron avançado\ndomingo\nsegunda\nterça\nquarta\nquinta\nsexta\nsábado\nModelo (vazio = o modelo forte: ~openai/gpt-sol-latest)\nPadrão\n~openai/gpt-sol-latest\nPrompt ativo\nSalvar prompt\nVer próximas execuções",
+      "ms": 1668,
+      "triage": {
+        "classification": "observacao_UX_confirmada",
+        "issues": [
+          "10"
+        ],
+        "note": "Cron original preservado; não há evidência de perda de agendamento. Campos simples apresentados divergem dos valores salvos."
+      }
+    },
+    {
+      "name": "Prompt: reabrir preserva agenda mes",
+      "status": "fail",
+      "error": "Agenda mes não foi reposta no editor: {\"agenda\":\"avancado\",\"hour\":\"08:00\",\"month\":\"\",\"days\":[\"1\"]}",
+      "url": "http://127.0.0.1:7890/ia/prompts?editar=6",
+      "screen": "sweep-fail-1.png",
+      "body": "IA\nUso\nPrompts agendados\nPedir ao TARS\nMemória\nPrompts agendados\n\nRodam sozinhos e a resposta vira uma nota nova na Entrada.\n\nA IA está desligada: os prompts não rodam. Ligar em Configuração.\n\nSeus prompts\nNome\tQuando\tDados\tPróxima\tÚltima\t\nLeitura das normas pausado\tToda segunda às 08:00\tbiblioteca:Procedimentos\t\t09/11 08:00 pulada\t\nRodar agora\nEditar\nAtivo\nApagar\n\nPrazos dos próximos dias\tToda segunda às 08:00\tOs 30 itens de maior score\t18/11 08:00\t09/11 08:00 ver nota\t\nRodar agora\nEditar\nAtivo\nApagar\n\nQA agenda mes pausado\tTodo mês no dia 21 às 13:45\tNenhum\t\tnunca\t\nRodar agora\nEditar\nAtivo\nApagar\n\nQA agenda semana pausado\tToda quarta e sexta às 13:45\tNenhum\t\tnunca\t\nRodar agora\nEditar\nAtivo\nApagar\n\nResumo da semana\tToda segunda às 08:00\tO foco dos últimos 7 dias\t18/11 08:00\t09/11 08:00 ver nota\t\nRodar agora\nEditar\nAtivo\nApagar\n\nRevisão do portal\tToda segunda às 08:00\tProjeto Migração do portal de serviços\t18/11 08:00\t09/11 08:00 ver nota\t\nRodar agora\nEditar\nAtivo\nApagar\nEditar prompt\nNome\nO que pedir à IA\nDados que vão junto\nNenhum\nOs 30 itens abertos de maior score\nItens novos das últimas 24 h\nO foco dos últimos 7 dias (com as justificativas)\nBiblioteca: Atendimento\nBiblioteca: Infraestrutura\nBiblioteca: Portal\nBiblioteca: Procedimentos\nBiblioteca: QA\nBiblioteca: Teste\nUm projeto e suas tarefas…\nProjeto (se escolheu “Um projeto…”)\nBase de conhecimento\nInventário de equipamentos\nMigração do portal de serviços\nPlano de continuidade\nQA item sintético <img src=x onerror=alert(1)> & ç\nQA projeto editado\nQA projeto editado\nRenovação do parque de impressão\nRotinas e atendimento\nQuando roda\nRecorrência\nToda semana nos dias marcados\nTodo dia\nDias úteis\nTodo mês em um dia\nUma vez, em uma data\nAvançado (cron)\nHora\nData (para “uma vez”)\nDia do mês\nCron avançado\ndomingo\nsegunda\nterça\nquarta\nquinta\nsexta\nsábado\nModelo (vazio = o modelo forte: ~openai/gpt-sol-latest)\nPadrão\n~openai/gpt-sol-latest\nPrompt ativo\nSalvar prompt\nVer próximas execuções",
+      "ms": 1534,
+      "triage": {
+        "classification": "observacao_UX_confirmada",
+        "issues": [
+          "10"
+        ],
+        "note": "Cron original preservado; não há evidência de perda de agendamento. Campos simples apresentados divergem dos valores salvos."
+      }
+    },
+    {
+      "name": "Prompt: alternância Ativo envia uma vez e persiste",
+      "status": "pass",
+      "ms": 1040,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Entrada: pôr selecionados em lote e desfazer quando oferecido",
+      "status": "pass",
+      "ms": 848,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Entrada: cancelar e confirmar lote da página",
+      "status": "fail",
+      "error": "locator.click: Error: strict mode violation: locator('button[popovertarget=pop-triar-lote]') resolved to 2 elements:\n    1) <button type=\"button\" class=\"btn peq leve\" popovertarget=\"pop-triar-lote\">Pôr estes 21 na fila</button> aka getByRole('button', { name: 'Pôr estes 21 na fila' })\n    2) <button type=\"button\" class=\"btn leve\" popovertargetaction=\"hide\" popovertarget=\"pop-triar-lote\">Cancelar</button> aka locator('#pop-triar-lote').getByText('Cancelar')\n\nCall log:\n\u001b[2m  - waiting for locator('button[popovertarget=pop-triar-lote]')\u001b[22m\n",
+      "url": "http://127.0.0.1:7890/triagem",
+      "screen": "sweep-fail-4.png",
+      "body": "Entrada\nDecida um por vez. O próximo abre sozinho.\nPôr estes 21 na fila\nFiltros\nNovos\n21\nAguardando\n10\nEncalhados\n0\nSaíram da fonte\n0\nLixeira proposta\n0\n21 itens · mais importantes primeiro\n46,5\nRevisar a lista de equipamentos cedidos\nassinatura\n90.100.018-0\nsetor\nMarina Duarte\n43,3\nValidar a configuração de impressão segura\nassinatura\n90.100.060-0\nMarina Duarte\n40,5\nDocumentar a instalação de estações\nreunião\nMarina Duarte\n40,3\nPreparar ata do alinhamento técnico\ntarefa\nCaio Torres\n18/11\n39,3\nRevisar a lista de equipamentos cedidos\nprotocolo\n90.100.066-0\nMarina Duarte\n38,3\nConcluir teste de conectividade\nnota\nCaio Torres\nvenceu 14/11\n37,5\nValidar a configuração de impressão segura\nnota\nMarina Duarte\n37,3\nConsolidar o inventário do segundo andar\nprotocolo\n90.100.052-0\nCaio Torres\nvenceu 13/11\n37,3\nConsolidar o inventário do segundo andar\ntarefa\nCaio Torres\nvenceu 15/11\n33,8\nPreparar ata do alinhamento técnico\ne-mail\nCaio Torres\n22/11\n32,0\nRevisar a lista de equipamentos cedidos\ntarefa\nMarina Duarte\n31,8\nConferir o cronograma da migração\nprotocolo\n90.100.010-0\nCaio Torres\n23/11\n31,3\nConferir o cronograma da migração\nchamado\nDEMO-1058\nCaio Torres\n19/11\n29,3\nPreparar ata do alinhamento técnico\nassinatura\n90.100.046-0\nCaio Torres\n20/11\n29,0\nDocumentar a instalação de estações\nchamado\nDEMO-1030\nMarina Duarte\n28,0\nHomologar o novo formulário do portal\nreunião\nMarina Duarte\n28,0\nValidar a configuração de impressão segura\ne-mail\nsetor\nMarina Duarte\n26,0\nHomologar o novo formulário do portal\nprotocolo\n90.100.024-0\nMarina Duarte\n25,0\nDocumentar a instalação de estações\nnota\nsetor\nMarina Duarte\n23,3\nConferir o cronograma da migração\nreunião\nCaio Torres\n21/11\n20,3\nConcluir teste de conectividade\ne-mail\nCaio Torres\n25/11\n\nPôr na fila\nPôr no dia\nConcluir\nDelegar\nMais\nDetalhes\nRevisar a lista de equipamentos cedidos\nassinatura\n90.100.018-0\nMarina Duarte\nProjeto\nMigração do portal de serviços\n\nResumo da IA\n\nConferir os dados e registrar o aceite.\n\npedido de Marina Duarte +20,0 · 9 dias parado +6,0 · assinatura +10,0 · IA: urgência alta +10,5\n\nPronto quando: Resultado validado pela área solicitante e evidência anexada.\n\nPrazo 19/11/2026 ·\nValidar até a data combinada.\nAceitar prazo\nIA: responder\nJ\nK\npróximo e anterior\nT\npôr na fila\nD\ndelegar\nX\nmarcar",
+      "ms": 354,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Asserção ou preparação corrigida em teste posterior; não é defeito confirmado."
+      }
+    },
+    {
+      "name": "Faxina: copiar lista e criar tarefa do lote",
+      "detail": "API de clipboard interceptada para não alterar a área de transferência do usuário",
+      "status": "pass",
+      "ms": 774,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Faxina: cancelar e confirmar descarte local dos e-mails antigos",
+      "status": "pass",
+      "ms": 1284,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Fontes: sincronizar sem usuário configurado retorna feedback",
+      "detail": {
+        "toast": "",
+        "alert": "configure o e-mail: sem usuário"
+      },
+      "status": "pass",
+      "ms": 799,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Extensão: gerar token com cofre isolado informa falha",
+      "status": "fail",
+      "error": "Sem feedback",
+      "url": "http://127.0.0.1:7890/config?aba=fontes",
+      "screen": "sweep-fail-8.png",
+      "body": "guardar token no cofre: dial unix /tmp/tars-ui-audit-20261116/cofre-inexistente: connect: no such file or directory\n\nConfiguração\nGeral\nE-mail\nPrioridade\nDia e feriados\nBiblioteca\nFontes e extensão\nIA\nDados\nAcesso e painel\nAtualização\nExtensão do navegador\n\nA extensão lê as telas do eProtocolo e do Workflow e manda para o TARS. Ela também só lê. Instalar: abra extensao/ no modo desenvolvedor do Chrome/Edge, “Carregar sem compactação”, e cole o token nas opções dela.\n\nToken: nenhum token gerado\nGerar novo token\nFrescor, prazos e faxina\nFrescor verde até (h)\nFrescor âmbar até (h)\nLer o detalhe dos chamados abertos\nChamado vai à Faxina após (dias)\nE-mail parado vai à Faxina após (dias)\nPrazo dos chamados por prioridade (dias úteis)\nUrgência\nAlta\nMédia\nBaixa\nEmergência\nSalvar\nÚltimas capturas\nworkflow · chamados · meus · 16/11/2026 08:00 · 12 linhas · completa\neprotocolo · protocolos_local · local=DEMO/TIC;sit=T · 16/11/2026 08:00 · 6 linhas · completa\neprotocolo · protocolos_local · local=DEMO/TIC;sit=O · 16/11/2026 08:00 · 6 linhas · completa",
+      "ms": 577,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Cofre isolado gerou erro no alerta global; contêiner específico do resultado permaneceu vazio."
+      }
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts?editar=5",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts?editar=6",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts/5/ativo",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts/5/ativo",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/itens/estado",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/triagem?aba=novos&dono=todos",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/faxina",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/faxina/foco",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/faxina",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/faxina/descartar",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/sync",
+      "status": 502
+    },
+    {
+      "method": "GET",
+      "url": "/config?aba=fontes",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/config/extensao/token",
+      "status": 500
+    }
+  ],
+  "errors": [],
+  "console": [
+    {
+      "url": "http://127.0.0.1:7890/",
+      "text": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+    },
+    {
+      "url": "http://127.0.0.1:7890/",
+      "text": "Response Status Error Code 502 from /sync"
+    },
+    {
+      "url": "http://127.0.0.1:7890/config?aba=fontes",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "url": "http://127.0.0.1:7890/config?aba=fontes",
+      "text": "Response Status Error Code 500 from /config/extensao/token"
+    }
+  ],
+  "blocked": [],
+  "downloads": [],
+  "agenda_semana": {
+    "displayed": "QA agenda semana pausado\tToda quarta e sexta às 13:45\tNenhum\t\tnunca\t\nRodar agora\nEditar\nAtivo\nApagar",
+    "agenda": "avancado",
+    "hour": "08:00",
+    "month": "",
+    "days": [
+      "1"
+    ]
+  },
+  "agenda_mes": {
+    "displayed": "QA agenda mes pausado\tTodo mês no dia 21 às 13:45\tNenhum\t\tnunca\t\nRodar agora\nEditar\nAtivo\nApagar",
+    "agenda": "avancado",
+    "hour": "08:00",
+    "month": "",
+    "days": [
+      "1"
+    ]
+  },
+  "finished": "2026-11-16T04:59:26.799Z",
+  "audit_note": "Dados sintéticos. Falhas de automação foram mantidas e classificadas; status bruto não é contagem de defeitos."
+}

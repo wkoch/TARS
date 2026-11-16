@@ -1,0 +1,5583 @@
+{
+  "started": "2026-11-16T04:43:41.905Z",
+  "tests": [
+    {
+      "name": "Novo: abrir, cancelar, fechar, Escape e retorno do foco",
+      "status": "pass",
+      "ms": 1363,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Novo: alternar Item / Colar nota / Tarefa em um clique",
+      "status": "pass",
+      "ms": 731,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Novo: validação de título vazio sem criar item",
+      "status": "pass",
+      "ms": 770,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Novo: criar item e reencontrar na Entrada",
+      "detail": {
+        "id": "288"
+      },
+      "status": "pass",
+      "ms": 1076,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Novo: colar nota e validar persistência",
+      "detail": {
+        "id": "289"
+      },
+      "status": "pass",
+      "ms": 1108,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Paleta: abrir Ctrl+K, buscar item e abrir resultado em um clique",
+      "status": "pass",
+      "ms": 1142,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Paleta: navegar por teclado e escapar",
+      "status": "pass",
+      "ms": 288,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Tema: claro/escuro/sistema com persistência após recarregar",
+      "status": "pass",
+      "ms": 2640,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Barra lateral: recolher/expandir e persistir",
+      "status": "pass",
+      "ms": 824,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Atalhos: abrir ? e fechar",
+      "status": "pass",
+      "ms": 759,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Assistente: abrir, nova conversa, enviar com IA desligada e fechar",
+      "detail": "A IA está desligada ou sem modelo forte. Ligar em Configuração. Arquivos entregues aqui vão para a Biblioteca mesmo assim.\n\nPeça qualquer coisa. O TARS propõe e você aprova aqui mesmo.\n\n“Monte um projeto com a lista de tarefas deste arquivo.”\n“Delegue isto para a Ana, cobrar na sexta.”\n“O que vence esta semana?”\n\nA IA está desligada. Ligue em Configuração → IA.",
+      "status": "pass",
+      "ms": 1269,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Hoje: marcar e desmarcar feita no primeiro clique",
+      "status": "pass",
+      "ms": 1045,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Focar: abrir, concluir, desmarcar e voltar ao Hoje",
+      "status": "pass",
+      "ms": 1748,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Fila: filtrar por texto, tipo, projeto, dono e limpar",
+      "status": "pass",
+      "ms": 2681,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Fila: paginação Mostrar mais preserva linhas anteriores",
+      "detail": {
+        "before": 26,
+        "after": 51
+      },
+      "status": "pass",
+      "ms": 530,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Fila: pôr no dia remove a linha e aparece na folha",
+      "status": "pass",
+      "ms": 797,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Item: abrir painel e retornar foco ao fechar",
+      "detail": {
+        "focus": "<a class=\"t\" href=\"/item/258\" data-painel=\"\">Analisar solicitação de expansão da rede</a>"
+      },
+      "status": "pass",
+      "ms": 345,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Item: editar prazo por data e conferir sem recarregar",
+      "status": "pass",
+      "ms": 1576,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Item: atalhos Hoje / Amanhã e tirar o prazo",
+      "status": "fail",
+      "error": "Não retirou prazo",
+      "url": "http://127.0.0.1:7890/fila",
+      "screen": "flow-fail-18.png",
+      "body": "Fila\n87 itens, maior score primeiro\nFiltros\nItem\tOrigem\tProjeto\tPrazo\tScore\t\nAção\n\n\nOrganizar documentos da homologação\nvenceu ontem +30,0 · pedido de Núcleo de atendimento +17,5 · reunião +8,0\n\treunião\t Base de conhecimento\tvenceu 15/11\t55,5\t\nPôr no dia\nDelegar\n\nAnalisar solicitação de expansão da rede\nvence em 7 dias +12,0 · pedido de Núcleo de atendimento +17,5 · 12 dias parado +8,0 · chamado +7,0 · IA: urgência alta +10,5\n\tDEMO-1023\t Base de conhecimento\t23/11\t55,0\t\nPôr no dia\nDelegar\n\nTestar a recuperação do backup de arquivos\nvence hoje +30,0 · pedido de Núcleo de atendimento +17,5 · 3 dias parado +2,0 · e-mail +4,0\n\te-mail\t Base de conhecimento\tvence hoje\t53,5\t\nPôr no dia\nDelegar\n\nAtualizar o manual de continuidade\nvenceu ontem +30,0 · 20 dias parado +13,3 · assinatura +10,0\n\t90.100.067-0\t Renovação do parque de impressão\tvenceu 15/11\t53,3\t\nPôr no dia\nDelegar\n\nRevisar o parecer técnico de aquisição\nvenceu há 3 dias +30,0 · 7 dias parado +4,7 · reunião +8,0 · IA: urgência alta +10,5\n\treunião\t Renovação do parque de impressão\tvenceu 13/11\t53,2\t\nPôr no dia\nDelegar\n\nAtualizar o roteiro de atendimento\nvence em 4 dias +12,0 · pedido de Núcleo de atendimento +17,5 · 20 dias parado +13,3 · protocolo +6,0\n\t90.100.059-0\t Base de conhecimento\t20/11\t48,8\t\nPôr no dia\nDelegar\n\nConcluir teste de conectividade\nvence hoje +30,0 · chamado +7,0 · IA: urgência alta +10,5\n\tDEMO-1016\t Migração do portal de serviços\tvence hoje\t47,5\t\nPôr no dia\nDelegar\n\nRevisar a lista de equipamentos cedidos\npedido de Marina Duarte +20,0 · 9 dias parado +6,0 · assinatura +10,0 · IA: urgência alta +10,5\n\t90.100.018-0\t Migração do portal de serviços\t—\t46,5\t\nPôr no dia\nDelegar\n\nAtualizar o roteiro de atendimento\nvence em 8 dias +3,0 · pedido de Núcleo de atendimento +17,5 · 6 dias parado +4,0 · assinatura +10,0 · IA: urgência alta +10,5\n\t90.100.011-0\t Base de conhecimento\t24/11\t45,0\t\nPôr no dia\nDelegar\n\nValidar a configuração de impressão segura\npedido de Marina Duarte +20,0 · 20 dias parado +13,3 · assinatura +10,0\n\t90.100.060-0\t—\t—\t43,3\t\nPôr no dia\nDelegar\n\nAtualizar o manual de continuidade\nvence em 3 dias +21,0 · 10 dias parado +6,7 · nota +3,0 · IA: urgência alta +10,5\n\tnota\t Renovação do parque de impressão\t19/11\t41,2\t\nPôr no dia\nDelegar\n\nAcompanhar troca do switch do anexo\nvence hoje +30,0 · 4 dias parado +2,7 · reunião +8,0\n\treunião\t—\tvence hoje\t40,7\t\nPôr no dia\nDelegar\n\nAnalisar solicitação de expansão da rede\nvence em 5 dias +12,0 · pedido de Núcleo de atendimento +17,5 · 12 dias parado +8,0 · nota +3,0\n\tnota\t Base de conhecimento\t21/11\t40,5\t\nPôr no dia\nDelegar\n\nDocumentar a instalação de estações\npedido de Marina Duarte +20,0 · 3 dias parado +2,0 · reunião +8,0 · IA: urgência alta +10,5\n\treunião\t Migração do portal de serviços\t—\t40,5\t\nPôr no dia\nDelegar\n\nPreparar ata do alinhamento técnico\nvence em 2 dias +21,0 · 20 dias parado +13,3 · tarefa +6,0\n\ttarefa\t Plano de continuidade\t18/11\t40,3\t\nPôr no dia\nDelegar\n\nAtualizar o roteiro de atendimento\nvence em 6 dias +12,0 · pedido de Núcleo de atendimento +17,5 · 6 dias parado +4,0 · tarefa +6,0\n\ttarefa\t Base de conhecimento\t22/11\t39,5\t\nPôr no dia\nDelegar\n\nRevisar a lista de equipamentos cedidos\npedido de Marina Duarte +20,0 · 20 dias parado +13,3 · protocolo +6,0\n\t90.100.066-0\t Migração do portal de serviços\t—\t39,3\t\nPôr no dia\nDelegar\n\nConcluir teste de conectividade\nvenceu há 2 dias +30,0 · 8 dias parado +5,3 · nota +3,0\n\tnota\t—\tvenceu 14/11\t38,3\t\nPôr no dia\nDelegar\n\nAtualizar o manual de continuidade\nvence amanhã +27,0 · 10 dias parado +6,7 · e-mail +4,0\n\te-mail\t Renovação do parque de impressão\t17/11\t37,7\t\nPôr no dia\nDelegar\n\nValidar a configuração de impressão segura\npedido de Marina Duarte +20,0 · 6 dias parado +4,0 · nota +3,0 · IA: urgência alta +10,5\n\tnota\t Migração do portal de serviços\t—\t37,5\t\nPôr no dia\nDelegar\n\nConsolidar o inventário do segundo andar\nvenceu há 3 dias +30,0 · 2 dias parado +1,3 · protocolo +6,0\n\t90.100.052-0\t Plano de continuidade\tvenceu 13/11\t37,3\t\nPôr no dia\nDelegar\n\nConsolidar o inventário do segundo andar\nvenceu ontem +30,0 · 2 dias parado +1,3 · tarefa +6,0\n\ttarefa\t Plano de continuidade\tvenceu 15/11\t37,3\t\nPôr no dia\nDelegar\n\nOrganizar documentos da homologação\nvence em 24 dias +3,0 · pedido de Núcleo de atendimento +17,5 · protocolo +6,0 · IA: urgência alta +10,5\n\t90.100.017-0\t Base de conhecimento\t10/12\t37,0\t\nPôr no dia\nDelegar\n\nPreparar ata do alinhamento técnico\nvence em 6 dias +12,0 · 11 dias parado +7,3 · e-mail +4,0 · IA: urgência alta +10,5\n\te-mail\t Plano de continuidade\t22/11\t33,8\t\nPôr no dia\nDelegar\n\nRevisar a lista de equipamentos cedidos\npedido de Marina Duarte +20,0 · 9 dias parado +6,0 · tarefa +6,0\n\ttarefa\t Migração do portal de serviços\t—\t32,0\t\nPôr no dia\nDelegar\nMostrar mais 25 restam 62",
+      "ms": 2098,
+      "triage": {
+        "classification": "defeito_confirmado",
+        "issues": [
+          "03"
+        ],
+        "note": "Reprodução confirmada; consulte o achado correspondente no RELATORIO.md."
+      }
+    },
+    {
+      "name": "Item: editar Pronto quando por blur e persistir",
+      "status": "pass",
+      "ms": 852,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Item: delegar por popover e confirmar em Delegados",
+      "status": "fail",
+      "error": "locator.fill: Timeout 4500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#f-delegar [name=nota]')\u001b[22m\n\u001b[2m    - locator resolved to <input name=\"nota\" maxlength=\"500\" aria-label=\"O que combinou, só você vê\"/>\u001b[22m\n\u001b[2m    - fill(\"Combinado sintético\")\u001b[22m\n\u001b[2m  - attempting fill action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and editable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying fill action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and editable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying fill action\u001b[22m",
+      "url": "http://127.0.0.1:7890/item/288",
+      "screen": "flow-fail-20.png",
+      "body": "reunião\nQA item sintético <img src=x onerror=alert(1)> & ç\nna fila\nSem prazo\nProjeto\nPronto quando\n\nScore 8,0. reunião +8,0\n\nComo o score foi calculado\nHistórico\nPôr no dia\nDelegar\nConcluir\nMais",
+      "ms": 4879,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Asserção ou preparação corrigida em teste posterior; não é defeito confirmado."
+      }
+    },
+    {
+      "name": "Delegados: Por cobrança / Por pessoa em um clique",
+      "status": "fail",
+      "error": "locator.click: Timeout 4500ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('link', { name: 'Por cobrança', exact: true })\u001b[22m\n",
+      "url": "http://127.0.0.1:7890/delegados",
+      "screen": "flow-fail-21.png",
+      "body": "Delegados\nQuem está com o quê, há quanto tempo e quando cobrar.\nNada delegado\n\nDelegue pela Entrada, pela folha, pela Fila ou pelo painel do item. A tecla D funciona nos três primeiros.",
+      "ms": 4777,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Asserção ou preparação corrigida em teste posterior; não é defeito confirmado."
+      }
+    },
+    {
+      "name": "Delegados: Cobrei / registrar cobrança e persistir",
+      "status": "fail",
+      "error": "locator.click: Timeout 4500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.deleg-lista li').filter({ has: locator('a[href=\"/item/288\"]') }).getByRole('button', { name: 'Cobrei', exact: true })\u001b[22m\n",
+      "url": "http://127.0.0.1:7890/delegados",
+      "screen": "flow-fail-22.png",
+      "body": "Delegados\nQuem está com o quê, há quanto tempo e quando cobrar.\nNada delegado\n\nDelegue pela Entrada, pela folha, pela Fila ou pelo painel do item. A tecla D funciona nos três primeiros.",
+      "ms": 4780,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Asserção ou preparação corrigida em teste posterior; não é defeito confirmado."
+      }
+    },
+    {
+      "name": "Delegados: Voltou para mim remove de Delegados",
+      "status": "fail",
+      "error": "locator.click: Timeout 4500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.deleg-lista li').filter({ has: locator('a[href=\"/item/288\"]') }).getByRole('button', { name: 'Voltou para mim' })\u001b[22m\n",
+      "url": "http://127.0.0.1:7890/delegados",
+      "screen": "flow-fail-23.png",
+      "body": "Delegados\nQuem está com o quê, há quanto tempo e quando cobrar.\nNada delegado\n\nDelegue pela Entrada, pela folha, pela Fila ou pelo painel do item. A tecla D funciona nos três primeiros.",
+      "ms": 4769,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Asserção ou preparação corrigida em teste posterior; não é defeito confirmado."
+      }
+    },
+    {
+      "name": "Entrada: seleção leitura alterna item com um clique",
+      "status": "pass",
+      "ms": 1872,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Entrada: pôr item individual na fila atualiza leitura e lista",
+      "status": "pass",
+      "ms": 778,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Entrada: selecionar em lote e ligar a projeto",
+      "status": "pass",
+      "ms": 845,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Projetos: criar projeto com nome, descrição, cor e prazo",
+      "detail": {
+        "id": "10"
+      },
+      "status": "pass",
+      "ms": 612,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Projetos: editar no overlay, salvar e refletir título",
+      "status": "pass",
+      "ms": 603,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Projetos: adicionar tarefa com prazo e Pronto quando",
+      "detail": {
+        "task": "/item/290"
+      },
+      "status": "pass",
+      "ms": 806,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Novo: tarefa de projeto pelo diálogo global",
+      "status": "pass",
+      "ms": 1094,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Projetos: reordenar tarefa subir/descer",
+      "status": "pass",
+      "ms": 1292,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Projetos: concluir e reabrir tarefa em um clique",
+      "status": "pass",
+      "ms": 1270,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Projetos: mapa SVG, lista e abrir projeto",
+      "status": "pass",
+      "ms": 574,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: Nova pasta em overlay, salvar e entrar",
+      "status": "pass",
+      "ms": 1123,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: criar documento digitando conteúdo na pasta",
+      "detail": {
+        "id": "11"
+      },
+      "status": "pass",
+      "ms": 1116,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: busca por conteúdo e filtros tag/cor",
+      "status": "pass",
+      "ms": 1154,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: editar conteúdo salva versão nova visível no overlay",
+      "status": "pass",
+      "ms": 619,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: editar título e mover pasta",
+      "status": "pass",
+      "ms": 1567,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: upload nova versão .txt e baixar original",
+      "status": "pass",
+      "ms": 1359,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: arquivar, filtrar arquivados e desarquivar",
+      "status": "pass",
+      "ms": 1640,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca: perguntar com IA desligada mostra motivo",
+      "detail": "Abrindo…",
+      "status": "pass",
+      "ms": 300,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Biblioteca de projeto: isolamento e origem de pasta",
+      "detail": "Só neste projeto\nRAG sob demanda · conferido 16/11 01:44\nAtualizar RAG",
+      "status": "pass",
+      "ms": 1269,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Memória: pausar e religar com feedback persistente",
+      "status": "pass",
+      "ms": 1240,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Prompts: criar, prévia próximas execuções, pausar, editar e apagar",
+      "status": "pass",
+      "ms": 2922,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Planos: abrir plano pendente e descartar",
+      "status": "fail",
+      "error": "Sem plano pendente para descartar",
+      "url": "http://127.0.0.1:7890/ia/plano/1",
+      "screen": "flow-fail-45.png",
+      "body": "Pedir ao TARS\nPlano da IA\n16/11 14:00 · modelo ~openai/gpt-sol-latest · custo US$ 0.0000 · descartado\nPedido\n\nOrganize os próximos passos do portal\n\nO que a IA achou\n\nPlano fictício: confira as ações propostas antes de aprovar.\n\n2 ações propostas\n\nO texto de cada ação foi escrito pelo TARS a partir do que será de fato feito. Desmarque o que você não quer.\n\nDefinir o critério de pronto da validação\nExplicitar o resultado esperado antes de começar.\nnão aprovada\nConferir todos os valores\nDefinir o critério de pronto da validação\nExplicitar o resultado esperado antes de começar.\nnão aprovada\nConferir todos os valores",
+      "ms": 1307,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Asserção ou preparação corrigida em teste posterior; não é defeito confirmado."
+      }
+    },
+    {
+      "name": "Mobile: abrir gaveta, navegar e usar Novo",
+      "status": "pass",
+      "ms": 1536,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Fechamento: entrar pelo Hoje, decidir motivo, mudar e voltar",
+      "status": "pass",
+      "ms": 1256,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    },
+    {
+      "name": "Fechamento: resolver todas as linhas e destacar folha",
+      "status": "fail",
+      "error": "Dia fechado ainda editável",
+      "url": "http://127.0.0.1:7890/",
+      "screen": "flow-fail-48.png",
+      "body": "Hoje\nDia fechado às 01:44\nFolha de amanhã: 17 (terça-feira), Novembro de 2026\nNovembro de 2026\nAmanhã\n17\nterça-feira\nAbra o dia de manhã para escolher as linhas.\nLinha livre\nLinha livre\nLinha livre\nLinha livre\nLinha livre\nLinha livre\nAs 6 linhas que ficaram voltaram para a fila com o motivo.\nDia fechado: segunda-feira, 16\n\nVocê fechou o dia às 01:44: 2 de 8 feitos. As outras 6 voltaram para a fila, cada uma com o motivo:\n\nTestar a recuperação do backup de arquivos\nDependia de outra pessoa\nConferir o termo de recebimento das impressoras\nDependia de outra pessoa\nRevisar acessos da equipe de atendimento\nDependia de outra pessoa\nResponder à consulta sobre certificado digital\nDependia de outra pessoa\nConsolidar o inventário do segundo andar\nDependia de outra pessoa\nTestar a recuperação do backup de arquivos\nDependia de outra pessoa\n\nA chefe vê só os motivos; o que você anotou fica com você.\n\nAté amanhã.",
+      "ms": 3665,
+      "triage": {
+        "classification": "descartado_automacao",
+        "issues": [],
+        "note": "Asserção ou preparação corrigida em teste posterior; não é defeito confirmado."
+      }
+    },
+    {
+      "name": "Autenticação: sair, acesso protegido, senha errada e correta",
+      "status": "pass",
+      "ms": 2872,
+      "triage": {
+        "classification": "aprovado",
+        "issues": [],
+        "note": ""
+      }
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/novo",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/item/288",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila?q=QA+item+sint%C3%A9tico",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/nota",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/item/289",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem?q=QA+nota+sint%C3%A9tica",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/busca?formato=paleta&q=QA%20item",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/286?painel=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/assistente",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/assistente/nova",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/assistente",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/escolha/193/feito",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/escolha/193/desmarcar",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/trabalho",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/trabalho/193/feito",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/trabalho/188/desmarcar",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila?q=zzzz-nao-existe-qa&tipo=&projeto=&dono=todos",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila?q=&tipo=chamado&projeto=sem&dono=meus",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila?aba=fila&de=25&dono=todos",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/dia/adicionar",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/258?painel=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/258?painel=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/258/prazo",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/258?painel=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/228?painel=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/228/prazo",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/228?painel=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/228/prazo",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/228?painel=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/288",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/288/pronto",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/288",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/288",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/item/288/delegar/sugestoes",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/delegados",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/delegados",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/delegados",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem/205/revisao?volta=%2Ftriagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem/203/revisao?volta=%2Ftriagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem/247/revisao?volta=%2Ftriagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem/205/revisao?volta=%2Ftriagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem?q=QA+nota",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/289/estado",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem?q=QA+nota",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila?q=QA+nota",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/triagem",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/itens/projeto",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/triagem?aba=novos&dono=todos",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/projetos",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10/editar?overlay=1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/projetos/10",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/projetos/10/tarefas",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/projetos/0/tarefas",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/tarefas/291/subir",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/tarefas/291/descer",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/290/estado",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/item/290/estado",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos?vista=mapa",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/projetos/10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/formulario/pasta?projeto=0&pasta=&overlay=1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/pasta",
+      "status": 400
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=0&pasta=QA%20pasta",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=0&pasta=QA+pasta",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/formulario/documento?projeto=0&pasta=QA+pasta&overlay=1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=0&pasta=QA+pasta",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=0&pasta=QA+pasta",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11?overlay=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=0&pasta=&q=jabuticaba&tag=&cor=",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=0&pasta=QA+pasta",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=0&pasta=QA+pasta&q=&tag=QA&cor=",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/11/conteudo",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/11",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/11/pasta",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/11/versao",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11/versao/3/original",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11?versao=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/11/arquivar",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?arquivados=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11?overlay=1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/11/arquivar",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/11",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?arquivados=1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca/formulario/origem?projeto=10&overlay=1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/origem",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/biblioteca/atualizar-rag",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/biblioteca?projeto=10",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/memoria",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/memoria/pausa",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/memoria",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/memoria/pausa",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/memoria",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts/previa",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts?editar=5",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/ia/prompts/5/apagar",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/ia/prompts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/plano",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/plano/4",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/plano/3",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/plano/2",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/ia/plano/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fila",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fechamento?formato=folha",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/194",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/194/reabrir",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/fechamento?formato=folha",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/194",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/188",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/189",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/190",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/191",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/fechamento/192",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/dia/fechar",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/sair",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/entrar",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/config",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/entrar",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/entrar",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "url": "/entrar",
+      "status": 303
+    },
+    {
+      "method": "GET",
+      "url": "/",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.css",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-next.ttf",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tema.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/htmx.min.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/tars.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/icones.svg",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "url": "/static/atkinson-mono.ttf",
+      "status": 200
+    }
+  ],
+  "errors": [],
+  "console": [
+    {
+      "url": "http://127.0.0.1:7890/fila",
+      "text": "htmx:oobErrorNoTarget"
+    },
+    {
+      "url": "http://127.0.0.1:7890/biblioteca",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    },
+    {
+      "url": "http://127.0.0.1:7890/entrar",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "blocked": [],
+  "downloads": [
+    {
+      "test": "Biblioteca: upload nova versão .txt e baixar original",
+      "name": "qa.txt"
+    }
+  ],
+  "finished": "2026-11-16T04:45:00.372Z",
+  "created": {
+    "newItem": "288",
+    "newNote": "289",
+    "project": "10",
+    "task": "/item/290",
+    "doc": "11"
+  },
+  "audit_note": "Dados sintéticos. Falhas de automação foram mantidas e classificadas; status bruto não é contagem de defeitos."
+}
