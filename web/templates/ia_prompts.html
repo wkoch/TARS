@@ -38,12 +38,12 @@
    <div class="grade-campos">
     <label class="campo">Recorrência<select name="quando" id="p-quando">
      <option value="semana" {{if eq .Agenda.Quando "semana"}}selected{{end}}>Toda semana nos dias marcados</option><option value="dia" {{if eq .Agenda.Quando "dia"}}selected{{end}}>Todo dia</option><option value="uteis" {{if eq .Agenda.Quando "uteis"}}selected{{end}}>Dias úteis</option><option value="mes" {{if eq .Agenda.Quando "mes"}}selected{{end}}>Todo mês em um dia</option><option value="uma" {{if eq .Agenda.Quando "uma"}}selected{{end}}>Uma vez, em uma data</option><option value="avancado" {{if eq .Agenda.Quando "avancado"}}selected{{end}}>Avançado (cron)</option></select></label>
-    <label class="campo">Hora<input type="time" name="hora" value="{{.Agenda.Hora}}"></label>
-    <label class="campo">Data (para “uma vez”)<input type="date" name="data" value="{{.Agenda.Data}}"></label>
-    <label class="campo">Dia do mês<input name="dia_mes" size="3" inputmode="numeric" placeholder="1 a 31"></label>
-    <label class="campo">Cron avançado<input name="cron" value="{{.Agenda.Cron}}" placeholder="0 8 * * 1" size="14"></label>
+    <label class="campo" data-agenda="semana dia uteis mes uma">Hora<input type="time" name="hora" value="{{.Agenda.Hora}}"></label>
+    <label class="campo" data-agenda="uma">Data (para “uma vez”)<input type="date" name="data" value="{{.Agenda.Data}}"></label>
+    <label class="campo" data-agenda="mes">Dia do mês<input name="dia_mes" value="{{.Agenda.DiaMes}}" size="3" inputmode="numeric" placeholder="1 a 31"></label>
+    <label class="campo" data-agenda="avancado">Cron avançado<input name="cron" value="{{.Agenda.Cron}}" placeholder="0 8 * * 1" size="14"></label>
    </div>
-   <div class="form-linha dias-semana">{{range $i, $d := .DiasSemana}}<label class="marca-linha"><input type="checkbox" name="dia_semana" value="{{$i}}" {{if eq $i 1}}checked{{end}}> {{$d}}</label>{{end}}</div>
+   <div class="form-linha dias-semana" data-agenda="semana">{{range $i, $d := .DiasSemana}}<label class="marca-linha"><input type="checkbox" name="dia_semana" value="{{$i}}" {{if index $.Agenda.Dias $i}}checked{{end}}> {{$d}}</label>{{end}}</div>
   </fieldset>
   <label class="campo">Modelo (vazio = o modelo forte{{if .ModeloForte}}: {{.ModeloForte}}{{end}})<select name="modelo"><option value="">Padrão</option>{{range .Modelos}}<option value="{{.}}" {{if and $.Editar (eq $.Editar.Modelo .)}}selected{{end}}>{{.}}</option>{{end}}</select></label>
   <label class="alternancia"><input role="switch" type="checkbox" name="ativo" value="true" {{if or (not .Editar) .Editar.Ativo}}checked{{end}}><span>Prompt ativo</span></label>

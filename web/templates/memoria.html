@@ -91,6 +91,10 @@
  <h2 id="h-propostos">Para você decidir{{if .Propostos}} <span class="n">{{len .Propostos}}</span>{{end}}</h2>
  {{range .Propostos}}{{template "habito-linha" .}}{{else}}<p class="mudo vazio-habitos">Nenhuma proposta agora.{{if .Observando}} O TARS acompanha {{.Observando}} {{if eq .Observando 1}}padrão{{else}}padrões{{end}} e só propõe quando um deles se repete com folga (pelo menos 9 vezes seguidas, ou 12 em 13).{{else}} Ele começa a propor depois de ver você decidir os mesmos casos várias vezes.{{end}}</p>{{end}}
 </section>
+{{if .Adiados}}<section class="habitos" aria-labelledby="h-adiados">
+ <h2 id="h-adiados">Adiados por você <span class="n">{{len .Adiados}}</span></h2>
+ {{range .Adiados}}{{template "habito-linha" .}}{{end}}
+</section>{{end}}
 <section class="habitos" aria-labelledby="h-ativos">
  <h2 id="h-ativos">Em uso{{if .Ativos}} <span class="n">{{len .Ativos}}</span>{{end}}</h2>
  {{range .Ativos}}{{template "habito-linha" .}}{{else}}<p class="mudo vazio-habitos">Nenhum hábito em uso.</p>{{end}}
@@ -114,6 +118,7 @@
  <div class="habito-txt">
   <p class="habito-frase">{{.Texto}}</p>
   <p class="mudo"><span class="ref">{{.Evidencia}}</span> · {{.Acao}}</p>
+  {{if .Adiado}}<p class="mudo">Adiado até {{data .AdiadoAte}}. Volto a pedir sua decisão depois disso; se quiser, decida já.</p>{{end}}
   {{if eq .Estado "pausado"}}<p class="mudo">{{if .Contrarias}}Pausado depois de você fazer diferente {{.Contrarias}} vezes.{{else}}Pausado por você.{{end}} Continuo observando.</p>{{end}}
   {{if eq .Estado "recusado"}}<p class="mudo">Recusado{{with .DecididoEm}} em {{data .}}{{end}}. Só volto a propor depois de 90 dias e com o dobro da evidência.</p>{{end}}
  </div>

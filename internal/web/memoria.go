@@ -41,10 +41,16 @@ func (s *Servidor) memoriaTela(w http.ResponseWriter, r *http.Request) {
 	}
 	grupos := map[string][]memoria.Habito{}
 	for _, h := range hs {
-		grupos[h.Estado] = append(grupos[h.Estado], h)
+		estado := h.Estado
+		// "Agora não" tira a proposta da decisão até a data marcada; ela
+		// aparece à parte, com a data, para o clique não parecer perdido.
+		if h.Adiado() {
+			estado = "adiado"
+		}
+		grupos[estado] = append(grupos[estado], h)
 	}
 	s.render(w, "memoria.html", base{Titulo: "Memória"}, map[string]any{
-		"Propostos": grupos["proposto"], "Ativos": grupos["ativo"], "Pausados": grupos["pausado"], "Recusados": grupos["recusado"],
+		"Propostos": grupos["proposto"], "Adiados": grupos["adiado"], "Ativos": grupos["ativo"], "Pausados": grupos["pausado"], "Recusados": grupos["recusado"],
 		"Observando": memoria.Observando(s.db), "Pausada": memoria.Pausada(s.db), "Aba": "habitos",
 		"Contagem": memoria.ContarLembrancas(s.db), "EmUso": emUso(s),
 	})

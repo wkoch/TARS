@@ -99,8 +99,8 @@
  <h2>Lembretes do dia</h2>
  <form hx-post="/config/foco" hx-target="find .status" hx-swap="outerHTML">
   <div class="grade-campos">
-   <label class="campo">Lembrar de abrir o dia às<input name="abrir" value="{{.Cfg.foco_lembrete_abrir}}" size="5" placeholder="09:30"></label>
-   <label class="campo">Lembrar de fechar o dia às<input name="fechar" value="{{.Cfg.foco_lembrete_fechar}}" size="5" placeholder="17:00"></label>
+   <label class="campo">Lembrar de abrir o dia às<input type="time" name="abrir" value="{{.Cfg.foco_lembrete_abrir}}"></label>
+   <label class="campo">Lembrar de fechar o dia às<input type="time" name="fechar" value="{{.Cfg.foco_lembrete_fechar}}"></label>
   </div>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
  </form>

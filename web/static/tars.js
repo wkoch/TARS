@@ -34,13 +34,32 @@ document.addEventListener("htmx:responseError", function (ev) {
 document.addEventListener("htmx:afterRequest", function (ev) {
   if (ev.detail.xhr && ev.detail.xhr.status === 401) window.location = "/entrar";
 });
+// Abrir o dia: a folha segue a ordem em que os itens foram marcados, na
+// prévia e no envio (o navegador mandaria na ordem da lista).
+var ordemAbrir = [];
+function marcadosAbrir(f) {
+  ordemAbrir = ordemAbrir.filter(function (c) { return c.isConnected && c.checked && f.contains(c); });
+  f.querySelectorAll('input[type=checkbox][name=id]:checked').forEach(function (c) { if (ordemAbrir.indexOf(c) < 0) ordemAbrir.push(c); });
+  return ordemAbrir.slice();
+}
 document.addEventListener("change", function (ev) {
-  if (ev.target.matches && ev.target.matches("#f-abrir input[type=checkbox]")) espelhar();
+  if (!ev.target.matches || !ev.target.matches("#f-abrir input[type=checkbox]")) return;
+  var i = ordemAbrir.indexOf(ev.target);
+  if (i >= 0) ordemAbrir.splice(i, 1);
+  if (ev.target.checked) ordemAbrir.push(ev.target);
+  espelhar();
+});
+// getAttribute: os campos name="id" escondem a propriedade form.id.
+document.addEventListener("formdata", function (ev) {
+  if (!ev.target || !ev.target.getAttribute || ev.target.getAttribute("id") !== "f-abrir") return;
+  var ids = marcadosAbrir(ev.target).map(function (c) { return c.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  ev.formData.delete("id");
+  ids.forEach(function (v) { ev.formData.append("id", v); });
 });
 function espelhar() {
   var f = document.getElementById("f-abrir"), folha = document.getElementById("folha");
   if (!f || !folha) return;
-  var chk = Array.prototype.slice.call(f.querySelectorAll('input[type=checkbox][name=id]:checked')), vagas = folha.querySelectorAll(".slot.vazia,.slot.chegou");
+  var chk = marcadosAbrir(f), vagas = folha.querySelectorAll(".slot.vazia,.slot.chegou");
   var conta = folha.querySelector("[data-conta]");
   if (conta) conta.textContent = chk.length;
   var pinta = function () {
@@ -429,6 +448,12 @@ function devolverFocoBiblioteca() {
   if (!alvo) { alvo = document.querySelector('main h1'); if (alvo) alvo.tabIndex = -1; }
   if (alvo) alvo.focus({preventScroll:true});
 }
+// Mesma regra do painel do item: só a última abertura pode preencher o painel.
+var bibliotecaVez = 0, bibliotecaPedido = null;
+function cancelarBiblioteca() {
+  bibliotecaVez++;
+  if (bibliotecaPedido) { bibliotecaPedido.abort(); bibliotecaPedido = null; }
+}
 function fecharBibliotecaOverlay() {
   var dialog = document.getElementById('biblioteca-overlay');
   if (dialog && dialog.open) dialog.close();
@@ -441,20 +466,26 @@ async function abrirBibliotecaOverlay(url, abridor) {
     bibliotecaAbridor = abridor;
     bibliotecaAbridorHref = abridor.href || '';
   }
+  cancelarBiblioteca();
+  var vez = bibliotecaVez, pedido = window.AbortController ? new AbortController() : null;
+  bibliotecaPedido = pedido;
   if (!dialog.open) dialog.showModal();
   corpo.textContent = 'Abrindo…'; corpo.setAttribute('aria-busy', 'true');
   try {
     var alvo = new URL(url, location.origin); alvo.searchParams.set('overlay', '1');
-    var res = await fetch(alvo);
+    var res = await fetch(alvo, pedido ? { signal: pedido.signal } : undefined);
+    if (vez !== bibliotecaVez) return;
     if (res.redirected && new URL(res.url).pathname === '/entrar') { location.assign('/entrar'); return; }
     if (!res.ok) throw new Error('Não foi possível abrir. Feche e tente novamente.');
-    corpo.innerHTML = await res.text();
+    var html = await res.text();
+    if (vez !== bibliotecaVez) return;
+    corpo.innerHTML = html;
     if (window.htmx) htmx.process(corpo);
     var foco = corpo.querySelector('[autofocus],h1');
     if (foco) { if (foco.tagName === 'H1') foco.tabIndex = -1; foco.focus({preventScroll:true}); }
     dialog.scrollTop = 0;
-  } catch (erro) { corpo.textContent = erro.message; }
-  finally { corpo.removeAttribute('aria-busy'); }
+  } catch (erro) { if (vez === bibliotecaVez) corpo.textContent = erro.message; }
+  finally { if (vez === bibliotecaVez) { corpo.removeAttribute('aria-busy'); bibliotecaPedido = null; } }
 }
 document.addEventListener('click', function(ev) {
   if (ev.target.closest('[data-overlay-fechar]')) { fecharBibliotecaOverlay(); return; }
@@ -465,7 +496,7 @@ document.addEventListener('click', function(ev) {
 });
 document.addEventListener('DOMContentLoaded', function() {
   var dialog = document.getElementById('biblioteca-overlay'); if (!dialog) return;
-  dialog.addEventListener('close', devolverFocoBiblioteca);
+  dialog.addEventListener('close', function() { cancelarBiblioteca(); devolverFocoBiblioteca(); });
   dialog.addEventListener('click', function(ev) { if (ev.target === dialog) { var r=dialog.getBoundingClientRect(); if (ev.clientX<r.left || ev.clientX>r.right) dialog.close(); } });
 });
 document.addEventListener('submit', async function(ev) {
@@ -603,23 +634,35 @@ document.addEventListener("toggle", function (ev) {
   p.style.setProperty("--pop-dy", acimaDoBotao ? "4px" : "-4px");
 }, true);
 // Painel do item: abre por cima de qualquer tela; sem JS o link abre a página inteira.
-var painelMudou = false, painelURL = "";
+// Cada abertura ganha um número; fechar ou abrir outra invalida a anterior,
+// e a resposta só entra se ainda for a da última abertura.
+var painelMudou = false, painelURL = "", painelVez = 0, painelPedido = null;
+function cancelarPainel() {
+  painelVez++;
+  if (painelPedido) { painelPedido.abort(); painelPedido = null; }
+}
 async function abrirPainel(url) {
   painelURL = url;
   var d = document.getElementById("painel"), corpo = document.getElementById("painel-corpo");
   if (!d) { location.assign(url); return; }
+  cancelarPainel();
+  var vez = painelVez, pedido = window.AbortController ? new AbortController() : null;
+  painelPedido = pedido;
   var alvo = new URL(url, location.origin); alvo.searchParams.set("painel", "1");
   corpo.setAttribute("aria-busy", "true");
   if (!d.open) d.showModal();
   try {
-    var res = await fetch(alvo);
+    var res = await fetch(alvo, pedido ? { signal: pedido.signal } : undefined);
+    if (vez !== painelVez) return;
     if (res.redirected && new URL(res.url).pathname === "/entrar") { location.assign("/entrar"); return; }
     if (!res.ok) throw new Error("Não foi possível abrir o item.");
-    corpo.innerHTML = await res.text();
+    var html = await res.text();
+    if (vez !== painelVez) return;
+    corpo.innerHTML = html;
     if (window.htmx) htmx.process(corpo);
     var h = corpo.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-  } catch (e) { corpo.textContent = e.message; }
-  finally { corpo.removeAttribute("aria-busy"); }
+  } catch (e) { if (vez === painelVez) corpo.textContent = e.message; }
+  finally { if (vez === painelVez) { corpo.removeAttribute("aria-busy"); painelPedido = null; } }
 }
 document.addEventListener("click", function (ev) {
   var a = ev.target.closest("a[data-painel]");
@@ -634,6 +677,9 @@ document.addEventListener("htmx:afterRequest", function (ev) {
     painelMudou = true;
     var pop = ev.detail.elt.closest("[popover]"); if (pop && pop.hidePopover) pop.hidePopover();
     if (ev.detail.elt.closest("[data-recarrega]") && painelURL) abrirPainel(painelURL);
+  } else if (ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest(".item-pagina [data-recarrega]")) {
+    var pop2 = ev.detail.elt.closest("[popover]"); if (pop2 && pop2.hidePopover) pop2.hidePopover();
+    recarregarItemPagina();
   }
   var fonte = ev.detail.elt && ev.detail.elt.closest && ev.detail.elt.closest("[data-aviso]");
   if (fonte) {
@@ -641,9 +687,24 @@ document.addEventListener("htmx:afterRequest", function (ev) {
     avisar(fonte.dataset.aviso, m ? { url: url, item: m[1] } : null);
   }
 });
+// Página inteira do item: depois de salvar, troca o corpo pelo estado gravado
+// (chips, score), sem recarregar e sem perder o aviso.
+async function recarregarItemPagina() {
+  var atual = document.querySelector(".item-pagina");
+  if (!atual) return;
+  try {
+    var res = await fetch(location.href);
+    if (res.redirected && new URL(res.url).pathname === "/entrar") { location.assign("/entrar"); return; }
+    if (!res.ok) { location.reload(); return; }
+    var doc = new DOMParser().parseFromString(await res.text(), "text/html"), novo = doc.querySelector(".item-pagina");
+    if (!novo) { location.reload(); return; }
+    atual.replaceWith(novo);
+    if (window.htmx) htmx.process(novo);
+  } catch (e) { location.reload(); }
+}
 document.addEventListener("DOMContentLoaded", function () {
   var d = document.getElementById("painel");
-  if (d) d.addEventListener("close", function () { if (painelMudou) location.reload(); });
+  if (d) d.addEventListener("close", function () { cancelarPainel(); if (painelMudou) location.reload(); });
 });
 // Paleta: filtra as ações fixas, navega por setas, Tab prepara o pedido à IA.
 function opcoesPaleta() { return Array.prototype.slice.call(document.querySelectorAll("#paleta-r .op")).filter(function (o) { return !o.hidden; }); }
@@ -1194,3 +1255,18 @@ function sincronizarContadores() {
 document.addEventListener("htmx:afterSettle", function (ev) {
   if (ev.detail.elt && (ev.detail.elt.id === "folha" || (ev.detail.elt.querySelector && ev.detail.elt.querySelector("#folha")))) sincronizarContadores();
 });
+
+// Editor de prompt: só os campos que a recorrência escolhida usa ficam à vista.
+// Os outros saem do envio (disabled), para não sugerirem outra agenda.
+function mostrarCamposAgenda() {
+  var sel = document.getElementById("p-quando");
+  if (!sel) return;
+  var form = sel.form || document;
+  form.querySelectorAll("[data-agenda]").forEach(function (el) {
+    var usa = el.getAttribute("data-agenda").split(" ").indexOf(sel.value) >= 0;
+    el.hidden = !usa;
+    el.querySelectorAll("input,select").forEach(function (c) { c.disabled = !usa; });
+  });
+}
+document.addEventListener("change", function (ev) { if (ev.target.id === "p-quando") mostrarCamposAgenda(); });
+document.addEventListener("DOMContentLoaded", mostrarCamposAgenda);

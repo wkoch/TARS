@@ -727,6 +727,7 @@ input[type="file"]::file-selector-button{font:inherit;color:var(--tinta);backgro
 .tri-ferramentas>summary{display:none;cursor:pointer;font-weight:500}
 .tri-ferramentas{margin-bottom:.75rem}
 .tri-ferramentas[hidden]{display:none}
+[data-agenda][hidden]{display:none}
 @media(max-width:44rem){
  .tri-ferramentas>summary{display:list-item;min-height:2.75rem;padding:.65rem 0}
  .tri-ferramentas .filtros{margin-top:.5rem}

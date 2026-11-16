@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -71,5 +72,33 @@ func TestHabitoNaEntradaENaMemoria(t *testing.T) {
 	rev = chama(t, s, "GET", fmt.Sprintf("/triagem/%d/revisao", novo), nil, true).Body.String()
 	if strings.Contains(rev, `class="chip habito"`) {
 		t.Fatal("com a memória pausada a dica continuou")
+	}
+}
+
+// Auditoria 16/11/2026, problema 09: "Agora não" tira a proposta de "Para
+// você decidir" e mostra até quando ela ficou adiada.
+func TestHabitoAdiadoApareceComData(t *testing.T) {
+	s := servidorFluxo(t)
+	rep := itens.Novo(s.db)
+	for i := 0; i < 12; i++ {
+		id := emailTeste(t, s, i, "Boletim <boletim@exemplo.invalid>")
+		if err := rep.MudarEstado(id, "descartado", "usuario", "{}", "", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := memoria.Ciclo(s.db, time.Now().Add(10*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	var hid int64
+	s.db.QueryRow(`SELECT id FROM habito WHERE campo = 'remetente'`).Scan(&hid)
+	chama(t, s, "POST", fmt.Sprintf("/memoria/habito/%d/depois", hid), url.Values{"volta": {"lista"}}, true)
+	b := chama(t, s, "GET", "/memoria", nil, false).Body.String()
+	if !strings.Contains(b, "Adiados por você") || !strings.Contains(b, "Adiado até") {
+		t.Fatalf("o hábito adiado devia aparecer à parte, com a data: %s", b)
+	}
+	ini, fim := strings.Index(b, `id="h-propostos"`), strings.Index(b, `id="h-adiados"`)
+	alvo := fmt.Sprintf(`id="habito-%d"`, hid)
+	if ini < 0 || fim < ini || strings.Contains(b[ini:fim], alvo) || !strings.Contains(b[fim:], alvo) {
+		t.Errorf("o hábito adiado devia sair de Para você decidir e ir para Adiados")
 	}
 }

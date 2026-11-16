@@ -177,6 +177,9 @@ func ChaveBotao(r string) string {
 	return map[string]string{"lixeira": "lixeira", "spam": "spam", "arquivo": "arquivar", "descartado": "descartado"}[r]
 }
 
+// Adiado diz se a proposta está suspensa por "Agora não" e a data ainda não chegou.
+func (h Habito) Adiado() bool { return h.Estado == "proposto" && !vigente(h, time.Now()) }
+
 func vigente(h Habito, agora time.Time) bool {
 	if h.AdiadoAte == "" {
 		return true

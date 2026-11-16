@@ -2,6 +2,8 @@
 
 **Resultado: 10 problemas confirmados, sendo 3 P1 e 7 P2.** As trocas comuns de tela e guia funcionaram com um clique nos percursos válidos testados. Foram encontrados defeitos em prazos, concorrência dos painéis, ordem das escolhas e validação de configurações, além de falhas de feedback.
 
+> **Atualização de 16/11/2026:** os dez problemas foram corrigidos depois desta auditoria. O script `scripts/reproduzir.cjs` passa nas 9 verificações; 02 e 05 foram conferidos no navegador à parte, e 03, 06, 07, 08, 09 e 10 ganharam testes Go (`internal/web/auditoria_ui_test.go`, `TestHabitoAdiadoApareceComData`).
+
 **Não houve correção do aplicativo nesta auditoria.** Este documento registra o comportamento observado, as reproduções e os pontos de código envolvidos. Nenhum dado real do dono foi usado.
 
 ## Ambiente e método

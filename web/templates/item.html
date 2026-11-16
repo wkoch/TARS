@@ -8,14 +8,15 @@
  <div>
   {{if .Painel}}<h2 id="item-titulo">{{.Item.Titulo}}</h2>{{else}}<h1 id="item-titulo">{{.Item.Titulo}}</h1>{{end}}
   <div class="sob-item"><span class="selo">{{rotulo .Item.Estado}}</span>{{if .SaiuEm}}<span class="selo aviso">saiu da lista em {{.SaiuEm}}</span>{{end}}{{if .NaFolha}}<span class="selo">na folha de hoje</span>{{end}}</div>
+  {{with .ForaDoDia}}<p class="status erro" role="status">{{.}}</p>{{end}}
  </div>
  {{if .Aberto}}<div class="chips">
   <button class="chip{{if .PrazoTexto}} cheio{{if or (eq .PrazoClasse "hoje") (eq .PrazoClasse "vencido")}} vence{{else if eq .PrazoClasse "perto"}} perto{{end}}{{end}}" type="button" popovertarget="pop-prazo-{{.Item.ID}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#relogio"/></svg>{{if .PrazoTexto}}Prazo: {{.PrazoTexto}}{{else}}Sem prazo{{end}}</button>
   <div popover id="pop-prazo-{{.Item.ID}}"><form class="pop-form" action="/item/{{.Item.ID}}/prazo" method="post" hx-post="/item/{{.Item.ID}}/prazo" hx-swap="none" data-recarrega data-aviso="Prazo atualizado">
    <input type="hidden" name="csrf" value="{{.CSRF}}"><span class="tit">Prazo</span>
-   <div class="atalhos-data">{{range .AtalhosPrazo}}<button class="btn peq" type="submit" name="prazo" value="{{.Data}}">{{.Rotulo}}</button>{{end}}</div>
+   <div class="atalhos-data">{{range .AtalhosPrazo}}<button class="btn peq" type="submit" name="atalho" value="{{.Data}}">{{.Rotulo}}</button>{{end}}</div>
    <input type="date" name="prazo" value="{{.PrazoValor}}" aria-label="Data do prazo">
-   <div class="camada-acoes">{{if .PrazoValor}}<button class="btn peq leve perigo" type="submit" name="prazo" value="">Tirar o prazo</button>{{end}}<button class="btn peq tinta" type="submit">Salvar prazo</button></div>
+   <div class="camada-acoes">{{if .PrazoValor}}<button class="btn peq leve perigo" type="submit" name="atalho" value="">Tirar o prazo</button>{{end}}<button class="btn peq tinta" type="submit">Salvar prazo</button></div>
   </form></div>
   <span class="mp-linha">{{template "menu-proj" .MenuProj}}{{if .PorHabito}}<span class="chip habito" title="Ligado por um hábito aprovado em IA → Memória">por hábito</span>{{end}}</span>
   {{if .Item.Solicitante}}<span class="chip cheio">{{.Item.Solicitante}}</span>{{end}}

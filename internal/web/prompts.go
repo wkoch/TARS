@@ -361,23 +361,72 @@ func (s *Servidor) promptApagar(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/ia/prompts", http.StatusSeeOther)
 }
 
-// A representação avançada preserva inclusive cron não montado pelos atalhos.
-func agendaAtual(p *linhaPrompt) map[string]string {
-	a := map[string]string{"Quando": "semana", "Hora": "08:00"}
+// agendaForm é o que o editor mostra da recorrência salva.
+type agendaForm struct {
+	Quando, Hora, Data, DiaMes, Cron string
+	Dias                             map[int]bool
+}
+
+// agendaAtual devolve a recorrência do prompt nos controles simples quando
+// eles a remontam igual (mesmo texto de cron); senão, no modo avançado. O
+// cron vai sempre no campo avançado, para o dono conferir.
+func agendaAtual(p *linhaPrompt) agendaForm {
+	a := agendaForm{Quando: "semana", Hora: "08:00", Dias: map[int]bool{1: true}}
 	if p == nil {
 		return a
 	}
+	a.Dias = map[int]bool{}
+	a.Cron = p.Recorrencia
 	if strings.HasPrefix(p.Recorrencia, "@uma ") {
-		a["Quando"] = "uma"
+		a.Quando = "uma"
 		v := strings.TrimPrefix(p.Recorrencia, "@uma ")
 		if len(v) >= 16 {
-			a["Data"] = v[:10]
-			a["Hora"] = v[11:16]
+			a.Data = v[:10]
+			a.Hora = v[11:16]
 		}
-	} else {
-		a["Quando"] = "avancado"
-		a["Cron"] = p.Recorrencia
+		return a
 	}
+	a.Quando = "avancado"
+	f := strings.Fields(p.Recorrencia)
+	if len(f) != 5 || f[3] != "*" {
+		return a
+	}
+	m, errM := strconv.Atoi(f[0])
+	h, errH := strconv.Atoi(f[1])
+	if errM != nil || errH != nil || itoa(m) != f[0] || itoa(h) != f[1] || m < 0 || m > 59 || h < 0 || h > 23 {
+		return a
+	}
+	hora := twoDigits(h) + ":" + twoDigits(m)
+	dom, dow := f[2], f[4]
+	switch {
+	case dom == "*" && dow == "*":
+		a.Quando = "dia"
+	case dom == "*" && dow == "1-5":
+		a.Quando = "uteis"
+	case dom == "*":
+		// Lista de dias em ordem crescente, sem repetição: é o que as caixas
+		// marcadas enviam de volta.
+		ant := -1
+		dias := map[int]bool{}
+		for _, d := range strings.Split(dow, ",") {
+			n, err := strconv.Atoi(d)
+			if err != nil || itoa(n) != d || n <= ant || n > 6 {
+				return a
+			}
+			dias[n] = true
+			ant = n
+		}
+		a.Quando, a.Dias = "semana", dias
+	case dow == "*":
+		n, err := strconv.Atoi(dom)
+		if err != nil || itoa(n) != dom || n < 1 || n > 31 {
+			return a
+		}
+		a.Quando, a.DiaMes = "mes", dom
+	default:
+		return a
+	}
+	a.Hora = hora
 	return a
 }
 func contextoProjeto(p *linhaPrompt) string {

@@ -325,7 +325,12 @@ func (s *Servidor) itemPrazo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rep := itens.Novo(s.db)
-	prazo := strings.TrimSpace(r.FormValue("prazo"))
+	// Os atalhos (Hoje, Amanhã…, Tirar o prazo) vêm em "atalho" e valem
+	// sobre o campo de data, que segue no mesmo formulário com o valor antigo.
+	prazo := strings.TrimSpace(r.PostFormValue("prazo"))
+	if v, ok := r.PostForm["atalho"]; ok && len(v) > 0 {
+		prazo = strings.TrimSpace(v[0])
+	}
 	if prazo != "" {
 		if _, err := time.Parse("2006-01-02", prazo); err != nil {
 			s.paginaErro(w, http.StatusBadRequest, "Prazo inválido", "Use a data no formato AAAA-MM-DD, ou deixe vazio para tirar o prazo.")
@@ -442,6 +447,16 @@ func (s *Servidor) itemDetalhe(w http.ResponseWriter, r *http.Request) {
 		"Aberto": itens.Aberto(it.Estado), "Hoje": dados.Hoje(), "MenuProj": s.menuDoItem(id), "Sug": s.sugestaoDoItem(id), "IALigada": s.ia.Ativa(),
 		"PorHabito":    it.ProjetoID != nil && memoria.LigadoPorHabito(s.db, id),
 		"AtalhosPrazo": atalhosPrazo(dados.Hoje(), feriados),
+	}
+	switch r.URL.Query().Get("fora_do_dia") {
+	case "fechado":
+		d["ForaDoDia"] = "Item criado, mas não entrou no dia: o dia de hoje já foi fechado. Ele ficou na fila."
+	case "sem_dia":
+		d["ForaDoDia"] = "Item criado, mas não entrou no dia: o dia de hoje ainda não foi aberto. Abra o dia no Hoje e marque este item; até lá ele fica na fila."
+	case "cheio":
+		d["ForaDoDia"] = "Item criado, mas não entrou no dia: a folha já tem 6 linhas em aberto. Conclua ou troque uma para pô-lo no dia."
+	case "erro":
+		d["ForaDoDia"] = "Item criado, mas não foi possível pô-lo no dia. Tente de novo pela folha do Hoje."
 	}
 	if r.URL.Query().Get("painel") == "1" {
 		// Painel lateral: o mesmo conteúdo, sem a moldura.
@@ -700,15 +715,33 @@ func (s *Servidor) itemNovo(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	foraDoDia := ""
 	if r.FormValue("por_no_dia") == "1" {
 		// "Já pôr no dia" no diálogo Novo: a regra da folha decide se cabe.
-		if err := foco.Novo(s.db).Adicionar(hojeLocal(), id); err == nil {
+		// Se não couber, o item fica criado e a página dele diz por quê.
+		fr := foco.Novo(s.db)
+		err := fr.Adicionar(hojeLocal(), id)
+		if err == nil {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
+		switch {
+		case fr.DiaFechado(hojeLocal()):
+			foraDoDia = "fechado"
+		case !fr.DiaAberto(hojeLocal()):
+			foraDoDia = "sem_dia"
+		case strings.Contains(err.Error(), "6 linhas"):
+			foraDoDia = "cheio"
+		default:
+			foraDoDia = "erro"
+		}
 	}
 	if !HX(r) {
-		http.Redirect(w, r, "/item/"+itoa(int(id)), http.StatusSeeOther)
+		destino := "/item/" + itoa(int(id))
+		if foraDoDia != "" {
+			destino += "?fora_do_dia=" + foraDoDia
+		}
+		http.Redirect(w, r, destino, http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("HX-Redirect", "/triagem")

@@ -3,6 +3,7 @@ package web
 import (
 	"database/sql"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -265,7 +266,7 @@ func (s *Servidor) configPesos(w http.ResponseWriter, r *http.Request) {
 	for _, c := range chaves {
 		v := strings.ReplaceAll(strings.TrimSpace(r.FormValue(c)), ",", ".")
 		if v != "" {
-			if _, err := strconv.ParseFloat(v, 64); err != nil {
+			if f, err := strconv.ParseFloat(v, 64); err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 				s.status(w, "erro", "Use só números nos pesos, como 0,8 ou 1.")
 				return
 			}
@@ -352,14 +353,34 @@ func (s *Servidor) configFoco(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
+	abrir, ok1 := horaValida(r.FormValue("abrir"))
+	fechar, ok2 := horaValida(r.FormValue("fechar"))
+	if !ok1 || !ok2 {
+		s.status(w, "erro", "Use a hora no formato HH:MM, entre 00:00 e 23:59, ou deixe vazio para não lembrar. Nada foi salvo.")
+		return
+	}
 	if err := dados.GravarConfig(s.db, map[string]string{
-		"foco.lembrete_abrir":  strings.TrimSpace(r.FormValue("abrir")),
-		"foco.lembrete_fechar": strings.TrimSpace(r.FormValue("fechar")),
+		"foco.lembrete_abrir":  abrir,
+		"foco.lembrete_fechar": fechar,
 	}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	s.status(w, "ok", "Lembretes salvos.")
+}
+
+// horaValida aceita vazio (sem lembrete) ou uma hora do dia, e devolve no
+// formato HH:MM com zero à esquerda, que é como os lembretes comparam.
+func horaValida(v string) (string, bool) {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return "", true
+	}
+	t, err := time.Parse("15:04", v)
+	if err != nil {
+		return "", false
+	}
+	return t.Format("15:04"), true
 }
 
 // configProjetos grava os três limites do envelhecimento dos projetos.
