@@ -447,7 +447,7 @@ Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos
 ## Do's and Don'ts
 
 ### Do:
-- **Do** manter a folha do dia entre 30 e 42rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas.
+- **Do** manter a folha do dia entre 30 e 42rem, picote com o mês, numeral em 6rem 800 e no máximo seis linhas em aberto (depois de concluir, dá para puxar mais da fila).
 - **Do** usar `.btn.tinta` para a única ação principal de cada contexto e contorno fino para o resto.
 - **Do** usar `vermelho` só para domingo, feriado, prazo de hoje, prazo vencido, score máximo e selo de alerta; `ocre` para prazo perto e avisos.
 - **Do** pôr refs e números de protocolo em Atkinson Hyperlegible Mono, 0.8125rem, `tinta-2`.
