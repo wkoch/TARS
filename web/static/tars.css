@@ -42,7 +42,7 @@
 /* ===== Base ===== */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--mesa);color:var(--tinta);font:400 var(--fs-2)/1.5 var(--ui);font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--mesa);color:var(--tinta);font:400 var(--fs-2)/1.5 var(--ui);font-variant-numeric:tabular-nums;overflow-wrap:break-word}
 ::selection{background:var(--tinta);color:var(--folha)}
 :focus-visible{outline:2px solid var(--foco);outline-offset:2px;border-radius:2px}
 a{color:inherit;text-decoration-color:var(--fio-forte);text-underline-offset:.2em}
@@ -52,6 +52,9 @@ h1{font-size:var(--fs-5);font-weight:700;letter-spacing:-.015em}
 h2{font-size:var(--fs-3);font-weight:700}
 h3{font-size:var(--fs-2);font-weight:700}
 p,li,dd{text-wrap:pretty}
+/* Texto vindo das fontes pode ser uma palavra só, longa (nome de arquivo, número de processo): quebra em vez de alargar a tela. */
+h1,h2,h3,.t,.capa-nome,.mp-op,.ref,.cabeca-pag .sub,.tri-titulo{overflow-wrap:anywhere}
+.cabeca-pag>*,.capa-corpo>*,.capa-topo>.capa-nome{min-width:0}
 .ref{font-family:var(--mono);font-size:var(--fs-0);color:var(--tinta-2);letter-spacing:0}
 .mudo{color:var(--tinta-2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -535,7 +538,7 @@ a.capa:active{background:var(--folha-2)}
 .editar summary::after{content:"";width:.4em;height:.4em;border:solid var(--tinta-2);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--t-medio) var(--sair)}
 .editar[open] summary::after{transform:rotate(-135deg)}
 .editar[open] summary{margin-bottom:1rem}
-@media (max-width:64rem){.proj-grade{grid-template-columns:1fr}.proj-cab{grid-template-columns:auto 1fr}.proj-prog{grid-column:1/-1;justify-items:stretch}}
+@media (max-width:64rem){.proj-grade{grid-template-columns:1fr}.proj-cab{grid-template-columns:auto minmax(0,1fr)}.proj-prog{grid-column:1/-1;justify-items:stretch}}
 @media (prefers-reduced-motion:reduce){.amostra{transition:none}.nova-tarefa:focus-within .nt-extra{animation:none}}
 
 /* ===== Frescor, Faxina, item ===== */
@@ -975,6 +978,9 @@ body.foco .hoje-v2{grid-template-columns:minmax(0,42rem)}
 .entrada .tri-preview{display:none}
 .leitura{min-width:0;max-height:calc(100vh - 12rem);overflow:auto}
 .leitura-vazia{display:grid;place-content:center;text-align:center;gap:.25rem;padding:3rem 1.5rem;color:var(--tinta-2);min-height:100%}
+/* Lista vazia: a mensagem aparece uma vez só, sem um painel de leitura repetindo o mesmo texto. */
+.entrada:not(:has(.tri-item)){grid-template-columns:minmax(0,1fr);min-height:0}
+.entrada:not(:has(.tri-item)) .leitura{display:none}
 .leitura-vazia strong{color:var(--tinta);font-size:var(--fs-2)}
 .leitura .tri-leitura{padding:0 1.5rem 1.5rem}
 .leitura .tri-acoes{position:sticky;top:0;z-index:2;margin:0 -1.5rem 1rem;padding:.75rem 1.5rem;background:var(--folha);border-bottom:1px solid var(--fio);display:flex;flex-wrap:wrap;gap:.5rem}
@@ -1009,6 +1015,8 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 .tabela .porque-l{font-size:var(--fs-0);color:var(--tinta-3);margin-top:.15rem}
 .tabela .num-c{text-align:right;font-weight:700;white-space:nowrap}
 .tabela td form{margin:0}
+/* Larguras de partida: com palavras longas a tabela automática espremia a coluna do item a uma letra. */
+.tabela td:first-child{width:44%;min-width:14rem}.tabela .col-ref{width:10rem}.tabela .col-proj{width:13rem;overflow-wrap:anywhere}
 .tabela .item-c{display:grid;grid-template-columns:1.5rem minmax(0,1fr);gap:0 .25rem}
 .tabela .item-c .porque-l{grid-column:2}
 
@@ -1085,7 +1093,7 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 .item-pagina{max-width:46rem;margin:0 auto;background:var(--folha);border-radius:var(--r);box-shadow:var(--sombra);overflow:hidden}
 .item-pagina .camada-picote .fechar{color:inherit}
 .painel-lado .painel-corpo>.camada-picote{border-radius:var(--r) 0 0 0}
-.tabela .ref,.tabela .prazo{white-space:nowrap}
+.tabela .prazo{white-space:nowrap}
 .migalha{text-decoration:none;font-size:var(--fs-1)}
 @media (hover:hover) and (pointer:fine){.migalha:hover{color:var(--tinta);text-decoration:underline}}
 .proj-abas{margin:1.25rem 0 1.25rem}
@@ -1465,3 +1473,4 @@ details.dobra-form>summary h2 .n{font-size:var(--fs-0);font-weight:400;color:var
   .tabela .acoes-linha>*{opacity:0;transition:opacity var(--t-rapido)}
   .tabela tr:hover .acoes-linha>*,.tabela tr:focus-within .acoes-linha>*{opacity:1}
 }
+.lista.sug>.vazio-mini{list-style:none;padding:.85rem 1rem;font-size:var(--fs-1);color:var(--tinta-2);max-width:42ch}

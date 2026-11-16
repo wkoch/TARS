@@ -226,7 +226,7 @@ func (s *Servidor) Handler() http.Handler {
 		}
 		if r.Method != http.MethodGet {
 			if !s.checarCSRF(r) {
-				http.Error(w, "falha de verificação", http.StatusForbidden)
+				http.Error(w, "A página expirou. Recarregue a página e tente de novo.", http.StatusForbidden)
 				return
 			}
 		}

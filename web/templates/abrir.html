@@ -12,7 +12,8 @@
     <span class="mag m{{.Magnitude}}"></span><span class="t" title="{{.Titulo}}">{{.Titulo}}</span>
     <div class="sob"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div><div class="porque">{{.PorqueTexto}}</div>
     <div class="lado"><span class="score">{{score .Score}}</span></div>
-   </label></li>{{end}}</ul>
+   </label></li>{{else}}
+   <li class="vazio-mini">Nada na fila para sugerir. O que você põe na fila pela Entrada aparece aqui; ou busque um item abaixo.</li>{{end}}</ul>
   <p class="limite" id="limite" aria-live="polite"></p>
   <label class="campo">Buscar outro<input id="busca" name="q" placeholder="Buscar por título" hx-get="/busca?para=abrir" hx-trigger="keyup changed delay:300ms" hx-target="#resultado-busca"></label>
   <div id="resultado-busca"></div>

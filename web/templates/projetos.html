@@ -26,6 +26,7 @@
  {{if eq .Vista "concluidos"}}{{if not .Projetos}}<p class="mudo">Nenhum projeto concluído ainda.</p>{{end}}{{else}}<details class="capa capa-nova"{{if not .Projetos}} open{{end}}>
   <summary><svg class="ic"><use href="/static/icones.svg#mais"/></svg><span>Novo projeto</span></summary>
   <form action="/projetos" method="post" class="capa-form">
+   <input type="hidden" name="csrf" value="{{$.CSRF}}">
    <label class="campo">Nome<input name="nome" required maxlength="80" placeholder="Ex.: Migração do portal" autocomplete="off"></label>
    <label class="campo">Para que serve (opcional)<input name="descricao" maxlength="160" placeholder="Uma frase"></label>
    <fieldset class="cores"><legend>Cor do bloco</legend>

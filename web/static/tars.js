@@ -1156,3 +1156,24 @@ document.addEventListener("htmx:afterSwap", function (ev) {
     vista.x = mx - (mx - vista.x) * k / vista.k; vista.y = my - (my - vista.y) * k / vista.k; vista.k = k; aplicarVista(); mostrarDica(null);
   }, { passive: false });
 })();
+
+// Sem resposta do servidor (TARS fechado, PC dormindo): a ação não pode sumir em silêncio.
+["htmx:sendError", "htmx:timeout"].forEach(function (nome) {
+  document.addEventListener(nome, function () {
+    avisar("O TARS não respondeu. Confira se ele está aberto e tente de novo.");
+  });
+});
+// Formulário comum (sem htmx) enviado duas vezes por clique duplo: o segundo envio é ignorado.
+document.addEventListener("submit", function (ev) {
+  var f = ev.target;
+  if (ev.defaultPrevented || !f || f.tagName !== "FORM") return;
+  if ((f.getAttribute("method") || "get").toLowerCase() !== "post" || f.matches("[hx-post],[hx-get],[hx-put],[hx-delete],[data-ocupado]")) return;
+  if (f.dataset.enviado) { ev.preventDefault(); return; }
+  f.dataset.enviado = "1";
+  f.setAttribute("aria-busy", "true");
+  // Respostas que baixam um arquivo não saem da página: libera para um novo envio de propósito.
+  setTimeout(function () { delete f.dataset.enviado; f.removeAttribute("aria-busy"); }, 4000);
+});
+window.addEventListener("pageshow", function () {
+  document.querySelectorAll("form[data-enviado]").forEach(function (f) { delete f.dataset.enviado; f.removeAttribute("aria-busy"); });
+});
