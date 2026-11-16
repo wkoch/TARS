@@ -10,12 +10,10 @@
  <div class="pn-cartao"><span class="pn-rot">Delegadas</span><b class="pn-num">{{.Foco.Delegados}}</b></div>
 </div>
 <div class="cartao">
-{{if .Foco.TemDados}}
-<svg class="pn-grafico" viewBox="0 0 {{.LarguraGrafico}} {{.AlturaGrafico}}" role="img" aria-label="Linhas escolhidas e feitas por dia">
- {{range .Foco.Dias}}<g><rect class="barra-total" x="{{.X}}" y="{{.YTotal}}" width="18" height="{{.HTotal}}" rx="2"/><rect class="barra-feita" x="{{.X}}" y="{{.YFeitos}}" width="18" height="{{.HFeitos}}" rx="2"/><title>{{.Rotulo}}: {{.Feitos}} de {{.Escolhidos}} feitas</title></g>{{end}}
-</svg>
-<p class="mudo">Barra clara: escolhidas. Barra escura: feitas.</p>
-{{else}}<p class="mudo">Nenhum dia aberto neste período.</p>{{end}}
+<div class="rolagem-x"><svg class="pn-grafico" width="{{.LarguraGrafico}}" height="{{.AlturaGrafico}}" viewBox="0 0 {{.LarguraGrafico}} {{.AlturaGrafico}}" role="img" aria-label="Linhas escolhidas e feitas por dia">
+ {{$l := .Foco.Larg}}{{range .Foco.Dias}}<g{{if .Futuro}} class="futuro"{{end}}><rect class="barra-vaga" x="{{.X}}" y="0" width="{{$l}}" height="96" rx="3"/><rect class="barra-total" x="{{.X}}" y="{{.YTotal}}" width="{{$l}}" height="{{.HTotal}}" rx="3"/><rect class="barra-feita" x="{{.X}}" y="{{.YFeitos}}" width="{{$l}}" height="{{.HFeitos}}" rx="3"/><text class="dia" x="{{.XRotulo}}" y="114" text-anchor="middle">{{.Curto}}</text><title>{{.Rotulo}}: {{if .Futuro}}ainda não chegou{{else}}{{.Feitos}} de {{.Escolhidos}} feitas{{end}}</title></g>{{end}}
+</svg></div>
+<p class="mudo">{{if .Foco.TemDados}}Barra clara: escolhidas. Barra escura: feitas. Tracejado: dias que ainda não chegaram.{{else}}Nenhum dia aberto neste período ainda.{{end}}</p>
 </div>
 <h2>Dia a dia</h2>
 <div class="cartao">

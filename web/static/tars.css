@@ -440,7 +440,12 @@ body.painel main{max-width:72rem}
 .pn-projeto .lado{display:flex;gap:.6rem;align-items:center}
 progress{width:8rem;height:.55rem;accent-color:var(--tinta)}
 .pn-nav-periodo{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}
-.pn-grafico{width:100%;max-width:40rem;height:auto;display:block;margin-bottom:.5rem}
+.pn-grafico{display:block;max-width:none;margin-bottom:.5rem}
+/* Cada dia tem a sua vaga, para a semana aparecer inteira mesmo na segunda; os dias futuros ficam tracejados. */
+.pn-grafico .barra-vaga{fill:var(--folha-2)}
+.pn-grafico .futuro .barra-vaga{fill:none;stroke:var(--fio-forte);stroke-dasharray:3 3}
+.pn-grafico .dia{font:500 12px var(--ui);fill:var(--tinta-2)}
+.pn-grafico .futuro .dia{fill:var(--tinta-3)}
 .barra-total{fill:var(--fio-forte)}
 .barra-feita{fill:var(--tinta)}
 .pn-rodape{max-width:72rem;margin:0 auto;padding:1rem 2rem 3rem;display:grid;gap:.25rem;font-size:var(--fs-0);color:var(--tinta-3)}

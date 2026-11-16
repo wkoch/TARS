@@ -132,6 +132,10 @@ type DiaFoco struct {
 	Fechado                                 bool
 	// Para o gráfico em SVG.
 	X, YTotal, HTotal, YFeitos, HFeitos int
+	// Para o gráfico: centro do rótulo, texto curto e se o dia ainda não chegou.
+	XRotulo int
+	Curto   string
+	Futuro  bool
 }
 
 type ResumoFoco struct {
@@ -144,6 +148,8 @@ type ResumoFoco struct {
 	TaxaTexto    string
 	TemDados     bool
 	Justificadas []Categoria
+	// Geometria do gráfico em pixels de verdade (o SVG não estica).
+	Passo, Larg int
 }
 
 type Categoria struct {
@@ -151,11 +157,21 @@ type Categoria struct {
 	N    int
 }
 
+// O gráfico do Foco é desenhado no tamanho real (sem esticar o viewBox), para o texto
+// ficar em 12px: na semana, colunas com "seg 16" que cabem no celular; no mês, colunas
+// estreitas só com o número do dia, rolando de lado no celular. margemGrafico deixa os
+// rótulos das pontas inteiros.
 const (
-	alturaBarra = 96
-	larguraBar  = 18
-	passoBarra  = 26
+	alturaBarra   = 96
+	margemGrafico = 8
 )
+
+func geometriaFoco(dias int) (passo, larg int) {
+	if dias <= 7 {
+		return 45, 30
+	}
+	return 24, 16
+}
 
 func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 	var r ResumoFoco
@@ -187,6 +203,8 @@ func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 			escala = x.Escolhidos
 		}
 	}
+	r.Passo, r.Larg = geometriaFoco(int(ate.Sub(de).Hours()/24) + 1)
+	hoje := p.hoje()
 	i := 0
 	for d := de; !d.After(ate); d = d.AddDate(0, 0, 1) {
 		dia := DiaFoco{Data: data(d)}
@@ -194,7 +212,13 @@ func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 			dia = *x
 		}
 		dia.Rotulo = dias[d.Weekday()] + " " + strconv.Itoa(d.Day())
-		dia.X = i * passoBarra
+		dia.X = margemGrafico + i*r.Passo
+		dia.XRotulo = dia.X + r.Larg/2
+		dia.Curto = strconv.Itoa(d.Day())
+		if dias := int(ate.Sub(de).Hours()/24) + 1; dias <= 7 {
+			dia.Curto = dia.Rotulo
+		}
+		dia.Futuro = d.After(hoje)
 		dia.HTotal = dia.Escolhidos * alturaBarra / escala
 		dia.YTotal = alturaBarra - dia.HTotal
 		dia.HFeitos = dia.Feitos * alturaBarra / escala
@@ -446,8 +470,8 @@ func (p *Painel) focoPagina(w http.ResponseWriter, r *http.Request) {
 	d["Periodo"] = periodo
 	d["Rotulo"] = rotulo
 	d["Foco"] = f
-	d["LarguraGrafico"] = len(f.Dias)*passoBarra + larguraBar
-	d["AlturaGrafico"] = alturaBarra + 18
+	d["LarguraGrafico"] = (len(f.Dias)-1)*f.Passo + f.Larg + 2*margemGrafico
+	d["AlturaGrafico"] = alturaBarra + 22
 	d["Anterior"] = fmt.Sprintf("/foco?periodo=%s&ref=%s", periodo, data(ant))
 	d["Proximo"] = ""
 	if !prox.After(p.hoje()) {
