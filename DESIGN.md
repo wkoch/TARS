@@ -81,6 +81,12 @@ typography:
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.5
+  counter:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, Segoe UI, Roboto, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 700
+    lineHeight: 1
+    fontFeature: "tnum"
   mono:
     fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
     fontSize: "0.8125rem"
@@ -270,8 +276,13 @@ Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um 
 - **Label** (500, 0.875rem, 1): botões, abas, navegação, títulos de linha usam 500 no tamanho do corpo.
 - **Caption** (400–500, 0.8125rem): metadados, selos, contagens, datas do histórico.
 - **Mono** (400, 0.8125rem, sem espaçamento extra): refs e números de protocolo, sempre em `tinta-2`.
+- **Rótulo de seção** (700, 0.8125rem, `tinta-2`, sem caixa alta): nome de bloco dentro de painel, lateral, menu, paleta e cabeçalho de tabela ("Resumo", "Projetos", "Nos próximos dias"). Um só jeito em todas as telas.
+- **Descrição** (400, 0.875rem, `tinta-2`): subtítulo de tela, texto explicativo de cartão e contagem de lista ("22 itens · mais importantes primeiro").
+- **Contador** (700, 0.75rem, `--fs-mini`): só número dentro de pílula (lateral, sino, idade) e `kbd`. Nunca texto corrido nem metadado.
 
-A escala é modular de razão 1.2 a partir de 1rem (`--fs-2` a `--fs-5`), com dois degraus abaixo (`--fs-0`, `--fs-1`) e o numeral (`--fs-num`) fora da escala.
+A escala é modular de razão 1.2 a partir de 1rem (`--fs-2` a `--fs-5`), com dois degraus abaixo (`--fs-0`, `--fs-1`), o degrau de contador (`--fs-mini`) e o numeral (`--fs-num`, com `--fs-num-m` 4.5rem no celular e `--fs-num-p` 3.5rem no fechamento) fora da escala. Nenhum tamanho literal fora desses tokens, exceto os rótulos dos gráficos em SVG.
+
+Pesos: 400 texto, 500 rótulo e título de linha, 700 títulos, rótulos de seção e ênfase, 800 numeral e marca. O 600 não é usado: ao lado do 700 ele não separa papel nenhum.
 
 ### Named Rules
 **The Um Numeral Rule.** Só existe um elemento de exibição: o numeral do dia. Nenhum outro texto passa de 1.728rem.
