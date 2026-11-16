@@ -112,6 +112,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		"snippetBiblioteca": destacarBiblioteca,
 		"score":             func(f float64) string { return formatarPts(f) },
 		"pts":               func(f float64) string { return formatarPts(f) },
+		"neg":               func(f float64) float64 { return -f },
 		"usd":               func(f float64) string { return strings.Replace(fmt.Sprintf("%.3f", f), ".", ",", 1) },
 		"pct":               func(f float64) string { return fmt.Sprintf("%.0f%%", f*100) },
 		"corClasse": func(cor string) string {

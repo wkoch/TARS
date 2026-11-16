@@ -486,7 +486,7 @@ type acaoEstado struct {
 func acoesEstado(estado string) []acaoEstado {
 	var out []acaoEstado
 	rotulos := []acaoEstado{
-		{"triado", "Triar", true}, {"concluido", "Concluir", true}, {"descartado", "Descartar", false},
+		{"triado", "Pôr na fila", true}, {"concluido", "Concluir", true}, {"descartado", "Descartar", false},
 	}
 	for _, a := range rotulos {
 		if !itens.PodeIr(estado, a.Estado) {

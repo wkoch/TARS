@@ -281,6 +281,12 @@ func (p *Painel) visaoGeral(w http.ResponseWriter, r *http.Request) {
 	d["Foco"] = p.resumoFoco(ini, ini.AddDate(0, 0, 6))
 	d["Projetos"] = p.projetosResumo(data(hoje), true)
 	d["SemanaRotulo"] = ini.Format("02/01") + " a " + ini.AddDate(0, 0, 6).Format("02/01")
+	// Contexto para ler os números: numa segunda de manhã, "0 concluídos" é o normal.
+	if n := int(hoje.Sub(ini).Hours()/24) + 1; n <= 1 {
+		d["DiaSemana"] = "A semana começou hoje."
+	} else {
+		d["DiaSemana"] = fmt.Sprintf("%dº dia da semana.", n)
+	}
 	p.render(w, http.StatusOK, "painel-geral.html", d)
 }
 

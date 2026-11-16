@@ -81,7 +81,7 @@ func TestPainelPaginasAbremSemLogin(t *testing.T) {
 		}
 	}
 	corpo := get(p, "/").Body.String()
-	for _, quer := range []string{"Desempenho de Chefe Teste", "Atrasados", "Portal novo", "Foco da semana", "Protocolos"} {
+	for _, quer := range []string{"Andamento da semana", "Chefe Teste", "Atrasados", "Portal novo", "Foco da semana", "Protocolos"} {
 		if !strings.Contains(corpo, quer) {
 			t.Errorf("a visão geral devia conter %q", quer)
 		}

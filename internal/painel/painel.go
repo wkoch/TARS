@@ -68,7 +68,14 @@ func Novo(db *sql.DB, log *slog.Logger) (*Painel, error) {
 	tpls, err := template.New("painel").Funcs(template.FuncMap{
 		"cor":    func(c string) string { return strings.TrimPrefix(strings.ToLower(strings.TrimSpace(c)), "#") },
 		"rotulo": rotulo.De,
-		"pl":     rotulo.Plural,
+		// dataBR mostra AAAA-MM-DD como DD/MM, o formato do resto do TARS.
+		"dataBR": func(s string) string {
+			if len(s) >= 10 && s[4] == '-' && s[7] == '-' {
+				return s[8:10] + "/" + s[5:7]
+			}
+			return s
+		},
+		"pl": rotulo.Plural,
 	}).ParseFS(webfs.TemplatesPainel, "templates/painel/*.html")
 	if err != nil {
 		return nil, err

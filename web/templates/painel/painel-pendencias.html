@@ -1,7 +1,7 @@
 {{template "pn-inicio" .}}
 <div class="cabeca"><div><h1>Pendências</h1><p>Protocolos e chamados abertos, atrasados primeiro.</p></div></div>
 {{if not .MostraTitulo}}
-<section class="vazio-pagina"><p class="mudo">A lista de protocolos e chamados está desligada neste painel. Os totais estão na visão geral.</p><a class="btn tinta" href="/">Visão geral</a></section>
+<section class="vazio-pagina"><p class="mudo">A lista de protocolos e chamados está desligada neste painel. Os totais estão na visão geral.</p><a class="btn" href="/">Voltar à visão geral</a></section>
 {{else}}
 <div class="filtros">
  <div class="seg" role="group" aria-label="Tipo">
@@ -15,7 +15,7 @@
 <div class="rolagem-x"><table class="pn-tabela">
 <thead><tr><th scope="col">Tipo</th><th scope="col">Número</th><th scope="col">Título</th><th scope="col">Prazo</th><th scope="col" class="num-c">Dias parado</th><th scope="col"></th></tr></thead>
 <tbody>
-{{range .Pendencias}}<tr><td>{{.Tipo}}</td><td class="ref">{{.Referencia}}</td><td>{{.Titulo}}</td><td{{if .Atrasada}} class="vermelho"{{end}}>{{.Prazo}}{{if .Atrasada}} (atrasado){{end}}</td><td class="num-c">{{.DiasParado}}</td><td>{{if .DoSetor}}<span class="selo">setor</span>{{end}}</td></tr>
+{{range .Pendencias}}<tr><td>{{.Tipo}}</td><td class="ref">{{.Referencia}}</td><td>{{.Titulo}}</td><td{{if .Atrasada}} class="vermelho"{{end}}>{{dataBR .Prazo}}{{if .Atrasada}} (atrasado){{end}}</td><td class="num-c">{{.DiasParado}}</td><td>{{if .DoSetor}}<span class="selo">setor</span>{{end}}</td></tr>
 {{else}}<tr><td colspan="6" class="mudo">Nenhuma pendência com esse filtro.</td></tr>{{end}}
 </tbody>
 </table></div>

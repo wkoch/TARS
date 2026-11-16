@@ -1,9 +1,9 @@
 {{template "pn-inicio" .}}
-<div class="cabeca"><div><h1>Desempenho{{if .Nome}} de {{.Nome}}{{end}}</h1><p>Semana de {{.SemanaRotulo}}. Só números: nada de e-mails nem de conteúdo.</p></div></div>
+<div class="cabeca"><div><h1>Andamento da semana</h1><p>{{if .Nome}}{{.Nome}} · {{end}}Semana de {{.SemanaRotulo}}. {{.DiaSemana}} Só números: nada de e-mails nem de conteúdo.</p></div></div>
 <div class="pn-cartoes">
- <div class="pn-cartao{{if gt .Total.Atrasados 0}} alerta{{end}}"><span class="pn-rot">Atrasados</span><b class="pn-num">{{.Total.Atrasados}}</b><span class="mudo">de {{.Total.Abertos}} abertos</span></div>
  <div class="pn-cartao"><span class="pn-rot">Concluídos na semana</span><b class="pn-num">{{.Total.Concluidos}}</b><span class="mudo">itens de todos os tipos</span></div>
  <div class="pn-cartao"><span class="pn-rot">Foco da semana</span><b class="pn-num">{{.Foco.TaxaTexto}}</b><span class="mudo">{{if .Foco.TemDados}}{{.Foco.Feitos}} de {{.Foco.Escolhidos}} {{if eq .Foco.Escolhidos 1}}linha feita{{else}}linhas feitas{{end}}{{else}}sem dias abertos ainda{{end}}</span></div>
+ <div class="pn-cartao{{if gt .Total.Atrasados 0}} alerta{{end}}"><span class="pn-rot">Atrasados</span><b class="pn-num">{{.Total.Atrasados}}</b><span class="mudo">de {{.Total.Abertos}} abertos</span></div>
  <div class="pn-cartao{{if gt .Total.Encalhados 0}} atencao{{end}}"><span class="pn-rot">Parados há muito tempo</span><b class="pn-num">{{.Total.Encalhados}}</b><span class="mudo">encalhados</span></div>
 </div>
 <h2>Por tipo</h2>
@@ -26,7 +26,7 @@
 <li class="item"><div class="in"><div class="linha pn-projeto">
 <span class="cor cor-{{cor .Cor}}"></span>
 <span class="t"><a href="/projetos/{{.ID}}">{{.Nome}}</a></span>
-<div class="sob"><span class="mudo">{{rotulo .Estado}}{{if .Prazo}} · prazo {{.Prazo}}{{end}} · {{.Concluidas}} de {{pl (.Total) "tarefa" "tarefas"}}</span>{{if gt .Atrasadas 0}}<span class="prazo vencido">{{.Atrasadas}} atrasada{{if gt .Atrasadas 1}}s{{end}}</span>{{end}}{{if .Proxima}}<span>Próxima: {{.Proxima}}</span>{{end}}</div>
+<div class="sob"><span class="mudo">{{rotulo .Estado}}{{if .Prazo}} · prazo {{dataBR .Prazo}}{{end}} · {{.Concluidas}} de {{pl (.Total) "tarefa" "tarefas"}}</span>{{if gt .Atrasadas 0}}<span class="prazo vencido">{{.Atrasadas}} atrasada{{if gt .Atrasadas 1}}s{{end}}</span>{{end}}{{if .Proxima}}<span>Próxima: {{.Proxima}}</span>{{end}}</div>
 <div class="lado"><progress max="100" value="{{.Pct}}" aria-label="Progresso de {{.Nome}}">{{.Pct}}%</progress><span class="score">{{.Pct}}%</span></div>
 </div></div></li>
 {{else}}
