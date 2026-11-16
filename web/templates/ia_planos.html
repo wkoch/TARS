@@ -1,8 +1,8 @@
 {{template "inicio" .}}
 <div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "planos"}}</div>
 <div class="cabeca"><div><h2>Pedir ao TARS</h2><p>Você descreve o que quer; a IA olha seus dados e monta um <b>plano de ações</b>. Nada muda até você revisar e aprovar.</p></div></div>
-{{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Ligue em Configuração → IA e escolha o modelo forte.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>
-{{else if not .ModeloForte}}<section class="vazio-pagina"><h2>Falta o modelo forte</h2><p class="mudo">Planos usam um modelo que sabe pedir ferramentas. Escolha-o em Configuração → IA.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>
+{{if not .IALigada}}<div class="cartao aviso-modo"><p>A IA está desligada. <a href="/config?aba=ia">Ligar em Configuração</a>.</p></div>
+{{else if not .ModeloForte}}<div class="cartao aviso-modo"><p>Falta escolher o modelo forte, que monta os planos. <a href="/config?aba=ia">Escolher em Configuração</a>.</p></div>
 {{else}}
 <section class="cartao">
  <h2>O que você quer?</h2>

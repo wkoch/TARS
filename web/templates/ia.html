@@ -1,6 +1,5 @@
 {{template "inicio" .}}
 <div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "uso"}}<div class="direita"><a class="btn peq leve" href="/config?aba=ia">Configurar IA</a></div></div>
-<p class="mudo intro-pag">Quanto a IA gastou, quem respondeu e o que falhou. É só o registro das chamadas; nada aqui é enviado a ninguém.</p>
 {{if not .IALigada}}{{if .Uso.Ultimas}}<div class="cartao aviso-modo"><p>A IA está desligada. O registro abaixo é das chamadas de quando ela estava ligada. <a href="/config?aba=ia">Ligar em Configuração</a></p></div>{{else}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Quando ligada, o TARS usa modelos do OpenRouter com retenção zero e texto mascarado. Guarde a chave, escolha os modelos e faça o teste em Configuração → IA.</p><div class="form-linha"><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></div></section>{{end}}{{end}}
 <div class="pn-cartoes">
  <div class="pn-cartao"><span class="pn-rot">Hoje</span><b class="pn-num">US$ {{.Uso.Dia}}</b><span class="mudo">teto US$ {{.Uso.TetoDia}}</span></div>
@@ -30,10 +29,10 @@
   {{if .Uso.PorModelo}}<table class="pn-tabela"><thead><tr><th scope="col">Modelo</th><th scope="col" class="num-c">Chamadas</th><th scope="col" class="num-c">US$</th></tr></thead><tbody>{{range .Uso.PorModelo}}<tr><th scope="row" class="ref">{{.Chave}}</th><td class="num-c">{{.Chamadas}}</td><td class="num-c">{{.Custo}}</td></tr>{{end}}</tbody></table>{{else}}<p class="mudo">Nenhuma chamada neste mês.</p>{{end}}
  </section>
 </div>
-<section class="cartao"><h2>Últimas chamadas</h2>
+<details class="cartao dobra-form"><summary><h2>Últimas chamadas{{with .Uso.Ultimas}} <span class="n">{{len .}}</span>{{end}}</h2></summary>
  {{if .Uso.Ultimas}}<div class="rolagem-x"><table class="pn-tabela"><thead><tr><th scope="col">Quando</th><th scope="col">Para quê</th><th scope="col">Modelo</th><th scope="col">Provedor</th><th scope="col" class="num-c">Tokens</th><th scope="col" class="num-c">US$</th><th scope="col">Estado</th></tr></thead>
  <tbody>{{range .Uso.Ultimas}}<tr><td class="ref">{{.Em}}</td><td>{{rotulo .Finalidade}}</td><td class="ref">{{.Modelo}}</td><td>{{.Provedor}}</td><td class="num-c">{{.TokensIn}} / {{.TokensOut}}</td><td class="num-c">{{.Custo}}</td><td>{{if eq .Status "ok"}}ok{{else}}<span class="selo alerta">{{.Status}}</span>{{end}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="mudo">Nenhuma chamada ainda.</p>{{end}}
-</section>
+</details>
 <p class="mudo"><a href="/ia/benchmark">Medir os modelos (benchmark)</a></p>
 {{template "fim" .}}
 {{define "ia-segmentos"}}<nav class="seg-v2" aria-label="Partes da IA"><a href="/ia" {{if eq . "uso"}}aria-current="page"{{end}}>Uso</a><a href="/ia/prompts" {{if eq . "prompts"}}aria-current="page"{{end}}>Prompts agendados</a><a href="/ia/plano" {{if eq . "planos"}}aria-current="page"{{end}}>Pedir ao TARS</a><a href="/memoria" {{if eq . "memoria"}}aria-current="page"{{end}}>Memória</a></nav>{{end}}

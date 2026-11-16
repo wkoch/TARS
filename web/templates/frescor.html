@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>Frescor</h1><span class="sub">Há quanto tempo cada fonte foi lida pela última vez. Dado velho vira aviso, nunca some em silêncio.</span></div>
+<div class="cabeca-pag"><h1>Frescor</h1></div>
 <section class="cartao">
  <h2>Fontes</h2>
  <ul class="fontes">
@@ -9,7 +9,7 @@
    {{if and .Idade .Sufixo}}<span class="selo{{if eq .Estado "erro"}} alerta{{else}} aviso{{end}}">{{.Sufixo}}</span>{{end}}</li>
  {{end}}
  </ul>
- <p class="mudo">Verde: recente. Âmbar: começando a ficar velha. Vermelho: velha demais ou com erro. A extensão do navegador alimenta o eProtocolo e o Workflow; o e-mail é lido pelo próprio TARS.</p>
+ <p class="mudo">Verde: recente. Âmbar: ficando velha. Vermelho: velha demais ou com erro.</p>
 </section>
 <section class="cartao">
  <h2>Últimas capturas</h2>

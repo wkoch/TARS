@@ -317,7 +317,7 @@ Contorno fino e calmo; a tinta cheia é reservada à ação principal.
 - **Padrão (`.btn`):** fundo `folha`, contorno `fio-forte`; no hover o contorno escurece para `tinta-3` e o fundo vai a `folha-2`.
 - **Leve (`.btn.leve`):** sem contorno nem fundo, texto `tinta-2`; hover em `folha-2`.
 - **Pequeno (`.btn.peq`):** 1.875rem de altura, 0.8125rem.
-- **Estados:** pressionado desce 1px; desabilitado em 45% de opacidade; carregando esconde o texto e mostra um anel girando na cor do texto.
+- **Estados:** pressionado encolhe para 0.97; desabilitado em 45% de opacidade; carregando esconde o texto e mostra um anel girando na cor do texto.
 - **Foco:** anel de 2px em `foco`, afastado 2px.
 
 ### Chips
@@ -384,7 +384,7 @@ Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos
 ### Named Rules
 **The Três Gestos Rule.** O sistema tem três gestos com corpo: o risco à tinta, o voo para a folha e o destacar. Todo o resto é troca de cor ou opacidade em `--t-rapido` ou `--t-medio`, além do deslocamento de 1rem do botão do switch em `--t-rapido`.
 
-**The Movimento Reduzido Rule.** Com `prefers-reduced-motion`, tudo é instantâneo: a folha apenas some, a View Transition não roda.
+**The Movimento Reduzido Rule.** Com `prefers-reduced-motion`, nada se desloca: painéis, janelas e menus só esmaecem em 150ms, a folha apenas some e a View Transition não roda.
 
 ## Do's and Don'ts
 

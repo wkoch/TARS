@@ -1,9 +1,25 @@
 {{template "inicio" .}}
 <div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "prompts"}}</div>
-<div class="cabeca"><div><h2>Prompts agendados</h2><p>Textos seus que rodam sozinhos numa recorrência, com um contexto dos seus dados. A resposta vira uma <b>nota nova</b> na Entrada.</p></div></div>
-{{if not .IALigada}}<section class="vazio-pagina"><h2>A IA está desligada</h2><p class="mudo">Ligue em Configuração → IA e escolha o modelo forte. Prompts só rodam com a IA ligada, fora do horário de silêncio.</p><a class="btn tinta" href="/config?aba=ia">Configurar IA</a></section>{{end}}
+<div class="cabeca"><div><h2>Prompts agendados</h2><p>Rodam sozinhos e a resposta vira uma <b>nota nova</b> na Entrada.</p></div></div>
+{{if not .IALigada}}<div class="cartao aviso-modo"><p>A IA está desligada: os prompts não rodam. <a href="/config?aba=ia">Ligar em Configuração</a>.</p></div>{{end}}
 <section class="cartao">
- <h2>{{if .Editar}}Editar prompt{{else}}Novo prompt{{end}}</h2>
+ <h2>Seus prompts</h2>
+ {{if .Prompts}}
+ <div class="rolagem-x" role="region" aria-label="Lista de prompts" tabindex="0"><table class="pn-tabela"><thead><tr><th scope="col">Nome</th><th scope="col">Quando</th><th scope="col">Dados</th><th scope="col">Próxima</th><th scope="col">Última</th><th scope="col"></th></tr></thead>
+ <tbody>{{range .Prompts}}<tr>
+  <th scope="row">{{.Nome}}{{if not .Ativo}} <span class="selo">pausado</span>{{end}}</th>
+  <td>{{.Descricao}}</td><td class="mudo">{{.ContextoNome}}</td><td class="ref">{{if .Ativo}}{{.Proxima}}{{end}}</td>
+  <td>{{if .UltimaStatus}}{{.Ultima}} {{if eq .UltimaStatus "ok"}}{{if .UltimoItem}}<a href="/item/{{.UltimoItem}}">ver nota</a>{{end}}{{else if eq .UltimaStatus "pulada"}}<span class="selo">pulada</span>{{else}}<span class="selo alerta" title="{{.UltimaErro}}">{{.UltimaStatus}}</span>{{end}}{{else}}<span class="mudo">nunca</span>{{end}}</td>
+  <td><div class="acoes-item">
+   <form action="/ia/prompts/{{.ID}}/rodar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq" type="submit">Rodar agora</button></form>
+   <a class="btn peq leve" href="/ia/prompts?editar={{.ID}}">Editar</a>
+   <form action="/ia/prompts/{{.ID}}/ativo" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label class="alternancia compacta"><input type="checkbox" role="switch" data-enviar-alternancia {{if .Ativo}}checked{{end}} aria-label="Ativar prompt {{.Nome}}"><span>Ativo</span></label><noscript><button class="btn peq" type="submit">{{if .Ativo}}Pausar{{else}}Ativar{{end}}</button></noscript></form>
+   <form action="/ia/prompts/{{.ID}}/apagar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">Apagar</button></form>
+  </div></td></tr>{{end}}</tbody></table></div>
+ {{else}}<p class="mudo">Nenhum prompt ainda. Um bom primeiro: “Resuma o que ficou parado e o que tem prazo na próxima semana”, toda segunda às 08:00, com os 30 itens de maior score.</p>{{end}}
+</section>
+<details class="cartao dobra-form"{{if or .Editar (not .Prompts)}} open{{end}}>
+ <summary><h2>{{if .Editar}}Editar prompt{{else}}Novo prompt{{end}}</h2></summary>
  <form action="/ia/prompts" method="post" class="capa-form">
   <input type="hidden" name="csrf" value="{{.CSRF}}">{{if .Editar}}<input type="hidden" name="id" value="{{.Editar.ID}}">{{end}}
   <label class="campo">Nome<input name="nome" required maxlength="80" value="{{if .Editar}}{{.Editar.Nome}}{{end}}" placeholder="Ex.: Resumo da semana"></label>
@@ -32,21 +48,5 @@
   <label class="alternancia"><input role="switch" type="checkbox" name="ativo" value="true" {{if or (not .Editar) .Editar.Ativo}}checked{{end}}><span>Prompt ativo</span></label>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar prompt</button><button class="btn" type="button" hx-post="/ia/prompts/previa" hx-include="closest form" hx-target="next .status" hx-swap="outerHTML">Ver próximas execuções</button><span class="status" role="status"></span></div>
  </form>
-</section>
-<section class="cartao">
- <h2>Seus prompts</h2>
- {{if .Prompts}}
- <div class="rolagem" role="region" aria-label="Lista de prompts" tabindex="0"><table class="pn-tabela"><thead><tr><th scope="col">Nome</th><th scope="col">Quando</th><th scope="col">Dados</th><th scope="col">Próxima</th><th scope="col">Última</th><th scope="col"></th></tr></thead>
- <tbody>{{range .Prompts}}<tr>
-  <th scope="row">{{.Nome}}{{if not .Ativo}} <span class="selo">pausado</span>{{end}}</th>
-  <td>{{.Descricao}}</td><td class="mudo">{{.ContextoNome}}</td><td class="ref">{{if .Ativo}}{{.Proxima}}{{end}}</td>
-  <td>{{if .UltimaStatus}}{{.Ultima}} {{if eq .UltimaStatus "ok"}}{{if .UltimoItem}}<a href="/item/{{.UltimoItem}}">ver nota</a>{{end}}{{else if eq .UltimaStatus "pulada"}}<span class="selo">pulada</span>{{else}}<span class="selo alerta" title="{{.UltimaErro}}">{{.UltimaStatus}}</span>{{end}}{{else}}<span class="mudo">nunca</span>{{end}}</td>
-  <td><div class="acoes-item">
-   <form action="/ia/prompts/{{.ID}}/rodar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq" type="submit">Rodar agora</button></form>
-   <a class="btn peq leve" href="/ia/prompts?editar={{.ID}}">Editar</a>
-   <form action="/ia/prompts/{{.ID}}/ativo" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label class="alternancia compacta"><input type="checkbox" role="switch" data-enviar-alternancia {{if .Ativo}}checked{{end}} aria-label="Ativar prompt {{.Nome}}"><span>Ativo</span></label><noscript><button class="btn peq" type="submit">{{if .Ativo}}Pausar{{else}}Ativar{{end}}</button></noscript></form>
-   <form action="/ia/prompts/{{.ID}}/apagar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">Apagar</button></form>
-  </div></td></tr>{{end}}</tbody></table></div>
- {{else}}<p class="mudo">Nenhum prompt ainda. Um bom primeiro: “Resuma o que ficou parado e o que tem prazo na próxima semana”, toda segunda às 08:00, com os 30 itens de maior score.</p>{{end}}
-</section>
+</details>
 {{template "fim" .}}

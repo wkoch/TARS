@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>{{if .Escopo}}Biblioteca do projeto {{.NomeEscopo}}{{else}}Biblioteca{{end}}</h1><span class="sub">{{if .Escopo}}Só os arquivos e pastas deste projeto.{{else}}Arquivos, versões e respostas com fontes.{{end}}</span><div class="direita"><a class="btn" href="/biblioteca/perguntar?projeto={{.Escopo}}" data-overlay-url><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg>Perguntar</a></div></div>
+<div class="cabeca-pag"><h1>{{if .Escopo}}Biblioteca do projeto {{.NomeEscopo}}{{else}}Biblioteca{{end}}</h1><div class="direita"><a class="btn" href="/biblioteca/perguntar?projeto={{.Escopo}}" data-overlay-url><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg>Perguntar</a></div></div>
 <div class="bib-gestor">
 <aside class="bib-lateral" aria-label="Bibliotecas e pastas">
 {{if .Escopo}}<nav class="bib-volta-proj" aria-label="Projeto"><a href="/projetos/{{.Escopo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg>Voltar ao projeto</a></nav>{{end}}

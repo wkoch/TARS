@@ -204,3 +204,15 @@ Diferenças em relação às seções 2 a 7, decididas na implementação:
   - **Clique:** botões encolhem para 0,97.
   - **Hover:** só com mouse (`hover:hover` e `pointer:fine`), para não ficar preso no toque.
   - **Menos movimento:** quem o pede vê um esmaecimento curto, não um corte seco.
+- **Distill de todas as telas** (15/11/2026). O que saiu e por quê:
+  - **Hoje:**
+    - os cartões "hora de abrir/fechar o dia", porque estão no sino;
+    - o cartão "N novos na Entrada", porque o número já está na lateral, em vermelho;
+    - a linha de atalhos sob a folha, porque estão no diálogo `?`.
+  - **Textos sob os títulos que só explicavam a tela:** Configuração, Frescor (e a legenda encurtada), Projetos, Biblioteca, Uso da IA. A introdução da Memória ficou com uma frase.
+  - **Fila:** "Pôr no dia" e "Delegar" aparecem na linha sob o mouse ou com foco; no toque, sempre.
+  - **Uso da IA:** "Últimas chamadas" fica recolhida, com a contagem no título.
+  - **Prompts:** a lista vem primeiro e "Novo prompt" é uma dobra, aberta ao editar ou quando não há prompt. A tabela não corta mais as linhas numa rolagem interna.
+  - **IA desligada:** em Prompts, Pedir ao TARS e benchmark, vira uma linha com o link, como no Uso, no lugar do bloco grande com botão preto.
+  - **Sino:** o aviso comum passou de azul para tinta (o azul é só foco, DESIGN.md).
+  - **Bordas:** saiu a borda grossa colorida à esquerda do "Aprendi" e dos blocos de porquê.

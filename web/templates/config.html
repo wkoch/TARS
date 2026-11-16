@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>Configuração</h1><span class="sub">Cada aba cuida de um assunto. Salvar mostra o recado ao lado do botão.</span></div>
+<div class="cabeca-pag"><h1>Configuração</h1></div>
 <nav class="abas" aria-label="Seções da configuração">
 {{range .AbasConfig}}<a href="/config?aba={{.Chave}}" {{if .Ativa}}aria-current="true"{{end}}>{{.Rotulo}}</a>{{end}}
 </nav>
