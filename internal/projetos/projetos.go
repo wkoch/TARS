@@ -26,6 +26,9 @@ type Projeto struct {
 	// concluído e o nível (0 fresco, 1 a 3).
 	DiasParado int
 	Nivel      int
+	// ConcluidoEm é a data (AAAA-MM-DD, hora local) da conclusão mais recente;
+	// vazia se o projeto não está concluído.
+	ConcluidoEm string
 }
 
 var Cores = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
@@ -85,8 +88,9 @@ func (r *Repositorio) Criar(nome, descricao, cor, prazo string) (int64, error) {
 func (r *Repositorio) Obter(id int64) (*Projeto, error) {
 	p := &Projeto{}
 	var prazo sql.NullString
-	err := r.db.QueryRow(`SELECT id, nome, descricao, cor, estado, prazo FROM projeto WHERE id = ?`, id).
-		Scan(&p.ID, &p.Nome, &p.Descricao, &p.Cor, &p.Estado, &prazo)
+	var concl string
+	err := r.db.QueryRow(`SELECT id, nome, descricao, cor, estado, prazo, `+colConcluido+` FROM projeto WHERE id = ?`, id).
+		Scan(&p.ID, &p.Nome, &p.Descricao, &p.Cor, &p.Estado, &prazo, &concl)
 	if err == sql.ErrNoRows {
 		return nil, fmt.Errorf("projeto não encontrado")
 	}
@@ -96,11 +100,26 @@ func (r *Repositorio) Obter(id int64) (*Projeto, error) {
 	if prazo.Valid {
 		p.Prazo = prazo.String
 	}
+	if p.Estado == "concluido" {
+		p.ConcluidoEm = diaLocal(concl)
+	}
 	return p, nil
 }
 
+// colConcluido é quando o projeto foi concluído pela última vez (o evento
+// projeto_estado → concluido); sem evento, a última atualização.
+const colConcluido = `COALESCE((SELECT MAX(e.em) FROM evento e WHERE e.tipo = 'projeto_estado' AND e.para = 'concluido' AND e.projeto_id = projeto.id), atualizado_em)`
+
+func diaLocal(rfc string) string {
+	t, err := time.Parse(time.RFC3339, rfc)
+	if err != nil {
+		return ""
+	}
+	return t.In(dados.Local()).Format("2006-01-02")
+}
+
 func (r *Repositorio) Listar() ([]Projeto, error) {
-	rows, err := r.db.Query(`SELECT id, nome, descricao, cor, estado, COALESCE(prazo,'') FROM projeto ORDER BY estado, nome`)
+	rows, err := r.db.Query(`SELECT id, nome, descricao, cor, estado, COALESCE(prazo,''), ` + colConcluido + ` AS concl FROM projeto ORDER BY estado, CASE WHEN estado = 'concluido' THEN concl END DESC, nome`)
 	if err != nil {
 		return nil, fmt.Errorf("listar projetos: %w", err)
 	}
@@ -108,8 +127,12 @@ func (r *Repositorio) Listar() ([]Projeto, error) {
 	var lista []Projeto
 	for rows.Next() {
 		var p Projeto
-		if err := rows.Scan(&p.ID, &p.Nome, &p.Descricao, &p.Cor, &p.Estado, &p.Prazo); err != nil {
+		var concl string
+		if err := rows.Scan(&p.ID, &p.Nome, &p.Descricao, &p.Cor, &p.Estado, &p.Prazo, &concl); err != nil {
 			return nil, fmt.Errorf("listar projetos: %w", err)
+		}
+		if p.Estado == "concluido" {
+			p.ConcluidoEm = diaLocal(concl)
 		}
 		lista = append(lista, p)
 	}

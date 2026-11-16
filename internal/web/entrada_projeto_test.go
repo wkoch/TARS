@@ -5,8 +5,11 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
+	"tars/internal/dados"
 	"tars/internal/ia"
+	"tars/internal/projetos"
 )
 
 // Ao abrir um item na Entrada aparecem o projeto sugerido pela IA e o
@@ -68,5 +71,21 @@ func TestMapaEntregaGrafo(t *testing.T) {
 	b := chama(t, s, "GET", "/projetos?vista=mapa", nil, false).Body.String()
 	if !strings.Contains(b, `id="grafo"`) || !strings.Contains(b, `data-grafo="{&#34;nos&#34;:[`) || !strings.Contains(b, "&#34;nivel&#34;") || !strings.Contains(b, "Ver em lista") {
 		t.Fatalf("mapa sem o grafo: %s", b[strings.Index(b, "grafo-caixa"):][:400])
+	}
+}
+
+// A aba Concluídos mostra a data da conclusão na capa.
+func TestConcluidosMostramData(t *testing.T) {
+	s := servidorFluxo(t)
+	chama(t, s, "POST", "/projetos", url.Values{"nome": {"Portal velho"}, "cor": {"#2a55b8"}}, false)
+	var id int64
+	s.db.QueryRow(`SELECT id FROM projeto WHERE nome = 'Portal velho'`).Scan(&id)
+	if err := projetos.Novo(s.db).ConcluirComDescarte(id, true); err != nil {
+		t.Fatal(err)
+	}
+	b := chama(t, s, "GET", "/projetos?vista=concluidos", nil, false).Body.String()
+	hoje := time.Now().In(dados.Local()).Format("02/01/2006")
+	if !strings.Contains(b, "Concluído em "+hoje) {
+		t.Fatalf("capa sem a data de conclusão")
 	}
 }

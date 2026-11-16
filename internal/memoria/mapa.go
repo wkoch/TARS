@@ -6,6 +6,9 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
+
+	"tars/internal/dados"
 )
 
 // Ligacao é uma aresta do mapa, vista de um projeto.
@@ -16,7 +19,8 @@ type Ligacao struct {
 	Motivo    string `json:"motivo"`
 	// Concluido: o outro lado é um projeto concluído (arquivado). Ele entra
 	// nas ligações, mas não tem cartão próprio no mapa.
-	Concluido bool `json:"concluido,omitempty"`
+	Concluido   bool   `json:"concluido,omitempty"`
+	ConcluidoEm string `json:"concluido_em,omitempty"` // AAAA-MM-DD
 }
 
 // NoMapa é um projeto no mapa: a primeira frase da ficha e as 3 ligações mais fortes.
@@ -27,6 +31,8 @@ type NoMapa struct {
 	Estado    string    `json:"estado"`
 	Frase     string    `json:"ficha,omitempty"`
 	Ligacoes  []Ligacao `json:"ligacoes"`
+	// ConcluidoEm: data da conclusão (AAAA-MM-DD), só dos concluídos.
+	ConcluidoEm string `json:"-"`
 }
 
 type aresta struct {
@@ -39,7 +45,8 @@ var reSigla = regexp.MustCompile(`^[A-Z0-9]{2,8}$`)
 // Mapa calcula o grafo dos projetos a partir do banco (sem IA). Os cartões
 // são dos projetos abertos; os concluídos entram só como ligação, marcados.
 func Mapa(db *sql.DB) ([]NoMapa, error) {
-	rows, err := db.Query(`SELECT id, nome, cor, estado FROM projeto ORDER BY estado = 'ativo' DESC, estado = 'concluido', nome`)
+	rows, err := db.Query(`SELECT id, nome, cor, estado, COALESCE((SELECT MAX(e.em) FROM evento e WHERE e.tipo = 'projeto_estado' AND e.para = 'concluido' AND e.projeto_id = projeto.id), atualizado_em)
+		FROM projeto ORDER BY estado = 'ativo' DESC, estado = 'concluido', nome`)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +54,13 @@ func Mapa(db *sql.DB) ([]NoMapa, error) {
 	idx := map[int64]int{}
 	for rows.Next() {
 		var n NoMapa
-		if rows.Scan(&n.ProjetoID, &n.Nome, &n.Cor, &n.Estado) == nil {
+		var concl string
+		if rows.Scan(&n.ProjetoID, &n.Nome, &n.Cor, &n.Estado, &concl) == nil {
+			if n.Estado == "concluido" {
+				if t, err := time.Parse(time.RFC3339, concl); err == nil {
+					n.ConcluidoEm = t.In(dados.Local()).Format("2006-01-02")
+				}
+			}
 			idx[n.ProjetoID] = len(nos)
 			nos = append(nos, n)
 		}
@@ -208,7 +221,7 @@ func Mapa(db *sql.DB) ([]NoMapa, error) {
 	for k, ar := range arestas {
 		for _, lado := range [][2]int64{{k[0], k[1]}, {k[1], k[0]}} {
 			de, para := idx[lado[0]], idx[lado[1]]
-			nos[de].Ligacoes = append(nos[de].Ligacoes, Ligacao{ProjetoID: lado[1], Nome: nos[para].Nome, Peso: ar.peso, Motivo: strings.Join(ar.motivos, "; "), Concluido: nos[para].Estado == "concluido"})
+			nos[de].Ligacoes = append(nos[de].Ligacoes, Ligacao{ProjetoID: lado[1], Nome: nos[para].Nome, Peso: ar.peso, Motivo: strings.Join(ar.motivos, "; "), Concluido: nos[para].Estado == "concluido", ConcluidoEm: nos[para].ConcluidoEm})
 		}
 	}
 	for i := range nos {
@@ -276,14 +289,15 @@ func (m *Motor) Mapa() string {
 // não proporcionalmente maior, e graus iguais têm o mesmo tamanho (pedido do
 // dono, 15/11/2026).
 type NoGrafo struct {
-	ID        int64  `json:"id"`
-	Nome      string `json:"nome"`
-	Cor       string `json:"cor"`
-	Estado    string `json:"estado"`
-	Frase     string `json:"frase,omitempty"`
-	Grau      int    `json:"grau"`
-	Nivel     int    `json:"nivel"`
-	Concluido bool   `json:"concluido,omitempty"`
+	ID          int64  `json:"id"`
+	Nome        string `json:"nome"`
+	Cor         string `json:"cor"`
+	Estado      string `json:"estado"`
+	Frase       string `json:"frase,omitempty"`
+	Grau        int    `json:"grau"`
+	Nivel       int    `json:"nivel"`
+	Concluido   bool   `json:"concluido,omitempty"`
+	ConcluidoEm string `json:"concluido_em,omitempty"`
 }
 
 // ArestaGrafo liga dois projetos; Peso é a força da ligação.
@@ -319,7 +333,7 @@ func Grafo(nos []NoMapa) GrafoMapa {
 	for _, n := range nos {
 		for _, l := range n.Ligacoes {
 			if l.Concluido {
-				add(NoGrafo{ID: l.ProjetoID, Nome: l.Nome, Estado: "concluido", Concluido: true})
+				add(NoGrafo{ID: l.ProjetoID, Nome: l.Nome, Estado: "concluido", Concluido: true, ConcluidoEm: l.ConcluidoEm})
 			}
 			a, b := n.ProjetoID, l.ProjetoID
 			if a > b {

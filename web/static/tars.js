@@ -1109,7 +1109,8 @@ document.addEventListener("htmx:afterSwap", function (ev) {
     if (!n) { dica.hidden = true; return; }
     dica.textContent = "";
     var b = document.createElement("b"); b.textContent = n.nome; dica.appendChild(b);
-    var s = document.createElement("span"); s.textContent = n.grau + (n.grau === 1 ? " relação" : " relações") + (n.concluido ? " · concluído" : (n.estado === "pausado" ? " · pausado" : "")); dica.appendChild(s);
+    var s = document.createElement("span"); var dia = (n.concluido_em || "").split("-"), em = dia.length === 3 ? " em " + dia[2] + "/" + dia[1] + "/" + dia[0] : "";
+    s.textContent = n.grau + (n.grau === 1 ? " relação" : " relações") + (n.concluido ? " · concluído" + em : (n.estado === "pausado" ? " · pausado" : "")); dica.appendChild(s);
     if (n.frase) { var f = document.createElement("small"); f.textContent = n.frase; dica.appendChild(f); }
     dica.hidden = false;
     var caixa = svg.getBoundingClientRect(), pai = svg.parentElement.getBoundingClientRect();

@@ -1442,3 +1442,4 @@ dialog.assistente.soltando{outline:2px dashed var(--foco);outline-offset:-6px}
 .grafo-lista{margin-top:1rem}
 .grafo-lista>summary{cursor:pointer;font-weight:600;font-size:var(--fs-1);padding:.4rem 0}
 @media (prefers-reduced-motion:reduce){.g-aresta,.g-no circle,.g-rot{transition:none}}
+.capa .concluido-em{display:block;font-size:.8rem;font-weight:600;color:var(--tinta-2);margin:-.15rem 0 .35rem}

@@ -9,7 +9,7 @@
  <span class="proj-lombada cor-{{corClasse .Projeto.Cor}}" aria-hidden="true"></span>
  <div class="proj-titulo">
   <h1>{{.Projeto.Nome}}</h1>
-  <div class="sob"><span class="selo{{if eq .Projeto.Estado "pausado"}} aviso{{end}}">{{.Projeto.Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">prazo {{.PrazoTexto}}</span>{{end}}</div>
+  <div class="sob"><span class="selo{{if eq .Projeto.Estado "pausado"}} aviso{{end}}">{{rotulo .Projeto.Estado}}{{if .Projeto.ConcluidoEm}} em {{data .Projeto.ConcluidoEm}}{{end}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">prazo {{.PrazoTexto}}</span>{{end}}</div>
   {{if .Projeto.Descricao}}<p class="mudo">{{.Projeto.Descricao}}</p>{{end}}
  </div>
  <div class="proj-prog"><meter min="0" max="{{if .Total}}{{.Total}}{{else}}1{{end}}" value="{{.Feitas}}" aria-label="{{.Feitas}} de {{pl (.Total) "tarefa" "tarefas"}}"></meter><span class="capa-conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}tarefa{{else}}tarefas{{end}}</span></div>
