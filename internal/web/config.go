@@ -60,7 +60,7 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 		}
 		m[strings.ReplaceAll(k, ".", "_")] = v
 	}
-	senhaEstado := "vazia"
+	senhaEstado := "nenhuma guardada"
 	if u := cfg["imap.usuario"]; u != "" {
 		if sv, _ := segredo.LerImap(u); sv != "" {
 			senhaEstado = "guardada no cofre"

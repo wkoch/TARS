@@ -45,3 +45,25 @@ func TestFormulariosPostTemCSRF(t *testing.T) {
 		}
 	}
 }
+
+// label.campo é uma grade: texto solto depois do campo vira uma linha à parte,
+// embaixo do campo. A unidade vai no rótulo, como em "Conferir a cada (min)".
+func TestRotuloSemTextoDepoisDoCampo(t *testing.T) {
+	depois := regexp.MustCompile(`<label class="campo">[^<]*<(?:input|select|textarea)[^>]*>[^<{]*[\p{L}\p{N}][^<{]*</label>`)
+	err := fs.WalkDir(webfs.Templates, ".", func(caminho string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(webfs.Templates, caminho)
+		if err != nil {
+			return err
+		}
+		for _, m := range depois.FindAllString(string(b), -1) {
+			t.Errorf("%s: texto depois do campo em label.campo: %.90s", caminho, m)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

@@ -527,8 +527,7 @@ a.capa:active{background:var(--folha-2)}
 .proj-prog{display:grid;gap:.4rem;justify-items:end}
 .proj-prog meter{width:100%}
 .proj-grade{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:2rem;align-items:start}
-.bloco-tarefas{background:var(--folha);border-radius:0 0 var(--r) var(--r);box-shadow:0 1px 0 var(--fio)}
-.bloco-tarefas .picote{border-radius:var(--r) var(--r) 0 0}
+.bloco-tarefas{background:var(--folha);border-radius:var(--r);box-shadow:0 1px 0 var(--fio)}
 .marca-form,.slot .acoes form{display:contents}
 .slot .acoes .btn{min-height:1.75rem;padding:0 .4rem}
 .slot .meta .prazo{font-weight:500}
@@ -839,7 +838,8 @@ kbd{white-space:nowrap;font:500 var(--fs-mini)/1 var(--mono);padding:.2rem .35re
 .chip{display:inline-flex;align-items:center;gap:.35rem;min-height:1.875rem;padding:0 .65rem;border-radius:999px;border:1px dashed var(--fio-forte);background:transparent;color:var(--tinta-2);font:500 var(--fs-0)/1 var(--ui);cursor:pointer;text-decoration:none}
 .chip.cheio{border-style:solid;color:var(--tinta);background:var(--folha)}
 @media (hover:hover) and (pointer:fine){.chip:hover{border-color:var(--tinta-3);color:var(--tinta)}}
-.chip.vence{border-style:solid;border-color:transparent;background:var(--vermelho-suave);color:var(--vermelho)}
+/* O chip é um botão: o prazo vencido fica no texto vermelho, sem fundo rosa (vermelho nunca preenche botão). */
+.chip.vence{border-style:solid;color:var(--vermelho)}
 .chip.perto{border-style:solid;border-color:transparent;background:var(--ocre-suave);color:var(--ocre)}
 .chip[aria-pressed="true"]{border-style:solid;background:var(--tinta);color:var(--folha);border-color:var(--tinta)}
 
@@ -1521,3 +1521,4 @@ details.dobra-form>summary h2 .n{font-size:var(--fs-0);font-weight:400;color:var
 @media (max-width:1100px){.grafico .eixo{font-size:10px}}
 @media (max-width:44rem){.grafico .eixo{font-size:14px}}
 @media (max-width:30rem){.grafico .eixo{font-size:20px}}
+.data-feriado{font-weight:500;font-variant-numeric:tabular-nums}

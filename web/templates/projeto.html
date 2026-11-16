@@ -22,7 +22,6 @@
 <div class="proj-grade">
  {{if ne .Aba "ligados"}}<section aria-label="Tarefas">
   <article class="bloco-tarefas">
-   <div class="picote">Tarefas</div>
    <ol class="linhas" id="tarefas">
    {{/* Abertas primeiro, na ordem do dono; a linha nova logo abaixo; as concluídas no pé, como histórico. */}}
    {{range .Tarefas}}{{if not .Feito}}

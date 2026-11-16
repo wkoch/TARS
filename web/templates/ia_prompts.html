@@ -12,7 +12,7 @@
   <td>{{.Descricao}}</td><td class="mudo">{{.ContextoNome}}</td><td class="ref">{{if .Ativo}}{{.Proxima}}{{end}}</td>
   <td>{{if .UltimaStatus}}{{.Ultima}} {{if eq .UltimaStatus "ok"}}{{if .UltimoItem}}<a href="/item/{{.UltimoItem}}">ver nota</a>{{end}}{{else if eq .UltimaStatus "pulada"}}<span class="selo">pulada</span>{{else}}<span class="selo alerta" title="{{.UltimaErro}}">{{.UltimaStatus}}</span>{{end}}{{else}}<span class="mudo">nunca</span>{{end}}</td>
   <td><div class="acoes-item">
-   <form action="/ia/prompts/{{.ID}}/rodar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq" type="submit">Rodar agora</button></form>
+   <form action="/ia/prompts/{{.ID}}/rodar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq" type="submit"{{if not $.IALigada}} disabled title="A IA está desligada"{{end}}>Rodar agora</button></form>
    <a class="btn peq leve" href="/ia/prompts?editar={{.ID}}">Editar</a>
    <form action="/ia/prompts/{{.ID}}/ativo" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label class="alternancia compacta"><input type="checkbox" role="switch" data-enviar-alternancia {{if .Ativo}}checked{{end}} aria-label="Ativar prompt {{.Nome}}"><span>Ativo</span></label><noscript><button class="btn peq" type="submit">{{if .Ativo}}Pausar{{else}}Ativar{{end}}</button></noscript></form>
    <form action="/ia/prompts/{{.ID}}/apagar" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit">Apagar</button></form>

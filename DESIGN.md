@@ -329,7 +329,7 @@ Duas colunas fixas na moldura: a **lateral** de 15rem (`--lat-l`), presa e da al
 
 Cada tela começa com o **cabeçalho de página**: `h1`, uma frase curta em `tinta-2` e, à direita, no máximo duas ações. Abaixo dele vêm as abas da área, quando há.
 
-A tela **Hoje** é uma grade de duas colunas: a folha (30 a 42rem) à esquerda e a coluna do lado (prazos da semana, cobranças, próximos da fila) à direita, com 2.5rem a 3rem de vão; a coluna do lado fica presa no topo. Abaixo de 1100px tudo vira uma coluna e a folha se limita a 42rem. No Focar (`/trabalho`) a folha fica sozinha, sem lateral nem coluna.
+A tela **Hoje** é uma grade de duas colunas: a folha (30 a 42rem) à esquerda e a coluna do lado (prazos da semana, cobranças, próximos da fila) à direita, com 2.5rem a 3rem de vão; a coluna do lado fica presa no topo. Abaixo de 1100px tudo vira uma coluna e a folha se limita a 42rem. No Focar (`/trabalho`) a folha aparece grande e sozinha, sem a coluna do lado; a lateral continua (pedido do dono em 15/11: Focar com a moldura inteira).
 
 O que é secundário abre **por cima**, sem trocar de tela: o painel do item à direita (até 40rem; no celular, a largura toda), janelas centradas de até 36rem (Novo, Fechar o dia, Editar projeto, Adicionar documento) e a paleta de 38rem a 12% do topo. Menus, filtros, prazo, projeto, fontes e conta são popovers nativos ancorados no botão que os abre.
 
@@ -363,7 +363,7 @@ Cantos discretos de 0.375rem (`--r`) em botões, campos, cartões, seções e li
 ### Buttons
 Contorno fino e calmo; a tinta cheia é reservada à ação principal.
 - **Shape:** cantos discretos (0.375rem), altura mínima 2.25rem, texto 500 em 0.875rem.
-- **Principal (`.btn.tinta`):** fundo `tinta`, texto `folha`. No hover clareia para `tinta-2`. Um por contexto: "Pôr no dia", "Guardar nota", "Fechar o dia".
+- **Principal (`.btn.tinta`):** fundo `tinta`, texto `folha`. No hover clareia para `tinta-2`. Um por contexto: "Pôr na fila" na Entrada, "Guardar nota", "Fechar e destacar a folha" no fechamento.
 - **Padrão (`.btn`):** fundo `folha`, contorno `fio-forte`; no hover o contorno escurece para `tinta-3` e o fundo vai a `folha-2`.
 - **Leve (`.btn.leve`):** sem contorno nem fundo, texto `tinta-2`; hover em `folha-2`.
 - **Pequeno (`.btn.peq`):** 1.875rem de altura, 0.8125rem.
@@ -399,7 +399,7 @@ Phosphor Icons Duotone, servidos pelo sprite SVG local `web/static/icones.svg`, 
 - **Rótulos:** ícones acompanham texto de ação ou de navegação e ficam ocultos da árvore acessível quando decorativos. Botões só com ícone conservam nome acessível.
 
 ### Navigation
-- **Lateral (`.lateral`):** fundo `lateral` (cinza mais escuro que a mesa no claro, quase preto no escuro), fio à direita. De cima para baixo: marca TARS (800, espaçada) com o botão de recolher; **Novo** em tinta cheia (tecla N); campo falso **Buscar** com `Ctrl K`, que abre a paleta; Hoje, Entrada, Fila e Delegados; o grupo **Projetos** (os 5 ativos mais recentes, cada um com o quadrado da cor e as tarefas abertas, e "Todos os projetos"); Biblioteca; e, no pé, separados por fio, Fontes, IA (só com a IA ligada, com o gasto do dia), Configuração e Conta e tema.
+- **Lateral (`.lateral`):** fundo `lateral` (cinza mais escuro que a mesa no claro, quase preto no escuro), fio à direita. De cima para baixo: marca TARS (800, espaçada) com o botão de recolher; **Novo** em tinta cheia (tecla N); **Falar com o TARS** (o assistente, tecla A); **Avisos** (o sino, com a contagem do que pede atenção); campo falso **Buscar** com `Ctrl K`, que abre a paleta; Hoje, Entrada, Fila e Delegados; o grupo **Projetos** (os 5 ativos mais recentes, cada um com o quadrado da cor e as tarefas abertas, e "Todos os projetos"); Biblioteca; e, no pé, separados por fio, Fontes, IA (só com a IA ligada, com o gasto do dia), Configuração e Conta e tema.
 - **Item da lateral:** ícone Duotone e rótulo 500 em 0.875rem, `tinta-2`, alvo de 2.1rem. O atual vira um retalho de papel (`folha`, peso 700, sombra mínima). Contagens em pílula de `fio` com `fs-mini` 700; a de novos da Entrada em tinta cheia (pede decisão, não é prazo); cobrança vencida em Delegados em ocre. Recolhida, mostra só os ícones.
 - **Estado das fontes:** três pontos de 0.5rem no pé da lateral: verde em dia, ocre velha, vermelho parada, vazio sem captura; o nome e a idade de cada uma estão no popover de Fontes.
 - **Abas sublinhadas (`.abas`):** partes de uma área (Configuração, Projeto, IA). Texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. Quando rolam no celular, a atual é trazida à vista sem animação.

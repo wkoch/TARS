@@ -88,9 +88,9 @@
  <p class="mudo">Um projeto ativo envelhece quando fica dias sem nenhum item de serviço concluído (e-mail, chamado, protocolo, assinatura, reunião ou tarefa). Notas, arquivos e edições do projeto não contam.</p>
  <form hx-post="/config/projetos" hx-target="find .status" hx-swap="outerHTML">
   <div class="grade-campos">
-   <label class="campo">Primeiro sinal depois de<input name="nivel1" type="number" min="1" max="3650" value="{{.Cfg.projeto_envelhece_1}}" size="4"> dias</label>
-   <label class="campo">Segundo sinal depois de<input name="nivel2" type="number" min="1" max="3650" value="{{.Cfg.projeto_envelhece_2}}" size="4"> dias</label>
-   <label class="campo">Último sinal depois de<input name="nivel3" type="number" min="1" max="3650" value="{{.Cfg.projeto_envelhece_3}}" size="4"> dias</label>
+   <label class="campo">Primeiro sinal depois de (dias)<input name="nivel1" type="number" min="1" max="3650" value="{{.Cfg.projeto_envelhece_1}}" size="4"></label>
+   <label class="campo">Segundo sinal depois de (dias)<input name="nivel2" type="number" min="1" max="3650" value="{{.Cfg.projeto_envelhece_2}}" size="4"></label>
+   <label class="campo">Último sinal depois de (dias)<input name="nivel3" type="number" min="1" max="3650" value="{{.Cfg.projeto_envelhece_3}}" size="4"></label>
   </div>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar</button><span class="status" role="status"></span></div>
  </form>
@@ -303,7 +303,7 @@
 
 {{define "cfg-feriados"}}
 <div id="feriados-lista">
- <ul class="plano rolagem">{{range .Feriados}}<li><span><span class="ref">{{data .Data}}</span> · {{.Nome}}</span><button class="btn peq leve" type="button" hx-post="/config/feriados" hx-vals='{"acao":"remover","data":"{{.Data}}"}' hx-target="#feriados-lista" hx-swap="outerHTML" aria-label="Remover {{.Nome}}">Remover</button></li>{{else}}<li class="mudo">Nenhum feriado.</li>{{end}}</ul>
+ <ul class="plano rolagem">{{range .Feriados}}<li><span><b class="data-feriado">{{data .Data}}</b> · {{.Nome}}</span><button class="btn peq leve" type="button" hx-post="/config/feriados" hx-vals='{"acao":"remover","data":"{{.Data}}"}' hx-target="#feriados-lista" hx-swap="outerHTML" aria-label="Remover {{.Nome}}">Remover</button></li>{{else}}<li class="mudo">Nenhum feriado.</li>{{end}}</ul>
  <form hx-post="/config/feriados" hx-target="#feriados-lista" hx-swap="outerHTML">
   <div class="form-linha"><input type="hidden" name="acao" value="adicionar">
   <input type="date" name="data" required aria-label="Data">
