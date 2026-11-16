@@ -4,6 +4,8 @@
 
 > **Atualização de 16/11/2026:** os dez problemas foram corrigidos depois desta auditoria. O script `scripts/reproduzir.cjs` passa nas 9 verificações; 02 e 05 foram conferidos no navegador à parte, e 03, 06, 07, 08, 09 e 10 ganharam testes Go (`internal/web/auditoria_ui_test.go`, `TestHabitoAdiadoApareceComData`).
 
+> **Reteste independente de 16/11/2026 (commit `5df906f`):** nove achados confirmados; a correção 04 permanece parcial sob duas edições sobrepostas. O script básico passa 9/9 após adaptar o teste ao novo campo de hora, mas a bateria ampliada reproduziu a pendência R01. [Ler o reteste completo](/var/home/wkoch/Projetos/TARS/docs/relatorios/ui-2026-11-16/reteste/RETESTE.md).
+
 **Não houve correção do aplicativo nesta auditoria.** Este documento registra o comportamento observado, as reproduções e os pontos de código envolvidos. Nenhum dado real do dono foi usado.
 
 ## Ambiente e método

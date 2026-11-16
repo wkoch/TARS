@@ -1,0 +1,66 @@
+{
+  "tested_commit": "5df906fecdeeb94535bc2747855a25681e27c87b",
+  "date_local": "2026-11-16",
+  "application_source_changed": false,
+  "base_script_adjusted_only_for_native_time_validation": true,
+  "synthetic_only": true,
+  "base_url": "http://127.0.0.1:7892",
+  "verdict": "pendente_R01_correcao_04_parcial",
+  "original_issues": {
+    "01": "confirmado_nos_cenarios_testados",
+    "02": "confirmado_nos_cenarios_testados",
+    "03": "confirmado_nos_cenarios_testados",
+    "04": "parcial_R01",
+    "05": "confirmado_nos_cenarios_testados",
+    "06": "confirmado_nos_cenarios_testados",
+    "07": "confirmado_nos_cenarios_testados",
+    "08": "confirmado_nos_cenarios_testados",
+    "09": "confirmado_nos_cenarios_testados",
+    "10": "confirmado_nos_cenarios_testados"
+  },
+  "counts": {
+    "executions": 432,
+    "raw": {
+      "pass": 427,
+      "fail": 5
+    },
+    "triage": {
+      "aprovado": 427,
+      "automacao_resolvida": 3,
+      "falha_confirmada": 2
+    },
+    "navigation_assertions": 351,
+    "single_click_paths": 225,
+    "baseline_script_final_pass": 9,
+    "baseline_script_final_total": 9
+  },
+  "pending": [
+    {
+      "id": "R01",
+      "severity": "P2",
+      "original_issue": "04",
+      "description": "Duas atualizações sobrepostas da página inteira podem deixar o chip antigo, embora a última data esteja persistida.",
+      "reproductions": 2,
+      "new_regression_proven_against_previous_version": false,
+      "source": "web/static/tars.js:692"
+    }
+  ],
+  "repository_checks": {
+    "go_vet": "pass",
+    "go_test": "pass",
+    "linux_cgo_0_build": "pass",
+    "windows_amd64_cgo_0_build": "pass"
+  },
+  "binary_sha256": {
+    "linux": "026c9bfd7725257d206220e777b985d4aff51c649cf1e4526c222b3ff30e7559",
+    "windows": "bbf6b59371cecdba34cd2bc993633260ec7bfa934a4afd4790818ce5f42197d9"
+  },
+  "limits": [
+    "Somente Chromium/Linux com dados fictícios",
+    "IMAP e IA reais não exercitados",
+    "Instalação de atualização, cofre e extensão reais não exercitados",
+    "Restauração efetiva no reinício não exercitada",
+    "Windows apenas compilado; outros navegadores/dispositivo físico não exercitados",
+    "Sem auditoria integral de contraste/leitor de tela/carga"
+  ]
+}

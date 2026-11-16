@@ -91,7 +91,16 @@ const results = [];
   });
   await test('Configuração rejeita horário impossível', async () => {
     await goto('/config?aba=dia'); const form=page.locator('form[hx-post="/config/foco"]'); const input=form.locator('[name=abrir]'); const old=await input.inputValue(); let value;
-    try { await input.fill('99:99'); await form.getByRole('button',{name:'Salvar',exact:true}).click(); await pause(); await page.reload(); value=await input.inputValue(); }
+    try {
+      assert(await input.getAttribute('type') === 'time', 'O campo deve usar a validação nativa de hora.');
+      // O navegador recusa 99:99 em type=time. Contorna-se só essa barreira
+      // no DOM de teste para conferir também a rejeição no servidor.
+      await input.evaluate(element => { element.type = 'text'; });
+      await input.fill('99:99');
+      await form.getByRole('button',{name:'Salvar',exact:true}).click(); await pause();
+      assert(/hora|HH:MM|inválid/i.test(await form.locator('.status.erro').innerText()), 'Servidor não explicou a rejeição.');
+      await page.reload(); value=await input.inputValue();
+    }
     finally { await input.fill(old); await form.getByRole('button',{name:'Salvar',exact:true}).click(); await pause(); }
     assert(value!=='99:99', 'Horário inválido persistiu.');
   });

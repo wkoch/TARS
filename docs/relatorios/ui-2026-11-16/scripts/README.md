@@ -23,3 +23,5 @@ O script recusa a porta 7878, exige a confirmação explícita de dados sintéti
 Saídas: `0` = todos os critérios passaram; `1` = critérios falharam; `2` = erro de preparação/execução. Antes das correções, a saída `1` é esperada. Não interprete os resultados brutos antigos da exploração como testes de regressão aprovados/reprovados sem ler as classificações em `resumo.json`.
 
 O trace `../evidencias/confirmacoes-trace.zip` conserva os testes com atraso real de resposta e outros estados fictícios. Pode ser inspecionado com `playwright show-trace`. Ele não contém a sessão do TARS real do dono.
+
+Reteste independente do commit `5df906f`: o caso de horário foi adaptado ao novo `input type=time`, verificando a validação nativa e contornando-a apenas no DOM de teste para também conferir a rejeição no servidor. Os nove casos passam, mas isso não cobre a corrida R01 encontrada na bateria ampliada. Consulte [o reteste](../reteste/RETESTE.md).

@@ -1,0 +1,84 @@
+[
+  {
+    "name": "Preparar dois itens sintéticos",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Prazo: salvar em página inteira reflete no chip",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Prazo: atalho Hoje vence o valor antigo",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Prazo: Tirar o prazo limpa o campo persistido",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Item: última seleção prevalece sobre resposta atrasada",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Editor mostra campos coerentes com agenda semana",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Editor mostra campos coerentes com agenda mes",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Configuração rejeita NaN",
+    "status": "pass",
+    "triage": {
+      "classification": "aprovado",
+      "issue": "",
+      "note": ""
+    }
+  },
+  {
+    "name": "Configuração rejeita horário impossível",
+    "status": "fail",
+    "error": "locator.fill: Error: Malformed value\nCall log:\n\u001b[2m  - waiting for locator('form[hx-post=\"/config/foco\"]').locator('[name=abrir]')\u001b[22m\n\u001b[2m    - locator resolved to <input type=\"time\" name=\"abrir\" value=\"09:30\"/>\u001b[22m\n\u001b[2m    - fill(\"99:99\")\u001b[22m\n\u001b[2m  - attempting fill action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and editable\u001b[22m\n",
+    "triage": {
+      "classification": "automacao_resolvida",
+      "issue": "",
+      "note": "type=time impediu fill(99:99) antes de submeter. Teste adaptado e passou, incluindo rejeição pelo servidor."
+    }
+  }
+]
