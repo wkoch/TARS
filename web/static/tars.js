@@ -597,6 +597,10 @@ document.addEventListener("toggle", function (ev) {
   }
   p.style.setProperty("inset", "auto");
   p.style.setProperty("left", x + "px"); p.style.setProperty("top", y + "px");
+  // Nasce do botão: de cima quando abre abaixo dele, de baixo quando abre acima.
+  var acimaDoBotao = y < r.top;
+  p.style.setProperty("--pop-origem", Math.round(r.left + r.width / 2 - x) + "px " + (acimaDoBotao ? "bottom" : "top"));
+  p.style.setProperty("--pop-dy", acimaDoBotao ? "4px" : "-4px");
 }, true);
 // Painel do item: abre por cima de qualquer tela; sem JS o link abre a página inteira.
 var painelMudou = false, painelURL = "";

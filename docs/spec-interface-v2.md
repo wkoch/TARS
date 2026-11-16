@@ -197,3 +197,10 @@ Diferenças em relação às seções 2 a 7, decididas na implementação:
   - **Interação:** o hover mostra uma dica com o nome e o número de relações, e destaca os vizinhos. Arrastar move, a roda aproxima e o clique abre o projeto.
   - **Concluídos:** aparecem cinza e tracejados.
   - **Acessibilidade:** a lista antiga fica em "Ver em lista", e o teclado percorre os nós.
+- **Revisão de movimento** (15/11/2026, visão de design engineering):
+  - **Sem animação no que é repetido pelo teclado:** a paleta (Ctrl K) e o recolher da lateral (`[`, que também animava o layout).
+  - **Popovers:** nascem do botão, com origem e sentido conforme abram abaixo ou acima, em 150ms.
+  - **Tempos:** o painel do item abre em 240ms e a linha que chega anima em 260ms.
+  - **Clique:** botões encolhem para 0,97.
+  - **Hover:** só com mouse (`hover:hover` e `pointer:fine`), para não ficar preso no toque.
+  - **Menos movimento:** quem o pede vê um esmaecimento curto, não um corte seco.
