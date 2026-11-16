@@ -113,26 +113,26 @@ func (s *Servidor) assistenteNova(w http.ResponseWriter, r *http.Request) {
 // assistenteArquivo guarda o arquivo na Biblioteca principal, sem IA.
 func (s *Servidor) assistenteArquivo(w http.ResponseWriter, r *http.Request) {
 	if s.biblioteca == nil {
-		http.Error(w, "biblioteca indisponível", http.StatusServiceUnavailable)
+		http.Error(w, "A biblioteca não está disponível. Reinicie o TARS.", http.StatusServiceUnavailable)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 30<<20)
 	f, cab, err := r.FormFile("arquivo")
 	if err != nil {
-		http.Error(w, "arquivo inválido ou grande demais", http.StatusBadRequest)
+		http.Error(w, "Não foi possível receber o arquivo. Confira o formato e o tamanho.", http.StatusBadRequest)
 		return
 	}
 	defer f.Close()
 	b, err := io.ReadAll(f)
 	if err != nil {
-		http.Error(w, "não deu para ler o arquivo", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o arquivo.", http.StatusBadRequest)
 		return
 	}
 	ctx, cancelar := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancelar()
 	id, err := s.biblioteca.Enviar(ctx, 0, biblioteca.Metadados{}, cab.Filename, "entregue ao assistente", b)
 	if err != nil {
-		s.fragmentoAssistente(w, "Não deu para guardar "+cab.Filename+": "+err.Error()+".")
+		s.fragmentoAssistente(w, "Não foi possível guardar "+cab.Filename+": "+err.Error()+".")
 		return
 	}
 	conv := s.conversaAtiva(true)
@@ -170,7 +170,7 @@ func (s *Servidor) documentosPendentes(conv int64) (ids []int64, titulos []strin
 // assistenteEnviar manda a mensagem do dono à IA e guarda a resposta com o plano.
 func (s *Servidor) assistenteEnviar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	texto := strings.TrimSpace(r.FormValue("texto"))

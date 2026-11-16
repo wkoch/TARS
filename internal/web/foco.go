@@ -289,20 +289,20 @@ func (s *Servidor) diaAbrir(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	var ids []int64
 	for _, v := range r.Form["id"] {
 		id, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
 		if err != nil {
-			http.Error(w, "item inválido", http.StatusBadRequest)
+			http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 			return
 		}
 		ids = append(ids, id)
 	}
 	if len(ids) > 6 {
-		http.Error(w, "escolha no máximo 6", http.StatusBadRequest)
+		http.Error(w, "Marque no máximo 6 itens.", http.StatusBadRequest)
 		return
 	}
 	rep := foco.Novo(s.db)
@@ -321,7 +321,7 @@ func (s *Servidor) diaAbrir(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) escolhaFeito(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "escolha inválida", http.StatusBadRequest)
+		http.Error(w, "Linha do dia não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := foco.Novo(s.db)
@@ -357,16 +357,16 @@ func (s *Servidor) fragmentoFolha(w http.ResponseWriter, d map[string]any) {
 func (s *Servidor) escolhaTrocar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "escolha inválida", http.StatusBadRequest)
+		http.Error(w, "Linha do dia não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	novoID, err := strconv.ParseInt(strings.TrimSpace(r.FormValue("item_id")), 10, 64)
 	if err != nil {
-		http.Error(w, "informe o item urgente", http.StatusBadRequest)
+		http.Error(w, "Escolha o item que entra no lugar.", http.StatusBadRequest)
 		return
 	}
 	rep := foco.Novo(s.db)
@@ -387,12 +387,12 @@ func (s *Servidor) diaAdicionar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	itemID, err := strconv.ParseInt(strings.TrimSpace(r.FormValue("item_id")), 10, 64)
 	if err != nil {
-		http.Error(w, "informe o item", http.StatusBadRequest)
+		http.Error(w, "Escolha um item.", http.StatusBadRequest)
 		return
 	}
 	rep := foco.Novo(s.db)
@@ -553,11 +553,11 @@ func textoFechResumo(feitos, justif, pend int) string {
 func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "escolha inválida", http.StatusBadRequest)
+		http.Error(w, "Linha do dia não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	resultado := r.FormValue("resultado")
@@ -565,7 +565,7 @@ func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 	if c := strings.TrimSpace(r.FormValue("categoria_id")); c != "" {
 		v, err := strconv.ParseInt(c, 10, 64)
 		if err != nil {
-			http.Error(w, "categoria inválida", http.StatusBadRequest)
+			http.Error(w, "Motivo não reconhecido. Recarregue a página e tente de novo.", http.StatusBadRequest)
 			return
 		}
 		cat = &v
@@ -600,7 +600,7 @@ func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) fechamentoReabrir(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "escolha inválida", http.StatusBadRequest)
+		http.Error(w, "Linha do dia não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	var data string

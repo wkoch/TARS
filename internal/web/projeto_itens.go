@@ -74,11 +74,11 @@ func (s *Servidor) menuComSugestao(itemID int64) menuProj {
 func (s *Servidor) itemProjetoNovo(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	it, err := itens.Novo(s.db).Obter(id)
@@ -98,11 +98,11 @@ func (s *Servidor) itemProjetoNovo(w http.ResponseWriter, r *http.Request) {
 	}
 	pid, err := projetos.Novo(s.db).Criar(nome, "", "", "")
 	if err != nil {
-		s.paginaErro(w, http.StatusBadRequest, "Não deu para criar o projeto", err.Error()+".")
+		s.paginaErro(w, http.StatusBadRequest, "Não foi possível criar o projeto", err.Error()+".")
 		return
 	}
 	if err := itens.Novo(s.db).EditarProjeto(id, &pid); err != nil {
-		s.paginaErro(w, http.StatusBadRequest, "Não deu para ligar o item", err.Error()+".")
+		s.paginaErro(w, http.StatusBadRequest, "Não foi possível ligar o item", err.Error()+".")
 		return
 	}
 	destino := "/projetos/" + itoa(int(pid))
@@ -117,7 +117,7 @@ func (s *Servidor) itemProjetoNovo(w http.ResponseWriter, r *http.Request) {
 // itensProjetoLote liga vários itens marcados na Triagem a um projeto (ou tira, com projeto vazio).
 func (s *Servidor) itensProjetoLote(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	var pid *int64

@@ -33,7 +33,7 @@ func (s *Servidor) negarSemLogin(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 		return
 	}
-	http.Error(w, "entre no TARS primeiro", http.StatusUnauthorized)
+	http.Error(w, "Entre no TARS primeiro.", http.StatusUnauthorized)
 }
 
 func (s *Servidor) darSessao(w http.ResponseWriter) bool {
@@ -76,7 +76,7 @@ func (s *Servidor) entrarTela(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) entrarEnviar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	senha := r.FormValue("senha")
@@ -102,7 +102,7 @@ func (s *Servidor) entrarEnviar(w http.ResponseWriter, r *http.Request) {
 		s.acesso.LimparFalhas()
 	}
 	if !s.darSessao(w) {
-		http.Error(w, "não foi possível abrir a sessão", http.StatusInternalServerError)
+		http.Error(w, "Não foi possível entrar. Tente de novo.", http.StatusInternalServerError)
 		return
 	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -116,7 +116,7 @@ func (s *Servidor) sair(w http.ResponseWriter, r *http.Request) {
 // configSenha troca a senha do dono (Configuração → Acesso).
 func (s *Servidor) configSenha(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if !s.acesso.Verificar(r.FormValue("atual")) {

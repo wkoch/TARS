@@ -184,7 +184,7 @@ func (s *Servidor) listaCategoriasAtivas() []linhaSimples {
 
 func (s *Servidor) configImap(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	usuario := strings.TrimSpace(r.FormValue("usuario"))
@@ -206,7 +206,7 @@ func (s *Servidor) configImap(w http.ResponseWriter, r *http.Request) {
 	senha := r.FormValue("senha")
 	if senha != "" {
 		if usuario == "" {
-			http.Error(w, "informe o usuário para guardar a senha", http.StatusBadRequest)
+			http.Error(w, "Preencha o usuário para guardar a senha.", http.StatusBadRequest)
 			return
 		}
 		if err := segredo.GuardarImap(usuario, senha); err != nil {
@@ -226,7 +226,7 @@ func (s *Servidor) configImapTestar(w http.ResponseWriter, r *http.Request) {
 	usuario := cfg["imap.usuario"]
 	senha, err := segredo.LerImap(usuario)
 	if err != nil || senha == "" {
-		http.Error(w, "sem senha no cofre; salve a senha primeiro", http.StatusBadRequest)
+		http.Error(w, "Salve a senha do e-mail antes de testar.", http.StatusBadRequest)
 		return
 	}
 	resumo, err := imap.Testar(cfg, senha)
@@ -239,7 +239,7 @@ func (s *Servidor) configImapTestar(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configNotas(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := dados.GravarConfig(s.db, map[string]string{
@@ -254,7 +254,7 @@ func (s *Servidor) configNotas(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configPesos(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	chaves := []string{"peso_prazo", "peso_solicitante", "peso_parado", "peso_tipo", "peso_sinal_ia",
@@ -280,7 +280,7 @@ func (s *Servidor) configPesos(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configGeral(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := dados.GravarConfig(s.db, map[string]string{
@@ -316,7 +316,7 @@ func (s *Servidor) listaFeriados() ([]linhaFeriado, error) {
 
 func (s *Servidor) configFeriado(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	acao := r.FormValue("acao")
@@ -330,7 +330,7 @@ func (s *Servidor) configFeriado(w http.ResponseWriter, r *http.Request) {
 		data := strings.TrimSpace(r.FormValue("data"))
 		nome := strings.TrimSpace(r.FormValue("nome"))
 		if _, err := time.Parse("2006-01-02", data); err != nil || nome == "" {
-			http.Error(w, "data e nome são obrigatórios (AAAA-MM-DD)", http.StatusBadRequest)
+			http.Error(w, "Preencha a data e o nome do feriado.", http.StatusBadRequest)
 			return
 		}
 		if _, err := s.db.Exec(`INSERT INTO feriado(data, nome) VALUES (?, ?) ON CONFLICT(data) DO UPDATE SET nome=excluded.nome`, data, nome); err != nil {
@@ -348,7 +348,7 @@ func (s *Servidor) configFeriado(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configFoco(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := dados.GravarConfig(s.db, map[string]string{
@@ -364,7 +364,7 @@ func (s *Servidor) configFoco(w http.ResponseWriter, r *http.Request) {
 // configProjetos grava os três limites do envelhecimento dos projetos.
 func (s *Servidor) configProjetos(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	var v [3]int
@@ -391,7 +391,7 @@ func (s *Servidor) configProjetos(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configSilencio(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := dados.GravarConfig(s.db, map[string]string{
@@ -407,7 +407,7 @@ func (s *Servidor) configSilencio(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configSolicitantes(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	acao := r.FormValue("acao")
@@ -420,12 +420,12 @@ func (s *Servidor) configSolicitantes(w http.ResponseWriter, r *http.Request) {
 	} else {
 		peso, err := strconv.ParseFloat(strings.ReplaceAll(strings.TrimSpace(r.FormValue("peso")), ",", "."), 64)
 		if err != nil || peso < 0 || peso > 1 {
-			http.Error(w, "peso deve estar entre 0 e 1", http.StatusBadRequest)
+			http.Error(w, "Use um peso entre 0 e 1.", http.StatusBadRequest)
 			return
 		}
 		padrao := strings.TrimSpace(r.FormValue("padrao"))
 		if padrao == "" {
-			http.Error(w, "padrão é obrigatório", http.StatusBadRequest)
+			http.Error(w, "Escreva o padrão.", http.StatusBadRequest)
 			return
 		}
 		if _, err := s.db.Exec(`INSERT INTO solicitante_peso(padrao, peso) VALUES (?, ?) ON CONFLICT(padrao) DO UPDATE SET peso=excluded.peso`, padrao, peso); err != nil {
@@ -438,7 +438,7 @@ func (s *Servidor) configSolicitantes(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configIgnorar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	acao := r.FormValue("acao")
@@ -451,12 +451,12 @@ func (s *Servidor) configIgnorar(w http.ResponseWriter, r *http.Request) {
 	} else {
 		campo := r.FormValue("campo")
 		if campo != "de" && campo != "assunto" {
-			http.Error(w, "campo inválido", http.StatusBadRequest)
+			http.Error(w, "Campo não reconhecido. Recarregue a página e tente de novo.", http.StatusBadRequest)
 			return
 		}
 		padrao := strings.TrimSpace(r.FormValue("padrao"))
 		if padrao == "" {
-			http.Error(w, "padrão é obrigatório", http.StatusBadRequest)
+			http.Error(w, "Escreva o padrão.", http.StatusBadRequest)
 			return
 		}
 		if _, err := s.db.Exec(`INSERT INTO filtro_ignorar(campo, padrao) VALUES (?, ?)`, campo, padrao); err != nil {
@@ -469,13 +469,13 @@ func (s *Servidor) configIgnorar(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) configCategorias(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if r.FormValue("acao") == "adicionar" {
 		nome := strings.TrimSpace(r.FormValue("nome"))
 		if nome == "" {
-			http.Error(w, "nome é obrigatório", http.StatusBadRequest)
+			http.Error(w, "Escreva o nome.", http.StatusBadRequest)
 			return
 		}
 		if _, err := s.db.Exec(`INSERT INTO categoria_justificativa(nome) VALUES (?)`, nome); err != nil {

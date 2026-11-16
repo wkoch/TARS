@@ -110,11 +110,11 @@ func (s *Servidor) lembrancasTela(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) memoriaLembranca(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "lembrança inválida", http.StatusBadRequest)
+		http.Error(w, "Lembrança não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	switch r.PathValue("acao") {
@@ -126,12 +126,12 @@ func (s *Servidor) memoriaLembranca(w http.ResponseWriter, r *http.Request) {
 		err = s.mem.Reativar(id)
 	case "apagar":
 		if r.FormValue("confirmar") != "1" {
-			http.Error(w, "confirme para apagar", http.StatusBadRequest)
+			http.Error(w, "Marque a confirmação para apagar.", http.StatusBadRequest)
 			return
 		}
 		err = s.mem.Apagar(id)
 	default:
-		http.Error(w, "ação inválida", http.StatusBadRequest)
+		http.Error(w, "Ação não reconhecida. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err != nil {
@@ -157,13 +157,13 @@ var frasesDecisao = map[string]string{
 func (s *Servidor) memoriaDecidir(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "hábito inválido", http.StatusBadRequest)
+		http.Error(w, "Hábito não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	decisao := r.PathValue("decisao")
 	frase, ok := frasesDecisao[decisao]
 	if !ok {
-		http.Error(w, "decisão inválida", http.StatusBadRequest)
+		http.Error(w, "Decisão não reconhecida. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if _, err := memoria.Decidir(s.db, id, decisao); err != nil {
@@ -188,7 +188,7 @@ func (s *Servidor) memoriaDecidir(w http.ResponseWriter, r *http.Request) {
 // memoriaPausa é o interruptor geral: "Pausar memória e aprendizado".
 func (s *Servidor) memoriaPausa(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := memoria.DefinirPausa(s.db, r.FormValue("pausar") == "1"); err != nil {
@@ -247,7 +247,7 @@ func (s *Servidor) memoriaFichaVoltar(w http.ResponseWriter, r *http.Request) {
 	p, err1 := strconv.ParseInt(r.PathValue("projeto"), 10, 64)
 	v, err2 := strconv.Atoi(r.PathValue("versao"))
 	if err1 != nil || err2 != nil {
-		http.Error(w, "versão inválida", http.StatusBadRequest)
+		http.Error(w, "Versão não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if _, err := memoria.VoltarVersao(s.db, p, v); err != nil {
@@ -261,7 +261,7 @@ func (s *Servidor) memoriaFichaVoltar(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) delegarSugestoes(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -320,7 +320,7 @@ func (s *Servidor) memoriaBenchmark(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(modelos) == 0 {
-		http.Error(w, "nenhum modelo de texto aprovado", http.StatusBadRequest)
+		http.Error(w, "Aprove um modelo de texto em Configuração → IA.", http.StatusBadRequest)
 		return
 	}
 	go func() {

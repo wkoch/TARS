@@ -131,7 +131,7 @@ func idsDoForm(r *http.Request) []int64 {
 // lixeiraConfirmar prepara o lote assinado para a confirmação curta na própria lista.
 func (s *Servidor) lixeiraConfirmar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if !s.lixeiraAtiva() {
@@ -178,7 +178,7 @@ func (s *Servidor) lixeiraConfirmar(w http.ResponseWriter, r *http.Request) {
 // lixeiraMover executa o lote: só com a confirmação da contagem, uma conexão própria.
 func (s *Servidor) lixeiraMover(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	ids := idsDoForm(r)
@@ -229,7 +229,7 @@ func (s *Servidor) moverLixeiraReal(ctx context.Context, ids []int64, assinatura
 // configLixeira salva a liberação e o nome da pasta de lixeira.
 func (s *Servidor) configLixeira(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	nome := strings.TrimSpace(r.FormValue("pasta"))
@@ -268,7 +268,7 @@ func (s *Servidor) configLixeira(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) configLixeiraTestar(w http.ResponseWriter, r *http.Request) {
 	destino, err := s.testarLixeira()
 	if err != nil {
-		s.status(w, "erro", "Não deu: "+err.Error())
+		s.status(w, "erro", "O teste da lixeira falhou: "+err.Error())
 		return
 	}
 	_ = dados.GravarConfig(s.db, map[string]string{"imap.lixeira_testada_em": dados.Agora()})
@@ -286,17 +286,17 @@ func (s *Servidor) assinarLote(ids []int64, assinatura string) string {
 func (s *Servidor) lixeiraConferir(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.FormValue("operacao"), 10, 64)
 	if err != nil {
-		http.Error(w, "operação inválida", 400)
+		http.Error(w, "Operação não reconhecida. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	n, err := strconv.Atoi(r.FormValue("confirmo"))
 	if err != nil {
-		http.Error(w, "confirme a conferência das mensagens", 400)
+		http.Error(w, "Marque que você conferiu as mensagens no Expresso.", 400)
 		return
 	}
 	resultado := r.FormValue("resultado")
 	if resultado != "movida" && resultado != "nao_movida" {
-		http.Error(w, "informe o resultado conferido", 400)
+		http.Error(w, "Escolha o resultado que você conferiu.", 400)
 		return
 	}
 	if err := imap.ConfirmarResultadoLixeira(s.db, id, resultado == "movida", n); err != nil {

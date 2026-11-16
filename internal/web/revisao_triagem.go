@@ -135,12 +135,12 @@ func (s *Servidor) dadosRevisaoTriagem(id int64, volta string) (map[string]any, 
 func (s *Servidor) triagemRevisao(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", 400)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	d, err := s.dadosRevisaoTriagem(id, r.URL.Query().Get("volta"))
 	if err != nil {
-		http.Error(w, "Não foi possível abrir o item. Atualize a lista.", 404)
+		http.Error(w, "Não foi possível abrir o item. Recarregue a página.", 404)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -152,16 +152,16 @@ func (s *Servidor) triagemRevisao(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) triagemEmailAcao(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", 400)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	acao := r.PathValue("acao")
 	if acao != "arquivar" && acao != "spam" && acao != "lixeira" {
-		http.Error(w, "ação inválida", 400)
+		http.Error(w, "Ação não reconhecida. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	if err = r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", 400)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	cfg, err := dados.ObterConfig(s.db)
@@ -232,13 +232,13 @@ func (s *Servidor) triagemEmailDesfazer(w http.ResponseWriter, r *http.Request) 
 	for _, p := range strings.Split(r.URL.Query().Get("ops"), ",") {
 		id, err := strconv.ParseInt(strings.TrimSpace(p), 10, 64)
 		if err != nil {
-			http.Error(w, "ação inválida", http.StatusBadRequest)
+			http.Error(w, "Ação não reconhecida. Recarregue a página e tente de novo.", http.StatusBadRequest)
 			return
 		}
 		ops = append(ops, id)
 	}
 	if len(ops) == 0 || len(ops) > 10 {
-		http.Error(w, "ação inválida", http.StatusBadRequest)
+		http.Error(w, "Ação não reconhecida. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	ctx, cancelar := context.WithTimeout(r.Context(), 120*time.Second)

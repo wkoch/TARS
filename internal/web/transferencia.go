@@ -39,7 +39,7 @@ func (s *Servidor) dadosTransferencia(d map[string]any, r *http.Request) error {
 }
 func (s *Servidor) exportarDados(w http.ResponseWriter, r *http.Request) {
 	if s.dirDados == "" {
-		http.Error(w, "pasta de dados indisponível", 503)
+		http.Error(w, "A pasta de dados não está disponível. Reinicie o TARS.", 503)
 		return
 	}
 	local := r.FormValue("guardar") == "true"
@@ -73,7 +73,7 @@ func (s *Servidor) exportarDados(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Servidor) importarDados(w http.ResponseWriter, r *http.Request) {
 	if s.dirDados == "" {
-		http.Error(w, "pasta de dados indisponível", 503)
+		http.Error(w, "A pasta de dados não está disponível. Reinicie o TARS.", 503)
 		return
 	}
 	f, _, err := r.FormFile("backup")

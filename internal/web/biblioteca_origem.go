@@ -52,7 +52,7 @@ func (s *Servidor) bibliotecaArquivoOrigem(w http.ResponseWriter, r *http.Reques
 	}
 	id, err := idBiblioteca(r)
 	if err != nil {
-		http.Error(w, "documento inválido", 400)
+		http.Error(w, "Documento não encontrado. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	a, err := repo.PrepararArquivoOrigem(id)
@@ -75,7 +75,7 @@ func (s *Servidor) bibliotecaAlterarOrigem(w http.ResponseWriter, r *http.Reques
 	}
 	id, err := idBiblioteca(r)
 	if err != nil {
-		http.Error(w, "documento inválido", 400)
+		http.Error(w, "Documento não encontrado. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	// FormFile lê multipart antes de verificar o snapshot e a autorização expressa.
@@ -83,7 +83,7 @@ func (s *Servidor) bibliotecaAlterarOrigem(w http.ResponseWriter, r *http.Reques
 	var b []byte
 	acao := r.PathValue("acao")
 	if acao != "editar" && acao != "apagar" {
-		http.Error(w, "ação inválida", 400)
+		http.Error(w, "Ação não reconhecida. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
@@ -154,7 +154,7 @@ func (s *Servidor) bibliotecaPastaOrigem(w http.ResponseWriter, r *http.Request)
 	}
 	acao := strings.TrimPrefix(r.URL.Path, "/biblioteca/origem-pasta/")
 	if acao != "renomear" && acao != "apagar" {
-		http.Error(w, "ação inválida", 400)
+		http.Error(w, "Ação não reconhecida. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	a, err := repo.PrepararPastaOrigem(r.Context(), id, r.FormValue("pasta"))

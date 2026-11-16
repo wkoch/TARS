@@ -34,7 +34,7 @@ func (s *Servidor) dadosConfigIA(d map[string]any, cfg map[string]string) {
 // configIA salva a configuração da IA. Ligar exige chave e um teste bem-sucedido.
 func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	var aprov []string
@@ -100,7 +100,7 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 	}
 	rac := r.FormValue("raciocinio")
 	if rac != "" && rac != "minimal" && rac != "low" && rac != "medium" {
-		http.Error(w, "esforço de raciocínio inválido", http.StatusBadRequest)
+		http.Error(w, "Esforço de raciocínio não reconhecido. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if k := strings.TrimSpace(r.FormValue("chave")); k != "" {
@@ -144,7 +144,7 @@ func (s *Servidor) configIA(w http.ResponseWriter, r *http.Request) {
 // configIATestar faz um pedido curto e mostra modelo, provedor, custo e tempo.
 func (s *Servidor) configIATestar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	cfg, _ := dados.ObterConfig(s.db)
@@ -184,7 +184,7 @@ func (s *Servidor) configIATestar(w http.ResponseWriter, r *http.Request) {
 }
 
 func erroIA(err error) string {
-	return "Não deu certo: " + err.Error()
+	return "O teste falhou: " + err.Error()
 }
 
 // iaTela é a tela de uso: custo, falhas e as últimas chamadas.

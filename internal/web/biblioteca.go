@@ -24,7 +24,7 @@ func (s *Servidor) UsarBiblioteca(dir string) {
 }
 func (s *Servidor) bib(w http.ResponseWriter) *biblioteca.Repositorio {
 	if s.biblioteca == nil {
-		http.Error(w, "biblioteca indisponível", 503)
+		http.Error(w, "A biblioteca não está disponível. Reinicie o TARS.", 503)
 	}
 	return s.biblioteca
 }
@@ -339,7 +339,7 @@ func (s *Servidor) bibliotecaPerguntar(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		q := strings.TrimSpace(r.FormValue("pergunta"))
 		if q == "" || len([]rune(q)) > 4000 {
-			http.Error(w, "escreva uma pergunta de até 4000 caracteres", 400)
+			http.Error(w, "Escreva uma pergunta de até 4000 caracteres.", 400)
 			return
 		}
 		out, err := s.ia.PerguntarBibliotecaProjeto(r.Context(), q, r.FormValue("tag"), projeto)
@@ -360,7 +360,7 @@ func (s *Servidor) bibliotecaPerguntar(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) bibliotecaSalvarNota(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.FormValue("chamada"), 10, 64)
 	if err != nil {
-		http.Error(w, "resposta inválida", 400)
+		http.Error(w, "Resposta não reconhecida. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	item, err := ia.SalvarPergunta(s.db, id)

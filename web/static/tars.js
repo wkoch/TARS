@@ -342,7 +342,7 @@ async function atualizarTriagem(indice, manterID) {
   var marcados = Array.from(document.querySelectorAll('#lista-tri input[name=id]:checked')).map(function(el) { return el.value; });
   var resposta = await fetch(location.href);
   if (resposta.redirected && new URL(resposta.url).pathname === '/entrar') { location.assign('/entrar'); return; }
-  if (!resposta.ok) throw new Error('A ação terminou, mas não foi possível atualizar a lista. Atualize a página.');
+  if (!resposta.ok) throw new Error('A ação terminou, mas não foi possível atualizar a lista. Recarregue a página.');
   var documento = new DOMParser().parseFromString(await resposta.text(), 'text/html');
   for (var id of ['lista-tri', 'abas', 'triagem-totais', 'tri-resumo']) {
     var antigo = document.getElementById(id), novo = documento.getElementById(id);
@@ -409,7 +409,7 @@ document.addEventListener('submit', async function(ev) {
     else recadoLixeira(texto, false);
   } catch (erro) {
     var mensagem = erro.message;
-    if (erro instanceof TypeError || erro instanceof SyntaxError) mensagem = concluida ? 'A ação terminou. Atualize a lista para conferir o resultado.' : 'Não foi possível confirmar o resultado. Confira o Expresso antes de repetir.';
+    if (erro instanceof TypeError || erro instanceof SyntaxError) mensagem = concluida ? 'A ação terminou. Recarregue a página para conferir o resultado.' : 'Não foi possível confirmar o resultado. Confira o Expresso antes de repetir.';
     var local=caixa.isConnected&&caixa.querySelector('[data-revisao-status]');
     if(local){local.className='status erro';local.setAttribute('role','alert');local.textContent=mensagem;}else{recadoLixeira(mensagem,true);}
   } finally {
@@ -533,12 +533,12 @@ async function executarDesfazer(d) {
   try {
     var r = await fetch(d.url, { method: "POST", headers: headers });
     if (r.status === 401) { location.assign("/entrar"); return; }
-    if (!r.ok) { avisar((await r.text()).trim() || "Não deu para desfazer."); return; }
+    if (!r.ok) { avisar((await r.text()).trim() || "Não foi possível desfazer."); return; }
     avisar(d.voltou || "Desfeito.");
     if (document.getElementById("lista-tri")) await atualizarTriagem(0, d.item || null);
     else location.reload();
   } catch (_) {
-    avisar("Não deu para confirmar o desfazer. Atualize a página.");
+    avisar("Não foi possível confirmar o desfazer. Recarregue a página.");
   } finally { executarDesfazer.ocupado = false; }
 }
 document.addEventListener("keydown", function (ev) {
@@ -822,7 +822,7 @@ document.addEventListener("submit", async function (ev) {
     if (r.status === 401) { location.assign("/entrar"); return; }
     if (!r.ok) {
       var st = f.querySelector(".status") || document.createElement("p");
-      st.className = "status erro"; st.setAttribute("role", "alert"); st.textContent = (await r.text()).trim() || "Não deu para delegar.";
+      st.className = "status erro"; st.setAttribute("role", "alert"); st.textContent = (await r.text()).trim() || "Não foi possível delegar.";
       f.querySelector(".form-linha").before(st); return;
     }
     var pop = document.getElementById("pop-delegar"); if (pop && pop.hidePopover) pop.hidePopover();
@@ -832,7 +832,7 @@ document.addEventListener("submit", async function (ev) {
     await atualizarDepoisDeDelegar();
     avisar("Delegado a " + quem + (dd ? " · cobrar em " + dd : ""), url ? { url: url, item: id } : null);
   } catch (_) {
-    avisar("Não deu para confirmar. Atualize a página.");
+    avisar("Não foi possível confirmar. Recarregue a página.");
   } finally { botao.disabled = false; }
 });
 async function atualizarDepoisDeDelegar() {
@@ -958,9 +958,9 @@ async function entregarArquivo(arq) {
   if (st) { st.textContent = "Guardando " + arq.name + " na Biblioteca…"; st.classList.add("ativo"); }
   try {
     var r = await fetch("/assistente/arquivo", { method: "POST", headers: h, body: fd });
-    if (!r.ok) { avisar((await r.text()).trim() || "Não deu para guardar o arquivo."); return; }
+    if (!r.ok) { avisar((await r.text()).trim() || "Não foi possível guardar o arquivo."); return; }
     trocarMsgsAssistente(await r.text());
-  } catch (_) { avisar("Não deu para guardar o arquivo."); }
+  } catch (_) { avisar("Não foi possível guardar o arquivo na Biblioteca."); }
   finally { if (st) { st.classList.remove("ativo"); st.textContent = "O TARS está pensando…"; } }
 }
 document.addEventListener("change", function (ev) {

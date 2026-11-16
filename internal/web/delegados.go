@@ -124,11 +124,11 @@ func (s *Servidor) delegados(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemCobrar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	proxima := r.FormValue("cobrar_em")
@@ -136,7 +136,7 @@ func (s *Servidor) itemCobrar(w http.ResponseWriter, r *http.Request) {
 		proxima = r.FormValue("cobrar_data")
 	}
 	if err := itens.Novo(s.db).Cobrar(id, proxima); err != nil {
-		s.paginaErro(w, http.StatusBadRequest, "Não deu para registrar a cobrança", err.Error()+".")
+		s.paginaErro(w, http.StatusBadRequest, "Não foi possível registrar a cobrança", err.Error()+".")
 		return
 	}
 	http.Redirect(w, r, voltaSegura(r, "/delegados"), http.StatusSeeOther)

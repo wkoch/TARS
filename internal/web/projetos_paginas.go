@@ -64,7 +64,7 @@ func limitesEnvelhecer(cfg map[string]string) [3]int {
 
 func (s *Servidor) projetoCriar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := projetos.Novo(s.db)
@@ -77,7 +77,7 @@ func (s *Servidor) projetoCriar(w http.ResponseWriter, r *http.Request) {
 	id, err := rep.Criar(r.FormValue("nome"), r.FormValue("descricao"), strings.TrimSpace(r.FormValue("cor")), strings.TrimSpace(r.FormValue("prazo")))
 	if err != nil {
 		if !HX(r) {
-			s.paginaErro(w, http.StatusBadRequest, "Não deu para criar o projeto", err.Error()+".")
+			s.paginaErro(w, http.StatusBadRequest, "Não foi possível criar o projeto", err.Error()+".")
 			return
 		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -176,11 +176,11 @@ func (s *Servidor) tarefasDoProjeto(projetoID int64) []itens.LinhaFila {
 func (s *Servidor) projetoEditar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "projeto inválido", http.StatusBadRequest)
+		http.Error(w, "Projeto não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := projetos.Novo(s.db)
@@ -211,14 +211,14 @@ func (s *Servidor) projetoEditar(w http.ResponseWriter, r *http.Request) {
 	}
 	if estado == "concluido" && p.Estado != "concluido" {
 		if err := rep.ConcluirComDescarte(id, r.FormValue("descartar") == "1"); err != nil {
-			s.paginaErro(w, http.StatusBadRequest, "Não deu para concluir o projeto", err.Error()+".")
+			s.paginaErro(w, http.StatusBadRequest, "Não foi possível concluir o projeto", err.Error()+".")
 			return
 		}
 		http.Redirect(w, r, "/projetos/"+itoa(int(id)), http.StatusSeeOther)
 		return
 	}
 	if err := rep.Atualizar(id, nome, desc, cor, estado, prazo); err != nil {
-		s.paginaErro(w, http.StatusBadRequest, "Não deu para salvar o projeto", err.Error()+".")
+		s.paginaErro(w, http.StatusBadRequest, "Não foi possível salvar o projeto", err.Error()+".")
 		return
 	}
 	http.Redirect(w, r, "/projetos/"+itoa(int(id)), http.StatusSeeOther)
@@ -227,24 +227,24 @@ func (s *Servidor) projetoEditar(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) tarefaCriar(w http.ResponseWriter, r *http.Request) {
 	projetoID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "projeto inválido", http.StatusBadRequest)
+		http.Error(w, "Projeto não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if projetoID == 0 {
 		// O diálogo Novo escolhe o projeto num campo do formulário.
 		if projetoID, err = strconv.ParseInt(r.FormValue("projeto_id"), 10, 64); err != nil || projetoID <= 0 {
-			http.Error(w, "escolha um projeto", http.StatusBadRequest)
+			http.Error(w, "Escolha um projeto.", http.StatusBadRequest)
 			return
 		}
 	}
 	rep := itens.Novo(s.db)
 	if _, err := rep.CriarTarefa(projetoID, r.FormValue("titulo"), r.FormValue("prazo"), r.FormValue("pronto_quando")); err != nil {
 		if !HX(r) {
-			s.paginaErro(w, http.StatusBadRequest, "Não deu para criar a tarefa", err.Error()+".")
+			s.paginaErro(w, http.StatusBadRequest, "Não foi possível criar a tarefa", err.Error()+".")
 			return
 		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -269,7 +269,7 @@ func (s *Servidor) tarefaDescer(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) tarefaMover(w http.ResponseWriter, r *http.Request, dir int) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "tarefa inválida", http.StatusBadRequest)
+		http.Error(w, "Tarefa não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := itens.Novo(s.db)

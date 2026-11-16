@@ -218,11 +218,11 @@ func (s *Servidor) frescorDetalhe(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := itens.Novo(s.db)
@@ -231,7 +231,7 @@ func (s *Servidor) itemEstado(w http.ResponseWriter, r *http.Request) {
 	quem := r.FormValue("aguardando_quem")
 	if err := rep.MudarEstado(id, estado, "usuario", "{}", ate, quem); err != nil {
 		if !HX(r) {
-			s.paginaErro(w, http.StatusBadRequest, "Não deu para mudar o estado", err.Error()+".")
+			s.paginaErro(w, http.StatusBadRequest, "Não foi possível mudar o estado", err.Error()+".")
 			return
 		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -282,7 +282,7 @@ func voltaSegura(r *http.Request, padrao string) string {
 
 func (s *Servidor) itensEstadoLote(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := itens.Novo(s.db)
@@ -317,11 +317,11 @@ func (s *Servidor) itensEstadoLote(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemPrazo(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := itens.Novo(s.db)
@@ -347,11 +347,11 @@ func (s *Servidor) itemPrazo(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemProjeto(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	raw := strings.TrimSpace(r.FormValue("projeto_id"))
@@ -359,7 +359,7 @@ func (s *Servidor) itemProjeto(w http.ResponseWriter, r *http.Request) {
 	if raw != "" {
 		v, err := strconv.ParseInt(raw, 10, 64)
 		if err != nil {
-			http.Error(w, "projeto inválido", http.StatusBadRequest)
+			http.Error(w, "Projeto não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 			return
 		}
 		pid = &v
@@ -382,11 +382,11 @@ func (s *Servidor) itemProjeto(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemPronto(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := itens.Novo(s.db)
@@ -683,7 +683,7 @@ func saiuEm(raw string) string {
 
 func (s *Servidor) itemNovo(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := itens.Novo(s.db)
@@ -694,7 +694,7 @@ func (s *Servidor) itemNovo(w http.ResponseWriter, r *http.Request) {
 	id, err := rep.CriarManual(tipo, r.FormValue("titulo"), nil)
 	if err != nil {
 		if !HX(r) {
-			s.paginaErro(w, http.StatusBadRequest, "Não deu para criar o item", err.Error()+".")
+			s.paginaErro(w, http.StatusBadRequest, "Não foi possível criar o item", err.Error()+".")
 			return
 		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -717,14 +717,14 @@ func (s *Servidor) itemNovo(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) notaColada(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rep := itens.Novo(s.db)
 	id, err := rep.ColarNota(r.FormValue("texto"))
 	if err != nil {
 		if !HX(r) {
-			s.paginaErro(w, http.StatusBadRequest, "Não deu para guardar a nota", err.Error()+".")
+			s.paginaErro(w, http.StatusBadRequest, "Não foi possível guardar a nota", err.Error()+".")
 			return
 		}
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -920,12 +920,12 @@ func escaparLike(t string) string {
 func (s *Servidor) itemDesfazer(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	ev, err := strconv.ParseInt(r.URL.Query().Get("evento"), 10, 64)
 	if err != nil {
-		http.Error(w, "mudança inválida", http.StatusBadRequest)
+		http.Error(w, "Mudança não reconhecida. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := itens.Novo(s.db).Desfazer(id, ev); err != nil {
@@ -939,11 +939,11 @@ func (s *Servidor) itemDesfazer(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemDelegar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	cobrar := r.FormValue("cobrar_em")
@@ -953,7 +953,7 @@ func (s *Servidor) itemDelegar(w http.ResponseWriter, r *http.Request) {
 	rep := itens.Novo(s.db)
 	if err := rep.Delegar(id, r.FormValue("quem"), cobrar, r.FormValue("nota")); err != nil {
 		if !HX(r) {
-			s.paginaErro(w, http.StatusBadRequest, "Não deu para delegar", err.Error()+".")
+			s.paginaErro(w, http.StatusBadRequest, "Não foi possível delegar", err.Error()+".")
 			return
 		}
 		http.Error(w, err.Error(), http.StatusBadRequest)

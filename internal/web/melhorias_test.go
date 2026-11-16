@@ -160,7 +160,7 @@ func TestTriarTodosDaPagina(t *testing.T) {
 	// Itens manuais já entram triados; volta os três para "novo" para testar o lote.
 	_, _ = s.db.Exec(`UPDATE item SET estado = 'novo'`)
 	corpo := chama(t, s, "GET", "/triagem?aba=novos", nil, false).Body.String()
-	if !strings.Contains(corpo, "Triar estes 3") {
+	if !strings.Contains(corpo, "Pôr estes 3 na fila") {
 		t.Fatalf("faltou o botão de triar em lote")
 	}
 	ids := url.Values{"estado": {"triado"}, "volta": {"/triagem?aba=novos"}}

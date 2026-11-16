@@ -137,7 +137,7 @@ func camposTexto(det string) string {
 
 func (s *Servidor) benchmarkIniciar(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := s.ia.IniciarBenchmark(s.benchmark, r.Form["modelo"]); err != nil {

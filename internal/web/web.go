@@ -74,7 +74,7 @@ func (s *Servidor) UsarAtualizador(a *atualizacao.Atualizador) { s.atualizador =
 
 func (s *Servidor) syncAgora(w http.ResponseWriter, r *http.Request) {
 	if s.sync == nil {
-		http.Error(w, "agendador desligado", http.StatusServiceUnavailable)
+		http.Error(w, "A sincronização não está rodando. Reinicie o TARS.", http.StatusServiceUnavailable)
 		return
 	}
 	if err := s.sync(); err != nil {
@@ -207,7 +207,7 @@ func (s *Servidor) Handler() http.Handler {
 				if r.MultipartForm != nil {
 					r.MultipartForm.RemoveAll()
 				}
-				http.Error(w, "envio inválido ou maior que 64 GB", 400)
+				http.Error(w, "Não foi possível receber o backup. O limite é 64 GB descompactado.", 400)
 				return
 			}
 			if r.MultipartForm != nil {
@@ -218,7 +218,7 @@ func (s *Servidor) Handler() http.Handler {
 			r.Body = http.MaxBytesReader(w, r.Body, 51<<20)
 			if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 				if err := r.ParseMultipartForm(1 << 20); err != nil {
-					http.Error(w, "envio inválido ou maior que 50 MB", 400)
+					http.Error(w, "Não foi possível receber o arquivo. O limite é 50 MB.", 400)
 					return
 				}
 				defer r.MultipartForm.RemoveAll()
@@ -398,7 +398,7 @@ func (s *Servidor) render(w http.ResponseWriter, pagina string, base base, extra
 	}
 	if err := s.tpls.ExecuteTemplate(w, pagina, d); err != nil {
 		s.log.Error("renderizar", "pagina", pagina, "erro", err)
-		http.Error(w, "erro interno", http.StatusInternalServerError)
+		http.Error(w, "Algo falhou no TARS. Tente de novo.", http.StatusInternalServerError)
 	}
 }
 
@@ -427,7 +427,7 @@ func navDe(pagina string) string {
 
 func (s *Servidor) erro(w http.ResponseWriter, err error) {
 	s.log.Error("handler", "erro", err)
-	http.Error(w, "erro interno", http.StatusInternalServerError)
+	http.Error(w, "Algo falhou no TARS. Tente de novo.", http.StatusInternalServerError)
 }
 
 type SeloFrescor struct {

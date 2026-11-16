@@ -283,7 +283,7 @@ func (s *Servidor) promptSalvar(w http.ResponseWriter, r *http.Request) {
 // promptPrevia mostra a descrição e as 3 próximas execuções antes de salvar.
 func (s *Servidor) promptPrevia(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	rec, err := montarRecorrencia(r)
@@ -315,7 +315,7 @@ func (s *Servidor) promptPrevia(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) promptRodar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "prompt inválido", http.StatusBadRequest)
+		http.Error(w, "Prompt não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	ctx, cancelar := context.WithTimeout(r.Context(), 150*time.Second)
@@ -331,7 +331,7 @@ func (s *Servidor) promptRodar(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) promptAtivo(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "prompt inválido", http.StatusBadRequest)
+		http.Error(w, "Prompt não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	var rec string
@@ -354,7 +354,7 @@ func (s *Servidor) promptAtivo(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) promptApagar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "prompt inválido", http.StatusBadRequest)
+		http.Error(w, "Prompt não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	_, _ = s.db.Exec(`DELETE FROM prompt WHERE id = ?`, id)

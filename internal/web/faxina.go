@@ -21,12 +21,12 @@ func (s *Servidor) faxinaTela(w http.ResponseWriter, r *http.Request) {
 
 func (s *Servidor) faxinaFoco(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	id := strings.TrimSpace(r.FormValue("lote"))
 	if id == "" {
-		http.Error(w, "lote é obrigatório", http.StatusBadRequest)
+		http.Error(w, "Lote não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	tarefaID, err := faxina.PonerNoFoco(s.db, id)

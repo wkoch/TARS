@@ -118,7 +118,7 @@ func (s *Servidor) bibliotecaConteudo(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := idBiblioteca(r)
 	if err != nil {
-		http.Error(w, "documento inválido", 400)
+		http.Error(w, "Documento não encontrado. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	d, err := repo.Obter(id)

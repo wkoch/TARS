@@ -41,7 +41,7 @@ func (s *Servidor) estadoPainel() (texto, url string) {
 // configPainel salva as chaves do painel público e o reinicia com elas.
 func (s *Servidor) configPainel(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	porta := strings.TrimSpace(r.FormValue("porta"))
@@ -50,11 +50,11 @@ func (s *Servidor) configPainel(w http.ResponseWriter, r *http.Request) {
 	}
 	n, err := strconv.Atoi(porta)
 	if err != nil || n < 1024 || n > 65535 {
-		http.Error(w, "a porta deve ficar entre 1024 e 65535", http.StatusBadRequest)
+		http.Error(w, "Use uma porta entre 1024 e 65535.", http.StatusBadRequest)
 		return
 	}
 	if n == s.Porta {
-		http.Error(w, "essa porta é a do próprio TARS; escolha outra", http.StatusBadRequest)
+		http.Error(w, "Essa porta já é do TARS. Escolha outra.", http.StatusBadRequest)
 		return
 	}
 	endereco := strings.TrimSpace(r.FormValue("endereco"))
@@ -77,17 +77,17 @@ func (s *Servidor) configPainel(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.status(w, "ok", "Salvo. Atualize a página para ver o endereço.")
+	s.status(w, "ok", "Salvo. Recarregue a página para ver o endereço.")
 }
 
 func (s *Servidor) configAtualizacao(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	modo := r.FormValue("modo")
 	if modo != "automatico" && modo != "avisar" && modo != "desligado" {
-		http.Error(w, "modo inválido", http.StatusBadRequest)
+		http.Error(w, "Opção não reconhecida. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := dados.GravarConfig(s.db, map[string]string{"atualizacao.modo": modo}); err != nil {

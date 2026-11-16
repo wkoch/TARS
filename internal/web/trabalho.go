@@ -71,7 +71,7 @@ func (s *Servidor) trabalhoTela(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) trabalhoFeito(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "escolha inválida", http.StatusBadRequest)
+		http.Error(w, "Linha do dia não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := foco.Novo(s.db).MarcarFeito(id); err != nil {

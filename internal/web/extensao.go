@@ -14,7 +14,7 @@ import (
 // configExtensao salva usuario.nome (repetido aqui) + chaves de frescor/SLA/faxina.
 func (s *Servidor) configExtensao(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	valores := map[string]string{}
@@ -40,7 +40,7 @@ func (s *Servidor) configExtensao(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) configExtensaoToken(w http.ResponseWriter, r *http.Request) {
 	var b [32]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		http.Error(w, "gerar token: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, "Não foi possível gerar o token: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	hexToken := hex.EncodeToString(b[:])

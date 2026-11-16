@@ -149,7 +149,7 @@ func (s *Servidor) planosTela(w http.ResponseWriter, r *http.Request) {
 // planoPedir roda o agente e leva ao plano gerado.
 func (s *Servidor) planoPedir(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	pedido := strings.TrimSpace(r.FormValue("pedido"))
@@ -190,7 +190,7 @@ func (s *Servidor) planoTela(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) planoDescartar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "plano inválido", http.StatusBadRequest)
+		http.Error(w, "Plano não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	tx, err := s.db.Begin()
@@ -231,11 +231,11 @@ func (s *Servidor) planoDescartar(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) planoAprovar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "plano inválido", http.StatusBadRequest)
+		http.Error(w, "Plano não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	p, err := s.carregarPlano(id)

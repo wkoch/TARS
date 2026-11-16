@@ -100,11 +100,11 @@ func (s *Servidor) sugestaoDoItem(id int64) *sugVisao {
 func (s *Servidor) itemSugestaoProjeto(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "formulário inválido", http.StatusBadRequest)
+		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	v := s.sugestaoDoItem(id)
@@ -140,7 +140,7 @@ func (s *Servidor) itemSugestaoProjeto(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemSugestaoIgnorar(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	_, _ = s.db.Exec(`UPDATE sugestao SET estado = 'ignorada' WHERE item_id = ?`, id)
@@ -158,7 +158,7 @@ func (s *Servidor) itemSugestaoIgnorar(w http.ResponseWriter, r *http.Request) {
 func (s *Servidor) itemSugestaoPedir(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", http.StatusBadRequest)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
 	ctx, cancelar := context.WithTimeout(r.Context(), 90*time.Second)
@@ -183,7 +183,7 @@ var _ = dados.Hoje
 func (s *Servidor) itemSugestaoPrazo(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.Error(w, "item inválido", 400)
+		http.Error(w, "Item não encontrado. Recarregue a página e tente de novo.", 400)
 		return
 	}
 	if err := ia.AceitarPrazo(s.db, id); err != nil {
