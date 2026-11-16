@@ -1,5 +1,6 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "memoria"}}</div>
+<div class="cabeca-pag"><h1>IA</h1></div>
+{{template "ia-segmentos" "memoria"}}
 <p class="mudo intro-pag">Hábitos só valem depois que você aprova. Tudo fica no seu PC.</p>
 {{if .Pausada}}<div class="cartao aviso-modo"><p>Memória e aprendizado pausados: o TARS não observa, não guarda lembranças nem aplica hábitos.</p></div>{{end}}
 <nav class="seg-v2 seg-memoria" aria-label="Partes da memória"><a href="/memoria" {{if eq .Aba "habitos"}}aria-current="page"{{end}}>Hábitos</a><a href="/memoria?aba=lembrancas" {{if eq .Aba "lembrancas"}}aria-current="page"{{end}}>Lembranças{{if .EmUso}} <span class="n">{{.EmUso}}</span>{{end}}</a><a href="/memoria?aba=projetos" {{if eq .Aba "projetos"}}aria-current="page"{{end}}>Projetos</a><a href="/memoria?aba=pessoas" {{if eq .Aba "pessoas"}}aria-current="page"{{end}}>Pessoas</a><a href="/memoria?aba=diario" {{if eq .Aba "diario"}}aria-current="page"{{end}}>Diário</a></nav>

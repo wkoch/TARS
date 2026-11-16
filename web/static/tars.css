@@ -383,7 +383,9 @@ p.status{margin:0}
 .config-grade .cartao h2{margin:0}
 .config-grade .cartao h3{margin:.75rem 0 0}
 .config-grade .cartao p{margin:0}
-.config-grade .cartao>p,.config-grade .cartao form>p.mudo{font-size:var(--fs-1);color:var(--tinta-2)}
+.config-grade .cartao>p,.config-grade .cartao form>p.mudo{font-size:var(--fs-1);color:var(--tinta-2);max-width:60ch}
+/* O selo é inline-flex e engole o espaço antes da citação. */
+.selo>q{margin-left:.3em}
 /* Ações de uma linha de tabela ficam juntas; a tabela já rola no celular. */
 .pn-tabela .acoes-item{flex-wrap:nowrap}
 #tri-resumo{font-size:var(--fs-1)}
@@ -464,7 +466,7 @@ input,select,textarea{caret-color:var(--foco)}
 input[type=checkbox]{accent-color:var(--tinta)}
 input[type=checkbox]:not([role=switch]){width:1.15rem;height:1.15rem}
 meter{accent-color:var(--tinta)}
-.ajuda-corpo p,.vazio-pagina p,.entrar p,.config-grade .cartao>p{text-wrap:pretty;max-width:68ch}
+.ajuda-corpo p,.vazio-pagina p,.entrar p{text-wrap:pretty;max-width:68ch}
 .entrar{animation:entra var(--t-lento) var(--sair) both}
 @keyframes entra{from{opacity:0;transform:translateY(.5rem)}to{opacity:1;transform:none}}
 .trab-item{transition:background var(--t-rapido)}
@@ -1490,3 +1492,11 @@ details.dobra-form>summary h2 .n{font-size:var(--fs-0);font-weight:400;color:var
 .config-grade .cartao form>*+.campo,.config-grade .cartao form>*+.grade-campos{margin-top:.75rem}
 .config-grade .cartao form>.campo+.alternancia{margin-top:.5rem}
 .lat-item .n[hidden]{display:none}
+/* Abas sublinhadas: partes de uma área (Configuração, Projeto, IA). Segmentado: vistas de uma mesma lista. */
+.abas-area{margin-bottom:1.25rem}
+/* Toque: a bolinha de Feito e as ações da linha ganham alvo de 44px sem mudar o desenho. */
+@media (pointer:coarse){
+ .marcar{position:relative}
+ .marcar::before{content:"";position:absolute;inset:-.6rem}
+ .slot .mais-acoes{min-width:2.75rem;min-height:2.75rem}
+}

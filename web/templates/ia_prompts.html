@@ -1,5 +1,6 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "prompts"}}</div>
+<div class="cabeca-pag"><h1>IA</h1></div>
+{{template "ia-segmentos" "prompts"}}
 <div class="cabeca"><div><h2>Prompts agendados</h2><p>Rodam sozinhos e a resposta vira uma <b>nota nova</b> na Entrada.</p></div></div>
 {{if not .IALigada}}<div class="cartao aviso-modo"><p>A IA está desligada: os prompts não rodam. <a href="/config?aba=ia">Ligar em Configuração</a>.</p></div>{{end}}
 <section class="cartao">

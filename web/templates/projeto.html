@@ -24,7 +24,8 @@
   <article class="bloco-tarefas">
    <div class="picote">Tarefas</div>
    <ol class="linhas" id="tarefas">
-   {{range .Tarefas}}
+   {{/* Abertas primeiro, na ordem do dono; a linha nova logo abaixo; as concluídas no pé, como histórico. */}}
+   {{range .Tarefas}}{{if not .Feito}}
     <li class="slot{{if .Feito}} feito{{end}}">
      <form class="marca-form" action="/item/{{.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="volta" value="{{$.Volta}}"><input type="hidden" name="estado" value="{{if .Feito}}triado{{else}}concluido{{end}}">
       <button class="marcar" type="submit" aria-pressed="{{.Feito}}" aria-label="{{if .Feito}}Reabrir{{else}}Concluir{{end}}: {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button></form>
@@ -35,7 +36,8 @@
       <form action="/tarefas/{{.ID}}/descer" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Descer {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#desce"/></svg></button></form>
      </div>{{end}}
     </li>
-   {{else}}
+   {{end}}{{end}}
+   {{if not .Tarefas}}
     <li class="slot vazia"><span class="marcar" aria-hidden="true"></span><span class="t">Nenhuma tarefa ainda. Escreva a primeira na linha abaixo.</span></li>
    {{end}}
     <li class="slot nova">
@@ -51,6 +53,18 @@
       </div>
      </form>
     </li>
+   {{range .Tarefas}}{{if .Feito}}
+    <li class="slot{{if .Feito}} feito{{end}}">
+     <form class="marca-form" action="/item/{{.ID}}/estado" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="volta" value="{{$.Volta}}"><input type="hidden" name="estado" value="{{if .Feito}}triado{{else}}concluido{{end}}">
+      <button class="marcar" type="submit" aria-pressed="{{.Feito}}" aria-label="{{if .Feito}}Reabrir{{else}}Concluir{{end}}: {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button></form>
+     <span class="t"><a href="/item/{{.ID}}" data-painel><span class="txt">{{.Titulo}}</span></a></span>
+     <div class="meta">{{if .Aguardando}}<span class="selo aviso">aguardando</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}{{if and .ProntoQuando .Aberta}}<span>Pronto quando: {{.ProntoQuando}}</span>{{end}}</div>
+     {{if .Aberta}}<div class="acoes">
+      <form action="/tarefas/{{.ID}}/subir" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Subir {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#sobe"/></svg></button></form>
+      <form action="/tarefas/{{.ID}}/descer" method="post"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn peq leve" type="submit" aria-label="Descer {{.Titulo}}"><svg class="ic"><use href="/static/icones.svg#desce"/></svg></button></form>
+     </div>{{end}}
+    </li>
+   {{end}}{{end}}
    </ol>
    <footer class="pe"><span class="conta"><b>{{.Feitas}}</b> de {{.Total}} {{if eq .Total 1}}concluída{{else}}concluídas{{end}}</span></footer>
   </article>

@@ -1,5 +1,6 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>IA</h1>{{template "ia-segmentos" "planos"}}</div>
+<div class="cabeca-pag"><h1>IA</h1></div>
+{{template "ia-segmentos" "planos"}}
 <div class="cabeca"><div><h2>Pedir ao TARS</h2><p>Você descreve o que quer; a IA olha seus dados e monta um <b>plano de ações</b>. Nada muda até você revisar e aprovar.</p></div></div>
 {{if not .IALigada}}<div class="cartao aviso-modo"><p>A IA está desligada. <a href="/config?aba=ia">Ligar em Configuração</a>.</p></div>
 {{else if not .ModeloForte}}<div class="cartao aviso-modo"><p>Falta escolher o modelo forte, que monta os planos. <a href="/config?aba=ia">Escolher em Configuração</a>.</p></div>
