@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Preparar dois itens sintéticos",
+    "status": "pass"
+  },
+  {
+    "name": "Prazo: salvar em página inteira reflete no chip",
+    "status": "pass"
+  },
+  {
+    "name": "Prazo: atalho Hoje vence o valor antigo",
+    "status": "pass"
+  },
+  {
+    "name": "Prazo: Tirar o prazo limpa o campo persistido",
+    "status": "pass"
+  },
+  {
+    "name": "Item: última seleção prevalece sobre resposta atrasada",
+    "status": "pass"
+  },
+  {
+    "name": "Editor mostra campos coerentes com agenda semana",
+    "status": "pass"
+  },
+  {
+    "name": "Editor mostra campos coerentes com agenda mes",
+    "status": "pass"
+  },
+  {
+    "name": "Configuração rejeita NaN",
+    "status": "pass"
+  },
+  {
+    "name": "Configuração rejeita horário impossível",
+    "status": "pass"
+  }
+]

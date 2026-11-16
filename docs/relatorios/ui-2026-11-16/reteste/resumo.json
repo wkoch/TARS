@@ -62,5 +62,11 @@
     "Restauração efetiva no reinício não exercitada",
     "Windows apenas compilado; outros navegadores/dispositivo físico não exercitados",
     "Sem auditoria integral de contraste/leitor de tela/carga"
-  ]
+  ],
+  "follow_up": {
+    "status": "resolvido_nos_testes",
+    "report": "correcao-R01/CORRECAO.md",
+    "tests_passed": 76,
+    "tests_failed": 0
+  }
 }

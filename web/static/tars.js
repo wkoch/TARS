@@ -689,18 +689,26 @@ document.addEventListener("htmx:afterRequest", function (ev) {
 });
 // Página inteira do item: depois de salvar, troca o corpo pelo estado gravado
 // (chips, score), sem recarregar e sem perder o aviso.
+var itemPaginaVez = 0;
 async function recarregarItemPagina() {
-  var atual = document.querySelector(".item-pagina");
-  if (!atual) return;
+  if (!document.querySelector(".item-pagina")) return;
+  var vez = ++itemPaginaVez, url = location.pathname + location.search;
   try {
-    var res = await fetch(location.href);
+    var res = await fetch(url);
+    if (vez !== itemPaginaVez || location.pathname + location.search !== url) return;
     if (res.redirected && new URL(res.url).pathname === "/entrar") { location.assign("/entrar"); return; }
     if (!res.ok) { location.reload(); return; }
-    var doc = new DOMParser().parseFromString(await res.text(), "text/html"), novo = doc.querySelector(".item-pagina");
+    var html = await res.text();
+    if (vez !== itemPaginaVez || location.pathname + location.search !== url) return;
+    var doc = new DOMParser().parseFromString(html, "text/html"), novo = doc.querySelector(".item-pagina");
     if (!novo) { location.reload(); return; }
+    // Uma resposta anterior pode ter trocado o nó enquanto esta carregava.
+    // Só a atualização mais recente pode substituir o elemento ainda na tela.
+    var atual = document.querySelector(".item-pagina");
+    if (!atual) return;
     atual.replaceWith(novo);
     if (window.htmx) htmx.process(novo);
-  } catch (e) { location.reload(); }
+  } catch (e) { if (vez === itemPaginaVez && location.pathname + location.search === url) location.reload(); }
 }
 document.addEventListener("DOMContentLoaded", function () {
   var d = document.getElementById("painel");

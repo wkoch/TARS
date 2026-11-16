@@ -1,5 +1,7 @@
 # Reteste independente das correções de UI — 16/11/2026
 
+> **Atualização posterior — R01 corrigida e validada:** 76/76 verificações de navegador e as quatro verificações Go passaram. A pendência abaixo é histórica. [Ver a correção e as evidências](/var/home/wkoch/Projetos/TARS/docs/relatorios/ui-2026-11-16/reteste/correcao-R01/CORRECAO.md).
+
 **Resultado: aceite com pendência. Nove achados foram confirmados como corrigidos nos cenários exercitados; a correção 04 continua parcial quando duas edições de prazo se sobrepõem. Não é possível confirmar ausência de falhas remanescentes.**
 
 Os nove testes do script de regressão passam depois de ajustar o teste de horário ao novo campo nativo. Isso, sozinho, não basta: a bateria ampliada e uma confirmação isolada reproduziram a pendência R01 duas vezes.

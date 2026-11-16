@@ -1,5 +1,7 @@
 # Auditoria de uso do TARS — 16/11/2026
 
+> **Atualização posterior — R01 corrigida e validada:** 76/76 verificações de navegador e as quatro verificações Go passaram. A pendência abaixo é histórica. [Ver a correção e as evidências](/var/home/wkoch/Projetos/TARS/docs/relatorios/ui-2026-11-16/reteste/correcao-R01/CORRECAO.md).
+
 **Resultado: 10 problemas confirmados, sendo 3 P1 e 7 P2.** As trocas comuns de tela e guia funcionaram com um clique nos percursos válidos testados. Foram encontrados defeitos em prazos, concorrência dos painéis, ordem das escolhas e validação de configurações, além de falhas de feedback.
 
 > **Atualização de 16/11/2026:** os dez problemas foram corrigidos depois desta auditoria. O script `scripts/reproduzir.cjs` passa nas 9 verificações; 02 e 05 foram conferidos no navegador à parte, e 03, 06, 07, 08, 09 e 10 ganharam testes Go (`internal/web/auditoria_ui_test.go`, `TestHabitoAdiadoApareceComData`).
