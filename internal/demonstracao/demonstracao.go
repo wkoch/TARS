@@ -68,7 +68,7 @@ func Criar(ctx context.Context, dir string, hoje time.Time) error {
 	}
 	defer tx.Rollback()
 	e := &escritor{tx: tx}
-	cores := []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
+	cores := []string{"#5f6d7d", "#727645", "#807262", "#a2567c", "#7a62a9", "#227982"}
 	projetos := []string{"Migração do portal de serviços", "Renovação do parque de impressão", "Inventário de equipamentos", "Rotinas e atendimento", "Plano de continuidade", "Base de conhecimento", "Rede do anexo · concluído", "Integração de sistemas · pausado"}
 	for i, nome := range projetos {
 		estado := "ativo"

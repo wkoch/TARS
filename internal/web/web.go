@@ -107,7 +107,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 			}
 			return m
 		}, "pl": rotulo.Plural, "nomeCor": func(c string) string {
-			return map[string]string{"#2a55b8": "Azul", "#22643e": "Verde", "#8f4d08": "Ocre", "#a3221b": "Vermelho", "#6d28a8": "Roxo", "#0e7482": "Petróleo"}[c]
+			return map[string]string{"#5f6d7d": "Ardósia", "#727645": "Oliva", "#807262": "Areia", "#a2567c": "Ameixa", "#7a62a9": "Violeta", "#227982": "Petróleo"}[c]
 		},
 		"snippetBiblioteca": destacarBiblioteca,
 		"score":             func(f float64) string { return formatarPts(f) },

@@ -263,3 +263,28 @@ func TestCarregarFeriados(t *testing.T) {
 		t.Fatal("banco fechado deveria falhar")
 	}
 }
+
+// A migração 0053 troca as cores antigas de projeto, documento e tag pelas novas.
+func TestMigracaoCoresSemSinal(t *testing.T) {
+	db, err := Abrir(filepath.Join(t.TempDir(), "tars.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	sqlBytes, err := migracoesFS.ReadFile("migracoes/0053_cores_sem_sinal.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO projeto(nome, cor, criado_em, atualizado_em) VALUES ('P', '#2A55B8', 'x', 'x'), ('Q', '#ffffff', 'x', 'x')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(sqlBytes)); err != nil {
+		t.Fatal(err)
+	}
+	var p, q string
+	_ = db.QueryRow(`SELECT cor FROM projeto WHERE nome = 'P'`).Scan(&p)
+	_ = db.QueryRow(`SELECT cor FROM projeto WHERE nome = 'Q'`).Scan(&q)
+	if p != "#5f6d7d" || q != "#ffffff" {
+		t.Fatalf("cores depois da migração: %q %q", p, q)
+	}
+}

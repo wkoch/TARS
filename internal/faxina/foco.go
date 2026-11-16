@@ -88,7 +88,7 @@ func garantirProjetoFaxinaTx(tx *sql.Tx, agora string) (int64, error) {
 	if err := tx.QueryRow(`SELECT id FROM projeto WHERE nome = 'Faxina'`).Scan(&id); err == nil {
 		return id, nil
 	}
-	res, err := tx.Exec(`INSERT INTO projeto(nome, descricao, cor, estado, criado_em, atualizado_em) VALUES ('Faxina','Lotes de fechamento da Faxina','#8f4d08','ativo',?,?)`, agora, agora)
+	res, err := tx.Exec(`INSERT INTO projeto(nome, descricao, cor, estado, criado_em, atualizado_em) VALUES ('Faxina','Lotes de fechamento da Faxina','#807262','ativo',?,?)`, agora, agora)
 	if err != nil {
 		return 0, err
 	}

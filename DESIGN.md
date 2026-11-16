@@ -259,6 +259,11 @@ Paleta de papel e tinta em cinzas frios, com dois sinais (vermelho e ocre) e um 
 
 **The Azul É Foco Rule.** O azul (`foco`) existe só para dizer onde o teclado ou a escolha está. Se uma tela tem azul fora de foco ou alvo de troca, está errada.
 
+### Cores de projeto
+Seis tons de identificação, todos fora dos sinais (decisão do dono em 16/11/2026): **Ardósia** `#5f6d7d` (padrão), **Oliva** `#727645`, **Areia** `#807262`, **Ameixa** `#a2567c`, **Violeta** `#7a62a9`, **Petróleo** `#227982`. Valem para projeto, documento e tag da Biblioteca; aparecem só como ponto, faixa da capa ou traço do cabeçalho, sempre ao lado do nome. Todos passam 3:1 contra a folha e a mesa nos dois temas. Os valores antigos (azul, verde, ocre, vermelho, roxo, petróleo vivo) foram trocados pela migração 0053 e continuam aceitos como sinônimo na entrada.
+
+**The Projeto Não É Sinal Rule.** Nenhuma cor de projeto pode lembrar azul de foco, vermelho de prazo, ocre de aviso ou verde de fonte em dia. Contagem de itens novos é tinta, não vermelho; segunda série de gráfico é cinza tracejado, não ocre.
+
 ## Typography
 
 **Display Font:** Atkinson Hyperlegible Next (com system-ui, Segoe UI, Roboto, sans-serif)

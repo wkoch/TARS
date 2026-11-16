@@ -69,6 +69,7 @@ func limpar(m Metadados) (Metadados, error) {
 	if m.Cor == "" {
 		m.Cor = projetos.Cores[0]
 	}
+	m.Cor = projetos.NormalizarCor(m.Cor)
 	if !corValida(m.Cor) {
 		return m, fmt.Errorf("cor inválida")
 	}
@@ -199,7 +200,7 @@ func tagsTx(tx *sql.Tx, id int64, tags []string) error {
 		if nome == "" {
 			continue
 		}
-		if _, err := tx.Exec(`INSERT INTO tag(nome) VALUES (?) ON CONFLICT(nome) DO NOTHING`, nome); err != nil {
+		if _, err := tx.Exec(`INSERT INTO tag(nome, cor) VALUES (?, ?) ON CONFLICT(nome) DO NOTHING`, nome, projetos.Cores[5]); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(`INSERT OR IGNORE INTO documento_tag(documento_id,tag_id) SELECT ?,id FROM tag WHERE nome=?`, id, nome); err != nil {
@@ -410,7 +411,8 @@ func (r *Repositorio) EditarTag(id int64, nome, cor string) error {
 	if strings.TrimSpace(nome) == "" {
 		return fmt.Errorf("informe o nome da tag")
 	}
-	if !corValida(cor) && cor != "#0e7482" {
+	cor = projetos.NormalizarCor(cor)
+	if !corValida(cor) {
 		return fmt.Errorf("cor inválida")
 	}
 	tx, err := r.DB.Begin()

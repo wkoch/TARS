@@ -297,14 +297,20 @@ func TestProjetosCapaECriacaoDeTarefa(t *testing.T) {
 	if !strings.Contains(corpo, "capa-nova") || !strings.Contains(corpo, `name="cor"`) || !strings.Contains(corpo, `type="date" name="prazo"`) {
 		t.Fatalf("a lista de projetos devia ter o bloco Novo projeto com cor e prazo")
 	}
-	w := chama(t, s, "POST", "/projetos", url.Values{"nome": {"Portal"}, "cor": {"#22643e"}, "prazo": {"2026-12-15"}}, false)
+	w := chama(t, s, "POST", "/projetos", url.Values{"nome": {"Portal"}, "cor": {"#727645"}, "prazo": {"2026-12-15"}}, false)
 	if w.Code != 303 {
 		t.Fatalf("criar projeto = %d", w.Code)
 	}
 	var cor, prazo string
 	_ = s.db.QueryRow(`SELECT cor, prazo FROM projeto WHERE nome = 'Portal'`).Scan(&cor, &prazo)
-	if cor != "#22643e" || prazo != "2026-12-15" {
+	if cor != "#727645" || prazo != "2026-12-15" {
 		t.Fatalf("cor/prazo não gravados: %q %q", cor, prazo)
+	}
+	// Formulário aberto antes da troca de paleta ainda manda a cor antiga: ela vira a equivalente.
+	chama(t, s, "POST", "/projetos", url.Values{"nome": {"Antigo"}, "cor": {"#2a55b8"}}, false)
+	_ = s.db.QueryRow(`SELECT cor FROM projeto WHERE nome = 'Antigo'`).Scan(&cor)
+	if cor != "#5f6d7d" {
+		t.Fatalf("cor antiga não convertida: %q", cor)
 	}
 	if w := chama(t, s, "POST", "/projetos", url.Values{"nome": {"X"}, "prazo": {"amanhã"}}, false); w.Code != 400 {
 		t.Fatalf("prazo inválido = %d", w.Code)

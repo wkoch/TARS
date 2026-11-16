@@ -335,8 +335,9 @@ details.nao-feito[open]::details-content{block-size:auto}
 a.frescor{text-decoration:none}
 @media (hover:hover) and (pointer:fine){a.frescor:hover{color:var(--barra-tinta)}}
 .cartao .cor{width:.8em;height:.8em;border-radius:50%;display:inline-block;flex:none}
-.cor-2a55b8{background:#2a55b8}.cor-22643e{background:#22643e}.cor-8f4d08{background:#8f4d08}
-.cor-a3221b{background:#a3221b}.cor-6d28a8{background:#6d28a8}.cor-0e7482{background:#0e7482}
+/* Cores de projeto: fora dos tons de sinal. As classes antigas ficam como sinônimo para linhas gravadas com o padrão antigo da tabela. */
+.cor-5f6d7d,.cor-2a55b8{background:#5f6d7d}.cor-727645,.cor-22643e{background:#727645}.cor-807262,.cor-8f4d08{background:#807262}
+.cor-a2567c,.cor-a3221b{background:#a2567c}.cor-7a62a9,.cor-6d28a8{background:#7a62a9}.cor-227982,.cor-0e7482{background:#227982}
 .aviso-modo{margin-bottom:1rem}
 #erro-acao{color:var(--vermelho);font-size:var(--fs-1);min-height:1.5rem;margin:.5rem 0 0}
 
@@ -809,7 +810,8 @@ kbd{white-space:nowrap;font:500 var(--fs-mini)/1 var(--mono);padding:.2rem .35re
 @media (hover:hover) and (pointer:fine){.lat-item:hover{background:rgb(127 127 127 / .14);color:var(--tinta)}}
 .lat-item[aria-current="page"]{background:var(--folha);color:var(--tinta);font-weight:700;box-shadow:0 1px 2px rgb(0 0 0 / .08)}
 .lat-item .n{margin-left:auto;display:inline-grid;place-items:center;min-width:1.35rem;height:1.25rem;padding:0 .35rem;border-radius:999px;background:var(--fio);color:var(--tinta);font-size:var(--fs-mini);font-weight:700}
-.lat-item .n.alerta{background:var(--vermelho);color:var(--folha)}
+/* Itens novos pedem decisão, não são prazo: pílula de tinta cheia, sem o vermelho de alarme. */
+.lat-item .n.alerta{background:var(--tinta);color:var(--folha)}
 .lat-item .cor{width:.7rem;height:.7rem;border-radius:.2rem;margin:0 .2rem}
 .rodape-l{margin-top:auto;display:grid;gap:1px;padding-top:.5rem;border-top:1px solid var(--fio)}
 .pontos{margin-left:auto;display:flex;gap:.3rem}
@@ -1032,10 +1034,11 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 .grafico .eixo{font-size:10px;fill:var(--tinta-3)}
 .grafico .grade{stroke:var(--fio);stroke-width:1}
 .grafico .area-1{fill:var(--tinta);fill-opacity:.12}.grafico .linha-1{fill:none;stroke:var(--tinta);stroke-width:2}
-.grafico .area-2{fill:var(--ocre);fill-opacity:.16}.grafico .linha-2{fill:none;stroke:var(--ocre);stroke-width:2}
+/* A segunda série não é aviso: cinza tracejado, distinta da primeira também sem cor. */
+.grafico .area-2{fill:var(--tinta-3);fill-opacity:.12}.grafico .linha-2{fill:none;stroke:var(--tinta-3);stroke-width:2;stroke-dasharray:5 4}
 .legenda{display:flex;gap:1rem;font-size:var(--fs-0);color:var(--tinta-2);margin-top:.5rem}
 .legenda i{display:inline-block;width:.7rem;height:.7rem;border-radius:.15rem;margin-right:.35rem;vertical-align:-.05rem}
-.legenda .l1{background:var(--tinta)}.legenda .l2{background:var(--ocre)}
+.legenda .l1{background:var(--tinta)}.legenda .l2{background:repeating-linear-gradient(90deg,var(--tinta-3) 0 5px,transparent 5px 8px)}
 
 /* Fechar o dia em diálogo */
 .fech-pe{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
@@ -1458,6 +1461,7 @@ dialog.assistente.soltando{outline:2px dashed var(--foco);outline-offset:-6px}
 .grafo.focando .g-aresta.vizinha{stroke:var(--tinta-2)}
 .grafo.focando .g-no.vizinho .g-rot{opacity:1}
 .grafo-dica{position:absolute;z-index:2;display:grid;gap:.15rem;max-width:18rem;padding:.5rem .65rem;background:var(--tinta);color:var(--folha);border-radius:var(--r);box-shadow:var(--sombra);font-size:var(--fs-1);pointer-events:none}
+.grafo-dica[hidden]{display:none}
 .grafo-dica span{font-size:var(--fs-0);opacity:.85}
 .grafo-dica small{font-size:var(--fs-0);opacity:.75;line-height:1.35}
 .grafo-legenda{margin:0;padding:.5rem .9rem .7rem;font-size:var(--fs-0);border-top:1px solid var(--fio)}

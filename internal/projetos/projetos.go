@@ -31,7 +31,22 @@ type Projeto struct {
 	ConcluidoEm string
 }
 
-var Cores = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
+// Cores dos projetos, fora dos tons de sinal (azul de foco, vermelho de prazo,
+// ocre de aviso, verde de fonte em dia). A primeira é a padrão.
+var Cores = []string{"#5f6d7d", "#727645", "#807262", "#a2567c", "#7a62a9", "#227982"}
+
+// coresAntigas leva as cores de antes de 16/11/2026 às novas: um formulário
+// aberto antes da troca ou um backup antigo ainda podem mandar o valor velho.
+var coresAntigas = map[string]string{"#2a55b8": "#5f6d7d", "#22643e": "#727645", "#8f4d08": "#807262",
+	"#a3221b": "#a2567c", "#6d28a8": "#7a62a9", "#0e7482": "#227982"}
+
+// NormalizarCor devolve a cor atual equivalente a uma cor antiga; as demais passam como vieram.
+func NormalizarCor(cor string) string {
+	if nova, ok := coresAntigas[strings.ToLower(strings.TrimSpace(cor))]; ok {
+		return nova
+	}
+	return cor
+}
 
 var estadosValidos = map[string]bool{"ativo": true, "pausado": true, "concluido": true}
 
@@ -60,6 +75,7 @@ func (r *Repositorio) Criar(nome, descricao, cor, prazo string) (int64, error) {
 	if cor == "" {
 		cor = Cores[0]
 	}
+	cor = NormalizarCor(cor)
 	if !corValida(cor) {
 		return 0, fmt.Errorf("cor inválida")
 	}
@@ -192,6 +208,7 @@ func (r *Repositorio) Atualizar(id int64, nome, descricao, cor, estado, prazo st
 	if !estadosValidos[estado] {
 		return fmt.Errorf("estado inválido")
 	}
+	cor = NormalizarCor(cor)
 	if !corValida(cor) {
 		return fmt.Errorf("cor inválida")
 	}

@@ -10,6 +10,7 @@ import (
 
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
+	"tars/internal/projetos"
 	"tars/internal/segredo"
 )
 
@@ -96,7 +97,7 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 		}
 		d["TagsBiblioteca"] = tags
 	}
-	d["CoresBiblioteca"] = []string{"#2a55b8", "#22643e", "#8f4d08", "#a3221b", "#6d28a8", "#0e7482"}
+	d["CoresBiblioteca"] = projetos.Cores
 	d["PainelEstado"], d["PainelURL"] = s.estadoPainel()
 	if aba == "ia" {
 		s.dadosConfigIA(d, cfg)
