@@ -270,3 +270,92 @@ func (m *Motor) Mapa() string {
 	}
 	return jsonTxt(map[string]any{"projetos": nos})
 }
+
+// NoGrafo é um projeto no grafo do mapa. Nivel é a posição do grau entre os
+// graus distintos (0 = o menor): quem tem mais relações é um degrau maior,
+// não proporcionalmente maior, e graus iguais têm o mesmo tamanho (pedido do
+// dono, 15/11/2026).
+type NoGrafo struct {
+	ID        int64  `json:"id"`
+	Nome      string `json:"nome"`
+	Cor       string `json:"cor"`
+	Estado    string `json:"estado"`
+	Frase     string `json:"frase,omitempty"`
+	Grau      int    `json:"grau"`
+	Nivel     int    `json:"nivel"`
+	Concluido bool   `json:"concluido,omitempty"`
+}
+
+// ArestaGrafo liga dois projetos; Peso é a força da ligação.
+type ArestaGrafo struct {
+	A      int64  `json:"a"`
+	B      int64  `json:"b"`
+	Peso   int    `json:"peso"`
+	Motivo string `json:"motivo"`
+}
+
+// GrafoMapa é o que a vista Mapa desenha.
+type GrafoMapa struct {
+	Nos     []NoGrafo     `json:"nos"`
+	Arestas []ArestaGrafo `json:"arestas"`
+	Niveis  int           `json:"niveis"`
+}
+
+// Grafo transforma o mapa (cartões abertos e suas ligações) em nós e arestas
+// sem repetição. Os projetos concluídos entram como nós marcados.
+func Grafo(nos []NoMapa) GrafoMapa {
+	g := GrafoMapa{}
+	idx := map[int64]int{}
+	add := func(n NoGrafo) {
+		if _, ok := idx[n.ID]; !ok {
+			idx[n.ID] = len(g.Nos)
+			g.Nos = append(g.Nos, n)
+		}
+	}
+	for _, n := range nos {
+		add(NoGrafo{ID: n.ProjetoID, Nome: n.Nome, Cor: n.Cor, Estado: n.Estado, Frase: n.Frase})
+	}
+	vistas := map[[2]int64]int{}
+	for _, n := range nos {
+		for _, l := range n.Ligacoes {
+			if l.Concluido {
+				add(NoGrafo{ID: l.ProjetoID, Nome: l.Nome, Estado: "concluido", Concluido: true})
+			}
+			a, b := n.ProjetoID, l.ProjetoID
+			if a > b {
+				a, b = b, a
+			}
+			k := [2]int64{a, b}
+			if i, ok := vistas[k]; ok {
+				if l.Peso > g.Arestas[i].Peso {
+					g.Arestas[i].Peso = l.Peso
+				}
+				continue
+			}
+			vistas[k] = len(g.Arestas)
+			g.Arestas = append(g.Arestas, ArestaGrafo{A: a, B: b, Peso: l.Peso, Motivo: l.Motivo})
+		}
+	}
+	for _, a := range g.Arestas {
+		g.Nos[idx[a.A]].Grau++
+		g.Nos[idx[a.B]].Grau++
+	}
+	distintos := map[int]bool{}
+	for _, n := range g.Nos {
+		distintos[n.Grau] = true
+	}
+	var graus []int
+	for v := range distintos {
+		graus = append(graus, v)
+	}
+	sort.Ints(graus)
+	pos := map[int]int{}
+	for i, v := range graus {
+		pos[v] = i
+	}
+	for i := range g.Nos {
+		g.Nos[i].Nivel = pos[g.Nos[i].Grau]
+	}
+	g.Niveis = len(graus)
+	return g
+}

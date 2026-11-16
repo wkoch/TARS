@@ -60,3 +60,13 @@ func TestBibliotecaPrincipalSeparadaDasDeProjeto(t *testing.T) {
 		}
 	}
 }
+
+// O Mapa entrega o grafo (nós com nível) num atributo do SVG, sem <script>.
+func TestMapaEntregaGrafo(t *testing.T) {
+	s := servidorFluxo(t)
+	s.db.Exec(`INSERT INTO projeto(id, nome, descricao, cor, estado, criado_em, atualizado_em) VALUES (1,'Portal','','#2a55b8','ativo','x','x'),(2,'Rede','','#22643e','ativo','x','x')`)
+	b := chama(t, s, "GET", "/projetos?vista=mapa", nil, false).Body.String()
+	if !strings.Contains(b, `id="grafo"`) || !strings.Contains(b, `data-grafo="{&#34;nos&#34;:[`) || !strings.Contains(b, "&#34;nivel&#34;") || !strings.Contains(b, "Ver em lista") {
+		t.Fatalf("mapa sem o grafo: %s", b[strings.Index(b, "grafo-caixa"):][:400])
+	}
+}

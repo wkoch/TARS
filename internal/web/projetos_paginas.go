@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -42,7 +43,10 @@ func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
 			s.erro(w, err)
 			return
 		}
-		d["Vista"], d["Mapa"] = "mapa", nos
+		// O grafo vai como JSON num atributo do SVG: a interface não usa
+		// <script> embutido (TestSemEstiloInline).
+		g, _ := json.Marshal(memoria.Grafo(nos))
+		d["Vista"], d["Mapa"], d["Grafo"] = "mapa", nos, string(g)
 	}
 	s.render(w, "projetos.html", base{Titulo: "Projetos"}, d)
 }

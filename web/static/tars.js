@@ -1014,3 +1014,140 @@ document.addEventListener("submit", function (ev) {
   var f = ev.target; if (!f.getAttribute) return;
   if (/\/dia\/fechar$/.test(f.getAttribute("action") || "")) { var fo = document.getElementById("folha"); if (fo) fo.classList.add("folha-sai"); }
 }, true);
+// "Pôr no dia" pela coluna de Hoje (15/11/2026): a folha é trocada sem
+// transição de visualização (piscava vazia) e a linha nova ganha a animação
+// de chegada.
+document.addEventListener("htmx:afterSwap", function (ev) {
+  var elt = ev.detail.requestConfig && ev.detail.requestConfig.elt;
+  if (!elt || !elt.closest || !elt.closest("form[data-chega]")) return;
+  var id = elt.closest("form").querySelector("[name=item_id]"); if (!id) return;
+  var a = document.querySelector('#folha a[href="/item/' + id.value + '"]'), slot = a && a.closest(".slot");
+  if (slot) slot.classList.add("chegou");
+});
+// ===== Mapa de projetos como grafo (15/11/2026) =====
+// Força simples (repulsão, molas nas ligações, gravidade ao centro), sem
+// biblioteca. O raio cresce um degrau por posição do grau (NoGrafo.Nivel).
+(function () {
+  var svg = document.getElementById("grafo");
+  if (!svg || !svg.dataset.grafo) return;
+  var dados; try { dados = JSON.parse(svg.dataset.grafo); } catch (e) { return; }
+  var nos = dados.nos || [], arestas = dados.arestas || [];
+  if (!nos.length) { svg.closest(".grafo-caixa").hidden = true; return; }
+  var NS = "http://www.w3.org/2000/svg", mundo = document.getElementById("grafo-mundo");
+  var gA = document.getElementById("grafo-arestas"), gN = document.getElementById("grafo-nos"), dica = document.getElementById("grafo-dica");
+  var calmo = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var por = {}, viz = {};
+  function raio(n) { return 7 + Math.min(n.nivel, 9) * 4; }
+  function corOk(c) { return /^#[0-9a-f]{6}$/i.test(c || "") ? c : null; }
+  nos.forEach(function (n, i) {
+    var ang = (i / nos.length) * Math.PI * 2, r = 60 + 14 * Math.sqrt(nos.length);
+    n.x = Math.cos(ang) * r; n.y = Math.sin(ang) * r; n.vx = 0; n.vy = 0; n.r = raio(n);
+    por[n.id] = n; viz[n.id] = {};
+  });
+  arestas = arestas.filter(function (a) { return por[a.a] && por[a.b]; });
+  arestas.forEach(function (a) { viz[a.a][a.b] = true; viz[a.b][a.a] = true; });
+  // Desenho
+  arestas.forEach(function (a) {
+    var l = document.createElementNS(NS, "line"); l.setAttribute("class", "g-aresta");
+    l.setAttribute("stroke-width", String(Math.min(1 + a.peso / 3, 4))); a.el = l; gA.appendChild(l);
+  });
+  nos.forEach(function (n) {
+    var g = document.createElementNS(NS, "g"); g.setAttribute("class", "g-no" + (n.concluido ? " concluido" : ""));
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "link");
+    g.setAttribute("aria-label", n.nome + ", " + n.grau + (n.grau === 1 ? " relação" : " relações") + (n.concluido ? ", concluído" : ""));
+    var c = document.createElementNS(NS, "circle"); c.setAttribute("r", String(n.r));
+    var cor = corOk(n.cor); if (cor && !n.concluido) c.style.setProperty("fill", cor);
+    var t = document.createElementNS(NS, "text"); t.setAttribute("class", "g-rot"); t.setAttribute("y", String(n.r + 14)); t.textContent = n.nome;
+    g.appendChild(c); g.appendChild(t); n.el = g; gN.appendChild(g);
+  });
+  function desenhar() {
+    arestas.forEach(function (a) { var p = por[a.a], q = por[a.b];
+      a.el.setAttribute("x1", p.x); a.el.setAttribute("y1", p.y); a.el.setAttribute("x2", q.x); a.el.setAttribute("y2", q.y); });
+    nos.forEach(function (n) { n.el.setAttribute("transform", "translate(" + n.x + "," + n.y + ")"); });
+  }
+  // Simulação
+  var calor = 1, preso = null;
+  function passo() {
+    var i, j, n, m, dx, dy, d2, d, f;
+    for (i = 0; i < nos.length; i++) { n = nos[i];
+      for (j = i + 1; j < nos.length; j++) { m = nos[j];
+        dx = n.x - m.x; dy = n.y - m.y; d2 = dx * dx + dy * dy + 0.01; d = Math.sqrt(d2);
+        f = 2600 / d2; n.vx += dx / d * f; n.vy += dy / d * f; m.vx -= dx / d * f; m.vy -= dy / d * f;
+        var min = n.r + m.r + 12; if (d < min) { f = (min - d) * 0.5; n.vx += dx / d * f; n.vy += dy / d * f; m.vx -= dx / d * f; m.vy -= dy / d * f; }
+      }
+      n.vx -= n.x * 0.012; n.vy -= n.y * 0.012;
+    }
+    arestas.forEach(function (a) { var p = por[a.a], q = por[a.b];
+      dx = q.x - p.x; dy = q.y - p.y; d = Math.sqrt(dx * dx + dy * dy) || 1; f = (d - 110) * 0.03;
+      p.vx += dx / d * f; p.vy += dy / d * f; q.vx -= dx / d * f; q.vy -= dy / d * f; });
+    nos.forEach(function (n) { if (n === preso) { n.vx = n.vy = 0; return; }
+      n.vx *= 0.6; n.vy *= 0.6; n.x += n.vx * calor; n.y += n.vy * calor; });
+    calor = Math.max(calor * 0.985, 0.02);
+  }
+  var rodando = false;
+  function animar() { if (rodando) return; rodando = true; (function laco() {
+    passo(); desenhar(); if (calor > 0.03 || preso) requestAnimationFrame(laco); else rodando = false; })(); }
+  // Vista: centraliza e enquadra
+  var vista = { x: 0, y: 0, k: 1 };
+  function aplicarVista() { mundo.setAttribute("transform", "translate(" + vista.x + "," + vista.y + ") scale(" + vista.k + ")"); }
+  function enquadrar() {
+    var w = svg.clientWidth || 800, h = svg.clientHeight || 520, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    nos.forEach(function (n) { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r + 18); });
+    var k = Math.min(1.6, Math.min(w / (x1 - x0 + 160), h / (y1 - y0 + 100)));
+    vista.k = k; vista.x = w / 2 - k * (x0 + x1) / 2; vista.y = h / 2 - k * (y0 + y1) / 2; aplicarVista();
+  }
+  if (calmo) { for (var t = 0; t < 400; t++) passo(); calor = 0.02; desenhar(); enquadrar(); }
+  else { for (var t2 = 0; t2 < 120; t2++) passo(); desenhar(); enquadrar(); animar(); }
+  function pontoNoMundo(ev) { var r = svg.getBoundingClientRect(); return { x: (ev.clientX - r.left - vista.x) / vista.k, y: (ev.clientY - r.top - vista.y) / vista.k }; }
+  // Destaque e dica
+  function destacar(n) {
+    svg.classList.toggle("focando", !!n);
+    nos.forEach(function (m) { m.el.classList.toggle("vizinho", !!n && (m === n || !!viz[n.id][m.id])); });
+    arestas.forEach(function (a) { a.el.classList.toggle("vizinha", !!(n && (a.a === n.id || a.b === n.id))); });
+  }
+  function mostrarDica(n) {
+    if (!n) { dica.hidden = true; return; }
+    dica.textContent = "";
+    var b = document.createElement("b"); b.textContent = n.nome; dica.appendChild(b);
+    var s = document.createElement("span"); s.textContent = n.grau + (n.grau === 1 ? " relação" : " relações") + (n.concluido ? " · concluído" : (n.estado === "pausado" ? " · pausado" : "")); dica.appendChild(s);
+    if (n.frase) { var f = document.createElement("small"); f.textContent = n.frase; dica.appendChild(f); }
+    dica.hidden = false;
+    var caixa = svg.getBoundingClientRect(), pai = svg.parentElement.getBoundingClientRect();
+    var x = caixa.left - pai.left + vista.x + n.x * vista.k, y = caixa.top - pai.top + vista.y + (n.y - n.r) * vista.k;
+    dica.style.left = Math.max(8, Math.min(x - dica.offsetWidth / 2, pai.width - dica.offsetWidth - 8)) + "px";
+    dica.style.top = Math.max(4, y - dica.offsetHeight - 10) + "px";
+  }
+  function noDe(el) { var g = el.closest && el.closest(".g-no"); if (!g) return null; for (var i = 0; i < nos.length; i++) if (nos[i].el === g) return nos[i]; return null; }
+  svg.addEventListener("pointerover", function (ev) { var n = noDe(ev.target); if (n && !arrasto) { destacar(n); mostrarDica(n); } });
+  svg.addEventListener("pointerout", function (ev) { var n = noDe(ev.target); if (n && !arrasto && !(ev.relatedTarget && n.el.contains(ev.relatedTarget))) { destacar(null); mostrarDica(null); } });
+  svg.addEventListener("focusin", function (ev) { var n = noDe(ev.target); if (n) { destacar(n); mostrarDica(n); } });
+  svg.addEventListener("focusout", function () { destacar(null); mostrarDica(null); });
+  svg.addEventListener("keydown", function (ev) { var n = noDe(ev.target); if (n && ev.key === "Enter") location.assign("/projetos/" + n.id); });
+  // Arrastar nó, arrastar fundo, roda para aproximar
+  var arrasto = null;
+  svg.addEventListener("pointerdown", function (ev) {
+    if (ev.button) return;
+    var n = noDe(ev.target), p = pontoNoMundo(ev);
+    arrasto = { n: n, x0: ev.clientX, y0: ev.clientY, vx: vista.x, vy: vista.y, dx: n ? p.x - n.x : 0, dy: n ? p.y - n.y : 0, moveu: false };
+    if (n) { preso = n; calor = Math.max(calor, 0.5); animar(); }
+    svg.setPointerCapture(ev.pointerId); svg.classList.add("arrastando");
+  });
+  svg.addEventListener("pointermove", function (ev) {
+    if (!arrasto) return;
+    if (Math.abs(ev.clientX - arrasto.x0) + Math.abs(ev.clientY - arrasto.y0) > 4) arrasto.moveu = true;
+    if (arrasto.n) { var p = pontoNoMundo(ev); arrasto.n.x = p.x - arrasto.dx; arrasto.n.y = p.y - arrasto.dy; mostrarDica(arrasto.n); }
+    else { vista.x = arrasto.vx + ev.clientX - arrasto.x0; vista.y = arrasto.vy + ev.clientY - arrasto.y0; aplicarVista(); }
+  });
+  function soltar(ev) {
+    if (!arrasto) return;
+    var a = arrasto; arrasto = null; preso = null; svg.classList.remove("arrastando");
+    if (a.n && !a.moveu && ev.type === "pointerup") location.assign("/projetos/" + a.n.id);
+  }
+  svg.addEventListener("pointerup", soltar); svg.addEventListener("pointercancel", soltar);
+  svg.addEventListener("wheel", function (ev) {
+    ev.preventDefault();
+    var r = svg.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    var k = Math.max(0.3, Math.min(3, vista.k * (ev.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    vista.x = mx - (mx - vista.x) * k / vista.k; vista.y = my - (my - vista.y) * k / vista.k; vista.k = k; aplicarVista(); mostrarDica(null);
+  }, { passive: false });
+})();

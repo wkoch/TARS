@@ -231,3 +231,37 @@ func TestMapaMostraLigacaoComConcluido(t *testing.T) {
 		t.Fatalf("a ligação com o concluído devia vir marcada: %+v", nos[0].Ligacoes)
 	}
 }
+
+// O tamanho segue a posição do grau, não a diferença: 1, 2, 3 e 5 relações
+// viram os níveis 0, 1, 2 e 3; graus iguais, mesmo nível.
+func TestGrafoNivelPorPosicaoDoGrau(t *testing.T) {
+	lig := func(ids ...int64) []Ligacao {
+		var l []Ligacao
+		for _, id := range ids {
+			l = append(l, Ligacao{ProjetoID: id, Peso: 1})
+		}
+		return l
+	}
+	// Arestas: 1-2, 1-3, 1-4, 1-5, 1-6, 2-3, 2-4, 3-4 → graus 1:5, 2:3, 3:3, 4:3, 5:1, 6:1, 7:0
+	nos := []NoMapa{
+		{ProjetoID: 1, Ligacoes: lig(2, 3, 4, 5, 6)}, {ProjetoID: 2, Ligacoes: lig(1, 3, 4)}, {ProjetoID: 3, Ligacoes: lig(1, 2, 4)},
+		{ProjetoID: 4, Ligacoes: lig(1, 2, 3)}, {ProjetoID: 5, Ligacoes: lig(1)}, {ProjetoID: 6, Ligacoes: lig(1)}, {ProjetoID: 7},
+	}
+	g := Grafo(nos)
+	if len(g.Arestas) != 8 {
+		t.Fatalf("arestas sem repetição: %d", len(g.Arestas))
+	}
+	nivel := map[int64]int{}
+	for _, n := range g.Nos {
+		nivel[n.ID] = n.Nivel
+	}
+	quer := map[int64]int{7: 0, 5: 1, 6: 1, 2: 2, 3: 2, 4: 2, 1: 3}
+	for id, q := range quer {
+		if nivel[id] != q {
+			t.Errorf("projeto %d: nível %d, queria %d", id, nivel[id], q)
+		}
+	}
+	if g.Niveis != 4 {
+		t.Fatalf("níveis: %d", g.Niveis)
+	}
+}

@@ -190,3 +190,10 @@ Diferenças em relação às seções 2 a 7, decididas na implementação:
   - **Mapa:** mostra as ligações com projetos concluídos em cinza, com selo, sem cartão próprio.
   - **Fica para depois:** relações manuais no mapa.
 - **Biblioteca.** A do menu e do Ctrl K é só a principal. A de um projeto se abre pelo projeto, mostra só o que é dele e tem "Voltar ao projeto".
+- **Pôr no dia** (pela coluna de Hoje) também troca a folha sem transição de visualização; a linha nova ganha a animação de chegada (`.slot.chegou`).
+- **Mapa como grafo** (estilo Obsidian, sem biblioteca):
+  - **Desenho:** cada projeto é um círculo, ligado aos outros pelas mesmas ligações automáticas do mapa. A posição sai de uma simulação de forças.
+  - **Tamanho:** é um degrau por posição do grau entre os graus distintos (`memoria.Grafo`, `NoGrafo.Nivel`): 5, 6, 7 e 15 relações dão quatro tamanhos seguidos, e graus iguais têm o mesmo tamanho.
+  - **Interação:** o hover mostra uma dica com o nome e o número de relações, e destaca os vizinhos. Arrastar move, a roda aproxima e o clique abre o projeto.
+  - **Concluídos:** aparecem cinza e tracejados.
+  - **Acessibilidade:** a lista antiga fica em "Ver em lista", e o teclado percorre os nós.

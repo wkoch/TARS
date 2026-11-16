@@ -1422,3 +1422,23 @@ dialog.assistente.soltando{outline:2px dashed var(--foco);outline-offset:-6px}
 .lig-concluida>a{color:var(--tinta-3);text-decoration-style:dashed}
 .selo.arquivado{background:var(--folha-2);color:var(--tinta-3);border:1px dashed var(--fio-forte)}
 .bib-volta-proj a{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:var(--fs-1);margin-bottom:.75rem}
+/* Mapa de projetos como grafo */
+.grafo-caixa{position:relative;background:var(--folha);border:1px solid var(--fio);border-radius:var(--r);overflow:hidden}
+.grafo{display:block;width:100%;height:min(68vh,40rem);min-height:22rem;touch-action:none;cursor:grab;user-select:none}
+.grafo.arrastando{cursor:grabbing}
+.g-aresta{stroke:var(--fio-forte);stroke-linecap:round;transition:opacity var(--t-rapido),stroke var(--t-rapido)}
+.g-no circle{fill:var(--tinta-2);stroke:var(--folha);stroke-width:2;transition:opacity var(--t-rapido)}
+.g-no{cursor:pointer;outline:none}
+.g-no.concluido circle{fill:var(--folha-2);stroke:var(--tinta-3);stroke-dasharray:3 3;stroke-width:1.5}
+.g-no:focus-visible circle{stroke:var(--foco);stroke-width:3}
+.g-rot{font:600 11px var(--ui);fill:var(--tinta-2);text-anchor:middle;pointer-events:none;opacity:0;transition:opacity var(--t-rapido)}
+.grafo.focando .g-no:not(.vizinho) circle,.grafo.focando .g-aresta:not(.vizinha){opacity:.15}
+.grafo.focando .g-aresta.vizinha{stroke:var(--tinta-2)}
+.grafo.focando .g-no.vizinho .g-rot{opacity:1}
+.grafo-dica{position:absolute;z-index:2;display:grid;gap:.15rem;max-width:18rem;padding:.5rem .65rem;background:var(--tinta);color:var(--folha);border-radius:var(--r);box-shadow:var(--sombra);font-size:var(--fs-1);pointer-events:none}
+.grafo-dica span{font-size:.8rem;opacity:.85}
+.grafo-dica small{font-size:.75rem;opacity:.75;line-height:1.35}
+.grafo-legenda{margin:0;padding:.5rem .9rem .7rem;font-size:.8rem;border-top:1px solid var(--fio)}
+.grafo-lista{margin-top:1rem}
+.grafo-lista>summary{cursor:pointer;font-weight:600;font-size:var(--fs-1);padding:.4rem 0}
+@media (prefers-reduced-motion:reduce){.g-aresta,.g-no circle,.g-rot{transition:none}}
