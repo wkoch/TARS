@@ -50,7 +50,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release atual: [v0.5.0](https://github.com/wkoch/TARS/releases/tag/v0.5.0): biblioteca com versões e busca, perguntas com fontes, prazos com citação e aceite, avaliação da IA e correções da revisão técnica.
+Release atual: [v0.6.7](https://github.com/wkoch/TARS/releases/tag/v0.6.7): correções da auditoria de uso, prazos e painéis consistentes mesmo com respostas atrasadas, ordem de abertura do dia e validação de configurações. Veja [as notas da versão](docs/release-v0.6.7.md) e [a validação da correção final](docs/relatorios/ui-2026-11-16/reteste/correcao-R01/CORRECAO.md).
 
 ## Validação pendente da v0.2
 

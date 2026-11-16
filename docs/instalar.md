@@ -159,11 +159,17 @@ arquivo baixado bater com o publicado na release. O executável antigo fica como
 Para publicar uma release que se atualiza:
 
 ```
-CGO_ENABLED=0 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.5.0" -o tars-linux ./cmd/tars
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-X tars/internal/atualizacao.Versao=v0.5.0" -o tars-windows.exe ./cmd/tars
+CGO_ENABLED=0 go build -trimpath -ldflags "-X tars/internal/atualizacao.Versao=v0.6.7" -o tars-linux ./cmd/tars
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-X tars/internal/atualizacao.Versao=v0.6.7" -o tars-windows.exe ./cmd/tars
 ```
 
 Anexe `tars-linux` e `tars-windows.exe` à release (o GitHub calcula o SHA-256).
+
+A v0.6.7 corrige os problemas da auditoria de uso e a atualização concorrente do
+prazo na página inteira do item. Não acrescenta migração ao banco. Para trocar
+manualmente, feche o TARS, substitua o executável e abra novamente; dados e
+credenciais permanecem nos seus locais habituais. Notas em
+[release-v0.6.7.md](release-v0.6.7.md).
 
 ## 12. Lixeira do Expresso (opcional)
 
