@@ -169,7 +169,7 @@
  <h2>IA</h2>
  <p class="mudo">A IA lê texto e devolve texto: não executa nada. Todo pedido sai mascarado (CPF, CNPJ, e-mail, telefone) e só por provedores de <b>retenção zero</b> do OpenRouter. O custo do dia e do mês fica sempre no rodapé; falha de modelo aparece numa faixa, nunca em silêncio.</p>
  <form hx-post="/config/ia" hx-target="find .status" hx-swap="outerHTML">
-  <label class="campo">Chave do OpenRouter <span class="mudo">({{.IAChave}})</span><input type="password" name="chave" autocomplete="off" placeholder="sk-or-… (só preencha para trocar)"></label>
+  <label class="campo"><span>Chave do OpenRouter <span class="mudo">({{.IAChave}})</span></span><input type="password" name="chave" autocomplete="off" placeholder="sk-or-… (só preencha para trocar)"></label>
   <label class="campo">Modelos aprovados (um id por linha; só estes podem ser usados)<textarea name="aprovados" rows="8" spellcheck="false">{{.IAAprovadosTexto}}</textarea></label>
   <div class="grade-campos">
    <label class="campo">Modelo da triagem (o Jev, que classifica os itens novos)<select name="modelo_triagem"><option value="">Nenhum</option>{{range .IAAprovados}}<option value="{{.}}" {{if eq . $.Cfg.ia_modelo_triagem}}selected{{end}}>{{.}}</option>{{end}}</select></label>
