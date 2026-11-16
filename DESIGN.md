@@ -384,7 +384,7 @@ O mesmo painel atende documento, formulários, origem e edição de projeto. Dia
 O objeto central do sistema.
 - **Picote:** faixa de 2rem em `picote` com o nome do mês em 0.875rem 700 e furos na borda inferior.
 - **Cabeça:** numeral (Display) ao lado do dia da semana (Title Large) e da nota do dia em caption. Domingo e feriado pintam numeral e dia da semana de `vermelho`.
-- **Linhas (`.slot`):** até seis, cada uma com a bolinha de Feito (1.6rem, contorno 1.5px `tinta-3`), título 500 e metadados. Linha vazia tem bolinha tracejada e texto `tinta-3`. Ações aparecem no hover ou foco, sobre fundo `folha-2`.
+- **Linhas (`.slot`):** até seis, cada uma com a bolinha de Feito (1.6rem, contorno 1.5px `tinta-3`), título 500 e metadados. O "Pronto quando" não aparece na folha do Hoje (fica no título do link, para leitores de tela e no painel do item); aparece no Focar, onde a linha é trabalhada. Assim a folha inteira, com o pé e "Fechar o dia", cabe em 1440 × 900. Linha vazia tem bolinha tracejada e texto `tinta-3`. Ações aparecem no hover ou foco, sobre fundo `folha-2`.
 - **Pé:** contagem ("**4** de 6 feitos") e ações, separados por fio.
 
 ### Linha da Fila

@@ -13,11 +13,11 @@
   aria-label="{{if .Feito}}Feito{{else}}Marcar como feito{{end}}: {{.Titulo}}"
   hx-post="/escolha/{{.EscolhaID}}/feito"{{if $fech}} hx-vals='{"modo":"fech"}'{{end}} hx-target="#folha" hx-swap="outerHTML">
   <svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
-<span class="t"><a href="/item/{{.ItemID}}" data-painel data-linha-folha><span class="txt">{{.Titulo}}</span></a></span>
+<span class="t"><a href="/item/{{.ItemID}}" data-painel data-linha-folha{{if and .ProntoQuando (not .Feito)}} title="Pronto quando: {{.ProntoQuando}}"{{end}}><span class="txt">{{.Titulo}}</span></a></span>
 {{if and (eq .Resultado "") (not $fech)}}{{if $.Escolhendo}}<a class="btn peq tinta mais-acoes troca-agora" href="/?trocar={{.EscolhaID}}#fila">Trocar este</a>{{else}}<button class="btn leve peq icone mais-acoes" type="button" tabindex="-1" popovertarget="pop-linha-{{.EscolhaID}}" aria-label="Ações da linha: {{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#pontos"/></svg></button>
 <div popover id="pop-linha-{{.EscolhaID}}"><div class="menu"><a href="/item/{{.ItemID}}" data-painel><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#documento"/></svg>Abrir</a><a href="/?trocar={{.EscolhaID}}#fila" aria-label="Trocar por urgente: {{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#troca"/></svg>Trocar por outro da fila</a><button type="button" popovertarget="pop-delegar" data-delegar="{{.ItemID}}" data-titulo="{{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#delegar"/></svg>Delegar <kbd>D</kbd></button></div></div>{{end}}{{end}}
 <div class="meta"><span class="tipo">{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}</div>
-{{if and .ProntoQuando (not .Feito) (not $fech)}}<div class="meta">Pronto quando: {{.ProntoQuando}}</div>{{end}}
+{{if and .ProntoQuando (not .Feito) (not $fech)}}<div class="sr">Pronto quando: {{.ProntoQuando}}</div>{{end}}
 {{if $fech}}{{if eq .Resultado ""}}<form class="pergunta" role="group" aria-label="Por que ficou: {{.Titulo}}" action="/fechamento/{{.EscolhaID}}" method="post" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#folha" hx-swap="outerHTML">
  <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="painel" value="folha"><input type="hidden" name="resultado" value="nao_feito">
  <span class="q">Ficou por quê?</span>
