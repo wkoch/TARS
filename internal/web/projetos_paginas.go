@@ -21,7 +21,16 @@ func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg, _ := dados.ObterConfig(s.db)
-	rep.Envelhecer(lista, limitesEnvelhecer(cfg), time.Now())
+	lim := limitesEnvelhecer(cfg)
+	rep.Envelhecer(lista, lim, time.Now())
+	// Um aviso só, no topo, para os que passaram do último limite: nas capas o
+	// selo fica no máximo ocre, para o vermelho não virar papel de parede.
+	nParados := 0
+	for _, p := range lista {
+		if p.Estado == "ativo" && p.Nivel == 3 {
+			nParados++
+		}
+	}
 	// Em andamento (ativos e pausados) e Concluídos ficam em abas separadas.
 	var andamento, concluidos []projetos.Projeto
 	for _, p := range lista {
@@ -33,7 +42,7 @@ func (s *Servidor) projetosLista(w http.ResponseWriter, r *http.Request) {
 	}
 	vista := r.URL.Query().Get("vista")
 	d := map[string]any{"Projetos": andamento, "CSRF": s.csrf, "Cores": projetos.Cores, "Vista": "capas",
-		"NConcluidos": len(concluidos), "NAndamento": len(andamento)}
+		"NConcluidos": len(concluidos), "NAndamento": len(andamento), "NParados": nParados, "LimiteParado": lim[2]}
 	switch vista {
 	case "concluidos":
 		d["Vista"], d["Projetos"] = "concluidos", concluidos

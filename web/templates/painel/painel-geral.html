@@ -4,7 +4,7 @@
  <div class="pn-cartao"><span class="pn-rot">Concluídos na semana</span><b class="pn-num">{{.Total.Concluidos}}</b><span class="mudo">itens de todos os tipos</span></div>
  <div class="pn-cartao"><span class="pn-rot">Foco da semana</span><b class="pn-num">{{.Foco.TaxaTexto}}</b><span class="mudo">{{if .Foco.TemDados}}{{.Foco.Feitos}} de {{.Foco.Escolhidos}} {{if eq .Foco.Escolhidos 1}}linha feita{{else}}linhas feitas{{end}}{{else}}sem dias abertos ainda{{end}}</span></div>
  <div class="pn-cartao{{if gt .Total.Atrasados 0}} alerta{{end}}"><span class="pn-rot">Atrasados</span><b class="pn-num">{{.Total.Atrasados}}</b><span class="mudo">de {{.Total.Abertos}} abertos</span></div>
- <div class="pn-cartao{{if gt .Total.Encalhados 0}} atencao{{end}}"><span class="pn-rot">Parados há muito tempo</span><b class="pn-num">{{.Total.Encalhados}}</b><span class="mudo">encalhados</span></div>
+ <div class="pn-cartao{{if gt .Total.Encalhados 0}} atencao{{end}}"><span class="pn-rot">Itens encalhados</span><b class="pn-num">{{.Total.Encalhados}}</b><span class="mudo">sem movimento há muito tempo</span></div>
 </div>
 <h2>Por tipo</h2>
 <div class="cartao">

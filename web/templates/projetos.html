@@ -1,5 +1,5 @@
 {{template "inicio" .}}
-<div class="cabeca-pag"><h1>Projetos</h1>
+<div class="cabeca-pag"><h1>Projetos</h1>{{if and (eq .Vista "capas") .NParados}}<span class="sub"><b class="n-parados">{{.NParados}}</b> {{if eq .NParados 1}}projeto parado{{else}}projetos parados{{end}} há {{.LimiteParado}} dias ou mais</span>{{end}}
  <div class="direita"><nav class="seg-v2" aria-label="Vistas"><a href="/projetos" {{if eq .Vista "capas"}}aria-current="page"{{end}}>Em andamento <span class="n">{{.NAndamento}}</span></a><a href="/projetos?vista=concluidos" {{if eq .Vista "concluidos"}}aria-current="page"{{end}}>Concluídos <span class="n">{{.NConcluidos}}</span></a><a href="/projetos?vista=mapa" {{if eq .Vista "mapa"}}aria-current="page"{{end}}>Mapa</a></nav></div></div>
 {{if eq .Vista "mapa"}}
 <div class="grafo-caixa" id="grafo-caixa">
