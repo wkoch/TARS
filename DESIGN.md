@@ -434,7 +434,7 @@ Grade de magnitude, conteúdo e lado. A magnitude é um ponto de quatro tamanhos
 
 ### Movimento
 - **Tokens:** `--t-rapido` para cor e hover, `--t-medio` para entradas, colapsos e a entrada do check, `--t-lento` para o risco à tinta e a chegada na folha, `--t-destacar` para a folha que cai. `--sair` desacelera ao chegar; `--mover` acelera e desacelera em deslocamentos.
-- **Feito:** a bolinha enche de `tinta`, o check Phosphor preenchido aparece por opacidade e escala e um risco de 2px atravessa o texto da esquerda para a direita, com pequeno atraso.
+- **Feito:** a bolinha alterna enquanto o dia está aberto (clicar de novo desmarca, também no Focar); com o dia fechado ela fica travada. Ao marcar, a bolinha enche de `tinta`, o check Phosphor preenchido aparece por opacidade e escala e um risco de 2px atravessa o texto da esquerda para a direita, com pequeno atraso.
 - **Voo para a folha:** o item da fila voa para a linha livre por View Transitions; a linha recebe uma chegada curta (desliza 6px e acende).
 - **Destacar:** ao fechar o dia, a folha gira um pouco no picote, cai em diagonal e some; a de baixo já está no lugar.
 - **Saída da fila:** a linha colapsa a altura e some em `--t-medio`.

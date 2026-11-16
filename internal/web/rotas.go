@@ -77,6 +77,7 @@ func (s *Servidor) rotas() {
 	s.Mux.HandleFunc("GET /fechamento", s.fechamentoTela)
 	s.Mux.HandleFunc("GET /trabalho", s.trabalhoTela)
 	s.Mux.HandleFunc("POST /trabalho/{id}/feito", s.trabalhoFeito)
+	s.Mux.HandleFunc("POST /trabalho/{id}/desmarcar", s.trabalhoDesmarcar)
 	s.Mux.HandleFunc("GET /entrar", s.entrarTela)
 	s.Mux.HandleFunc("POST /entrar", s.entrarEnviar)
 	s.Mux.HandleFunc("POST /sair", s.sair)
@@ -121,6 +122,7 @@ func (s *Servidor) rotas() {
 
 	s.Mux.HandleFunc("POST /dia/abrir", s.diaAbrir)
 	s.Mux.HandleFunc("POST /escolha/{id}/feito", s.escolhaFeito)
+	s.Mux.HandleFunc("POST /escolha/{id}/desmarcar", s.escolhaDesmarcar)
 	s.Mux.HandleFunc("POST /escolha/{id}/trocar", s.escolhaTrocar)
 	s.Mux.HandleFunc("POST /dia/adicionar", s.diaAdicionar)
 	s.Mux.HandleFunc("POST /fechamento/{id}", s.fechamentoResolver)

@@ -9,9 +9,9 @@
 <ol class="linhas">
 {{range .Linhas}}
 <li class="slot{{if .Feito}} feito{{end}}{{if eq .Resultado "nao_feito"}} resolvido-nao{{end}}{{if $fech}}{{if eq .Resultado ""}} aberta{{if .Ativa}} ativa{{end}}{{end}}{{if .ResolvidaNao}} decidida{{end}}{{end}}" id="escolha-{{.EscolhaID}}">
-<button class="marcar" type="button" aria-pressed="{{.Feito}}" {{if .Resultado}}disabled{{end}}
-  aria-label="{{if .Feito}}Feito{{else}}Marcar como feito{{end}}: {{.Titulo}}"
-  hx-post="/escolha/{{.EscolhaID}}/feito"{{if $fech}} hx-vals='{"modo":"fech"}'{{end}} hx-target="#folha" hx-swap="outerHTML">
+<button class="marcar" type="button" aria-pressed="{{.Feito}}" {{if and .Resultado (or (not .Feito) $.Fechado)}}disabled{{end}}
+  aria-label="{{if .Feito}}Feito: {{.Titulo}}. Desmarcar{{else}}Marcar como feito: {{.Titulo}}{{end}}"{{if and .Feito (not $.Fechado)}} title="Desmarcar"{{end}}
+  hx-post="/escolha/{{.EscolhaID}}/{{if .Feito}}desmarcar{{else}}feito{{end}}"{{if $fech}} hx-vals='{"modo":"fech"}'{{end}} hx-target="#folha" hx-swap="outerHTML">
   <svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
 <span class="t"><a href="/item/{{.ItemID}}" data-painel data-linha-folha{{if and .ProntoQuando (not .Feito)}} title="Pronto quando: {{.ProntoQuando}}"{{end}}><span class="txt">{{.Titulo}}</span></a></span>
 {{if and (eq .Resultado "") (not $fech)}}{{if $.Escolhendo}}<a class="btn peq tinta mais-acoes troca-agora" href="/?trocar={{.EscolhaID}}#fila">Trocar este</a>{{else}}<button class="btn leve peq icone mais-acoes" type="button" tabindex="-1" popovertarget="pop-linha-{{.EscolhaID}}" aria-label="Ações da linha: {{.Titulo}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#pontos"/></svg></button>

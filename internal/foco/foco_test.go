@@ -337,3 +337,51 @@ func TestReabrirNaoFeito(t *testing.T) {
 		t.Fatal("reabriu um dia fechado")
 	}
 }
+
+// A bolinha de Feito alterna enquanto o dia está aberto (decisão de 16/11/2026):
+// a linha volta a ficar em aberto e o item volta para o foco, pela máquina de estados.
+func TestDesmarcarFeito(t *testing.T) {
+	r, it := banco(t)
+	a, b := criarAberto(t, it, "email"), criarAberto(t, it, "email")
+	if err := r.AbrirDia("2026-11-11", []int64{a, b}); err != nil {
+		t.Fatal(err)
+	}
+	esc, _ := r.EscolhasDoDia("2026-11-11")
+	if err := r.DesmarcarFeito(esc[0].ID); err == nil {
+		t.Fatal("desmarcar linha que não está feita deveria falhar")
+	}
+	if err := r.MarcarFeito(esc[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.DesmarcarFeito(esc[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	esc, _ = r.EscolhasDoDia("2026-11-11")
+	if esc[0].Resultado != "" {
+		t.Fatalf("linha devia voltar a ficar em aberto, veio %q", esc[0].Resultado)
+	}
+	item, _ := it.Obter(esc[0].ItemID)
+	if item.Estado != "no_foco" {
+		t.Fatalf("item devia voltar ao foco, veio %q", item.Estado)
+	}
+	if err := r.MarcarFeito(esc[0].ID); err != nil {
+		t.Fatalf("depois de desmarcar, marcar de novo: %v", err)
+	}
+	// O item mudou depois do Feito: não volta por aqui.
+	if err := it.MudarEstado(esc[0].ItemID, "triado", "usuario", "{}", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.DesmarcarFeito(esc[0].ID); err == nil {
+		t.Fatal("item que mudou depois do Feito não devia ser desmarcado")
+	}
+	// Dia fechado: a linha fica feita.
+	if err := r.MarcarFeito(esc[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.FecharDia("2026-11-11"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.DesmarcarFeito(esc[1].ID); err == nil {
+		t.Fatal("dia fechado não deveria deixar desmarcar")
+	}
+}

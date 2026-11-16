@@ -698,7 +698,7 @@ document.addEventListener("keydown", function (ev) {
     links[n].focus(); return;
   }
   if (!li) return;
-  if (k === "x") { var m = li.querySelector(".marcar"); if (!m) return; ev.preventDefault(); if (m.disabled) { avisar(li.classList.contains("feito") ? "Esta linha já está feita." : "Esta linha já foi decidida."); return; } linhaEmFoco = li.id; m.click(); return; }
+  if (k === "x") { var m = li.querySelector(".marcar"); if (!m) return; ev.preventDefault(); if (m.disabled) { avisar(li.classList.contains("feito") ? "O dia já foi fechado; a linha fica feita." : "Esta linha já foi decidida."); return; } linhaEmFoco = li.id; m.click(); return; }
   if (k === "." || k === "ContextMenu" || (k === "F10" && ev.shiftKey)) {
     var b = li.querySelector(".mais-acoes[popovertarget]"), p = b && document.getElementById(b.getAttribute("popovertarget"));
     if (p && p.showPopover) {

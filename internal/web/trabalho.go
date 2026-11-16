@@ -88,3 +88,25 @@ func (s *Servidor) trabalhoFeito(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 	}
 }
+
+// trabalhoDesmarcar reabre uma linha feita no Focar, como a bolinha da folha.
+func (s *Servidor) trabalhoDesmarcar(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "Linha do dia não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
+		return
+	}
+	if err := foco.Novo(s.db).DesmarcarFeito(id); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	d, err := s.dadosTrabalho(hojeLocal())
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := s.tpls.ExecuteTemplate(w, "trabalho-lista", d); err != nil {
+		s.erro(w, err)
+	}
+}

@@ -1011,6 +1011,10 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 .lote-v2 .btn{background:transparent;color:var(--folha);border-color:rgb(127 127 127 / .5)}
 @media (hover:hover) and (pointer:fine){.lote-v2 .btn:hover{background:rgb(127 127 127 / .2)}}
 .entrada:has(input[name=id]:checked) ~ .lote-v2,body:has(.entrada input[name=id]:checked) .lote-v2{transform:translate(-50%,0)}
+/* Escondida só por transform, a barra de lote ainda recebia o Tab. visibility a tira do Tab e da árvore acessível;
+   o atraso deixa a barra descer antes de sumir. */
+.lote-v2{visibility:hidden;transition:transform var(--t-medio) var(--sair),visibility 0s linear var(--t-medio)}
+body:has(#lista-tri input[name=id]:checked) .lote-v2,body:has(.entrada input[name=id]:checked) .lote-v2{visibility:visible;transition:transform var(--t-medio) var(--sair),visibility 0s}
 #lista-tri input[name=id]:checked{counter-increment:marcados}
 
 /* Fila */

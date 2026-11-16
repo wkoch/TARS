@@ -9,7 +9,7 @@
  <ol class="linhas trab-lista">
  {{range .Linhas}}
  <li class="slot trab-item{{if .Feito}} feito{{end}}" id="trab-{{.EscolhaID}}">
-  <button class="marcar" type="button" aria-pressed="{{.Feito}}" {{if .Feito}}disabled{{end}} aria-label="{{if .Feito}}Feito{{else}}Marcar como feito{{end}}: {{.Titulo}}" hx-post="/trabalho/{{.EscolhaID}}/feito" hx-target="#trabalho" hx-swap="innerHTML"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
+  <button class="marcar" type="button" aria-pressed="{{.Feito}}" aria-label="{{if .Feito}}Feito: {{.Titulo}}. Desmarcar{{else}}Marcar como feito: {{.Titulo}}{{end}}"{{if .Feito}} title="Desmarcar"{{end}} hx-post="/trabalho/{{.EscolhaID}}/{{if .Feito}}desmarcar{{else}}feito{{end}}" hx-target="#trabalho" hx-swap="innerHTML"><svg class="ic"><use href="/static/icones.svg#check"/></svg></button>
   <div class="trab-corpo">
    <span class="t"><span class="txt">{{.Titulo}}</span></span>
    <div class="meta"><span class="tipo">{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}{{if .Sistema}}<a href="{{.Sistema}}" target="_blank" rel="noopener">Abrir no sistema</a>{{end}}</div>

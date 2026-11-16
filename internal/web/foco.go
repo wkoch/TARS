@@ -347,6 +347,36 @@ func (s *Servidor) escolhaFeito(w http.ResponseWriter, r *http.Request) {
 	s.fragmentoFolha(w, d)
 }
 
+// escolhaDesmarcar reabre uma linha feita: a bolinha de Feito alterna enquanto o dia está aberto.
+func (s *Servidor) escolhaDesmarcar(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.Error(w, "Linha do dia não encontrada. Recarregue a página e tente de novo.", http.StatusBadRequest)
+		return
+	}
+	rep := foco.Novo(s.db)
+	if err := rep.DesmarcarFeito(id); err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	if r.FormValue("modo") == "fech" {
+		d, err := s.dadosFechamento(hojeLocal())
+		if err != nil {
+			s.erro(w, err)
+			return
+		}
+		d["CSRF"] = s.csrf
+		s.fragmentoFolha(w, d)
+		return
+	}
+	d, err := s.dadosHoje(hojeLocal(), 0, false)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	s.fragmentoFolha(w, d)
+}
+
 func (s *Servidor) fragmentoFolha(w http.ResponseWriter, d map[string]any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := s.tpls.ExecuteTemplate(w, "folha", d); err != nil {

@@ -281,6 +281,45 @@ func (r *Repositorio) MarcarFeito(escolhaID int64) error {
 	return tx.Commit()
 }
 
+// DesmarcarFeito reabre uma linha marcada como feita enquanto o dia está aberto
+// (decisão do dono em 16/11/2026: a bolinha de Feito alterna). Usa a máquina de
+// estados normal (concluido → triado → no_foco), não o desfazer de 2 minutos, e
+// grava a volta como evento novo. Se o item mudou depois do Feito, recusa.
+func (r *Repositorio) DesmarcarFeito(escolhaID int64) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return fmt.Errorf("desmarcar: %w", err)
+	}
+	defer tx.Rollback()
+	var itemID int64
+	var data, estado string
+	err = tx.QueryRow(`SELECT e.item_id, e.data, i.estado FROM escolha e JOIN item i ON i.id = e.item_id WHERE e.id = ? AND e.resultado = 'feito'`, escolhaID).Scan(&itemID, &data, &estado)
+	if err != nil {
+		return fmt.Errorf("essa linha não está marcada como feita")
+	}
+	var fechado sql.NullString
+	_ = tx.QueryRow(`SELECT fechado_em FROM dia WHERE data = ?`, data).Scan(&fechado)
+	if fechado.Valid && fechado.String != "" {
+		return fmt.Errorf("o dia já foi fechado")
+	}
+	if estado != "concluido" {
+		return fmt.Errorf("o item mudou depois disso; abra o item para decidir")
+	}
+	if err := mudarTx(tx, r.db, itemID, "triado", "usuario", `{"motivo":"desmarcar"}`); err != nil {
+		return err
+	}
+	if err := mudarTx(tx, r.db, itemID, "no_foco", "usuario", `{"motivo":"desmarcar"}`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE escolha SET resultado = NULL, resolvido_em = NULL WHERE id = ?`, escolhaID); err != nil {
+		return fmt.Errorf("desmarcar: %w", err)
+	}
+	if err := dados.RegistrarEvento(tx, "escolha_resultado", &itemID, nil, "feito", "", "usuario", `{"motivo":"desmarcar"}`); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (r *Repositorio) Trocar(escolhaID, novoItemID int64) error {
 	tx, err := r.db.Begin()
 	if err != nil {
