@@ -13,7 +13,7 @@ function ambiente(fetchImpl) {
   chrome: { storage: { local: {
    async get(chaves) { const out={};for(const k of chaves)out[k]=structuredClone(estado[k]);return out; },
    async set(valores) { Object.assign(estado,structuredClone(valores)); }
-  } }, runtime: { onMessage:listener("mensagem"),onInstalled:listener("instalacao"),onStartup:listener("inicio") }, alarms:{ onAlarm:listener("alarme"),create(nome,opcoes){alarmes.push({nome,opcoes});} } }
+  } }, runtime: { onMessage:listener("mensagem"),onInstalled:listener("instalacao"),onStartup:listener("inicio"),getURL: nome => "chrome-extension://teste/" + nome }, alarms:{ onAlarm:listener("alarme"),create(nome,opcoes){alarmes.push({nome,opcoes});} } }
  };
  vm.createContext(contexto);
  vm.runInContext(fs.readFileSync(path.join(__dirname,"servico.js"),"utf8"),contexto,{filename:path.join(__dirname,"servico.js")});
@@ -71,7 +71,7 @@ test("erro HTTP preserva o lote e captura ignorada não recua o último resultad
  a.estado.ultimos={chamados:{quando:"2026-11-14T10:00:00Z",linhas:4,erro:null}};
  assert.equal((await a.rodar("enviarAoTars({id:1})")).ok,false);
  assert.equal(a.estado.filaN,1);falhar=false;
- assert.equal((await a.rodar("descarregarFila()")).ok,true);
+ assert.equal((await a.rodar("descarregarFila(true)")).ok,true);
  assert.equal(a.estado.filaN,0);assert.equal(a.estado.ultimos.chamados.linhas,4);
 });
 test("detalhe usa apenas GET de visualização e o token fica na requisição local",async()=>{
@@ -127,4 +127,76 @@ test("diagnóstico admite somente estrutura, nunca dados arbitrários", async()=
  await a.rodar('enviarAoTars({fonte:"eprotocolo",partes:{}})');
  assert.equal(a.estado.envios.eprotocolo.estado,'TARS recebeu');
  assert.equal(a.estado.envios.eprotocolo.http,200);
+});
+
+test("captura antiga recusada permanece em quarentena e não bloqueia a seguinte", async () => {
+ const enviados = [];
+ const a = ambiente(async (_url, op) => {
+  const id = JSON.parse(op.body).id;
+  enviados.push(id);
+  if (id === 1) return {ok: false, status: 422};
+  return {ok: true, status: 200, json: async () => ({capturas: []})};
+ });
+ a.estado.fila = [{ corpo: { id: 1, partes: { detalhe: "conteúdo fictício" } } }];
+ a.estado.filaN = 1;
+ await Promise.all([a.rodar("enviarAoTars({id:2})"), a.rodar("enviarAoTars({id:3})")]);
+ assert.deepEqual(enviados, [1, 2, 3]);
+ assert.equal(a.estado.filaN, 0);
+ const [recusada] = a.estado.quarentena;
+ assert.equal(recusada.http, 422);
+ assert.equal(recusada.corpo.partes.detalhe, "conteúdo fictício");
+ assert.match(recusada.motivo, /ler esta captura/);
+ assert.doesNotMatch(JSON.stringify(a.estado.envios), /conteúdo fictício/);
+
+ const b = ambiente(async (_url, op) => {
+  enviados.push(JSON.parse(op.body).id);
+  return {ok: true, status: 200, json: async () => ({capturas: []})};
+ });
+ Object.assign(b.estado, structuredClone(a.estado));
+ await b.rodar("descarregarFila()");
+ assert.deepEqual(enviados, [1, 2, 3]);
+ assert.equal(b.estado.quarentena[0].id, recusada.id);
+ const msg = {tipo: "quarentena", acao: "reenviar", id: recusada.id};
+ assert.equal(b.eventos.mensagem(msg, {url:"https://exemplo.invalid/"}, () => {}), false);
+ const resposta = await new Promise(resolve => {
+  assert.equal(b.eventos.mensagem(msg, {url:"chrome-extension://teste/opcoes.html"}, resolve), true);
+ });
+ assert.equal(resposta.ok, true);
+ assert.equal(b.estado.quarentena.length, 0);
+ assert.deepEqual(enviados, [1, 2, 3, 1]);
+});
+
+test("falhas recuperáveis preservam a fila e respeitam a espera entre tentativas", async () => {
+ for (const status of [401, 403, 408, 429, 503]) {
+  let chamadas = 0;
+  const a = ambiente(async () => {
+   chamadas++;
+   if (chamadas === 1) return {ok: false, status, headers: {get: () => "120"}};
+   return {ok: true, status: 200, json: async () => ({capturas: []})};
+  });
+  await a.rodar("enviarAoTars({id:1})");
+  await a.rodar("descarregarFila()");
+  assert.equal(chamadas, 1);
+  assert.equal(a.estado.filaN, 1);
+  assert.equal(a.estado.quarentena, undefined);
+  assert.ok(a.estado.filaRetentativa.ate > Date.now());
+  if (status === 429) assert.equal(a.estado.filaRetentativa.ate - a.estado.filaRetentativa.em, 120000);
+  a.estado.filaRetentativa.ate = Date.now() - 1;
+  await a.rodar("descarregarFila()");
+  assert.equal(chamadas, 2);
+  assert.equal(a.estado.filaN, 0);
+ }
+});
+
+test("aviso de relógio guarda a captura, inclusive para exclusão explícita", async () => {
+ const a = ambiente(async () => ({ok: true, status: 200, json: async () => ({
+  capturas: [{lista: "chamados", ignorada: true, aviso: "Confira o relógio."}]
+ })}));
+ const resultado = await a.rodar("enviarAoTars({id:1})");
+ assert.equal(resultado.ok, false);
+ assert.equal(a.estado.filaN, 0);
+ assert.equal(a.estado.quarentena.length, 1);
+ assert.equal(a.estado.ultimos, undefined);
+ await a.rodar("resolverQuarentena('excluir', " + JSON.stringify(a.estado.quarentena[0].id) + ")");
+ assert.equal(a.estado.quarentena.length, 0);
 });

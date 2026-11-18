@@ -1,0 +1,25 @@
+✖ F05: uma captura recusada com 422 não deve bloquear as seguintes (3.21731ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 124.250652
+
+✖ failing tests:
+
+test at docs/relatorios/auditoria-2026-11-17/reproduzir-extensao.cjs:10:1
+✖ F05: uma captura recusada com 422 não deve bloquear as seguintes (3.21731ms)
+  AssertionError [ERR_ASSERTION]: a captura válida não foi tentada; envios=["invalida","invalida"], fila=2
+      at TestContext.<anonymous> (/var/home/wkoch/Projetos/TARS/docs/relatorios/auditoria-2026-11-17/reproduzir-extensao.cjs:41:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

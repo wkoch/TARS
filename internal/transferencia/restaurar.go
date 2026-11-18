@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -15,6 +16,7 @@ import (
 )
 
 var pendenciaMu sync.Mutex
+var ErrPendenciaMudou = errors.New("a restauração preparada mudou; recarregue a tela Dados")
 
 type restauracao struct {
 	ID                 string
@@ -60,7 +62,7 @@ func Agendar(dir, id string) error {
 	}
 	return gravarJSON(filepath.Join(dir, "importacao-pendente.json"), p)
 }
-func Cancelar(dir string) error {
+func Cancelar(dir, id string) error {
 	pendenciaMu.Lock()
 	defer pendenciaMu.Unlock()
 	p, err := Pendente(dir)
@@ -70,10 +72,27 @@ func Cancelar(dir string) error {
 	if p.ID == "" {
 		return nil
 	}
+	if p.ID != id {
+		return ErrPendenciaMudou
+	}
 	if err = os.Remove(filepath.Join(dir, "importacao-pendente.json")); err != nil {
 		return err
 	}
-	return DescartarPrevia(dir, p.ID)
+	return removerPrevia(dir, p.ID)
+}
+
+// DescartarPrevia atende ao botão da prévia. Outra aba pode já tê-la confirmado.
+func DescartarPrevia(dir, id string) error {
+	pendenciaMu.Lock()
+	defer pendenciaMu.Unlock()
+	p, err := Pendente(dir)
+	if err != nil {
+		return err
+	}
+	if p.ID != "" && p.ID == id {
+		return fmt.Errorf("essa restauração já foi preparada; confira a pendência na tela Dados")
+	}
+	return removerPrevia(dir, id)
 }
 func conferirPreparado(dir string, p Preparado) error {
 	raiz := filepath.Join(dir, ".importacoes", p.ID)
@@ -130,7 +149,7 @@ func recuperar(dir string, j restauracao) error {
 	if err := os.Remove(filepath.Join(dir, "importacao-pendente.json")); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	if err := DescartarPrevia(dir, j.ID); err != nil {
+	if err := removerPrevia(dir, j.ID); err != nil {
 		return err
 	}
 	if err := os.RemoveAll(rollback); err != nil {
@@ -184,7 +203,11 @@ func AplicarPendente(ctx context.Context, dir string) error {
 		j.Backup = "antes-da-importacao-" + NomeArquivo()
 		_, err = Exportar(ctx, db, dir, filepath.Join(dir, "backups", j.Backup))
 		if err == nil {
-			_, err = db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
+			var ocupado, paginas, copiadas int
+			err = db.QueryRowContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&ocupado, &paginas, &copiadas)
+			if err == nil && (ocupado != 0 || paginas != copiadas) {
+				err = fmt.Errorf("o banco continua em uso; feche as outras conexões antes de restaurar")
+			}
 		}
 		fe := db.Close()
 		if err == nil {

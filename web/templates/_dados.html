@@ -7,7 +7,7 @@
  <h2 id="restauracao-pendente"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#relogio"/></svg> Restauração preparada</h2>
  <p>Feche o TARS e abra de novo para substituir os dados pelo backup de <b>{{.ImportacaoPendente.Manifesto.Data}}</b>. Os dados atuais seguem em uso até lá.</p>
  <p class="mudo">Na abertura, o TARS guardará uma cópia de segurança antes da troca. Depois, você criará uma nova senha de entrada.</p>
- <form action="/config/dados/cancelar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn" type="submit">Cancelar restauração</button></form>
+ <form action="/config/dados/cancelar" method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.ImportacaoPendente.ID}}"><button class="btn" type="submit">Cancelar restauração</button></form>
 </section>
 {{end}}
 {{if .PreviaImportacao}}
@@ -21,7 +21,8 @@
  <form action="/config/dados/confirmar" method="post" class="capa-form">
   <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.PreviaImportacao.ID}}">
   <label class="marca-linha"><input type="checkbox" name="substituir" value="true" required>Confirmo substituir os dados desta instalação por este backup.</label>
-  <div class="form-linha"><button class="btn tinta" type="submit">Preparar restauração</button><a class="btn leve" href="/config?aba=dados">Voltar sem restaurar</a></div>
+  <div class="form-linha"><button class="btn tinta" type="submit">Preparar restauração</button><button class="btn leve" type="submit" formaction="/config/dados/descartar" formnovalidate>Descartar prévia</button></div>
+  <p class="mudo">Descartar libera o espaço da prévia e mantém o ZIP original. Se fechar a aba, a prévia fica disponível enquanto sua sessão estiver válida.</p>
  </form>
 </section>
 {{end}}

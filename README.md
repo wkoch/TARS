@@ -50,7 +50,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release atual: [v0.6.7](https://github.com/wkoch/TARS/releases/tag/v0.6.7): correções da auditoria de uso, prazos e painéis consistentes mesmo com respostas atrasadas, ordem de abertura do dia e validação de configurações. Veja [as notas da versão](docs/release-v0.6.7.md) e [a validação da correção final](docs/relatorios/ui-2026-11-16/reteste/correcao-R01/CORRECAO.md).
+Release atual: [v0.6.8](https://github.com/wkoch/TARS/releases/tag/v0.6.8): lixeira proposta com análise do Expresso, atualização da Biblioteca e do backup, limites de upload e correções de acesso e painéis. Veja [as notas da versão](docs/release-v0.6.8.md).
 
 ## Validação pendente da v0.2
 
@@ -78,13 +78,15 @@ continua validado contra marcação reconstruída, não a real.
 
 ### 2. Validar no PC do trabalho (~15 min + 1 min de espera)
 
-1. Compile e rode o TARS no PC do trabalho. Em **Configuração → Extensão**,
-   preencha **Seu nome nos sistemas** exatamente como aparece em
-   "Atribuído Para" (eProtocolo) e "Atribuído a" (Workflow). Clique em
-   **Gerar token** e copie o token (aparece uma única vez).
+1. Compile e rode o TARS no PC do trabalho. Em **Configuração → Geral**,
+   preencha **Seu nome** exatamente como aparece em
+   "Atribuído Para" (eProtocolo) e "Atribuído a" (Workflow). Em **Configuração → Fontes e extensão**, clique em
+   **Gerar novo token** e copie o token (aparece uma única vez).
 2. No Chrome ou Edge, abra `chrome://extensions` (ou `edge://extensions`),
    ative o **modo do desenvolvedor** e clique em **Carregar sem
-   compactação**, escolhendo a pasta `extensao/` deste repositório.
+   compactação**, escolhendo a pasta **Extensão** ao lado do executável. O caminho
+   completo aparece em **Configuração → Fontes e extensão**. Nas atualizações,
+   reinicie o TARS e clique em **Recarregar** na extensão.
 3. Clique no ícone da extensão (ou abra a página de opções), cole o token,
    clique em **Salvar** e depois em **Testar** (deve responder `ok`).
 4. Abra a tela inicial do eProtocolo e a caixa do Workflow. Em até 1 minuto:
@@ -127,6 +129,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
 - **Triagem pela IA.** Com a IA ligada e o Jev como modelo da triagem, cada item novo (e-mail, nota, protocolo, assinatura, chamado) recebe, em segundo plano, urgência, próxima providência, projeto sugerido, "parece descartável" e "tem prazo". A urgência entra no score (peso `sinal_ia`); o projeto só vale com o seu aceite (botão Aceitar na linha). Confiança baixa vira "sem opinião". O que você aceita ou corrige fica registrado para medir o acerto. 
 - **Pedir ao TARS (plano de ações).** Em IA → Pedir ao TARS você descreve o que quer (ou usa o atalho "Propor projetos" para os itens soltos) e o modelo forte olha seus dados e monta um plano: criar projeto, criar tarefas, ligar itens, mudar prazo ou estado. **Nada muda até você marcar o que aprova**; o texto de cada ação é escrito pelo TARS a partir do que será feito, e cada ação aprovada deixa um evento "ia" no histórico. A IA nunca abre nem fecha o dia, não marca linha feita, não mexe em configuração nem escreve no Expresso. Cada plano custa alguns centavos (o custo aparece nele).
 - **Prompts agendados.** Em IA → Prompts agendados: textos seus que rodam numa recorrência (uma vez, todo dia, dias úteis, dias da semana, todo mês, ou cron), com um contexto dos seus dados (a fila, os itens novos, um projeto ou o foco da semana). A resposta vira uma **nota nova** na Triagem. Não rodam no horário de silêncio (rodam quando acabar); execução perdida há mais de 24 h é pulada; nunca acumulam. "Rodar agora" testa na hora.
+- **Lixeira proposta.** Em **Triagem → Lixeira proposta**, clique em **Sincronizar e analisar** para conferir os e-mails do Expresso e avaliar até 30 conversas por vez. A tela informa o progresso e quantas ainda aguardam análise. Para mover uma recomendação, marque-a e confirme.
 - **Organização do Expresso (desligada por padrão).** Na Triagem, o primeiro item abre com resumo e mensagens. Os botões **Arquivar**, **Apagar** e **Spam** agem após seu clique e abrem o próximo item. Arquivar marca como lido e move para `INBOX/Arquivo Geral`; Apagar move para a Lixeira recuperável; Spam move para `INBOX/Spam`. São conexões próprias, com `MOVE` obrigatório e no máximo 50 mensagens por operação, todas registradas no histórico. A sincronização continua só leitura. Libere em **Configuração → E-mail**; a seleção em lote para a Lixeira mantém uma confirmação curta.
 - **Atualização.** A cada 6 horas o TARS consulta a última release no GitHub;
   se houver versão mais nova, baixa, confere o SHA-256 e troca o executável
@@ -140,7 +143,7 @@ Instalar a extensão em detalhe: [docs/instalar.md](docs/instalar.md) §8.
    renomeie para `tars.exe` se quiser e coloque em `C:\TARS\`.
 2. Rode `tars.exe --abrir` — abre `http://127.0.0.1:7878`. Na primeira
    execução ele cria a pasta `%APPDATA%\TARS` com `tars.db`, `backups/` e
-   `tars.log`.
+   `tars.log`. A pasta de instalação recebe também `C:\TARS\Extensão`, pronta para carregar no navegador.
 3. Em **Configuração → E-mail**, preencha **Usuário** (login do Expresso) e
    **Senha** (vai para o Gerenciador de Credenciais do Windows, serviço
    `TARS` — nunca para o banco). Servidor já vem fixo:

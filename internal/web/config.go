@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"tars/extensao"
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
 	"tars/internal/projetos"
@@ -17,6 +18,12 @@ import (
 
 type pesoLinha struct {
 	Nome, Chave, Valor string
+}
+
+// PrepararExtensao roda antes de abrir a interface, inclusive após a atualização.
+func (s *Servidor) PrepararExtensao() error {
+	s.pastaExtensao, s.erroExtensao = extensao.Instalar()
+	return s.erroExtensao
 }
 
 type abaConfig struct {
@@ -89,6 +96,7 @@ func (s *Servidor) configTela(w http.ResponseWriter, r *http.Request) {
 		"Solicitantes": s.listaSolicitantes(), "Filtros": s.listaFiltros(), "Categorias": s.listaCategorias(),
 		"Feriados": feriados, "TokenEstado": s.tokenEstado(), "Capturas": s.ultimasCapturas(),
 		"Versao": versaoAtual(s), "Atualizacao": s.estadoAtualizacao(),
+		"PastaExtensao": s.pastaExtensao, "ErroExtensao": s.erroExtensao,
 	}
 	if s.biblioteca != nil {
 		tags, err := s.biblioteca.Tags()

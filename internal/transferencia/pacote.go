@@ -9,9 +9,9 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,8 +19,10 @@ import (
 	"strings"
 	"time"
 
+	"tars/internal/arquivolocal"
 	"tars/internal/atualizacao"
 	"tars/internal/dados"
+	"tars/internal/sqliteuri"
 )
 
 const Formato = "tars-backup"
@@ -29,6 +31,7 @@ const limiteArquivos = 200000
 
 var caminhoBiblioteca = regexp.MustCompile(`^biblioteca/[1-9][0-9]*/[1-9][0-9]*/(conteudo\.md|original\.(md|markdown|txt|html|htm|docx|pdf|csv))$`)
 var idValido = regexp.MustCompile(`^[a-f0-9]{32}$`)
+var referenciaValida = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 type Arquivo struct {
 	Tamanho int64  `json:"tamanho"`
@@ -72,23 +75,14 @@ func NomeArquivo() string {
 	return "tars-" + time.Now().In(dados.Local()).Format("20060102-150405") + "-" + id[:8] + ".zip"
 }
 func abrir(p string, leitura bool) (*sql.DB, error) {
-	absoluto, err := filepath.Abs(p)
+	uri, err := sqliteuri.Arquivo(p)
 	if err != nil {
 		return nil, err
 	}
-	caminho := filepath.ToSlash(absoluto)
-	if len(caminho) > 1 && caminho[1] == ':' {
-		caminho = "/" + caminho
-	}
-	u := url.URL{Scheme: "file", Path: caminho}
-	q := u.Query()
 	if leitura {
-		q.Set("mode", "ro")
-		q.Add("_pragma", "query_only(1)")
-		q.Add("_pragma", "trusted_schema(0)")
+		uri += "?mode=ro&_pragma=query_only(1)&_pragma=trusted_schema(0)"
 	}
-	u.RawQuery = q.Encode()
-	db, err := sql.Open("sqlite", u.String())
+	db, err := sql.Open("sqlite", uri)
 	if err != nil {
 		return nil, err
 	}
@@ -207,56 +201,82 @@ func Exportar(ctx context.Context, db *sql.DB, dir, destino string) (Manifesto, 
 	if len(nomes)+2 > limiteArquivos {
 		return m, fmt.Errorf("backup com arquivos demais")
 	}
-	f, err := os.OpenFile(destino, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	err = publicarZIP(destino, func(saida io.Writer) error {
+		return escreverZIP(ctx, saida, dir, tmp, nomes, hashes, &m)
+	})
+	return m, err
+}
+
+// O nome final só passa a existir depois de o ZIP, inclusive seu diretório
+// central, estar fechado e sincronizado. Listagem e download veem a mesma coisa.
+func publicarZIP(destino string, escrever func(io.Writer) error) error {
+	if _, err := os.Lstat(destino); err == nil {
+		return &os.PathError{Op: "publicar", Path: destino, Err: os.ErrExist}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	dir := filepath.Dir(destino)
+	// A possibilidade de criar a nova cópia independe da limpeza de uma antiga.
+	_ = LimparExportacoesInterrompidas(dir)
+	id, err := novoID()
 	if err != nil {
-		return m, err
+		return err
 	}
-	defer f.Close()
-	ok := false
-	defer func() {
-		if !ok {
-			os.Remove(destino)
-		}
-	}()
-	if err := dados.RestringirArquivo(destino); err != nil {
-		return m, err
+	pasta := filepath.Join(dir, prefixoExportacao+id)
+	if err := os.Mkdir(pasta, 0700); err != nil {
+		return err
 	}
-	z := zip.NewWriter(f)
+	trava, err := arquivolocal.Travar(pasta, "uso.lock")
+	if err != nil {
+		os.Remove(pasta)
+		return err
+	}
+	defer encerrarExportacao(pasta, trava)
+	f, err := os.OpenFile(filepath.Join(pasta, "pacote.tmp"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	err = escrever(f)
+	if err == nil {
+		err = f.Sync()
+	}
+	if err = errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	return arquivolocal.PublicarNovo(f.Name(), destino)
+}
+
+func escreverZIP(ctx context.Context, saida io.Writer, dir, tmp string, nomes []string, hashes map[string]string, m *Manifesto) error {
+	z := zip.NewWriter(saida)
 	total := int64(0)
 	for _, nome := range append([]string{"tars.db"}, nomes...) {
 		if err := ctx.Err(); err != nil {
-			z.Close()
-			return m, err
+			return err
 		}
 		raiz := dir
 		if nome == "tars.db" {
 			raiz = tmp
 		}
 		if err := semLinks(raiz, nome); err != nil {
-			z.Close()
-			return m, err
+			return err
 		}
 		arq, err := os.Open(filepath.Join(raiz, filepath.FromSlash(nome)))
 		if err != nil {
-			z.Close()
-			return m, err
+			return err
 		}
 		st, err := arq.Stat()
 		if err != nil {
 			arq.Close()
-			z.Close()
-			return m, err
+			return err
 		}
 		if !st.Mode().IsRegular() || st.Size() > LimiteBytes-total {
 			arq.Close()
-			z.Close()
-			return m, fmt.Errorf("backup inválido ou maior que 64 GB")
+			return fmt.Errorf("backup inválido ou maior que 64 GB")
 		}
 		w, err := z.CreateHeader(&zip.FileHeader{Name: nome, Method: zip.Deflate})
 		if err != nil {
 			arq.Close()
-			z.Close()
-			return m, err
+			return err
 		}
 		h := sha256.New()
 		n, err := io.Copy(io.MultiWriter(w, h), arq)
@@ -265,37 +285,23 @@ func Exportar(ctx context.Context, db *sql.DB, dir, destino string) (Manifesto, 
 			err = fecharErr
 		}
 		if err != nil {
-			z.Close()
-			return m, err
+			return err
 		}
 		total += n
 		hash := hex.EncodeToString(h.Sum(nil))
 		if esperado := hashes[nome]; esperado != "" && hash != esperado {
-			z.Close()
-			return m, fmt.Errorf("arquivo da biblioteca foi alterado: %s", nome)
+			return fmt.Errorf("arquivo da biblioteca foi alterado: %s", nome)
 		}
 		m.Arquivos[nome] = Arquivo{Tamanho: n, SHA256: hash}
 	}
 	w, err := z.Create("manifesto.json")
 	if err != nil {
-		z.Close()
-		return m, err
+		return err
 	}
 	if err := json.NewEncoder(w).Encode(m); err != nil {
-		z.Close()
-		return m, err
+		return err
 	}
-	if err := z.Close(); err != nil {
-		return m, err
-	}
-	if err := f.Sync(); err != nil {
-		return m, err
-	}
-	if err := f.Close(); err != nil {
-		return m, err
-	}
-	ok = true
-	return m, nil
+	return z.Close()
 }
 
 func caminhoPermitido(s string) bool {
@@ -335,7 +341,14 @@ func lerManifesto(z *zip.ReadCloser) (Manifesto, error) {
 
 // Preparar valida em pasta isolada. Nenhum dado da instalação atual é substituído.
 func Preparar(ctx context.Context, dir, arquivo string) (Preparado, error) {
+	return PrepararDaSessao(ctx, dir, arquivo, "")
+}
+
+func PrepararDaSessao(ctx context.Context, dir, arquivo, referencia string) (Preparado, error) {
 	var p Preparado
+	if referencia != "" && !referenciaValida.MatchString(referencia) {
+		return p, fmt.Errorf("referência da sessão inválida")
+	}
 	z, err := zip.OpenReader(arquivo)
 	if err != nil {
 		return p, fmt.Errorf("arquivo ZIP inválido: %w", err)
@@ -375,7 +388,7 @@ func Preparar(ctx context.Context, dir, arquivo string) (Preparado, error) {
 		return p, err
 	}
 	alvo := filepath.Join(raiz, p.ID)
-	if err := dados.DiretorioPrivado(alvo); err != nil {
+	if err := os.Mkdir(alvo, 0700); err != nil {
 		return p, err
 	}
 	ok := false
@@ -489,6 +502,11 @@ func Preparar(ctx context.Context, dir, arquivo string) (Preparado, error) {
 	}
 	p.Manifesto.Arquivos["tars.db"] = Arquivo{Tamanho: n, SHA256: hex.EncodeToString(h.Sum(nil))}
 
+	if referencia != "" {
+		if err := os.WriteFile(filepath.Join(alvo, "sessao-"+referencia), nil, 0600); err != nil {
+			return p, err
+		}
+	}
 	if err := gravarJSON(filepath.Join(alvo, "preparado.json"), p); err != nil {
 		return p, err
 	}
@@ -512,7 +530,7 @@ func Carregar(dir, id string) (Preparado, error) {
 	}
 	return p, nil
 }
-func DescartarPrevia(dir, id string) error {
+func removerPrevia(dir, id string) error {
 	if !idValido.MatchString(id) {
 		return fmt.Errorf("importação inválida")
 	}

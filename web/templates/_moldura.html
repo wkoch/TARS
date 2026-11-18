@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Titulo}} · TARS</title>
-<meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"historyCacheSize":0}'>
 <link rel="preload" href="/static/atkinson-next.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/static/tars.css">
 <script src="/static/tema.js"></script>
@@ -94,7 +94,11 @@
    <p class="assist-pensando" id="assist-pensando" role="status">O TARS está pensando…</p>
    <label class="sr" for="assist-texto">Mensagem para o TARS</label>
    <textarea id="assist-texto" name="texto" rows="2" maxlength="2000" placeholder="Peça ou pergunte. Arraste um arquivo para cá."></textarea>
-   <div class="assist-barra"><label class="btn leve peq assist-clipe" title="Entregar um arquivo (PDF, DOCX, HTML, CSV, MD, TXT)"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#arquivo"/></svg><span>Arquivo</span><input type="file" name="arquivo" accept=".pdf,.docx,.html,.htm,.csv,.md,.markdown,.txt" hidden></label><span class="mudo assist-dica">Enter envia · Shift+Enter quebra a linha</span><button class="btn tinta peq" type="submit">Enviar</button></div>
+   <div class="assist-barra">
+    <button type="button" id="assist-escolher-arquivo" class="btn leve peq assist-clipe" aria-label="Anexar arquivo" title="Anexar um arquivo (PDF, DOCX, HTML, CSV, MD, TXT)"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#arquivo"/></svg><span>Arquivo</span></button>
+    <input type="file" id="assist-arquivo" accept=".pdf,.docx,.html,.htm,.csv,.md,.markdown,.txt" hidden>
+    <span class="mudo assist-dica">Enter envia · Shift+Enter quebra a linha</span><button class="btn tinta peq" type="submit">Enviar</button>
+   </div>
   </form>
  </div>
 </dialog>
@@ -154,7 +158,7 @@
 
 <dialog class="paleta" id="dlg-paleta" aria-label="Buscar ou ir para">
  <form class="campo-p" action="/triagem" method="get" role="search"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg>
-  <input id="paleta-q" name="q" placeholder="Buscar itens, projetos e documentos" aria-label="Buscar" autocomplete="off" aria-controls="paleta-r"
+  <input id="paleta-q" name="q" placeholder="Buscar itens, projetos e documentos" aria-label="Buscar" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="paleta-r"
    hx-get="/busca?formato=paleta" hx-trigger="input changed delay:200ms" hx-target="#paleta-dinamica" hx-sync="this:replace"></form>
  <div class="resultados" id="paleta-r" role="listbox" aria-label="Resultados">
   <div class="tit">Ações</div>

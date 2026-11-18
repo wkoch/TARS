@@ -175,7 +175,8 @@ func (s *Servidor) IniciarIA(ctx context.Context) func() {
 	triagem := s.triador.Iniciar(ctx)
 	prompts := s.prompts.Iniciar(ctx)
 	mem := s.mem.Iniciar(ctx)
-	return func() { <-triagem; <-prompts; <-mem }
+	lixeira := s.iniciarAnaliseLixeira(ctx)
+	return func() { <-triagem; <-prompts; <-mem; <-lixeira }
 }
 
 var _ = dados.Hoje

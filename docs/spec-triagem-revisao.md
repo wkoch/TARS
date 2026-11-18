@@ -28,6 +28,12 @@ Só arquivar pode usar STORE: UID set fixo, +FLAGS.SILENT, somente Seen. MOVE
 continua na conexão própria do lote. A sincronização permanece EXAMINE/PEEK.
 Não adicionar COPY, EXPUNGE, flag Deleted, envio ou outras escritas.
 
+## Sincronizar as recomendações de lixeira
+
+Na Lixeira proposta, o botão **Sincronizar e analisar** consulta as pastas do Expresso em modo de leitura, inclusive lacunas no período configurado. Depois, avalia o descarte de até 30 conversas por clique. A ação está disponível com a movimentação desligada e com a triagem automática pausada. As chamadas exigem IA ligada, modelo de decisões aprovado e saldo nos tetos habituais.
+
+A ordem privilegia conversas novas ou alteradas. Uma rodada posterior pode reavaliar as mais antigas. A análise usa até três mensagens da conversa nas pastas sincronizadas e exclui mensagens removidas ou ignoradas e sugestões recusadas pelo dono. O resultado alimenta a lista e a contagem de propostas. Projeto, prazo e providência seguem a triagem existente. A página acompanha uma única rodada por vez e o usuário confirma a movimentação em separado.
+
 ## Segurança e resultados
 
 A assinatura fixa ação, item e identidades das mensagens antes do clique. O

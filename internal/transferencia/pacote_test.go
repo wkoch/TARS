@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"tars/internal/biblioteca"
@@ -141,6 +142,58 @@ func TestRecuperaTrocaInterrompida(t *testing.T) {
 	b, _ := os.ReadFile(filepath.Join(dir, "tars.db"))
 	if string(b) != "original" {
 		t.Fatal("não recuperou original")
+	}
+}
+
+func TestRestauracaoPreservaBancoComLeituraWALAtiva(t *testing.T) {
+	dir := t.TempDir()
+	caminho := filepath.Join(dir, "tars.db")
+	db, err := dados.Abrir(caminho)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	zip := filepath.Join(t.TempDir(), "exemplo.zip")
+	if _, err := Exportar(ctx, db, dir, zip); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Preparar(ctx, dir, zip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Agendar(dir, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	leitor, err := abrir(caminho, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer leitor.Close()
+	tx, err := leitor.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	var valor string
+	if err := tx.QueryRow(`SELECT valor FROM config WHERE chave='usuario.nome'`).Scan(&valor); err != nil {
+		t.Fatal(err)
+	}
+	if err := dados.GravarConfig(db, map[string]string{"usuario.nome": "Dono fictício"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := AplicarPendente(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	r, err := UltimoResultado(dir)
+	if err != nil || r.Aplicada || !strings.Contains(r.Mensagem, "continua em uso") {
+		t.Fatalf("restauração com leitor ativo: %+v, %v", r, err)
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	if err := leitor.QueryRow(`SELECT valor FROM config WHERE chave='usuario.nome'`).Scan(&valor); err != nil || valor != "Dono fictício" {
+		t.Fatal("a alteração confirmada no WAL devia permanecer", err)
 	}
 }
 

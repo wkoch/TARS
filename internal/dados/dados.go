@@ -11,6 +11,7 @@ import (
 	"time"
 
 	_ "modernc.org/sqlite"
+	"tars/internal/sqliteuri"
 )
 
 //go:embed migracoes/*.sql
@@ -35,7 +36,14 @@ func Agora() string {
 }
 
 func Abrir(caminho string) (*sql.DB, error) {
+	uri, err := sqliteuri.Arquivo(caminho)
+	if err != nil {
+		return nil, err
+	}
 	if caminho != ":memory:" {
+		if err := conferirCaminhoLegado(caminho); err != nil {
+			return nil, fmt.Errorf("conferir local do banco: %w", err)
+		}
 		f, err := os.OpenFile(caminho, os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			return nil, fmt.Errorf("preparar banco: %w", err)
@@ -58,7 +66,7 @@ func Abrir(caminho string) (*sql.DB, error) {
 		}
 	}
 
-	dsn := "file:" + caminho + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
+	dsn := uri + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("abrir banco: %w", err)

@@ -22,7 +22,7 @@
  <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="painel" value="folha"><input type="hidden" name="resultado" value="nao_feito">
  <span class="q">Ficou por quê?</span>
  <div class="motivos">{{range $.Motivos}}<button class="motivo" type="submit" name="categoria_id" value="{{.ID}}"{{if .Tecla}} data-tecla-motivo="{{.Tecla}}"{{end}}>{{.Nome}}{{if .Tecla}} <kbd>{{.Tecla}}</kbd>{{end}}</button>{{end}}</div>
- <details class="anotar"><summary>Anotar (só você vê)</summary><input name="justificativa" maxlength="500" placeholder="Por quê, nas suas palavras (opcional)" aria-label="Anotação, só você vê"></details>
+ <details class="anotar"><summary>Anotar (só você vê)</summary><input name="justificativa" data-limite-caracteres="500" placeholder="Por quê, nas suas palavras (opcional)" aria-label="Anotação, só você vê"></details>
 </form>{{else if .ResolvidaNao}}<p class="escrito"><i>Não feito · {{.CategoriaNome}}</i><button class="mudar" type="button" hx-post="/fechamento/{{.EscolhaID}}/reabrir" hx-target="#folha" hx-swap="outerHTML" aria-label="Mudar o motivo: {{.Titulo}}">mudar</button></p>{{end}}{{end}}
 </li>
 {{end}}

@@ -37,6 +37,16 @@ func Novo(db *sql.DB, log *slog.Logger) *Sincronizador {
 }
 
 func (s *Sincronizador) SincronizarAgora() error {
+	return s.sincronizar(false)
+}
+
+// ConferirJanela também procura lacunas dentro do período configurado, inclusive
+// ao ampliar os dias de leitura. O agendamento normal continua incremental.
+func (s *Sincronizador) ConferirJanela() error {
+	return s.sincronizar(true)
+}
+
+func (s *Sincronizador) sincronizar(conferirJanela bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.conexaoMu.Lock()
@@ -77,7 +87,7 @@ func (s *Sincronizador) SincronizarAgora() error {
 	var falhas []error
 	pastas := dividirPastas(cfg["imap.pastas"])
 	for _, pasta := range pastas {
-		novos, err := s.sincronizarPasta(dial, cfg, pasta)
+		novos, err := s.sincronizarPasta(dial, cfg, pasta, conferirJanela)
 		if err != nil {
 			s.log.Error("sincronizar pasta", "pasta", pasta, "erro", err)
 			falhas = append(falhas, fmt.Errorf("%s: %w", pasta, err))
@@ -145,7 +155,7 @@ type metaMsg struct {
 	Tamanho      uint32
 }
 
-func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pasta string) (novos int, err error) {
+func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pasta string, conferirJanela bool) (novos int, err error) {
 	uidValidity, err := dial.Selecionar(pasta)
 	if err != nil {
 		return 0, err
@@ -159,14 +169,17 @@ func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pa
 	if inicial {
 		ultimoUID = 0
 	}
-	var uids []uint32
-	if inicial {
+	var desde time.Time
+	if inicial || conferirJanela {
 		dias := 30
 		fmt.Sscanf(cfg["imap.dias_iniciais"], "%d", &dias)
-		uids, err = dial.BuscarNovos(pasta, time.Now().AddDate(0, 0, -dias), 0)
-	} else {
-		uids, err = dial.BuscarNovos(pasta, time.Time{}, ultimoUID)
+		desde = time.Now().AddDate(0, 0, -dias)
 	}
+	buscaDesde := time.Time{}
+	if inicial {
+		buscaDesde = desde
+	}
+	uids, err := dial.BuscarNovos(pasta, buscaDesde, ultimoUID)
 	if err != nil {
 		return 0, err
 	}
@@ -185,6 +198,13 @@ func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pa
 		}
 	}
 	uids = filtrados
+	if conferirJanela && !inicial && ultimoUID > 0 {
+		faltantes, e := s.lacunasNaJanela(dial, pasta, uidValidity, ultimoUID, desde)
+		if e != nil {
+			return 0, e
+		}
+		uids = append(uids, faltantes...)
+	}
 	sort.Slice(uids, func(i, j int) bool { return uids[i] < uids[j] })
 	for i := 0; i < len(uids); i += 50 {
 		fim := i + 50
@@ -218,7 +238,7 @@ func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pa
 				if presente {
 					return novos, fmt.Errorf("metadados ausentes para UID %d", uid)
 				}
-				ultimoUID = uid
+				ultimoUID = max(ultimoUID, uid)
 				continue
 			}
 			tamanho := m.Tamanho
@@ -229,11 +249,12 @@ func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pa
 			if e != nil {
 				return novos, fmt.Errorf("buscar corpo UID %d: %w", uid, e)
 			}
-			if e := s.processarMensagem(pasta, uidValidity, uid, m.Flags, m.InternalDate, int64(m.Tamanho), corpo, cfg); e != nil {
+			historica := uid <= ultimoUID
+			if e := s.processarMensagem(pasta, uidValidity, uid, m.Flags, m.InternalDate, int64(m.Tamanho), corpo, cfg, historica); e != nil {
 				return novos, fmt.Errorf("processar UID %d: %w", uid, e)
 			}
 			novos++
-			ultimoUID = uid
+			ultimoUID = max(ultimoUID, uid)
 		}
 	}
 	if err := s.aplicarFlags(cfg, dial, pasta, uidValidity); err != nil {
@@ -245,7 +266,42 @@ func (s *Sincronizador) sincronizarPasta(dial conexao, cfg map[string]string, pa
 	return novos, nil
 }
 
-func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32, flags string, internalDate time.Time, tamanho int64, corpo []byte, cfg map[string]string) error {
+func (s *Sincronizador) lacunasNaJanela(dial conexao, pasta string, validade, ultimoUID uint32, desde time.Time) ([]uint32, error) {
+	recentes, err := dial.BuscarNovos(pasta, desde, 0)
+	if err != nil {
+		return nil, err
+	}
+	faltam := make(map[uint32]bool)
+	primeiro := ultimoUID
+	for _, uid := range recentes {
+		if uid > 0 && uid <= ultimoUID {
+			faltam[uid] = true
+			primeiro = min(primeiro, uid)
+		}
+	}
+	if len(faltam) == 0 {
+		return nil, nil
+	}
+	rows, err := s.db.Query(`SELECT uid FROM email WHERE pasta=? AND uidvalidity=? AND uid BETWEEN ? AND ?`, pasta, validade, primeiro, ultimoUID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var uid uint32
+		if err := rows.Scan(&uid); err != nil {
+			return nil, err
+		}
+		delete(faltam, uid)
+	}
+	var uids []uint32
+	for uid := range faltam {
+		uids = append(uids, uid)
+	}
+	return uids, rows.Err()
+}
+
+func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32, flags string, internalDate time.Time, tamanho int64, corpo []byte, cfg map[string]string, historica bool) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -298,14 +354,28 @@ func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32,
 		return tx.Commit()
 	}
 	ids := append([]string{campos.InReplyTo}, strings.Fields(campos.Referencias)...)
-	if itemID := buscarItemConversa(tx, ids); itemID != 0 {
+	itemID := buscarItemConversa(tx, ids)
+	if historica && itemID == 0 && campos.MessageID != "" {
+		// A resposta pode ter entrado na primeira leitura antes da mensagem original.
+		err := tx.QueryRow(`SELECT ie.item_id FROM email e JOIN item_email ie ON ie.email_id=e.id
+			JOIN item i ON i.id=ie.item_id WHERE i.tipo='email'
+			AND (e.in_reply_to=? OR instr(' ' || e.referencias || ' ', ' ' || ? || ' ') > 0)
+			ORDER BY e.data DESC,e.id DESC LIMIT 1`, campos.MessageID, campos.MessageID).Scan(&itemID)
+		if err != nil && err != sql.ErrNoRows {
+			return rollback(err)
+		}
+	}
+	if itemID != 0 {
 		if _, err := tx.Exec(`INSERT INTO item_email(item_id, email_id) VALUES (?, ?) ON CONFLICT(email_id) DO NOTHING`, itemID, emailID); err != nil {
 			return rollback(err)
 		}
-		if _, err := tx.Exec(`UPDATE item SET ultimo_movimento = ?, atualizado_em = ? WHERE id = ?`, dados.Agora(), dados.Agora(), itemID); err != nil {
+		if err := dados.RegistrarEvento(tx, "email_anexado", &itemID, nil, "", fmt.Sprintf("%d", emailID), "imap", "{}"); err != nil {
 			return rollback(err)
 		}
-		if err := dados.RegistrarEvento(tx, "email_anexado", &itemID, nil, "", fmt.Sprintf("%d", emailID), "imap", "{}"); err != nil {
+		if historica {
+			return tx.Commit()
+		}
+		if _, err := tx.Exec(`UPDATE item SET ultimo_movimento = ?, atualizado_em = ? WHERE id = ?`, dados.Agora(), dados.Agora(), itemID); err != nil {
 			return rollback(err)
 		}
 		var estado string
@@ -354,7 +424,7 @@ func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32,
 		}
 		return rollback(err)
 	}
-	itemID, _ := res2.LastInsertId()
+	itemID, _ = res2.LastInsertId()
 	if _, err := tx.Exec(`INSERT INTO item_email(item_id, email_id) VALUES (?, ?)`, itemID, emailID); err != nil {
 		return rollback(err)
 	}

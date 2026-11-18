@@ -28,3 +28,6 @@ testdata/local/
 # relatórios locais de cobertura
 /cobertura-go.out
 /cobertura-go.html
+
+# capturas e relatórios locais da revisão de interface (caminhos pessoais)
+/.impeccable/

@@ -116,7 +116,10 @@ type Resultado struct {
 	Completa    bool   `json:"completa"`
 	Divergente  bool   `json:"divergente"`
 	Ignorada    bool   `json:"ignorada,omitempty"`
+	Aviso       string `json:"aviso,omitempty"`
 }
+
+const toleranciaRelogio = 5 * time.Minute
 
 // ProcessarParte limpa, lê e aplica uma parte numa transação.
 // Ordem (5.5): limpar -> ler -> gravar captura+captura_html ->
@@ -131,19 +134,33 @@ func ProcessarParte(db *sql.DB, corpo Corpo, parte, htmlBruto string, agora func
 	if err != nil {
 		return Resultado{}, nil, "", err
 	}
-	limpo := LimparHTML(htmlBruto)
-	leitura, err := LerParte(corpo.Fonte, parte, lista, limpo, corpo.URL, corpo.Formulario)
-	if err != nil {
-		gravarErro(db, corpo.Fonte, lista, escopoDe(corpo.Fonte, lista, corpo.Formulario), agora().UTC().Format(time.RFC3339), parte, limpo, corpo.Fonte+"/"+parte+": "+err.Error())
-		return Resultado{}, nil, "", fmt.Errorf("%s: %w", parte, err)
-	}
+	recebida := agora().UTC()
+	recEm := recebida.Format(time.RFC3339)
 	capturadoEm := strings.TrimSpace(corpo.CapturadoEm)
 	if capturadoEm == "" {
-		capturadoEm = agora().UTC().Format(time.RFC3339)
+		capturadoEm = recEm
 	}
 	instante, err := time.Parse(time.RFC3339Nano, capturadoEm)
 	if err != nil {
-		return Resultado{}, nil, "", fmt.Errorf("capturado_em inválido: %w", err)
+		return Resultado{}, nil, "Data da captura inválida.", fmt.Errorf("capturado_em inválido: %w", err)
+	}
+	limpo := LimparHTML(htmlBruto)
+	limite := recebida.Add(toleranciaRelogio)
+	if instante.After(limite) {
+		msg := "Data da captura no futuro. Confira o relógio do navegador e capture novamente."
+		if err := gravarErro(db, corpo.Fonte, lista, escopoDe(corpo.Fonte, lista, corpo.Formulario), recEm, parte, limpo, msg, true); err != nil {
+			return Resultado{}, nil, "", err
+		}
+		// A extensão antiga entende "ignorada" e pode continuar drenando a fila.
+		return Resultado{Lista: lista, Ignorada: true, Aviso: msg}, nil, "", nil
+	}
+	leitura, err := LerParte(corpo.Fonte, parte, lista, limpo, corpo.URL, corpo.Formulario)
+	if err != nil {
+		msg := fmt.Sprintf("%s: %v", parte, err)
+		if gravacao := gravarErro(db, corpo.Fonte, lista, escopoDe(corpo.Fonte, lista, corpo.Formulario), recEm, parte, limpo, corpo.Fonte+"/"+msg, false); gravacao != nil {
+			return Resultado{}, nil, "", gravacao
+		}
+		return Resultado{}, nil, msg, err
 	}
 	capturadoEm = instante.UTC().Format(time.RFC3339Nano)
 	tx, err := db.Begin()
@@ -165,7 +182,8 @@ func ProcessarParte(db *sql.DB, corpo Corpo, parte, htmlBruto string, agora func
 		if err != nil {
 			return Resultado{}, nil, "", err
 		}
-		if instante.Before(anterior) {
+		// Instalações antigas já podem conter um marcador futuro impossível.
+		if !anterior.After(limite) && instante.Before(anterior) {
 			return Resultado{Lista: lista, Linhas: len(leitura.Linhas), Completa: leitura.Completa, Divergente: leitura.Divergente, Ignorada: true}, nil, "", nil
 		}
 	}
@@ -174,7 +192,6 @@ func ProcessarParte(db *sql.DB, corpo Corpo, parte, htmlBruto string, agora func
 		tx.Rollback()
 		return Resultado{}, nil, "", err
 	}
-	recEm := agora().UTC().Format(time.RFC3339)
 	res, err := gravarCapturaTx(tx, leitura, parte, limpo, capturadoEm, recEm)
 	if err != nil {
 		tx.Rollback()
@@ -188,21 +205,37 @@ func ProcessarParte(db *sql.DB, corpo Corpo, parte, htmlBruto string, agora func
 		return Resultado{}, nil, "", err
 	}
 	// HTML guardado por 7 dias: limpeza oportunista a cada gravação.
-	_, _ = db.Exec(`DELETE FROM captura_html WHERE captura_id IN (SELECT id FROM captura WHERE recebida_em < ?)`, agora().AddDate(0, 0, -7).UTC().Format(time.RFC3339))
-	_, _ = db.Exec(`DELETE FROM captura WHERE erro IS NULL AND recebida_em < ? AND id NOT IN (SELECT captura_id FROM captura_html)`, agora().AddDate(0, 0, -30).UTC().Format(time.RFC3339))
+	_, _ = db.Exec(`DELETE FROM captura_html WHERE captura_id IN (SELECT id FROM captura WHERE recebida_em < ?)`, recebida.AddDate(0, 0, -7).Format(time.RFC3339))
+	_, _ = db.Exec(`DELETE FROM captura WHERE erro IS NULL AND recebida_em < ? AND id NOT IN (SELECT captura_id FROM captura_html)`, recebida.AddDate(0, 0, -30).Format(time.RFC3339))
 	return res, tocados, "", nil
 }
 
-func gravarErro(db *sql.DB, fonte, lista, escopo, agora, parte, limpo, msg string) {
-	var total *int
-	res, err := db.Exec(`INSERT INTO captura(fonte, lista, escopo, pagina, paginas, total, linhas, completa, divergente, erro, recebida_em) VALUES (?, ?, ?, 1, 1, ?, 0, 0, 0, ?, ?)`,
-		fonte, lista, escopo, total, msg, agora)
+func gravarErro(db *sql.DB, fonte, lista, escopo, agora, parte, limpo, msg string, preservarFrescor bool) error {
+	tx, err := db.Begin()
 	if err != nil {
-		return
+		return err
 	}
-	id, _ := res.LastInsertId()
-	_, _ = db.Exec(`INSERT INTO captura_html(captura_id, parte, html) VALUES (?, ?, ?)`, id, parte, limpo)
-	_, _ = db.Exec(`UPDATE fonte SET ultima_sync = ?, ultimo_erro = ?, ultimo_erro_em = ? WHERE id = ?`, agora, msg, agora, fonte)
+	defer tx.Rollback()
+	res, err := tx.Exec(`INSERT INTO captura(fonte, lista, escopo, pagina, paginas, total, linhas, completa, divergente, erro, recebida_em) VALUES (?, ?, ?, 1, 1, NULL, 0, 0, 0, ?, ?)`,
+		fonte, lista, escopo, msg, agora)
+	if err != nil {
+		return err
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO captura_html(captura_id, parte, html) VALUES (?, ?, ?)`, id, parte, limpo); err != nil {
+		return err
+	}
+	var syncEm any
+	if !preservarFrescor {
+		syncEm = agora
+	}
+	if _, err := tx.Exec(`UPDATE fonte SET ultima_sync = COALESCE(?, ultima_sync), ultimo_erro = ?, ultimo_erro_em = ? WHERE id = ?`, syncEm, msg, agora, fonte); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func gravarCapturaTx(tx *sql.Tx, l Leitura, parte, limpo, capturadoEm, recEm string) (Resultado, error) {

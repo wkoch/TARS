@@ -12,6 +12,7 @@ import (
 	"tars/internal/dados"
 	imapfonte "tars/internal/fonte/imap"
 	"tars/internal/itens"
+	"tars/internal/transferencia"
 )
 
 type Agendador struct {
@@ -103,6 +104,9 @@ func (a *Agendador) verificar(agora time.Time) {
 	hoje := agora.In(dados.Local()).Format("2006-01-02")
 	if hoje != a.ultDia {
 		a.ultDia = hoje
+		if err := transferencia.LimparPrevias(a.dir, a.db, agora, false); err != nil {
+			a.log.Warn("limpar prévias de backup", "erro", err)
+		}
 		a.recalcularTudo("virada do dia")
 	}
 	a.voltarDeAguardando(hoje)
@@ -139,7 +143,7 @@ func (a *Agendador) sincronizarSeDevido(cfg map[string]string) {
 func (a *Agendador) SincronizarAgora() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if err := a.sync.SincronizarAgora(); err != nil {
+	if err := a.sync.ConferirJanela(); err != nil {
 		return err
 	}
 	ultimaSync = time.Now()

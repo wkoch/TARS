@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"time"
 
 	"github.com/zalando/go-keyring"
+	"tars/internal/arquivolocal"
 	"tars/internal/dados"
 )
 
@@ -68,6 +71,20 @@ func TestInicializacaoHTTPeEncerramentoSemServicosExternos(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("servidor não iniciou")
 	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(exe), "Extensão", "manifest.json")); err != nil {
+		t.Fatalf("primeira abertura não preparou a extensão ao lado do executável: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Extensão")); !os.IsNotExist(err) {
+		t.Fatalf("a opção --dados alterou a pasta da extensão: %v", err)
+	}
 	cliente := &http.Client{Timeout: 3 * time.Second}
 	defer cliente.CloseIdleConnections()
 	res, err := cliente.Get(endereco + "/entrar")
@@ -78,6 +95,12 @@ func TestInicializacaoHTTPeEncerramentoSemServicosExternos(t *testing.T) {
 	res.Body.Close()
 	if err != nil || res.StatusCode != http.StatusOK || !strings.Contains(string(corpo), `name="senha"`) {
 		t.Fatalf("login: status=%d erro=%v", res.StatusCode, err)
+	}
+	// Porta zero reserva outra porta livre enquanto a primeira segue atendendo.
+	segundo, pararSegundo := context.WithTimeout(ctx, 3*time.Second)
+	defer pararSegundo()
+	if err := executarContexto(segundo, []string{"--dados", dir, "--porta", "0"}); !errors.Is(err, arquivolocal.ErrEmUso) {
+		t.Fatalf("segunda porta com a mesma pasta: %v", err)
 	}
 	cancelar()
 	select {

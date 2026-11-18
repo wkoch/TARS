@@ -3,7 +3,6 @@ package ia
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strconv"
 	"strings"
 	"tars/internal/dados"
@@ -102,6 +101,11 @@ func montarEstado(e EntradaTriagem, max int) string {
 	return b.String()
 }
 
+func perguntaDescartavel() Pergunta {
+	return Pergunta{Tipo: "noul", Instrucoes: "Este item é mensagem automática, propaganda, aviso geral ou sem relevância para o trabalho?",
+		Criterios: map[string]string{"true": "Descartável", "false": "Relevante"}}
+}
+
 // perguntasTriagem monta as perguntas tipadas. Uma pergunta por julgamento, e um Noul
 // companheiro para as de escolha (sem a opção "nenhuma", que competiria com as reais).
 func perguntasTriagem(e EntradaTriagem) map[string]Pergunta {
@@ -115,8 +119,7 @@ func perguntasTriagem(e EntradaTriagem) map[string]Pergunta {
 		"acao": {Tipo: "choice", Instrucoes: "Qual é a próxima providência de quem recebeu este item?", Criterios: acoesCrit},
 		"acao_cabe": {Tipo: "noul", Instrucoes: "Este item pede alguma providência de quem o recebeu (responder, decidir, assinar ou aguardar alguém)?",
 			Criterios: map[string]string{"true": "Pede alguma providência", "false": "É só informativo, sem providência"}},
-		"descartavel": {Tipo: "noul", Instrucoes: "Este item é mensagem automática, propaganda, aviso geral ou sem relevância para o trabalho?",
-			Criterios: map[string]string{"true": "Descartável", "false": "Relevante"}},
+		"descartavel": perguntaDescartavel(),
 		"tem_prazo": {Tipo: "noul", Instrucoes: "O texto menciona um prazo ou uma data limite?",
 			Criterios: map[string]string{"true": "Há prazo ou data limite", "false": "Não há prazo"}},
 	}
@@ -224,14 +227,4 @@ func (c *Cliente) triar(ctx context.Context, finalidade, modelo string, e Entrad
 		s.TemPrazo = *d.Noul
 	}
 	return s, nil
-}
-
-// ordenados devolve as chaves das perguntas em ordem estável (usado nos testes).
-func ordenados(m map[string]Pergunta) []string {
-	var out []string
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }

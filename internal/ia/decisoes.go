@@ -95,7 +95,7 @@ func (c *Cliente) Decidir(ctx context.Context, finalidade, modelo string, estado
 func respostaCompleta(r Resp) bool {
 	switch r.Tipo {
 	case "noul":
-		return r.Noul != nil
+		return r.Noul != nil && *r.Noul >= 0 && *r.Noul <= 1
 	case "score":
 		return r.Score != nil
 	case "choice":

@@ -30,7 +30,14 @@ th, td { border: 1px solid #999; padding: 0.3em 0.6em; text-align: left; }
 <thead><tr><th>Lista</th><th>Quando</th><th>Linhas</th><th>Erro</th></tr></thead>
 <tbody id="ultimos"></tbody>
 </table>
-<p id="statusDetalhe"></p>
+<p id="statusDetalhe" role="status"></p>
+<button id="reenviarFila" type="button" hidden>Tentar enviar a fila</button>
+<section id="capturasRecusadas" aria-labelledby="recusadasTitulo" hidden>
+<h2 id="recusadasTitulo">Capturas em quarentena</h2>
+<p>O TARS recusou estas capturas. Elas continuam guardadas neste navegador.</p>
+<ul id="quarentena"></ul>
+</section>
+<p id="estadoFila" role="status"></p>
 <h2>Diagnóstico da coleta</h2>
 <p>Estrutura das listas e situação do envio. Sem conteúdo das células, endereço da página, filtros ou credenciais.</p>
 <button id="diagnosticar" type="button">Atualizar diagnóstico</button>

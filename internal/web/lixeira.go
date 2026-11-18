@@ -14,6 +14,7 @@ import (
 
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
+	"tars/internal/ia"
 	"tars/internal/memoria"
 )
 
@@ -31,67 +32,61 @@ func (s *Servidor) lixeiraAtiva() bool {
 	return imap.Ativa(cfg)
 }
 
-// candidatosLixeira lista os e-mails que a IA acha descartáveis, ou que casam
-// com um hábito aprovado de mandar à lixeira, e ainda estão na caixa.
-func (s *Servidor) candidatosLixeira() []linhaLixeira {
-	rows, err := s.db.Query(`SELECT i.id, i.titulo, COALESCE(g.descartavel, 0),
-			COALESCE((SELECT e.de FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0 ORDER BY e.data DESC LIMIT 1),''),
-			COALESCE((SELECT e.data FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0 ORDER BY e.data DESC LIMIT 1),''),
-			(SELECT COUNT(*) FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)
-		FROM item i LEFT JOIN sugestao g ON g.item_id = i.id AND g.estado <> 'ignorada'
-		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando')
-		AND EXISTS (SELECT 1 FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)
-		ORDER BY COALESCE(g.descartavel, 0) DESC, i.id DESC LIMIT 500`)
-	if err != nil {
-		return nil
+// As duas telas usam o mesmo conjunto. Um hábito e a IA podem indicar a mesma conversa.
+func consultaLixeira(db *sql.DB) (string, []any, map[int64]string) {
+	regras := memoria.Lixeira(db)
+	motivos := make(map[int64]string, len(regras))
+	var marcas []string
+	var args []any
+	for _, h := range regras {
+		motivos[h.ItemID] = h.Motivo
+		marcas = append(marcas, "(?)")
+		args = append(args, h.ItemID)
 	}
-	var todas []linhaLixeira
-	desc := map[int64]float64{}
+	habitos := "SELECT NULL AS column1 WHERE 0"
+	if len(marcas) > 0 {
+		habitos = "VALUES " + strings.Join(marcas, ",")
+	}
+	args = append(args, memoria.LimiarDescartavel(db))
+	return ` FROM caixa_lixeira c LEFT JOIN (` + habitos + `) h ON h.column1=c.item_id
+		WHERE c.descartavel >= ? OR h.column1 IS NOT NULL`, args, motivos
+}
+
+func (s *Servidor) candidatosLixeira() ([]linhaLixeira, error) {
+	consulta, args, motivos := consultaLixeira(s.db)
+	args = append(args, 200+len(motivos))
+	rows, err := s.db.Query(`SELECT c.item_id,c.titulo,c.descartavel,c.quantidade,
+		(SELECT e.de FROM email e JOIN email_caixa_lixeira ie ON ie.email_id=e.id WHERE ie.item_id=c.item_id ORDER BY e.data DESC,e.id DESC LIMIT 1),
+		(SELECT e.data FROM email e JOIN email_caixa_lixeira ie ON ie.email_id=e.id WHERE ie.item_id=c.item_id ORDER BY e.data DESC,e.id DESC LIMIT 1)`+
+		consulta+` ORDER BY h.column1 IS NOT NULL DESC, c.descartavel DESC, c.item_id DESC LIMIT ?`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var linhas []linhaLixeira
 	for rows.Next() {
 		var l linhaLixeira
 		var d float64
 		var data string
-		if rows.Scan(&l.ItemID, &l.Titulo, &d, &l.De, &data, &l.NaCaixa) != nil {
-			continue
+		if err := rows.Scan(&l.ItemID, &l.Titulo, &d, &l.NaCaixa, &l.De, &data); err != nil {
+			return nil, err
 		}
 		if t, err := time.Parse(time.RFC3339, data); err == nil {
 			l.Data = t.In(dados.Local()).Format("02/01/2006")
 		}
-		desc[l.ItemID] = d
-		todas = append(todas, l)
-	}
-	rows.Close()
-	limiar := memoria.LimiarDescartavel(s.db)
-	porHabito := map[int64]string{}
-	for _, h := range memoria.Lixeira(s.db) {
-		porHabito[h.ItemID] = h.Motivo
-	}
-	var habito, ia []linhaLixeira
-	for _, l := range todas {
-		if m, ok := porHabito[l.ItemID]; ok {
-			l.Motivo = m
-			habito = append(habito, l)
-		} else if desc[l.ItemID] >= limiar && len(ia) < 200 {
-			l.Motivo = "IA: " + strconv.Itoa(int(desc[l.ItemID]*100+0.5)) + "% de chance de ser descartável"
-			ia = append(ia, l)
+		l.Motivo = motivos[l.ItemID]
+		if l.Motivo == "" {
+			l.Motivo = "IA: " + strconv.Itoa(int(d*100+0.5)) + "% de chance de ser descartável"
 		}
+		linhas = append(linhas, l)
 	}
-	return append(habito, ia...)
+	return linhas, rows.Err()
 }
 
 func contaLixeira(db *sql.DB) int {
-	limiar := memoria.LimiarDescartavel(db)
+	consulta, args, _ := consultaLixeira(db)
 	var n int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM item i JOIN sugestao g ON g.item_id = i.id
-		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando') AND g.estado <> 'ignorada' AND g.descartavel >= ?
-		AND EXISTS (SELECT 1 FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)`, limiar).Scan(&n)
-	for _, h := range memoria.Lixeira(db) {
-		var ia int
-		_ = db.QueryRow(`SELECT COUNT(*) FROM sugestao WHERE item_id = ? AND estado <> 'ignorada' AND descartavel >= ?`, h.ItemID, limiar).Scan(&ia)
-		if ia == 0 {
-			n++
-		}
-	}
+	_ = db.QueryRow("SELECT COUNT(*)"+consulta, args...).Scan(&n)
 	return n
 }
 
@@ -111,8 +106,17 @@ func (s *Servidor) lixeiraTela(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, opErr)
 		return
 	}
+	linhas, err := s.candidatosLixeira()
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	estado := s.analiseLixeira.estadoAtual()
+	acompanhando := estado.Rodando && r.URL.Query().Get("acompanhar") == "1"
+	ativa := s.lixeiraAtiva()
 	s.render(w, "lixeira.html", base{Titulo: "Lixeira proposta"}, map[string]any{
-		"Operacoes": operacoes, "Aviso": aviso, "Linhas": s.candidatosLixeira(), "Ativa": s.lixeiraAtiva(), "Max": imap.MaxLote,
+		"Analise": estado, "Acompanhando": acompanhando, "LoteAnalise": ia.LoteAnaliseLixeira,
+		"Operacoes": operacoes, "Aviso": aviso, "Linhas": linhas, "Ativa": ativa, "PodeMarcar": ativa && !acompanhando, "Max": imap.MaxLote,
 	})
 }
 

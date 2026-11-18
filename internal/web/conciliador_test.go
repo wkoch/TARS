@@ -175,10 +175,6 @@ func postCapturaRaw(t *testing.T, s *Servidor, corpo map[string]any) *httptest.R
 	return postCaptura(t, s, "tok", corpo, "", "", nil)
 }
 
-func latin1ParaUTF8(s string) string {
-	return latin1BytesParaUTF8([]byte(s))
-}
-
 func latin1BytesParaUTF8(b []byte) string {
 	out := make([]rune, 0, len(b))
 	for _, c := range b {

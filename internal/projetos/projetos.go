@@ -2,6 +2,7 @@ package projetos
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -108,7 +109,7 @@ func (r *Repositorio) Obter(id int64) (*Projeto, error) {
 	err := r.db.QueryRow(`SELECT id, nome, descricao, cor, estado, prazo, `+colConcluido+` FROM projeto WHERE id = ?`, id).
 		Scan(&p.ID, &p.Nome, &p.Descricao, &p.Cor, &p.Estado, &prazo, &concl)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("projeto não encontrado")
+		return nil, ErrProjetoNaoEncontrado
 	}
 	if err != nil {
 		return nil, fmt.Errorf("ler projeto: %w", err)
@@ -197,105 +198,119 @@ func (r *Repositorio) progresso(projetoID int64) (prox string, total, feitas int
 }
 
 func (r *Repositorio) Atualizar(id int64, nome, descricao, cor, estado, prazo string) error {
-	p, err := r.Obter(id)
-	if err != nil {
-		return err
+	return r.Editar(id, Edicao{Nome: &nome, Descricao: &descricao, Cor: &cor, Estado: &estado, Prazo: &prazo}, "usuario")
+}
+
+func (r *Repositorio) ConcluirComDescarte(id int64, descartar bool) error {
+	estado := "concluido"
+	return r.Editar(id, Edicao{Estado: &estado, Descartar: descartar}, "usuario")
+}
+
+// Edicao preserva os campos ausentes. Descrição e prazo vazios limpam o campo.
+type Edicao struct {
+	Nome, Descricao, Cor, Estado, Prazo *string
+	Descartar                           bool
+}
+
+var ErrProjetoNaoEncontrado = errors.New("projeto não encontrado")
+
+func (r *Repositorio) Editar(id int64, e Edicao, origem string) error {
+	if e.Nome != nil {
+		nome := strings.TrimSpace(*e.Nome)
+		if nome == "" {
+			return fmt.Errorf("nome do projeto é obrigatório")
+		}
+		e.Nome = &nome
 	}
-	nome = strings.TrimSpace(nome)
-	if nome == "" {
-		return fmt.Errorf("nome do projeto é obrigatório")
+	if e.Cor != nil {
+		cor := NormalizarCor(*e.Cor)
+		if !corValida(cor) {
+			return fmt.Errorf("cor inválida")
+		}
+		e.Cor = &cor
 	}
-	if !estadosValidos[estado] {
-		return fmt.Errorf("estado inválido")
-	}
-	cor = NormalizarCor(cor)
-	if !corValida(cor) {
-		return fmt.Errorf("cor inválida")
+	if e.Prazo != nil && *e.Prazo != "" {
+		if _, err := time.Parse(time.DateOnly, *e.Prazo); err != nil {
+			return fmt.Errorf("prazo inválido (AAAA-MM-DD)")
+		}
 	}
 	tx, err := r.db.Begin()
 	if err != nil {
 		return fmt.Errorf("atualizar projeto: %w", err)
 	}
-	if _, err := tx.Exec(`UPDATE projeto SET nome = ?, descricao = ?, cor = ?, estado = ?, prazo = NULLIF(?, ''), atualizado_em = ? WHERE id = ?`,
-		nome, descricao, cor, estado, prazo, dados.Agora(), id); err != nil {
-		tx.Rollback()
+	defer tx.Rollback()
+	var anterior string
+	if err := tx.QueryRow(`SELECT estado FROM projeto WHERE id = ?`, id).Scan(&anterior); err != nil {
+		if err == sql.ErrNoRows {
+			return ErrProjetoNaoEncontrado
+		}
+		return err
+	}
+	estado := anterior
+	if e.Estado != nil {
+		estado = *e.Estado
+		if !estadosValidos[estado] {
+			return fmt.Errorf("estado inválido")
+		}
+	}
+	if estado == anterior && e.Nome == nil && e.Descricao == nil && e.Cor == nil && e.Prazo == nil {
+		return nil
+	}
+	if estado == "concluido" && anterior != estado {
+		if err := r.conferirTarefasParaConcluir(tx, id, e.Descartar, origem); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`UPDATE projeto SET nome = COALESCE(?, nome), descricao = COALESCE(?, descricao),
+		cor = COALESCE(?, cor), estado = ?, prazo = CASE WHEN ? IS NULL THEN prazo ELSE NULLIF(?, '') END,
+		atualizado_em = ? WHERE id = ?`, e.Nome, e.Descricao, e.Cor, estado, e.Prazo, e.Prazo, dados.Agora(), id); err != nil {
 		return fmt.Errorf("atualizar projeto: %w", err)
 	}
-	if p.Estado != estado {
-		if err := dados.RegistrarEvento(tx, "projeto_estado", nil, &id, p.Estado, estado, "usuario", "{}"); err != nil {
-			tx.Rollback()
+	if anterior != estado {
+		if err := dados.RegistrarEvento(tx, "projeto_estado", nil, &id, anterior, estado, origem, "{}"); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
 }
 
-func (r *Repositorio) ConcluirComDescarte(id int64, descartar bool) error {
-	p, err := r.Obter(id)
-	if err != nil {
-		return err
-	}
-	if p.Estado == "concluido" {
-		return nil
-	}
-	tx, err := r.db.Begin()
-	if err != nil {
-		return fmt.Errorf("concluir projeto: %w", err)
-	}
+func (r *Repositorio) conferirTarefasParaConcluir(tx *sql.Tx, id int64, descartar bool, origem string) error {
 	if descartar {
 		rows, err := tx.Query(`SELECT id, estado FROM item WHERE projeto_id = ? AND tipo = 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`, id)
 		if err != nil {
-			tx.Rollback()
 			return err
 		}
+		defer rows.Close()
 		var tarefas []int64
 		for rows.Next() {
 			var itemID int64
 			var estado string
 			if err := rows.Scan(&itemID, &estado); err != nil {
-				rows.Close()
-				tx.Rollback()
 				return err
 			}
 			if estado == "no_foco" {
-				rows.Close()
-				tx.Rollback()
 				return fmt.Errorf("há tarefa no foco; resolva ou troque a escolha antes de descartar")
 			}
 			tarefas = append(tarefas, itemID)
 		}
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			tx.Rollback()
+		if err := rows.Err(); err != nil {
 			return err
 		}
 		for _, itemID := range tarefas {
-			if err := itens.MudarEstado_tx(tx, r.db, itemID, "descartado", "usuario", `{"motivo":"projeto_concluido"}`, "", ""); err != nil {
-				tx.Rollback()
+			if err := itens.MudarEstado_tx(tx, r.db, itemID, "descartado", origem, `{"motivo":"projeto_concluido"}`, "", ""); err != nil {
 				return err
 			}
 		}
 	} else {
 		var abertas int
 		if err := tx.QueryRow(`SELECT COUNT(*) FROM item WHERE projeto_id = ? AND tipo = 'tarefa' AND estado IN ('novo','triado','no_foco','aguardando')`, id).Scan(&abertas); err != nil {
-			tx.Rollback()
 			return fmt.Errorf("concluir projeto: %w", err)
 		}
 		if abertas > 0 {
-			tx.Rollback()
 			return fmt.Errorf("há %d tarefas abertas; descarte ou cancele", abertas)
 		}
 	}
-	if _, err := tx.Exec(`UPDATE projeto SET estado = 'concluido', atualizado_em = ? WHERE id = ?`, dados.Agora(), id); err != nil {
-		tx.Rollback()
-		return fmt.Errorf("concluir projeto: %w", err)
-	}
-	if err := dados.RegistrarEvento(tx, "projeto_estado", nil, &id, p.Estado, "concluido", "usuario", "{}"); err != nil {
-		tx.Rollback()
-		return err
-	}
-	return tx.Commit()
+	return nil
 }
 
 // ultimaAtividade é quando o projeto teve serviço de verdade: o último item

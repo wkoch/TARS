@@ -24,7 +24,7 @@ Ordem de serviço para quem escreve o código. Siga sem tomar decisões de produ
 
 Uma só, e só nesta versão: `github.com/PuerkitoBio/goquery` (traz `andybalholm/cascadia` e `golang.org/x/net/html`). Atualizar a seção 2 da `spec-v0.1.md` e a regra 7 do `AGENTS.md` para citá-la.
 
-A extensão é JavaScript puro, sem npm, sem build, sem biblioteca.
+A extensão é JavaScript puro, sem npm, sem build, sem biblioteca. O binário do TARS inclui os arquivos do leitor e, ao iniciar, instala ou atualiza a pasta `Extensão` ao lado do executável. O dono carrega essa pasta no navegador e recarrega o leitor após atualizar o TARS.
 
 ---
 

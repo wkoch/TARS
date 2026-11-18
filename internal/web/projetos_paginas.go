@@ -192,42 +192,27 @@ func (s *Servidor) projetoEditar(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Não foi possível ler o formulário. Recarregue a página e tente de novo.", http.StatusBadRequest)
 		return
 	}
-	rep := projetos.Novo(s.db)
-	p, err := rep.Obter(id)
-	if err != nil {
-		s.naoEncontrado(w, r)
-		return
+	campo := func(nome string) *string {
+		if !r.PostForm.Has(nome) {
+			return nil
+		}
+		v := r.PostForm.Get(nome)
+		return &v
 	}
-	nome := r.FormValue("nome")
-	if nome == "" {
-		nome = p.Nome
+	edicao := projetos.Edicao{
+		Nome: campo("nome"), Descricao: campo("descricao"), Cor: campo("cor"),
+		Estado: campo("estado"), Prazo: campo("prazo"), Descartar: r.PostForm.Get("descartar") == "1",
 	}
-	desc := r.FormValue("descricao")
-	if desc == "" && p.Descricao != "" {
-		desc = p.Descricao
-	}
-	cor := r.FormValue("cor")
-	if cor == "" {
-		cor = p.Cor
-	}
-	estado := r.FormValue("estado")
-	if estado == "" {
-		estado = p.Estado
-	}
-	prazo := r.FormValue("prazo")
-	if prazo == "" {
-		prazo = p.Prazo
-	}
-	if estado == "concluido" && p.Estado != "concluido" {
-		if err := rep.ConcluirComDescarte(id, r.FormValue("descartar") == "1"); err != nil {
-			s.paginaErro(w, http.StatusBadRequest, "Não foi possível concluir o projeto", err.Error()+".")
+	if err := projetos.Novo(s.db).Editar(id, edicao, "usuario"); err != nil {
+		if err == projetos.ErrProjetoNaoEncontrado {
+			s.naoEncontrado(w, r)
 			return
 		}
-		http.Redirect(w, r, "/projetos/"+itoa(int(id)), http.StatusSeeOther)
-		return
-	}
-	if err := rep.Atualizar(id, nome, desc, cor, estado, prazo); err != nil {
-		s.paginaErro(w, http.StatusBadRequest, "Não foi possível salvar o projeto", err.Error()+".")
+		titulo := "Não foi possível salvar o projeto"
+		if r.PostForm.Get("estado") == "concluido" {
+			titulo = "Não foi possível concluir o projeto"
+		}
+		s.paginaErro(w, http.StatusBadRequest, titulo, err.Error()+".")
 		return
 	}
 	http.Redirect(w, r, "/projetos/"+itoa(int(id)), http.StatusSeeOther)

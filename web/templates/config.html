@@ -26,7 +26,7 @@
    <label class="campo">Usuário<input name="usuario" value="{{.Cfg.imap_usuario}}" size="30" autocomplete="username"></label>
    <label class="campo">Senha<input type="password" name="senha" placeholder="{{.SenhaEstado}}" autocomplete="current-password"></label>
    <label class="campo">Pastas (separadas por vírgula)<input name="pastas" value="{{.Cfg.imap_pastas}}" size="30"></label>
-   <label class="campo">Primeira leitura: últimos (dias)<input name="dias" value="{{.Cfg.imap_dias_iniciais}}" size="4" inputmode="numeric"></label>
+   <label class="campo">Período de leitura (dias)<input name="dias" value="{{.Cfg.imap_dias_iniciais}}" size="4" inputmode="numeric"></label>
    <label class="campo">Conferir a cada (min)<input name="intervalo" value="{{.Cfg.imap_intervalo_min}}" size="4" inputmode="numeric"></label>
   </div>
   <label class="alternancia"><input role="switch" type="checkbox" name="respondido" value="true" {{if eq .Cfg.imap_respondido_conclui "true"}}checked{{end}}><span> Conversa respondida conclui o item</span></label>
@@ -132,7 +132,10 @@
 {{if eq .Aba "fontes"}}
 <section class="cartao" id="extensao">
  <h2>Extensão do navegador</h2>
- <p class="mudo">A extensão lê as telas do eProtocolo e do Workflow e manda para o TARS. Ela também só lê. Instalar: abra <code>extensao/</code> no modo desenvolvedor do Chrome/Edge, “Carregar sem compactação”, e cole o token nas opções dela.</p>
+ <p class="mudo">A extensão lê as telas abertas do eProtocolo e do Workflow. O TARS prepara a pasta ao iniciar.</p>
+ {{if .PastaExtensao}}<p>Pasta da extensão <code>{{.PastaExtensao}}</code></p>{{end}}
+ {{if .ErroExtensao}}<p class="status erro" role="alert">Não foi possível preparar a extensão. Confira o acesso à pasta do executável e reinicie o TARS. {{.ErroExtensao}}</p>{{else}}
+ <p>No Chrome ou Edge, ative o modo de desenvolvedor, escolha <b>Carregar sem compactação</b> e selecione a pasta <b>Extensão</b>. Cole o token nas opções da extensão. Após atualizar o TARS, clique em <b>Recarregar</b> na extensão e recarregue as abas dos sistemas.</p>{{end}}
  <div id="token-estado">Token: <b>{{.TokenEstado}}</b></div>
  <div class="form-linha"><button class="btn" type="button" hx-post="/config/extensao/token" hx-target="#token-resultado" hx-swap="innerHTML">Gerar novo token</button></div>
  <div id="token-resultado" role="status"></div>

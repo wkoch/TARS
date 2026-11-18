@@ -131,7 +131,7 @@ func cfgSync() map[string]string {
 
 func syncCom(t *testing.T, s *Sincronizador, c *conexaoFalsa, cfg map[string]string) int {
 	t.Helper()
-	novos, err := s.sincronizarPasta(c, cfg, "INBOX")
+	novos, err := s.sincronizarPasta(c, cfg, "INBOX", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +282,7 @@ func TestSyncRetomaNoUIDQueFalhouAposReabrir(t *testing.T) {
 		f.anexar(fmt.Sprint(i), "corpo", "", time.Now())
 	}
 	c := &conexaoComFalha{conexaoFalsa: f, falharUID: 2}
-	if n, err := Novo(db, nil).sincronizarPasta(c, cfgSync(), "INBOX"); n != 1 || err == nil {
+	if n, err := Novo(db, nil).sincronizarPasta(c, cfgSync(), "INBOX", false); n != 1 || err == nil {
 		t.Fatalf("primeiro ciclo: %d, %v", n, err)
 	}
 	var cursor int
@@ -290,7 +290,7 @@ func TestSyncRetomaNoUIDQueFalhouAposReabrir(t *testing.T) {
 	if cursor != 1 {
 		t.Fatalf("cursor ultrapassou falha: %d", cursor)
 	}
-	if n, err := Novo(db, nil).sincronizarPasta(c, cfgSync(), "INBOX"); n != 2 || err != nil {
+	if n, err := Novo(db, nil).sincronizarPasta(c, cfgSync(), "INBOX", false); n != 2 || err != nil {
 		t.Fatalf("retomada: %d, %v", n, err)
 	}
 	var total int
@@ -299,6 +299,65 @@ func TestSyncRetomaNoUIDQueFalhouAposReabrir(t *testing.T) {
 		t.Fatalf("mensagens: %d", total)
 	}
 }
+func TestSyncManualRecuperaEmailAntigoSemRebobinarCursor(t *testing.T) {
+	db := bancoMemoria(t)
+	s := Novo(db, nil)
+	f := novaFalsa(7)
+	agora := time.Now()
+	f.anexar("Fora da primeira leitura", "lote antigo", "", agora.AddDate(0, 0, -45))
+	f.anexar("Já lido pelo TARS", "lote recente", "", agora)
+	cfg := cfgSync()
+	if n := syncCom(t, s, f, cfg); n != 1 {
+		t.Fatalf("carga inicial leu %d mensagens", n)
+	}
+	cfg["imap.dias_iniciais"] = "60"
+	if n := syncCom(t, s, f, cfg); n != 0 {
+		t.Fatalf("sincronização periódica releu %d mensagens", n)
+	}
+	for _, espera := range []int{1, 0} {
+		if n, err := s.sincronizarPasta(f, cfg, "INBOX", true); err != nil || n != espera {
+			t.Fatalf("conferência da janela = %d, %v; esperado %d", n, err, espera)
+		}
+		var cursor int
+		if err := db.QueryRow(`SELECT ultimo_uid FROM imap_estado WHERE pasta='INBOX'`).Scan(&cursor); err != nil || cursor != 2 {
+			t.Fatalf("cursor = %d, %v", cursor, err)
+		}
+	}
+	f.anexar("Mensagem seguinte", "normal", "", agora)
+	if n := syncCom(t, s, f, cfg); n != 1 {
+		t.Fatalf("sincronização seguinte trouxe %d mensagens", n)
+	}
+}
+
+func TestSyncManualAnexaHistoricoSemReabrirConversa(t *testing.T) {
+	db := bancoMemoria(t)
+	s := Novo(db, nil)
+	f := novaFalsa(7)
+	agora := time.Now()
+	f.anexar("Original", "primeira mensagem", "", agora.AddDate(0, 0, -45))
+	f.anexar("Uma resposta antiga", "segunda mensagem", "", agora.AddDate(0, 0, -40))
+	f.anexar("Última resposta", "terceira mensagem", "", agora)
+	for _, k := range []int{1, 2} {
+		f.msgs[k].corpo = []byte(strings.Replace(string(f.msgs[k].corpo), "Subject:", "In-Reply-To: <id1@e>\r\nSubject:", 1))
+	}
+	cfg := cfgSync()
+	if n := syncCom(t, s, f, cfg); n != 1 {
+		t.Fatalf("esperava começar só com a resposta recente, recebeu %d", n)
+	}
+	if _, err := db.Exec(`UPDATE item SET estado='concluido', ultimo_movimento='2026-01-01T00:00:00Z'`); err != nil {
+		t.Fatal(err)
+	}
+	cfg["imap.dias_iniciais"] = "60"
+	if n, err := s.sincronizarPasta(f, cfg, "INBOX", true); err != nil || n != 2 {
+		t.Fatalf("histórico: %d, %v", n, err)
+	}
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM item_email ie JOIN item i ON ie.item_id=i.id
+		WHERE i.estado='concluido' AND i.ultimo_movimento='2026-01-01T00:00:00Z'`).Scan(&n); err != nil || n != 3 {
+		t.Fatalf("o histórico deve pertencer à mesma conversa já concluída: %d, %v", n, err)
+	}
+}
+
 func TestSyncReiniciaCursorAoMudarUIDValidity(t *testing.T) {
 	db := bancoMemoria(t)
 	db.Exec(`INSERT INTO imap_estado(pasta,uidvalidity,ultimo_uid) VALUES('INBOX',1,100)`)
@@ -327,7 +386,7 @@ func TestFalhaDeFlagsNaoViraSyncBemSucedida(t *testing.T) {
 	f := novaFalsa(1)
 	f.anexar("A", "corpo", "", time.Now())
 	s := Novo(db, nil)
-	if _, err := s.sincronizarPasta(&conexaoSemFlags{f}, cfgSync(), "INBOX"); err == nil {
+	if _, err := s.sincronizarPasta(&conexaoSemFlags{f}, cfgSync(), "INBOX", false); err == nil {
 		t.Fatal("falha de flags ignorada")
 	}
 	if n := syncCom(t, s, f, cfgSync()); n != 0 {

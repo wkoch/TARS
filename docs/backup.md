@@ -6,6 +6,8 @@ Na versão com transferência, abra **Configuração → Dados**.
 
 - **Exportar backup** baixa um ZIP para você guardar onde preferir.
 - **Guardar neste PC** cria o mesmo ZIP na pasta `backups` dos dados do TARS.
+
+A cópia só aparece para download quando a gravação termina. Se já houver um arquivo com o nome de destino, o TARS preserva essa cópia.
   A tela lista essas cópias e permite baixá-las.
 
 O pacote inclui itens, projetos, e-mails, foco e justificativas, eventos,
@@ -16,7 +18,9 @@ Senhas do cofre e material de autenticação do TARS não entram no arquivo.
 O conteúdo do backup é privado: guarde-o como guardaria seus documentos de trabalho.
 O ZIP não é criptografado.
 
-O backup diário existente continua funcionando, com sua retenção configurada.
+O backup diário preserva a senha local e exige um novo login se for restaurado.
+O arquivo `.db` passa a aparecer na pasta de backups após a cópia da Biblioteca,
+com a retenção configurada para as cópias diárias.
 As cópias manuais em ZIP e as anteriores a uma restauração não são podadas pela
 retenção diária. Os antigos arquivos `.db` diários não são pacotes de transferência.
 
@@ -29,6 +33,8 @@ retenção diária. Os antigos arquivos `.db` diários não são pacotes de tran
 4. Feche o processo do TARS (fechar só a aba do navegador não basta) e abra-o novamente.
 5. Crie uma **nova senha do TARS**. Em outro computador, cadastre as credenciais
    de e-mail e IA no cofre e gere um novo token para a extensão.
+
+**Descartar prévia** libera imediatamente a cópia extraída e preserva o ZIP original. Se fechar a aba, você ainda pode reabrir o link enquanto a sessão estiver válida, inclusive após reiniciar o TARS. Na abertura e na virada do dia, o TARS libera o espaço das prévias de sessões vencidas ou revogadas. Para prévias de versões anteriores, usa os 30 dias de validade da sessão contados da conclusão da prévia. Uma restauração já confirmada é preservada até ser aplicada ou cancelada.
 
 A importação substitui os dados; não mistura duas instalações. Até o reinício,
 os dados atuais continuam em uso e a restauração pode ser cancelada pela tela.

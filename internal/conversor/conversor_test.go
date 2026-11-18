@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -45,6 +46,20 @@ func TestPDF(t *testing.T) {
 	s, _, err := Converter(context.Background(), "a.pdf", []byte("falso"), p)
 	if err != nil || s != "Texto sintético" {
 		t.Fatalf("%q %v", s, err)
+	}
+}
+
+func TestSaidaDoPDFRespeitaLimiteDuranteCopia(t *testing.T) {
+	saida := limitado{max: 8}
+	// Tal como um pipe, esta origem permite que io.Copy escolha o método do destino.
+	copiar := func(s string) (int64, error) {
+		return io.Copy(&saida, struct{ io.Reader }{strings.NewReader(s)})
+	}
+	if n, err := copiar("abcd1234"); err != nil || n != 8 {
+		t.Fatalf("no limite: %d, %v", n, err)
+	}
+	if _, err := copiar("x"); err == nil || saida.texto.String() != "abcd1234" {
+		t.Fatal("a cópia excedeu o limite")
 	}
 }
 func TestCSVAmostraCompleta(t *testing.T) {

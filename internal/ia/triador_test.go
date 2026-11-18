@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -231,7 +233,7 @@ func TestPerguntasDeTriagemUsamCompanheiroSemOpcaoNenhuma(t *testing.T) {
 	q := perguntasTriagem(EntradaTriagem{Projetos: []ProjetoCand{{ID: 7, Nome: "Portal", Descricao: "novo site"}}})
 	for _, quer := range []string{"acao", "acao_cabe", "descartavel", "projeto", "projeto_cabe", "tem_prazo", "urgencia"} {
 		if _, ok := q[quer]; !ok {
-			t.Errorf("faltou a pergunta %s (têm %v)", quer, ordenados(q))
+			t.Errorf("faltou a pergunta %s (têm %v)", quer, slices.Sorted(maps.Keys(q)))
 		}
 	}
 	if _, ok := q["projeto"].Criterios.(map[string]string)["p7"]; !ok {

@@ -218,9 +218,6 @@ func (r *Repositorio) Obter(id int64) (Documento, error) {
 	d.Tags, err = r.tagsDo(id)
 	return d, err
 }
-func (r *Repositorio) Listar(tag, cor string, arquivados bool) ([]Documento, error) {
-	return r.ListarProjeto(0, tag, cor, arquivados)
-}
 func (r *Repositorio) ListarProjeto(projeto int64, tag, cor string, arquivados bool) ([]Documento, error) {
 	rows, err := r.DB.Query(`SELECT id FROM documento WHERE COALESCE(projeto_id,0)=? AND arquivado=? AND (?='' OR cor=?) AND (?='' OR EXISTS(SELECT 1 FROM documento_tag dt JOIN tag t ON t.id=dt.tag_id WHERE dt.documento_id=documento.id AND t.nome=?)) ORDER BY atualizado_em DESC,id DESC`, projeto, arquivados, cor, cor, tag, tag)
 	if err != nil {
@@ -373,39 +370,6 @@ func (r *Repositorio) Arquivar(id int64, arquivar bool) error {
 		return err
 	}
 	return tx.Commit()
-}
-func (r *Repositorio) Apagar(id int64) error {
-	dados.BibliotecaMu.Lock()
-	defer dados.BibliotecaMu.Unlock()
-	d, err := r.Obter(id)
-	if err != nil {
-		return err
-	}
-	if !d.Arquivado {
-		return fmt.Errorf("arquive o documento antes de apagar")
-	}
-	tx, err := r.DB.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.Exec(`DELETE FROM trecho WHERE documento_id=?`, id); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`DELETE FROM documento WHERE id=? AND arquivado=1`, id); err != nil {
-		return err
-	}
-	// Renomeia antes do commit: rollback restaura o diretório original.
-	pasta := filepath.Dir(r.pasta(id, 1))
-	removido := pasta + ".apagar"
-	if err := os.Rename(pasta, removido); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		os.Rename(removido, pasta)
-		return err
-	}
-	return os.RemoveAll(removido)
 }
 func (r *Repositorio) EditarTag(id int64, nome, cor string) error {
 	if strings.TrimSpace(nome) == "" {

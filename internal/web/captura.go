@@ -4,7 +4,10 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -92,9 +95,23 @@ func (s *Servidor) capturaReceber(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 5<<20)
 	var corpo captura.Corpo
 	dec := json.NewDecoder(r.Body)
-	if err := dec.Decode(&corpo); err != nil {
-		if strings.Contains(err.Error(), "request body too large") {
+	err := dec.Decode(&corpo)
+	if err == nil {
+		if resto := dec.Decode(new(json.RawMessage)); resto != io.EOF {
+			err = resto
+			if err == nil {
+				err = errors.New("esperado somente um objeto JSON")
+			}
+		}
+	}
+	if err != nil {
+		var grande *http.MaxBytesError
+		switch {
+		case errors.As(err, &grande):
 			http.Error(w, "corpo excede 5MB", http.StatusRequestEntityTooLarge)
+			return
+		case errors.Is(err, os.ErrDeadlineExceeded):
+			http.Error(w, "O envio demorou demais. Tente de novo.", http.StatusRequestTimeout)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -125,25 +142,32 @@ func (s *Servidor) capturaReceber(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var resp capturaResposta
+	recebida := time.Now()
+	aplicou := false
 	for parte, html := range corpo.Partes {
-		res, tocados, erroMsg, err := captura.ProcessarParte(s.db, corpo, parte, html, time.Now, s.aplicarLeitura)
+		res, tocados, erroMsg, err := captura.ProcessarParte(s.db, corpo, parte, html, func() time.Time { return recebida }, s.aplicarLeitura)
 		if err != nil {
-			msg := erroMsg
-			if msg == "" {
-				msg = parte + ": " + err.Error()
+			status := http.StatusUnprocessableEntity
+			if erroMsg == "" {
+				s.log.Warn("gravar captura", "erro", err)
+				status = http.StatusInternalServerError
+				erroMsg = "Não foi possível gravar a captura. Tente novamente."
 			}
 			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnprocessableEntity)
-			_ = json.NewEncoder(w).Encode(capturaErro{Erro: msg})
+			w.WriteHeader(status)
+			_ = json.NewEncoder(w).Encode(capturaErro{Erro: erroMsg})
 			return
 		}
 		resp.Capturas = append(resp.Capturas, res)
+		aplicou = aplicou || !res.Ignorada
 		for _, id := range tocados {
 			_ = s.recalcularTocado(id)
 		}
 	}
 	// Faxina: a cada captura, os lotes acompanham a contagem; 0 -> conclui (11).
-	_ = faxina.AtualizarAposCaptura(s.db)
+	if aplicou {
+		_ = faxina.AtualizarAposCaptura(s.db)
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
 }

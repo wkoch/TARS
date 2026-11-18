@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 // BibliotecaMu impede que o backup copie arquivos de uma versão ainda sem commit.
@@ -70,7 +71,9 @@ func backupBiblioteca(dirDados, dirBackup string) error {
 		return err
 	}
 	for _, e := range entradas {
-		if e.IsDir() && strings.HasPrefix(e.Name(), "biblioteca-") && e.Name() != nome {
+		data, prefixo := strings.CutPrefix(e.Name(), "biblioteca-")
+		_, dataErr := time.Parse("20060102", strings.TrimSuffix(data, ".anterior"))
+		if e.IsDir() && prefixo && dataErr == nil && e.Name() != nome {
 			if err := os.RemoveAll(filepath.Join(dirBackup, e.Name())); err != nil {
 				return err
 			}

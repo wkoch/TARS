@@ -1,0 +1,16 @@
+--- FAIL: TestAuditoriaPendenteConclusaoPreservaCampos (0.05s)
+    --- FAIL: TestAuditoriaPendenteConclusaoPreservaCampos/usuario (0.03s)
+        auditoria_pendencias_test.go:43: campos aprovados foram ignorados: estado="concluido" nome="Nome anterior" descrição="Descrição anterior" prazo=""
+    --- FAIL: TestAuditoriaPendenteConclusaoPreservaCampos/ia (0.02s)
+        auditoria_pendencias_test.go:43: campos aprovados foram ignorados: estado="concluido" nome="Nome anterior" descrição="Descrição anterior" prazo=""
+--- FAIL: TestAuditoriaPendenteProjetoPermiteLimparCampos (0.02s)
+    auditoria_pendencias_test.go:65: limpar não foi salvo: descrição="Descrição anterior" prazo="2026-12-20"
+--- FAIL: TestAuditoriaPendenteFechamentoNaoDuplicaEvento (0.03s)
+    auditoria_pendencias_test.go:95: duplo clique registrou 2 fechamentos
+FAIL
+FAIL	tars/internal/web	0.102s
+--- FAIL: TestAuditoriaPendenteCapturaFuturaNaoBloqueiaAtual (0.02s)
+    auditoria_pendencias_test.go:29: captura atual bloqueada por timestamp futuro: {Lista:chamados Linhas:0 Novos:0 Atualizados:0 Sairam:0 Completa:true Divergente:false Ignorada:true}, erro=<nil>
+FAIL
+FAIL	tars/internal/captura	0.025s
+FAIL

@@ -1,0 +1,29 @@
+ok  	tars/cmd/tars	0.082s
+?   	tars/cmd/tars-demo	[no test files]
+ok  	tars/internal	0.104s
+ok  	tars/internal/acesso	0.116s
+ok  	tars/internal/agendador	(cached)
+ok  	tars/internal/atualizacao	0.168s
+ok  	tars/internal/biblioteca	(cached)
+ok  	tars/internal/captura	(cached)
+ok  	tars/internal/conciliador	(cached)
+ok  	tars/internal/conversor	(cached)
+ok  	tars/internal/cron	(cached)
+ok  	tars/internal/dados	(cached)
+ok  	tars/internal/demonstracao	(cached)
+ok  	tars/internal/faxina	(cached)
+ok  	tars/internal/foco	(cached)
+ok  	tars/internal/fonte/eprotocolo	(cached)
+ok  	tars/internal/fonte/imap	0.737s
+ok  	tars/internal/fonte/workflow	(cached)
+ok  	tars/internal/ia	(cached)
+ok  	tars/internal/itens	(cached)
+ok  	tars/internal/memoria	(cached)
+ok  	tars/internal/painel	0.167s
+ok  	tars/internal/projetos	(cached)
+ok  	tars/internal/prompts	(cached)
+ok  	tars/internal/rotulo	(cached)
+ok  	tars/internal/segredo	(cached)
+ok  	tars/internal/transferencia	(cached)
+ok  	tars/internal/web	3.884s
+?   	tars/web	[no test files]

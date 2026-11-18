@@ -3,8 +3,10 @@ package foco
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"tars/internal/dados"
 	"tars/internal/itens"
@@ -28,6 +30,8 @@ type Repositorio struct {
 	db *sql.DB
 	it *itens.Repositorio
 }
+
+var ErrDiaNaoAberto = errors.New("não há folha aberta para essa data")
 
 func Novo(db *sql.DB) *Repositorio {
 	return &Repositorio{db: db, it: itens.Novo(db)}
@@ -383,11 +387,20 @@ func (r *Repositorio) Trocar(escolhaID, novoItemID int64) error {
 }
 
 func (r *Repositorio) Adicionar(data string, itemID int64) error {
-	if r.DiaFechado(data) {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return fmt.Errorf("adicionar: %w", err)
+	}
+	defer tx.Rollback()
+	fechado, err := diaFechadoTx(tx, data)
+	if err != nil {
+		return err
+	}
+	if fechado {
 		return fmt.Errorf("o dia já foi fechado")
 	}
 	var ativas int
-	if err := r.db.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado IS NULL`, data).Scan(&ativas); err != nil {
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado IS NULL`, data).Scan(&ativas); err != nil {
 		return fmt.Errorf("adicionar: %w", err)
 	}
 	if ativas >= 6 {
@@ -396,41 +409,33 @@ func (r *Repositorio) Adicionar(data string, itemID int64) error {
 	posicao := 1
 	for p := 1; p <= 6; p++ {
 		var n int
-		_ = r.db.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND posicao = ? AND resultado IS NULL`, data, p).Scan(&n)
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND posicao = ? AND resultado IS NULL`, data, p).Scan(&n); err != nil {
+			return fmt.Errorf("adicionar: %w", err)
+		}
 		if n == 0 {
 			posicao = p
 			break
 		}
 	}
-	tx, err := r.db.Begin()
-	if err != nil {
-		return fmt.Errorf("adicionar: %w", err)
-	}
 	var estado string
 	if err := tx.QueryRow(`SELECT estado FROM item WHERE id = ?`, itemID).Scan(&estado); err != nil {
-		tx.Rollback()
 		return fmt.Errorf("item não encontrado")
 	}
 	if estado == "concluido" || estado == "descartado" {
-		tx.Rollback()
 		return fmt.Errorf("item está %s", estado)
 	}
 	if estado == "novo" {
 		if err := mudarTx(tx, r.db, itemID, "triado", "sistema", "{}"); err != nil {
-			tx.Rollback()
 			return err
 		}
 	}
 	if err := mudarTx(tx, r.db, itemID, "no_foco", "sistema", "{}"); err != nil {
-		tx.Rollback()
 		return err
 	}
 	if _, err := tx.Exec(`INSERT INTO escolha(data, posicao, item_id, criado_em) VALUES (?, ?, ?, ?)`, data, posicao, itemID, dados.Agora()); err != nil {
-		tx.Rollback()
 		return fmt.Errorf("adicionar: %w", err)
 	}
 	if err := dados.RegistrarEvento(tx, "escolha_feita", &itemID, nil, "", fmt.Sprintf("%d", posicao), "usuario", preteridos(tx, itemID)); err != nil {
-		tx.Rollback()
 		return err
 	}
 	return tx.Commit()
@@ -465,7 +470,7 @@ func (r *Repositorio) Resolver(escolhaID int64, resultado string, categoriaID *i
 	if resultado != "feito" && resultado != "nao_feito" {
 		return fmt.Errorf("resultado inválido")
 	}
-	if len(justificativa) > 500 {
+	if utf8.RuneCountInString(justificativa) > 500 {
 		return fmt.Errorf("justificativa passa de 500 caracteres")
 	}
 	tx, err := r.db.Begin()
@@ -552,30 +557,48 @@ func (r *Repositorio) Reabrir(escolhaID int64) error {
 }
 
 func (r *Repositorio) FecharDia(data string) error {
-	pend, err := r.Pendencias(data)
-	if err != nil {
-		return err
-	}
-	if len(pend) > 0 {
-		return fmt.Errorf("ainda há %d escolhas sem resultado", len(pend))
-	}
 	tx, err := r.db.Begin()
 	if err != nil {
 		return fmt.Errorf("fechar dia: %w", err)
 	}
-	var feitos, naoFeitos, trocados, delegados int
-	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'feito'`, data).Scan(&feitos)
-	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'nao_feito'`, data).Scan(&naoFeitos)
-	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'trocado'`, data).Scan(&trocados)
-	_ = tx.QueryRow(`SELECT COUNT(*) FROM escolha WHERE data = ? AND resultado = 'delegado'`, data).Scan(&delegados)
-	if _, err := tx.Exec(`UPDATE dia SET fechado_em = ? WHERE data = ?`, dados.Agora(), data); err != nil {
-		tx.Rollback()
+	defer tx.Rollback()
+	fechado, err := diaFechadoTx(tx, data)
+	if err != nil || fechado {
+		return err
+	}
+	var pendentes, feitos, naoFeitos, trocados, delegados int
+	if err := tx.QueryRow(`SELECT COUNT(*) FILTER (WHERE resultado IS NULL),
+		COUNT(*) FILTER (WHERE resultado = 'feito'), COUNT(*) FILTER (WHERE resultado = 'nao_feito'),
+		COUNT(*) FILTER (WHERE resultado = 'trocado'), COUNT(*) FILTER (WHERE resultado = 'delegado')
+		FROM escolha WHERE data = ?`, data).Scan(&pendentes, &feitos, &naoFeitos, &trocados, &delegados); err != nil {
 		return fmt.Errorf("fechar dia: %w", err)
+	}
+	if pendentes > 0 {
+		return fmt.Errorf("ainda há %d escolhas sem resultado", pendentes)
+	}
+	res, err := tx.Exec(`UPDATE dia SET fechado_em = ? WHERE data = ? AND NULLIF(fechado_em, '') IS NULL`, dados.Agora(), data)
+	if err != nil {
+		return fmt.Errorf("fechar dia: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("fechar dia: %w", err)
+	}
+	if n != 1 {
+		return fmt.Errorf("a folha mudou; recarregue antes de fechar")
 	}
 	if err := dados.RegistrarEvento(tx, "dia_fechado", nil, nil, "", data, "usuario",
 		fmt.Sprintf(`{"feitos":%d,"nao_feitos":%d,"trocados":%d,"delegados":%d}`, feitos, naoFeitos, trocados, delegados)); err != nil {
-		tx.Rollback()
 		return err
 	}
 	return tx.Commit()
+}
+
+func diaFechadoTx(tx *sql.Tx, data string) (bool, error) {
+	var fechado bool
+	err := tx.QueryRow(`SELECT NULLIF(fechado_em, '') IS NOT NULL FROM dia WHERE data = ?`, data).Scan(&fechado)
+	if err == sql.ErrNoRows {
+		return false, ErrDiaNaoAberto
+	}
+	return fechado, err
 }

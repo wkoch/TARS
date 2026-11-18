@@ -112,7 +112,7 @@ func jsonTxt(v any) string {
 }
 
 // escopoValido normaliza global, projeto:<id> e pessoa:<nome>.
-func escopoValido(q consulta, e string) string {
+func escopoValido(q consulta, e string) (string, error) {
 	e = strings.TrimSpace(e)
 	if i := strings.Index(e, ":"); i > 0 {
 		e = strings.ToLower(e[:i]) + e[i:]
@@ -121,26 +121,28 @@ func escopoValido(q consulta, e string) string {
 	}
 	switch {
 	case e == "" || e == "global":
-		return "global"
+		return "global", nil
 	case strings.HasPrefix(e, "projeto:"):
 		id, err := strconv.ParseInt(strings.TrimPrefix(e, "projeto:"), 10, 64)
 		if err != nil {
-			return "global"
+			return "global", nil
 		}
 		var n int
-		_ = q.QueryRow(`SELECT COUNT(*) FROM projeto WHERE id = ?`, id).Scan(&n)
-		if n == 0 {
-			return "global"
+		if err := q.QueryRow(`SELECT COUNT(*) FROM projeto WHERE id = ?`, id).Scan(&n); err != nil {
+			return "", err
 		}
-		return "projeto:" + strconv.FormatInt(id, 10)
+		if n == 0 {
+			return "global", nil
+		}
+		return "projeto:" + strconv.FormatInt(id, 10), nil
 	case strings.HasPrefix(e, "pessoa:"):
 		nome := strings.TrimSpace(strings.TrimPrefix(e, "pessoa:"))
 		if nome == "" {
-			return "global"
+			return "global", nil
 		}
-		return "pessoa:" + cortar(nome, 60)
+		return "pessoa:" + cortar(nome, 60), nil
 	}
-	return "global"
+	return "global", nil
 }
 
 func limparTexto(t string) string {
@@ -171,14 +173,24 @@ func (m *Motor) usar(ids []int64, pontos int) {
 	defer tx.Rollback()
 	agora := dados.Agora()
 	for _, id := range ids {
-		if _, err := tx.Exec(`INSERT INTO lembranca_uso(lembranca_id, em, pontos) VALUES (?, ?, ?)`, id, agora, pontos); err != nil {
-			return
-		}
-		if _, err := tx.Exec(`UPDATE lembranca SET usos = usos + 1, ultimo_uso = ? WHERE id = ?`, agora, id); err != nil {
+		if _, err := usarLembrancaTx(tx, id, pontos, agora); err != nil {
 			return
 		}
 	}
 	_ = tx.Commit()
+}
+
+func usarLembrancaTx(tx *sql.Tx, id int64, pontos int, agora string) (bool, error) {
+	res, err := tx.Exec(`UPDATE lembranca SET usos = usos + 1, ultimo_uso = ? WHERE id = ? AND estado <> 'substituida'`, agora, id)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil || n == 0 {
+		return false, err
+	}
+	_, err = tx.Exec(`INSERT INTO lembranca_uso(lembranca_id, em, pontos) VALUES (?, ?, ?)`, id, agora, pontos)
+	return err == nil, err
 }
 
 const colunasLembranca = `l.id, l.texto, l.tipo, l.escopo, l.origem_tipo, COALESCE(l.origem_id,0), l.criada_em, l.atualizada_em, l.usos, l.calor, COALESCE(l.ultimo_uso,''), l.estado`
@@ -199,6 +211,10 @@ func escanearLembrancas(rows *sql.Rows) ([]Lembranca, error) {
 // buscarLembrancas procura por texto, nas faixas pedidas, do mais relevante
 // (bm25 pesado pelo calor) para o menos.
 func (m *Motor) buscarLembrancas(q string, estados []string, escopo string, limite int) ([]Lembranca, error) {
+	return buscarLembrancas(m.db, q, estados, escopo, limite)
+}
+
+func buscarLembrancas(banco consulta, q string, estados []string, escopo string, limite int) ([]Lembranca, error) {
 	fts := ConsultaFTS(q)
 	if fts == "" {
 		return nil, nil
@@ -214,7 +230,7 @@ func (m *Motor) buscarLembrancas(q string, estados []string, escopo string, limi
 		args = append(args, escopo)
 	}
 	args = append(args, limite)
-	rows, err := m.db.Query(`SELECT `+colunasLembranca+` FROM lembranca_fts f JOIN lembranca l ON l.id = f.rowid
+	rows, err := banco.Query(`SELECT `+colunasLembranca+` FROM lembranca_fts f JOIN lembranca l ON l.id = f.rowid
 		WHERE lembranca_fts MATCH ? AND l.estado IN (`+marcas+`)`+filtro+`
 		ORDER BY bm25(lembranca_fts) * (1 + l.calor) LIMIT ?`, args...)
 	if err != nil {
@@ -295,7 +311,11 @@ func (m *Motor) Lembrar(q, escopo string, incluirArquivo bool) string {
 	if incluirArquivo {
 		estados = append(estados, "arquivada")
 	}
-	ls, err := m.buscarLembrancas(q, estados, escopoValido(m.db, escopo), MaxLembrar)
+	escopo, err := escopoValido(m.db, escopo)
+	if err != nil {
+		return `{"erro":"busca falhou"}`
+	}
+	ls, err := m.buscarLembrancas(q, estados, escopo, MaxLembrar)
 	if err != nil {
 		return `{"erro":"busca falhou"}`
 	}
@@ -350,24 +370,37 @@ func (m *Motor) criar(texto, tipo, escopo, origemTipo string, origemID int64) (i
 	if texto == "" {
 		return 0, false, fmt.Errorf("diga o que guardar")
 	}
-	if !tiposLembranca[tipo] {
-		tipo = "fato"
-	}
-	escopo = escopoValido(m.db, escopo)
-	// Igual a uma que já existe: reforça.
-	parecidas, _ := m.buscarLembrancas(texto, []string{"quente", "morna", "arquivada"}, "", 10)
-	for _, p := range parecidas {
-		if normalizar(p.Texto) == normalizar(texto) {
-			m.usar([]int64{p.ID}, UsoLembrar)
-			return p.ID, false, nil
-		}
-	}
 	tx, err := m.db.Begin()
 	if err != nil {
 		return 0, false, err
 	}
 	defer tx.Rollback()
+	id, novo, err := criarLembrancaTx(tx, texto, tipo, escopo, origemTipo, origemID)
+	if err != nil {
+		return 0, false, err
+	}
+	return id, novo, tx.Commit()
+}
+
+func criarLembrancaTx(tx *sql.Tx, texto, tipo, escopo, origemTipo string, origemID int64) (int64, bool, error) {
+	if !tiposLembranca[tipo] {
+		tipo = "fato"
+	}
+	escopo, err := escopoValido(tx, escopo)
+	if err != nil {
+		return 0, false, err
+	}
+	parecidas, err := buscarLembrancas(tx, texto, []string{"quente", "morna", "arquivada"}, "", 10)
+	if err != nil {
+		return 0, false, err
+	}
 	agora := dados.Agora()
+	for _, p := range parecidas {
+		if normalizar(p.Texto) == normalizar(texto) {
+			_, err := usarLembrancaTx(tx, p.ID, UsoLembrar, agora)
+			return p.ID, false, err
+		}
+	}
 	var origem any
 	if origemID > 0 {
 		origem = origemID
@@ -377,11 +410,14 @@ func (m *Motor) criar(texto, tipo, escopo, origemTipo string, origemID int64) (i
 	if err != nil {
 		return 0, false, err
 	}
-	id, _ := r.LastInsertId()
+	id, err := r.LastInsertId()
+	if err != nil {
+		return 0, false, err
+	}
 	if err := registrarMemoria(tx, "memoria_criada", id, "", "morna", map[string]any{"origem": origemTipo, "tipo": tipo}); err != nil {
 		return 0, false, err
 	}
-	return id, true, tx.Commit()
+	return id, true, nil
 }
 
 // Esquecer arquiva (nunca apaga).

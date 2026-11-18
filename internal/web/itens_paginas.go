@@ -194,18 +194,6 @@ func abasContagem(novos, fila, aguardando, encalhados, sairam int, aba, dono str
 	return out
 }
 
-func resumoAba(aba string, n int) string {
-	if n == 0 {
-		return ""
-	}
-	un := "itens"
-	if n == 1 {
-		un = "item"
-	}
-	_ = aba
-	return itoa(n) + " " + un + " · ordem por score"
-}
-
 // frescorDetalhe mostra as últimas capturas por fonte e lista.
 // O indicador no topo continua usando o resumo no title.
 func (s *Servidor) frescorDetalhe(w http.ResponseWriter, r *http.Request) {

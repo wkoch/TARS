@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"tars/internal/dados"
@@ -236,5 +237,59 @@ func TestTrocarRestauraSeFalhar(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "sumiu.novo")); err == nil {
 		t.Fatal("não pode sobrar arquivo temporário")
+	}
+}
+
+func TestInstalacoesSimultaneasPreservamExecutavelAnterior(t *testing.T) {
+	db, err := dados.Abrir(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	exe := filepath.Join(t.TempDir(), "tars")
+	if err := os.WriteFile(exe, []byte("versão anterior"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	a := Novo(db, slog.New(slog.NewTextHandler(io.Discard, nil)), "v1.0.0", "exemplo/tars")
+	a.executavel = func() (string, error) { return exe, nil }
+	conteudo := strings.Repeat("binário fictício", 100)
+	tag := "v1.1.0"
+	var downloads atomic.Int32
+	a.cliente.Transport = transporteAuditoria(func(r *http.Request) (*http.Response, error) {
+		corpo := conteudo
+		if r.URL.Host == "api.github.com" {
+			corpo = fmt.Sprintf(`{"tag_name":%q,"assets":[{"name":%q,"browser_download_url":"https://github.com/exemplo/tars/binario","digest":"sha256:%x"}]}`,
+				tag, nomesDoAtivo()[0], sha256.Sum256([]byte(conteudo)))
+		} else {
+			downloads.Add(1)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(corpo)), Request: r}, nil
+	})
+	if err := a.Verificar(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	resultados := make(chan error, 2)
+	for range 2 {
+		go func() { resultados <- a.Instalar(context.Background()) }()
+	}
+	for range 2 {
+		if err := <-resultados; err != nil {
+			t.Error(err)
+		}
+	}
+	if downloads.Load() != 1 || !a.Estado().Pronta || lerExe(t, exe) != conteudo || lerExe(t, exe+".antigo") != "versão anterior" {
+		t.Fatal("repetir a instalação alterou a cópia de recuperação ou o binário")
+	}
+	// No Linux o processo em uso já pode aparecer com o nome da reserva.
+	a.executavel = func() (string, error) { return exe + ".antigo", nil }
+	tag, conteudo = "v1.2.0", strings.Repeat("segunda versão", 150)
+	if err := a.Verificar(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Instalar(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !a.Estado().Pronta || lerExe(t, exe) != conteudo || lerExe(t, exe+".antigo") != "versão anterior" {
+		t.Fatal("uma nova release antes do reinício deve preservar a reserva original")
 	}
 }

@@ -80,7 +80,7 @@ func catalogo() []any {
 			"projeto": {tipo: "string", desc: ref}, "item_ids": {tipo: "array", itens: "integer", desc: "Ids dos itens (até 30)."}}, "projeto", "item_ids")),
 		ferramenta("editar_projeto", "PROPÕE mudar nome, descrição, estado ou prazo de um projeto existente.", esquema(map[string]campo{
 			"id": {tipo: "integer", desc: "Id do projeto."}, "nome": {tipo: "string", desc: ""}, "descricao": {tipo: "string", desc: ""},
-			"estado": {tipo: "string", desc: "ativo, pausado ou concluido."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD."}}, "id")),
+			"estado": {tipo: "string", desc: "ativo, pausado ou concluido."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD; vazio tira o prazo."}}, "id")),
 		ferramenta("editar_item", "PROPÕE mudar o prazo ou o 'pronto quando' de um item.", esquema(map[string]campo{
 			"id": {tipo: "integer", desc: "Id do item."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD; vazio tira o prazo."}, "pronto_quando": {tipo: "string", desc: "Até 200 caracteres."}}, "id")),
 		ferramenta("mudar_estado", "PROPÕE mudar o estado de um item: triado, aguardando, concluido ou descartado.", esquema(map[string]campo{
@@ -573,12 +573,17 @@ func ValidarAcao(db *sql.DB, nome string, args map[string]any, aliases map[strin
 			norm["estado"] = v
 			partes = append(partes, "estado "+v)
 		}
-		if v := texto(args, "prazo"); v != "" {
-			if !dataValida(v) {
+		if v, ok := args["prazo"].(string); ok {
+			v = strings.TrimSpace(v)
+			if v != "" && !dataValida(v) {
 				return nil, "", errors.New("prazo inválido (AAAA-MM-DD)")
 			}
 			norm["prazo"] = v
-			partes = append(partes, "prazo "+v)
+			if v == "" {
+				partes = append(partes, "tirar o prazo")
+			} else {
+				partes = append(partes, "prazo "+v)
+			}
 		}
 		if len(partes) == 0 {
 			return nil, "", errors.New("nada para mudar")

@@ -18,10 +18,6 @@ func hojeLocal() string {
 }
 
 func (s *Servidor) hoje(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		s.naoEncontrado(w, r)
-		return
-	}
 	var troca int64
 	if t := r.URL.Query().Get("trocar"); t != "" {
 		if id, err := strconv.ParseInt(t, 10, 64); err == nil {
@@ -685,7 +681,7 @@ func (s *Servidor) diaFechar(w http.ResponseWriter, r *http.Request) {
 			data = d
 		}
 	}
-	if err := rep.FecharDia(data); err != nil {
+	if err := rep.FecharDia(data); err != nil && err != foco.ErrDiaNaoAberto {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}

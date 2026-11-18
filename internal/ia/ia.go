@@ -296,7 +296,7 @@ func (c *Cliente) chat(ctx context.Context, p Pedido) (*Resposta, error) {
 	chamadaErr := c.enviar(ctx, CaminhoChat, chave, corpo, &saida)
 	// Alguns modelos (os Gemini, medido em 15/11/2026) não aceitam o raciocínio
 	// desligado: uma nova tentativa com esforço baixo e o triplo de saída.
-	if p.SemRaciocinio && chamadaErr != nil && strings.Contains(chamadaErr.Error(), "Reasoning is mandatory") {
+	if p.SemRaciocinio && errors.Is(chamadaErr, errRaciocinioObrigatorio) {
 		corpo["reasoning"] = map[string]any{"effort": "low"}
 		corpo["max_tokens"] = max * 3
 		chamadaErr = c.enviar(ctx, CaminhoChat, chave, corpo, &saida)
@@ -361,14 +361,27 @@ func (c *Cliente) enviar(ctx context.Context, caminho, chave string, corpo any, 
 			ultimo = fmt.Errorf("rede: %w", err)
 			continue
 		}
-		dados, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-		resp.Body.Close()
 		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
-			ultimo = fmt.Errorf("OpenRouter respondeu %d: %s", resp.StatusCode, resumo(dados))
+			resp.Body.Close()
+			ultimo = fmt.Errorf("OpenRouter respondeu %d", resp.StatusCode)
 			continue
 		}
 		if resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("OpenRouter respondeu %d: %s", resp.StatusCode, resumo(dados))
+			defer resp.Body.Close()
+			if resp.StatusCode == http.StatusBadRequest {
+				// Reconhece a opção incompatível sem persistir texto livre do provedor.
+				msg, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+				if err == nil && bytes.Contains(msg, []byte("Reasoning is mandatory")) {
+					return fmt.Errorf("OpenRouter respondeu %d: %w", resp.StatusCode, errRaciocinioObrigatorio)
+				}
+			}
+			return fmt.Errorf("OpenRouter respondeu %d", resp.StatusCode)
+		}
+		const limite = 4 << 20
+		dados, err := io.ReadAll(io.LimitReader(resp.Body, limite+1))
+		resp.Body.Close()
+		if err != nil || len(dados) > limite {
+			return errors.New("resposta do OpenRouter incompleta ou grande demais")
 		}
 		if err := json.Unmarshal(dados, saida); err != nil {
 			return fmt.Errorf("resposta ilegível: %w", err)
@@ -378,13 +391,7 @@ func (c *Cliente) enviar(ctx context.Context, caminho, chave string, corpo any, 
 	return ultimo
 }
 
-func resumo(b []byte) string {
-	s := strings.Join(strings.Fields(string(b)), " ")
-	if len(s) > 240 {
-		s = s[:240] + "…"
-	}
-	return s
-}
+var errRaciocinioObrigatorio = errors.New("o modelo exige raciocínio")
 
 // registrar grava a chamada. Nunca guarda o texto enviado nem o recebido.
 func (c *Cliente) registrar(finalidade, modelo, provedor string, u usoResp, dur time.Duration, status, erro string, itemID, promptID *int64) (int64, error) {

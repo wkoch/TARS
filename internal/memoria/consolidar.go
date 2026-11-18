@@ -2,6 +2,7 @@ package memoria
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -90,8 +91,9 @@ func (m *Motor) Consolidar(ctx context.Context, agora time.Time) (int, error) {
 	var alvo *pendente
 	for rows.Next() {
 		var p pendente
-		if rows.Scan(&p.id, &p.ate, &p.arquivada, &p.ultimo, &p.em) != nil {
-			continue
+		if err := rows.Scan(&p.id, &p.ate, &p.arquivada, &p.ultimo, &p.em); err != nil {
+			rows.Close()
+			return 0, err
 		}
 		t, err := time.Parse(time.RFC3339, p.em)
 		if alvo == nil && (p.arquivada == 1 || (err == nil && agora.Sub(t) >= ConversaParada)) {
@@ -99,14 +101,43 @@ func (m *Motor) Consolidar(ctx context.Context, agora time.Time) (int, error) {
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
 	if alvo == nil {
 		return 0, nil
 	}
 	return m.extrair(ctx, alvo.id, alvo.ate, alvo.ultimo)
 }
 
-func (m *Motor) marcarExtraida(conv, ate int64) {
-	_, _ = m.db.Exec(`UPDATE conversa SET extraida_ate = ? WHERE id = ? AND extraida_ate < ?`, ate, conv, ate)
+// Grava o avanço e as operações juntos. Uma extração concorrente do mesmo
+// trecho não grava novamente depois que o marcador mudou.
+func (m *Motor) gravarExtracao(ctx context.Context, conv, desde, ate int64, aplicar func(*sql.Tx) (int, error)) (int, error) {
+	tx, err := m.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`UPDATE conversa SET extraida_ate = ? WHERE id = ? AND extraida_ate = ?
+		AND NOT EXISTS(SELECT 1 FROM config WHERE chave = 'memoria.pausada' AND valor = '1')`, ate, conv, desde)
+	if err != nil {
+		return 0, fmt.Errorf("marcar conversa extraída: %w", err)
+	}
+	mudou, err := res.RowsAffected()
+	if err != nil || mudou == 0 {
+		return 0, err
+	}
+	n := 0
+	if aplicar != nil {
+		n, err = aplicar(tx)
+		if err != nil {
+			return 0, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return n, nil
 }
 
 func (m *Motor) extrair(ctx context.Context, conv, desde, ate int64) (int, error) {
@@ -120,18 +151,22 @@ func (m *Motor) extrair(ctx context.Context, conv, desde, ate int64) (int, error
 	var linhas []string
 	for rows.Next() {
 		var autor, texto string
-		if rows.Scan(&autor, &texto) == nil {
-			quem := "Dono"
-			if autor == "tars" {
-				quem = "TARS"
-			}
-			linhas = append([]string{quem + ": " + cortar(texto, 1500)}, linhas...)
+		if err := rows.Scan(&autor, &texto); err != nil {
+			rows.Close()
+			return 0, err
 		}
+		quem := "Dono"
+		if autor == "tars" {
+			quem = "TARS"
+		}
+		linhas = append([]string{quem + ": " + cortar(texto, 1500)}, linhas...)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
 	if len(linhas) == 0 {
-		m.marcarExtraida(conv, ate)
-		return 0, nil
+		return m.gravarExtracao(ctx, conv, desde, ate, nil)
 	}
 	conversa := strings.Join(linhas, "\n")
 	// O Jev decide se há algo durável; só com sim o modelo de texto escreve.
@@ -144,12 +179,14 @@ func (m *Motor) extrair(ctx context.Context, conv, desde, ate int64) (int, error
 		cancelar()
 		if err == nil && r != nil {
 			if x, ok := r.Respostas["duravel"]; ok && x.Noul != nil && *x.Noul < 0.5 {
-				m.marcarExtraida(conv, ate)
-				return 0, nil
+				return m.gravarExtracao(ctx, conv, desde, ate, nil)
 			}
 		}
 	}
-	parecidas, _ := m.buscarLembrancas(conversa, []string{"quente", "morna"}, "", Parecidas)
+	parecidas, err := m.buscarLembrancas(conversa, []string{"quente", "morna"}, "", Parecidas)
+	if err != nil {
+		return 0, err
+	}
 	validos := map[int64]bool{}
 	var b strings.Builder
 	b.WriteString("Lembranças parecidas que já existem:\n")
@@ -167,19 +204,25 @@ func (m *Motor) extrair(ctx context.Context, conv, desde, ate int64) (int, error
 	}
 	ops, err := lerOperacoes(resp.Texto)
 	if err != nil {
-		// Fora do formato: descartada, registrada, nada muda.
-		_, _ = m.db.Exec(`UPDATE chamada_ia SET status = 'json_invalido', erro = ? WHERE id = ?`, "extração de lembranças: "+err.Error(), resp.ChamadaID)
-		m.marcarExtraida(conv, ate)
-		return 0, nil
+		msg := "extração de lembranças: " + err.Error()
+		return m.gravarExtracao(ctx, conv, desde, ate, func(tx *sql.Tx) (int, error) {
+			_, err := tx.Exec(`UPDATE chamada_ia SET status = 'json_invalido', erro = ? WHERE id = ?`, msg, resp.ChamadaID)
+			return 0, err
+		})
 	}
-	n := 0
-	for _, op := range ops {
-		if m.aplicar(op, validos, conv) {
-			n++
+	return m.gravarExtracao(ctx, conv, desde, ate, func(tx *sql.Tx) (int, error) {
+		n := 0
+		for _, op := range ops {
+			mudou, err := aplicarExtracaoTx(tx, op, validos, conv)
+			if err != nil {
+				return 0, fmt.Errorf("gravar lembrança (%s): %w", op.Op, err)
+			}
+			if mudou {
+				n++
+			}
 		}
-	}
-	m.marcarExtraida(conv, ate)
-	return n, nil
+		return n, nil
+	})
 }
 
 func lerOperacoes(txt string) ([]operacao, error) {
@@ -199,66 +242,54 @@ func lerOperacoes(txt string) ([]operacao, error) {
 	return r.Operacoes, nil
 }
 
-// aplicar executa uma operação validada. Ids só valem se estavam entre as
+// Ids só valem se estavam entre as
 // parecidas mostradas ao modelo.
-func (m *Motor) aplicar(op operacao, validos map[int64]bool, conv int64) bool {
+func aplicarExtracaoTx(tx *sql.Tx, op operacao, validos map[int64]bool, conv int64) (bool, error) {
+	if op.Op != "criar" && !validos[op.ID] {
+		return false, nil
+	}
+	texto := limparTexto(op.Texto)
+	if op.Op != "reforcar" && texto == "" {
+		return false, nil
+	}
 	switch op.Op {
 	case "criar":
-		_, novo, err := m.criar(op.Texto, op.Tipo, op.Escopo, "conversa", conv)
-		return err == nil && novo
+		_, novo, err := criarLembrancaTx(tx, texto, op.Tipo, op.Escopo, "conversa", conv)
+		return novo, err
 	case "reforcar":
-		if !validos[op.ID] {
-			return false
-		}
-		m.usar([]int64{op.ID}, UsoLembrar)
-		return true
+		return usarLembrancaTx(tx, op.ID, UsoLembrar, dados.Agora())
 	case "corrigir":
-		if !validos[op.ID] {
-			return false
-		}
-		texto := limparTexto(op.Texto)
-		if texto == "" {
-			return false
-		}
-		tx, err := m.db.Begin()
+		res, err := tx.Exec(`UPDATE lembranca SET texto = ?, atualizada_em = ? WHERE id = ? AND estado <> 'substituida'`, texto, dados.Agora(), op.ID)
 		if err != nil {
-			return false
+			return false, err
 		}
-		defer tx.Rollback()
-		if _, err := tx.Exec(`UPDATE lembranca SET texto = ?, atualizada_em = ? WHERE id = ? AND estado <> 'substituida'`, texto, dados.Agora(), op.ID); err != nil {
-			return false
+		n, err := res.RowsAffected()
+		if err != nil || n == 0 {
+			return false, err
 		}
-		if registrarMemoria(tx, "memoria_corrigida", op.ID, "", "", map[string]any{"conversa": conv}) != nil {
-			return false
-		}
-		return tx.Commit() == nil
+		err = registrarMemoria(tx, "memoria_corrigida", op.ID, "", "", map[string]any{"conversa": conv})
+		return err == nil, err
 	case "substituir":
-		if !validos[op.ID] {
-			return false
-		}
 		var tipo, escopo string
-		if m.db.QueryRow(`SELECT tipo, escopo FROM lembranca WHERE id = ?`, op.ID).Scan(&tipo, &escopo) != nil {
-			return false
+		err := tx.QueryRow(`SELECT tipo, escopo FROM lembranca WHERE id = ? AND estado <> 'substituida'`, op.ID).Scan(&tipo, &escopo)
+		if err == sql.ErrNoRows {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
 		}
 		if tiposLembranca[op.Tipo] {
 			tipo = op.Tipo
 		}
-		novo, criada, err := m.criar(op.Texto, tipo, escopo, "conversa", conv)
+		novo, criada, err := criarLembrancaTx(tx, texto, tipo, escopo, "conversa", conv)
 		if err != nil || !criada {
-			return false
+			return false, err
 		}
-		tx, err := m.db.Begin()
-		if err != nil {
-			return false
-		}
-		defer tx.Rollback()
 		if _, err := tx.Exec(`UPDATE lembranca SET estado = 'substituida', substituida_por = ?, atualizada_em = ? WHERE id = ?`, novo, dados.Agora(), op.ID); err != nil {
-			return false
+			return false, err
 		}
-		if registrarMemoria(tx, "memoria_substituida", op.ID, "", "substituida", map[string]any{"por": novo}) != nil {
-			return false
-		}
-		return tx.Commit() == nil
+		err = registrarMemoria(tx, "memoria_substituida", op.ID, "", "substituida", map[string]any{"por": novo})
+		return err == nil, err
 	}
-	return false
+	return false, nil
 }

@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"tars/internal/dados"
@@ -117,6 +119,35 @@ func TestRepeteEm429EParaEm400(t *testing.T) {
 	}
 	if n != 1 || linhas(t, c2, "WHERE status = 'erro'") != 1 {
 		t.Fatalf("400: %d tentativas", n)
+	}
+}
+
+func TestDiagnosticoHTTPGuardaApenasStatus(t *testing.T) {
+	for _, status := range []int{400, 401, 429, 503} {
+		const privado = "conteúdo fictício do provedor"
+		c := novo(t, falso(func(r *http.Request) (*http.Response, error) {
+			return resp(status, privado), nil
+		}))
+		_, err := c.Chat(context.Background(), Pedido{Finalidade: "teste", Modelo: modeloOK, Usuario: "oi"})
+		var salvo string
+		if e := c.db.QueryRow(`SELECT erro FROM chamada_ia WHERE status='erro'`).Scan(&salvo); e != nil {
+			t.Fatal(e)
+		}
+		esperado := fmt.Sprintf("OpenRouter respondeu %d", status)
+		if err == nil || err.Error() != esperado || salvo != esperado {
+			t.Fatalf("o diagnóstico %d deve conter somente o status", status)
+		}
+	}
+}
+
+func TestRespostaInterrompidaNaoRegistraSucesso(t *testing.T) {
+	c := novo(t, falso(func(r *http.Request) (*http.Response, error) {
+		body := io.MultiReader(strings.NewReader(respChat), iotest.ErrReader(io.ErrUnexpectedEOF))
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(body)}, nil
+	}))
+	_, err := c.Chat(context.Background(), Pedido{Finalidade: "teste", Modelo: modeloOK, Usuario: "oi"})
+	if err == nil || linhas(t, c, "WHERE status='erro'") != 1 || linhas(t, c, "WHERE status='ok'") != 0 {
+		t.Fatal("uma falha de leitura da resposta deve aparecer no histórico da chamada")
 	}
 }
 

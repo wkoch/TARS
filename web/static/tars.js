@@ -1,4 +1,6 @@
 // tars.js: utilidades próprias da interface.
+// Elimina também snapshots privados deixados por versões anteriores.
+try { localStorage.removeItem("htmx-history-cache"); } catch (ignorado) {}
 document.addEventListener("click", function (ev) {
   var b = ev.target.closest("[data-copiar]");
   if (!b) return;
@@ -582,12 +584,12 @@ function abrirCamada(id) {
   var d = document.getElementById(id);
   if (!d || !d.showModal) return false;
   if (!d.open) d.showModal();
-  if (id === "dlg-paleta") { d.classList.remove("pedindo"); var q = document.getElementById("paleta-q"); if (q) { q.focus(); q.select(); } filtrarPaleta(); }
+  if (id === "dlg-paleta") { var q = document.getElementById("paleta-q"); if (q) { q.focus(); q.select(); } filtrarPaleta(); }
   if (id === "dlg-novo") { var c = d.querySelector("form:not([hidden]) input[name=titulo]"); if (c) c.focus(); }
   return true;
 }
 document.addEventListener("click", function (ev) {
-  var t = ev.target.closest("[data-abre],[data-fecha],[data-tema],[data-recolher],[data-gaveta],[data-gaveta-fechar],[data-paleta-voltar]");
+  var t = ev.target.closest("[data-abre],[data-fecha],[data-tema],[data-recolher],[data-gaveta],[data-gaveta-fechar]");
   if (t) {
     var pop = t.closest("[popover]");
     if (pop && pop.hidePopover) pop.hidePopover();
@@ -597,7 +599,6 @@ document.addEventListener("click", function (ev) {
     if (t.hasAttribute("data-recolher") && app) { var r = app.classList.toggle("recolhida"); document.documentElement.classList.toggle("lateral-recolhida", r); guardar("tars.lateral", r ? "recolhida" : ""); }
     if (t.hasAttribute("data-gaveta") && app) app.classList.add("gaveta");
     if (t.hasAttribute("data-gaveta-fechar") && app) app.classList.remove("gaveta");
-    if (t.hasAttribute("data-paleta-voltar")) { document.getElementById("dlg-paleta").classList.remove("pedindo"); document.getElementById("paleta-ia").hidden = true; document.getElementById("paleta-q").focus(); }
     return;
   }
   if (app && app.classList.contains("gaveta") && !ev.target.closest(".lateral")) app.classList.remove("gaveta");
@@ -716,7 +717,20 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 // Paleta: filtra as ações fixas, navega por setas, Tab prepara o pedido à IA.
 function opcoesPaleta() { return Array.prototype.slice.call(document.querySelectorAll("#paleta-r .op")).filter(function (o) { return !o.hidden; }); }
-function marcarPaleta(i) { var v = opcoesPaleta(); v.forEach(function (o, j) { o.setAttribute("aria-selected", j === i ? "true" : "false"); }); if (v[i]) v[i].scrollIntoView({ block: "nearest" }); }
+function marcarPaleta(i) {
+  var campo = document.getElementById("paleta-q");
+  var ativa = opcoesPaleta()[i];
+  document.querySelectorAll("#paleta-r .op").forEach(function (opcao, indice) {
+    opcao.id = "paleta-op-" + indice;
+    opcao.setAttribute("aria-selected", opcao === ativa ? "true" : "false");
+  });
+  if (ativa) {
+    campo.setAttribute("aria-activedescendant", ativa.id);
+    ativa.scrollIntoView({ block: "nearest" });
+  } else if (campo) {
+    campo.removeAttribute("aria-activedescendant");
+  }
+}
 function filtrarPaleta() {
   var q = (document.getElementById("paleta-q") || {}).value || "";
   q = q.trim().toLowerCase();
@@ -733,7 +747,7 @@ document.addEventListener("htmx:afterSwap", function (ev) { if (ev.target.id ===
 document.addEventListener("keydown", function (ev) {
   var pal = document.getElementById("dlg-paleta");
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); var a = document.querySelector("dialog[open]:not(#assistente)"); if (a && a !== pal) a.close(); abrirCamada("dlg-paleta"); return; }
-  if (pal && pal.open && !pal.classList.contains("pedindo")) {
+  if (pal && pal.open && ev.target.id === "paleta-q") {
     var v = opcoesPaleta(), i = v.findIndex(function (o) { return o.getAttribute("aria-selected") === "true"; });
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); marcarPaleta(((i < 0 ? 0 : i) + (ev.key === "ArrowDown" ? 1 : -1) + v.length) % Math.max(v.length, 1)); return; }
     if (ev.key === "Enter" && v[i]) { ev.preventDefault(); v[i].click(); if (v[i].tagName !== "A") pal.close(); return; }
@@ -747,6 +761,7 @@ document.addEventListener("keydown", function (ev) {
   if (document.querySelector("dialog[open]:not(#assistente)")) return;
   if (ev.key === "?") { ev.preventDefault(); abrirCamada("dlg-atalhos"); return; }
   if (ev.key === "[" && app) { var r = app.classList.toggle("recolhida"); document.documentElement.classList.toggle("lateral-recolhida", r); guardar("tars.lateral", r ? "recolhida" : ""); return; }
+  if (!/^[a-z]$/i.test(ev.key)) return;
   var alvo = document.querySelector('[data-tecla="' + ev.key.toLowerCase() + '"]');
   if (alvo && alvo.offsetParent !== null && !alvo.disabled) { ev.preventDefault(); alvo.click(); }
 });
@@ -1032,9 +1047,24 @@ async function entregarArquivo(arq) {
   } catch (_) { avisar("Não foi possível guardar o arquivo na Biblioteca."); }
   finally { if (st) { st.classList.remove("ativo"); st.textContent = "O TARS está pensando…"; } }
 }
-document.addEventListener("change", function (ev) {
-  if (ev.target.name !== "arquivo" || !ev.target.closest("#f-assist")) return;
-  Array.from(ev.target.files || []).forEach(entregarArquivo); ev.target.value = "";
+var escolherArquivo = document.getElementById("assist-escolher-arquivo");
+var arquivoAssistente = document.getElementById("assist-arquivo");
+if (escolherArquivo && arquivoAssistente) {
+  escolherArquivo.addEventListener("click", function () { arquivoAssistente.click(); });
+  arquivoAssistente.addEventListener("cancel", function () { escolherArquivo.focus(); });
+  arquivoAssistente.addEventListener("change", function () {
+    escolherArquivo.focus();
+    Array.from(arquivoAssistente.files || []).forEach(entregarArquivo);
+    arquivoAssistente.value = "";
+  });
+}
+
+// O limite do servidor conta pontos de código, inclusive emoji de um caractere.
+document.addEventListener("input", function (ev) {
+  var campo = ev.target;
+  var limite = Number(campo.dataset && campo.dataset.limiteCaracteres);
+  if (!limite) return;
+  campo.setCustomValidity(Array.from(campo.value.trim()).length > limite ? "Use até " + limite + " caracteres." : "");
 });
 document.addEventListener("dragover", function (ev) { var d = assistente(); if (d && d.open && d.contains(ev.target)) { ev.preventDefault(); d.classList.add("soltando"); } });
 document.addEventListener("dragleave", function (ev) { var d = assistente(); if (d && ev.target === d) d.classList.remove("soltando"); });

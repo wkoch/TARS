@@ -192,7 +192,17 @@ func (cl *clienteReal) BuscarCorpo(pasta string, uid, tamanho uint32) ([]byte, e
 				break
 			}
 			if corpo, ok := item.(imapclient.FetchItemDataBodySection); ok {
-				return io.ReadAll(corpo.Literal)
+				b, err := io.ReadAll(io.LimitReader(corpo.Literal, tamanhoMaxCorpo+1))
+				if err != nil {
+					return nil, err
+				}
+				if len(b) > tamanhoMaxCorpo {
+					return nil, fmt.Errorf("corpo recebido maior que 5 MB (uid %d)", uid)
+				}
+				if err := cmd.Close(); err != nil {
+					return nil, err
+				}
+				return b, nil
 			}
 		}
 	}

@@ -1,0 +1,2 @@
+ok  	tars/internal/fonte/imap	19.558s
+ok  	tars/internal/atualizacao	4.871s

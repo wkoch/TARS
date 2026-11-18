@@ -24,6 +24,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"tars/internal/rotulo"
+	"tars/internal/sqliteuri"
 	webfs "tars/web"
 )
 
@@ -50,7 +51,11 @@ type Painel struct {
 
 // Abrir abre o banco do TARS em modo somente leitura.
 func Abrir(caminho string) (*sql.DB, error) {
-	dsn := "file:" + caminho + "?mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)"
+	uri, err := sqliteuri.Arquivo(caminho)
+	if err != nil {
+		return nil, err
+	}
+	dsn := uri + "?mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("abrir banco do painel: %w", err)

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"tars/internal/dados"
 )
@@ -58,6 +59,63 @@ func cookieDe(w *httptest.ResponseRecorder) *http.Cookie {
 		}
 	}
 	return nil
+}
+
+func TestLoginIndisponivelNaoOfereceCadastro(t *testing.T) {
+	s := servidorLogin(t)
+	if err := s.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, metodo := range []string{"GET", "POST"} {
+		w := pede(s, metodo, "/entrar", url.Values{"senha": {"senha fictícia"}, "confirmacao": {"senha fictícia"}}, nil, false)
+		if w.Code != http.StatusServiceUnavailable || strings.Contains(w.Body.String(), "<form") || cookieDe(w) != nil {
+			t.Fatalf("%s apresentou cadastro ou sessão durante a indisponibilidade: HTTP %d", metodo, w.Code)
+		}
+	}
+}
+
+func TestRespostasPublicasUsamSomenteConteudoPublico(t *testing.T) {
+	s := servidorLogin(t)
+	for _, c := range []struct {
+		metodo, caminho string
+		status          int
+	}{
+		{"GET", "/sair", http.StatusMethodNotAllowed},
+		{"HEAD", "/entrar", http.StatusOK},
+		{"HEAD", "/static/tars.js", http.StatusOK},
+		{"HEAD", "/", http.StatusSeeOther},
+	} {
+		r := httptest.NewRequest(c.metodo, c.caminho, nil)
+		r.Host = "127.0.0.1:7878"
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		if w.Code != c.status || strings.Contains(w.Body.String(), `<aside class="lateral"`) {
+			t.Errorf("%s %s: HTTP %d, esperava %d e resposta pública", c.metodo, c.caminho, w.Code, c.status)
+		}
+	}
+}
+
+func TestTrocaDeSenhaRespeitaBloqueioEExpiracao(t *testing.T) {
+	s := servidorLogin(t)
+	agora := time.Now()
+	s.acesso.UsarRelogio(func() time.Time { return agora })
+	if err := s.acesso.Definir("senha fictícia atual"); err != nil {
+		t.Fatal(err)
+	}
+	c := cookieDe(pede(s, "POST", "/entrar", url.Values{"senha": {"senha fictícia atual"}}, nil, false))
+	for range 5 {
+		s.acesso.RegistrarFalha()
+	}
+	forma := url.Values{"atual": {"senha fictícia atual"}, "nova": {"senha fictícia nova"}, "confirmacao": {"senha fictícia nova"}}
+	w := pede(s, "POST", "/config/senha", forma, c, true)
+	if !strings.Contains(w.Body.String(), "Muitas tentativas") || cookieDe(w) != nil || !s.acesso.Verificar("senha fictícia atual") {
+		t.Fatal("o bloqueio não preservou a senha")
+	}
+	agora = agora.Add(16 * time.Minute)
+	w = pede(s, "POST", "/config/senha", forma, c, true)
+	if cookieDe(w) == nil || !s.acesso.Verificar("senha fictícia nova") {
+		t.Fatal("a troca não voltou a funcionar após o bloqueio")
+	}
 }
 
 func TestLoginPrimeiroAcessoCriaSenha(t *testing.T) {

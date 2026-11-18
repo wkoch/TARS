@@ -6,6 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -170,6 +173,68 @@ func TestPainelConexaoSomenteLeituraNaoGrava(t *testing.T) {
 	var n int
 	if err := ro.QueryRow(`SELECT COUNT(*) FROM item`).Scan(&n); err != nil || n == 0 {
 		t.Fatalf("leitura falhou: %v %d", err, n)
+	}
+}
+
+func TestBancoPainelEBackupUsamOCaminhoLiteral(t *testing.T) {
+	pastas := []string{"Equipe #1", "Projetos%20Ativos"}
+	if runtime.GOOS != "windows" {
+		pastas = append(pastas, "Revisão?local")
+	}
+	for _, pasta := range pastas {
+		t.Run(pasta, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), pasta)
+			if err := os.Mkdir(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			caminho := filepath.Join(dir, "tars.db")
+			db, err := dados.Abrir(caminho)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			if err := dados.GravarConfig(db, map[string]string{"usuario.nome": "Nome fictício"}); err != nil {
+				t.Fatal(err)
+			}
+			ro, err := Abrir(caminho)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer ro.Close()
+			var usado, valor string
+			if err := ro.QueryRow(`SELECT file FROM pragma_database_list WHERE name='main'`).Scan(&usado); err != nil {
+				t.Fatal(err)
+			}
+			real, err := os.Stat(usado)
+			if err != nil {
+				t.Fatal(err)
+			}
+			literal, err := os.Stat(caminho)
+			if err != nil || !os.SameFile(real, literal) {
+				t.Fatal("o painel abriu outro arquivo", err)
+			}
+			if err := ro.QueryRow(`SELECT valor FROM config WHERE chave='usuario.nome'`).Scan(&valor); err != nil || valor != "Nome fictício" {
+				t.Fatal("o painel não leu o banco esperado", err)
+			}
+			if _, err := ro.Exec(`UPDATE config SET valor='mudou' WHERE chave='usuario.nome'`); err == nil {
+				t.Fatal("a conexão do painel permitiu escrita")
+			}
+			if err := dados.Backup(db, dir, 1); err != nil {
+				t.Fatal(err)
+			}
+			arquivos, err := filepath.Glob(filepath.Join(dir, "backups", "tars-*.db"))
+			if err != nil || len(arquivos) != 1 {
+				t.Fatal(arquivos, err)
+			}
+			copia, err := Abrir(arquivos[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer copia.Close()
+			if err := copia.QueryRow(`SELECT valor FROM config WHERE chave='usuario.nome'`).Scan(&valor); err != nil || valor != "Nome fictício" {
+				t.Fatal("o backup não preservou o banco indicado", err)
+			}
+		})
 	}
 }
 

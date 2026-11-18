@@ -374,23 +374,27 @@ func converterPDF(ctx context.Context, b []byte, programa string) (string, strin
 	vida, cancelar := context.WithTimeout(ctx, 60*time.Second)
 	defer cancelar()
 	cmd := exec.CommandContext(vida, programa, "-layout", "-enc", "UTF-8", f.Name(), "-")
-	var saida limitado
+	saida := limitado{max: MaxTamanho}
 	cmd.Stdout = &saida
 	if err := cmd.Run(); err != nil {
 		return "", "", fmt.Errorf("converter PDF: %w", err)
 	}
 	aviso := ""
-	if strings.TrimSpace(saida.String()) == "" {
+	md := saida.texto.String()
+	if strings.TrimSpace(md) == "" {
 		aviso = "sem texto: o PDF parece ser imagem"
 	}
-	return saida.String(), aviso, nil
+	return md, aviso, nil
 }
 
-type limitado struct{ bytes.Buffer }
+type limitado struct {
+	texto bytes.Buffer
+	max   int
+}
 
 func (b *limitado) Write(p []byte) (int, error) {
-	if b.Len()+len(p) > MaxTamanho {
+	if len(p) > b.max-b.texto.Len() {
 		return 0, fmt.Errorf("texto convertido maior que 50 MB")
 	}
-	return b.Buffer.Write(p)
+	return b.texto.Write(p)
 }

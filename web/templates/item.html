@@ -24,7 +24,7 @@
  <form class="pronto-v2" action="/item/{{.Item.ID}}/pronto" method="post" hx-post="/item/{{.Item.ID}}/pronto" hx-trigger="change" hx-swap="none" data-aviso="Pronto quando salvo">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <label for="pq-{{.Item.ID}}">Pronto quando</label>
-  <input id="pq-{{.Item.ID}}" name="pronto_quando" value="{{.Item.ProntoQuando}}" maxlength="200" placeholder="O que precisa acontecer para considerar feito?">
+  <input id="pq-{{.Item.ID}}" name="pronto_quando" value="{{.Item.ProntoQuando}}" data-limite-caracteres="200" placeholder="O que precisa acontecer para considerar feito?">
  </form>{{else if .Item.ProntoQuando}}<p class="mudo"><b>Pronto quando:</b> {{.Item.ProntoQuando}}</p>{{end}}
  <p class="porque-v2"><b>Score {{score .Item.Score}}.</b> {{range $i, $f := .Fatores}}{{if $i}} · {{end}}{{$f.Txt}}{{if gt $f.Pts 0.0}} +{{pts $f.Pts}}{{else if lt $f.Pts 0.0}} −{{pts (neg $f.Pts)}}{{end}}{{else}}Sem pontos de prazo, solicitante, tempo parado ou tipo.{{end}}</p>
  {{if eq .Item.Estado "aguardando"}}<p class="mudo">Esperando {{if .Item.AguardandoQuem}}{{.Item.AguardandoQuem}}{{else}}retorno{{end}}{{if .Item.AguardandoAte}}, checar em {{.Item.AguardandoAte}}{{end}}.</p>{{end}}

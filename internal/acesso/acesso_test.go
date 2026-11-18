@@ -14,14 +14,17 @@ func guarda(t *testing.T) *Guarda {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	g := Novo(db)
+	g, err := Novo(db)
+	if err != nil {
+		t.Fatal(err)
+	}
 	g.UsarIteracoes(1000)
 	return g
 }
 
 func TestSenhaDefinirEVerificar(t *testing.T) {
 	g := guarda(t)
-	if g.TemSenha() {
+	if existe, err := g.TemSenha(); err != nil || existe {
 		t.Fatal("banco novo não devia ter senha")
 	}
 	if g.Verificar("qualquer coisa") {
@@ -33,7 +36,7 @@ func TestSenhaDefinirEVerificar(t *testing.T) {
 	if err := g.Definir("uma senha boa"); err != nil {
 		t.Fatal(err)
 	}
-	if !g.TemSenha() || !g.Verificar("uma senha boa") || g.Verificar("outra senha boa") {
+	if existe, err := g.TemSenha(); err != nil || !existe || !g.Verificar("uma senha boa") || g.Verificar("outra senha boa") {
 		t.Fatal("verificação errada")
 	}
 	cfg := g.cfg()
@@ -68,6 +71,23 @@ func TestSessaoValidaExpiraEResisteAAdulteracao(t *testing.T) {
 	_ = g.Definir("outra senha boa")
 	if g.SessaoValida(tok) {
 		t.Fatal("trocar a senha devia encerrar as sessões antigas")
+	}
+}
+
+func TestPrimeiroCadastroPreservaSenhaESessaoExistentes(t *testing.T) {
+	g := guarda(t)
+	if err := g.Criar("primeira senha fictícia"); err != nil {
+		t.Fatal(err)
+	}
+	sessao, err := g.NovaSessao()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Criar("segunda senha fictícia"); err == nil {
+		t.Fatal("o cadastro inicial substituiu a senha")
+	}
+	if !g.Verificar("primeira senha fictícia") || !g.SessaoValida(sessao) {
+		t.Fatal("o segundo cadastro modificou o acesso existente")
 	}
 }
 

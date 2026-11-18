@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"mime/multipart"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"tars/internal/acesso"
 	"tars/internal/transferencia"
 )
 
@@ -36,6 +38,15 @@ func TestDadosExportacaoImportacaoConfirmacaoECancelamento(t *testing.T) {
 	r := httptest.NewRequest("POST", "/config/dados/importar", &body)
 	r.Host = "127.0.0.1:7878"
 	r.Header.Set("Content-Type", mw.FormDataContentType())
+	s.acesso.UsarIteracoes(1000)
+	if err := s.acesso.Criar("senha fictícia"); err != nil {
+		t.Fatal(err)
+	}
+	token, err := s.acesso.NovaSessao()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.AddCookie(&http.Cookie{Name: cookieSessao, Value: token})
 	res := httptest.NewRecorder()
 	s.Handler().ServeHTTP(res, r)
 	if res.Code != 303 {
@@ -45,6 +56,9 @@ func TestDadosExportacaoImportacaoConfirmacaoECancelamento(t *testing.T) {
 	id := u.Query().Get("previa")
 	if id == "" {
 		t.Fatal("sem prévia")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".importacoes", id, "sessao-"+acesso.ReferenciaSessao(token))); err != nil {
+		t.Fatal("a prévia deve acompanhar a sessão que fez o upload", err)
 	}
 	w = chama(t, s, "GET", u.String(), nil, false)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "Confirmo substituir") {
@@ -62,7 +76,21 @@ func TestDadosExportacaoImportacaoConfirmacaoECancelamento(t *testing.T) {
 	if err != nil || p.ID != id {
 		t.Fatal(p, err)
 	}
-	w = chama(t, s, "POST", "/config/dados/cancelar", nil, false)
+	w = chama(t, s, "POST", "/config/dados/descartar", url.Values{"id": {id}}, false)
+	if w.Code != 400 {
+		t.Fatal("uma prévia já confirmada em outra aba deve ser protegida")
+	}
+	if _, err := transferencia.Carregar(dir, id); err != nil {
+		t.Fatal("perdeu os arquivos da restauração preparada", err)
+	}
+	for _, antiga := range []url.Values{nil, {"id": {"outra-previa"}}} {
+		w = chama(t, s, "POST", "/config/dados/cancelar", antiga, false)
+		pendencia, err := transferencia.Pendente(dir)
+		if err != nil || w.Code != 409 || pendencia.ID != id {
+			t.Fatal("cancelamento antigo deve preservar a pendência atual", w.Code, err)
+		}
+	}
+	w = chama(t, s, "POST", "/config/dados/cancelar", url.Values{"id": {id}}, false)
 	if w.Code != 303 {
 		t.Fatal(w.Code, w.Body.String())
 	}
@@ -78,12 +106,56 @@ func TestDadosExportacaoImportacaoConfirmacaoECancelamento(t *testing.T) {
 	if len(nomes) != 1 {
 		t.Fatal(nomes)
 	}
+	// Mesmo um temporário deixado por uma interrupção não é um download válido.
+	tmp := ".tars-exportacao-123456789.tmp"
+	if err := os.WriteFile(filepath.Join(dir, "backups", tmp), []byte("parcial"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	w = chama(t, s, "GET", "/config/dados/backup/"+tmp, nil, false)
+	if w.Code != 404 {
+		t.Fatal("download do temporário", w.Code)
+	}
+	w = chama(t, s, "GET", "/config?aba=dados", nil, false)
+	if w.Code != 200 || strings.Contains(w.Body.String(), tmp) {
+		t.Fatal("a tela ofereceu o backup parcial")
+	}
 	w = chama(t, s, "GET", "/config/dados/backup/"+nomes[0], nil, false)
 	if w.Code != 200 {
 		t.Fatal(w.Code)
 	}
 	if _, err = transferencia.Preparar(context.Background(), t.TempDir(), filepath.Join(dir, "backups", nomes[0])); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDescartarPreviaRemoveApenasACopiaExtraida(t *testing.T) {
+	s := servidorFluxo(t)
+	dir := t.TempDir()
+	s.UsarBiblioteca(dir)
+	zip := filepath.Join(t.TempDir(), "exemplo.zip")
+	if _, err := transferencia.Exportar(context.Background(), s.db, dir, zip); err != nil {
+		t.Fatal(err)
+	}
+	p, err := transferencia.Preparar(context.Background(), dir, zip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := chama(t, s, "GET", "/config?aba=dados&previa="+p.ID, nil, false)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `formaction="/config/dados/descartar" formnovalidate`) {
+		t.Fatal("falta o descarte sem marcar a confirmação de substituição")
+	}
+	forma := url.Values{"id": {p.ID}}
+	for range 2 {
+		w = chama(t, s, "POST", "/config/dados/descartar", forma, false)
+		if w.Code != 303 {
+			t.Fatal(w.Code)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".importacoes", p.ID)); !os.IsNotExist(err) {
+		t.Fatal("a cópia extraída ficou no disco")
+	}
+	if _, err := os.Stat(zip); err != nil {
+		t.Fatal("o ZIP original deve continuar disponível", err)
 	}
 }
 func TestImportacaoExigeCSRFELogin(t *testing.T) {

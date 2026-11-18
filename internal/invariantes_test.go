@@ -135,7 +135,7 @@ func TestExtensaoManifest(t *testing.T) {
 	c := lerExtensao(t, "manifest.json")
 	for _, esperado := range []string{
 		`"name": "TARS leitor"`,
-		`"version": "0.2.1"`,
+		`"version": "0.2.2"`,
 		`"description": "Lê as listas do eProtocolo e do Workflow que você abre e manda para o TARS no seu PC."`,
 		`"service_worker": "servico.js"`,
 		`"options_page": "opcoes.html"`,

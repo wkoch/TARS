@@ -5,10 +5,13 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
+	"mime"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -29,26 +32,30 @@ import (
 )
 
 type Servidor struct {
-	biblioteca *biblioteca.Repositorio
-	dirDados   string
-	Mux        *http.ServeMux
-	log        *slog.Logger
-	csrf       string
-	Porta      int
-	db         *sql.DB
-	tpls       *template.Template
-	sync       func() error
-	tokenExt   *tokenExtensao
-	acesso     *acesso.Guarda
+	biblioteca    *biblioteca.Repositorio
+	dirDados      string
+	pastaExtensao string
+	erroExtensao  error
+	Mux           *http.ServeMux
+	log           *slog.Logger
+	csrf          string
+	Porta         int
+	db            *sql.DB
+	tpls          *template.Template
+	sync          func() error
+	tokenExt      *tokenExtensao
+	acesso        *acesso.Guarda
+	muAcesso      sync.Mutex
 	// exigirLogin é sempre true em produção; só os testes antigos o desligam.
-	exigirLogin bool
-	atualizador *atualizacao.Atualizador
-	painel      *painel.Painel
-	ia          *ia.Cliente
-	triador     *ia.Triador
-	agente      *ia.Agente
-	prompts     *prompts.Executor
-	benchmark   *ia.Rodada
+	exigirLogin    bool
+	atualizador    *atualizacao.Atualizador
+	painel         *painel.Painel
+	ia             *ia.Cliente
+	triador        *ia.Triador
+	analiseLixeira analiseLixeira
+	agente         *ia.Agente
+	prompts        *prompts.Executor
+	benchmark      *ia.Rodada
 	// moverLixeira e testarLixeira falam com o Expresso; os testes trocam por versões falsas.
 	moverLixeira   func(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error)
 	testarLixeira  func() (string, error)
@@ -154,6 +161,10 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 	if err := recuperarPlanos(db); err != nil {
 		return nil, fmt.Errorf("recuperar planos: %w", err)
 	}
+	guarda, err := acesso.Novo(db)
+	if err != nil {
+		return nil, err
+	}
 	s := &Servidor{
 		Mux:          http.NewServeMux(),
 		log:          log,
@@ -163,7 +174,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		db:           db,
 		tpls:         tpls,
 		tokenExt:     &tokenExtensao{hex: carregarTokenExtensao()},
-		acesso:       acesso.Novo(db),
+		acesso:       guarda,
 		ia:           ia.Novo(db, segredo.LerOpenRouter),
 		// Sempre ligado em produção; só os testes que não tratam de login o desligam.
 		exigirLogin: true,
@@ -188,6 +199,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 
 func (s *Servidor) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		iniciarPrazosHTTP(w, r)
 		s.cabecalhos(w.Header())
 		if r.URL.Path == "/captura" || r.URL.Path == "/captura/pendentes" {
 			// Fora do CSRF e do login: a extensão autentica com X-TARS-Token (5.1).
@@ -198,44 +210,57 @@ func (s *Servidor) Handler() http.Handler {
 			http.Error(w, "origem recusada", http.StatusForbidden)
 			return
 		}
-		if r.Method == http.MethodPost && r.URL.Path == "/config/dados/importar" {
-			if s.exigirLogin && !s.logado(r) {
-				s.negarSemLogin(w, r)
-				return
-			}
-			r.Body = http.MaxBytesReader(w, r.Body, (64<<30)+(1<<20))
-			if err := r.ParseMultipartForm(1 << 20); err != nil {
-				if r.MultipartForm != nil {
-					r.MultipartForm.RemoveAll()
-				}
-				http.Error(w, "Não foi possível receber o backup. O limite é 64 GB descompactado.", 400)
-				return
-			}
+		// Recusar antes de ler o corpo: multipart pode ocupar memória e disco.
+		if s.exigirLogin && !rotaLivre(r.URL.Path) && !s.logado(r) {
+			s.negarSemLogin(w, r)
+			return
+		}
+		defer func() {
 			if r.MultipartForm != nil {
-				defer r.MultipartForm.RemoveAll()
+				r.MultipartForm.RemoveAll()
 			}
-		}
-		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/biblioteca") {
-			r.Body = http.MaxBytesReader(w, r.Body, 51<<20)
-			if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-				if err := r.ParseMultipartForm(1 << 20); err != nil {
-					http.Error(w, "Não foi possível receber o arquivo. O limite é 50 MB.", 400)
-					return
+		}()
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			// O limite precede toda leitura, inclusive PostFormValue no CSRF.
+			// 10 MiB preserva o limite anterior dos formulários comuns de net/http.
+			limite := int64(10 << 20)
+			mensagem := "O formulário ultrapassa o limite de 10 MB."
+			if r.URL.Path == "/config/dados/importar" {
+				limite = (64 << 30) + (1 << 20)
+				mensagem = "O backup ultrapassa o limite de 64 GB."
+			} else if strings.HasPrefix(r.URL.Path, "/biblioteca") {
+				limite = 51 << 20
+				mensagem = "O arquivo ultrapassa o limite de 50 MB."
+			} else if r.URL.Path == "/assistente/arquivo" {
+				limite = 30 << 20
+				mensagem = "O envio ao assistente ultrapassa o limite de 30 MB."
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, limite)
+			var err error
+			tipo, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if tipo == "multipart/form-data" {
+				err = r.ParseMultipartForm(1 << 20)
+			} else {
+				err = r.ParseForm()
+			}
+			if err != nil {
+				var grande *http.MaxBytesError
+				switch {
+				case errors.As(err, &grande):
+					http.Error(w, mensagem, http.StatusRequestEntityTooLarge)
+				case errors.Is(err, os.ErrDeadlineExceeded):
+					http.Error(w, "O envio demorou demais. Tente de novo.", http.StatusRequestTimeout)
+				default:
+					http.Error(w, "Não foi possível ler o formulário ou arquivo enviado.", http.StatusBadRequest)
 				}
-				defer r.MultipartForm.RemoveAll()
+				return
 			}
-		}
-		if r.Method != http.MethodGet {
 			if !s.checarCSRF(r) {
 				http.Error(w, "A página expirou. Recarregue a página e tente de novo.", http.StatusForbidden)
 				return
 			}
 		}
-		if s.exigirLogin && !rotaLivre(r.URL.Path) && !s.logado(r) {
-			s.negarSemLogin(w, r)
-			return
-		}
-		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		if (r.Method == http.MethodGet || r.Method == http.MethodHead) && !rotaLivre(r.URL.Path) {
 			if _, padrao := s.Mux.Handler(r); padrao == "" {
 				s.naoEncontrado(w, r)
 				return
@@ -268,6 +293,7 @@ func (s *Servidor) paginaErro(w http.ResponseWriter, status int, titulo, texto s
 }
 
 func (s *Servidor) cabecalhos(h http.Header) {
+	h.Set("Cache-Control", "no-store")
 	h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")

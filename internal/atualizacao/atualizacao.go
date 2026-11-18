@@ -7,6 +7,7 @@
 package atualizacao
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -26,12 +27,13 @@ import (
 	"sync"
 	"time"
 
+	"tars/internal/arquivolocal"
 	"tars/internal/dados"
 )
 
 // Versao é a versão deste código. Uma release a troca com
 // -ldflags "-X tars/internal/atualizacao.Versao=vX.Y.Z".
-var Versao = "v0.6.7"
+var Versao = "v0.6.8"
 
 // Repositorio é o "dono/nome" no GitHub de onde saem as releases.
 const Repositorio = "wkoch/TARS"
@@ -82,9 +84,11 @@ type Atualizador struct {
 	executavel func() (string, error)
 	agora      func() time.Time
 
-	mu     sync.Mutex
-	estado Estado
-	rel    *release
+	operacao         sync.Mutex // verificar e instalar compartilham a release e o executável
+	destinoInstalado string     // nome original no disco, mesmo após renomear o processo em execução
+	mu               sync.Mutex
+	estado           Estado
+	rel              *release
 }
 
 // Novo cria o atualizador para a versão e o repositório dados.
@@ -228,6 +232,11 @@ func (a *Atualizador) definir(f func(e *Estado)) {
 
 // Verificar consulta a última release e atualiza o Estado.
 func (a *Atualizador) Verificar(ctx context.Context) error {
+	a.operacao.Lock()
+	defer a.operacao.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if _, ok := versaoNum(a.versao); !ok {
 		a.definir(func(e *Estado) {
 			e.Erro = ""
@@ -249,11 +258,12 @@ func (a *Atualizador) Verificar(ctx context.Context) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
-		a.definir(func(e *Estado) {
-			e.Erro = ""
-			e.Nova = ""
-			e.VerificadoEm = a.agora().Format("02/01 15:04")
-		})
+		a.mu.Lock()
+		a.rel = nil
+		a.estado.Erro, a.estado.Nova, a.estado.Notas, a.estado.Motivo = "", "", "", ""
+		a.estado.Pronta, a.estado.PodeInstalar = false, false
+		a.estado.VerificadoEm = a.agora().Format("02/01 15:04")
+		a.mu.Unlock()
 		return nil
 	}
 	if resp.StatusCode != http.StatusOK {
@@ -272,12 +282,14 @@ func (a *Atualizador) Verificar(ctx context.Context) error {
 	a.estado.VerificadoEm = a.agora().Format("02/01 15:04")
 	if r.Draft || r.Pre || !MaisNova(a.versao, r.Tag) {
 		a.estado.Nova, a.estado.Notas, a.estado.PodeInstalar, a.estado.Motivo = "", "", false, ""
+		a.estado.Pronta = false
 		a.rel = nil
 		return nil
 	}
 	a.rel = &r
-	a.estado.Nova = r.Tag
 	a.estado.Pronta = a.estado.Pronta && a.estado.Nova == r.Tag
+	a.estado.Nova = r.Tag
+	a.estado.Notas = ""
 	if u := r.URL; strings.HasPrefix(u, "https://github.com/") {
 		a.estado.Notas = u
 	}
@@ -401,11 +413,20 @@ func (a *Atualizador) esperado(ctx context.Context, r *release, at *ativo) (stri
 
 // Instalar baixa a release achada por Verificar, confere o hash e troca o executável.
 func (a *Atualizador) Instalar(ctx context.Context) error {
+	a.operacao.Lock()
+	defer a.operacao.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	a.mu.Lock()
 	r := a.rel
+	pronta := a.estado.Pronta
 	a.mu.Unlock()
 	if r == nil {
 		return errors.New("nenhuma versão nova para instalar; verifique primeiro")
+	}
+	if pronta {
+		return nil
 	}
 	if ok, motivo := a.podeInstalar(r); !ok {
 		return errors.New(motivo)
@@ -427,47 +448,193 @@ func (a *Atualizador) Instalar(ctx context.Context) error {
 		a.definir(func(e *Estado) { e.Erro = err.Error() })
 		return err
 	}
-	exe, err := a.executavel()
-	if err != nil {
-		return err
+	exe := a.destinoInstalado
+	if exe == "" {
+		exe, err = a.executavel()
+		if err != nil {
+			return err
+		}
+		err = Trocar(exe, b)
+	} else {
+		err = trocar(exe, b, true)
 	}
-	if err := Trocar(exe, b); err != nil {
+	if err != nil {
 		a.definir(func(e *Estado) { e.Erro = "Não foi possível trocar o executável: " + err.Error() })
 		return err
 	}
+	a.destinoInstalado = exe
 	a.definir(func(e *Estado) { e.Pronta, e.Erro = true, "" })
 	a.log.Info("atualização instalada; reinicie para usar", "versao", r.Tag)
 	_ = dados.GravarConfig(a.db, map[string]string{"atualizacao.instalada": r.Tag})
 	return nil
 }
 
-// Trocar grava os bytes ao lado do executável e os põe no lugar dele, guardando o
-// antigo como <exe>.antigo (renomear funciona com o programa em uso, no Windows também).
+// Trocar prepara a reserva enquanto o nome de entrada ainda aponta para a
+// versão em uso. A publicação final não retira o executável antes da troca.
 func Trocar(exe string, novo []byte) error {
+	return trocar(exe, novo, false)
+}
+
+func trocar(exe string, novo []byte, reservaFeita bool) error {
 	if len(novo) < 1024 {
 		return errors.New("arquivo novo pequeno demais")
 	}
-	tmp := exe + ".novo"
-	antigo := exe + ".antigo"
-	if err := os.WriteFile(tmp, novo, 0o755); err != nil {
+	exe, err := filepath.EvalSymlinks(exe)
+	if err != nil {
 		return err
 	}
-	_ = os.Remove(antigo)
-	if err := os.Rename(exe, antigo); err != nil {
-		os.Remove(tmp)
+	info, err := os.Stat(exe)
+	if err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, exe); err != nil {
-		_ = os.Rename(antigo, exe) // volta ao que estava
-		os.Remove(tmp)
+	if !info.Mode().IsRegular() {
+		return errors.New("o executável deve ser um arquivo regular")
+	}
+	trava, err := travarExecutavel(exe)
+	if err != nil {
 		return err
+	}
+	defer trava.Close()
+	// Um publicador de outra pasta de dados pode ter concluído enquanto
+	// decidíamos qual executável reservar.
+	atual, err := os.Stat(exe)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(info, atual) {
+		return errors.New("outro processo atualizou o executável. Reinicie o TARS")
+	}
+	dir := filepath.Dir(exe)
+	tmp, err := temporarioExecutavel(dir, bytes.NewReader(novo), info.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	raiz, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer raiz.Close()
+	if !reservaFeita {
+		if err := guardarReserva(exe, info); err != nil {
+			return fmt.Errorf("guardar a versão anterior: %w", err)
+		}
+	} else if reserva, err := os.Lstat(exe + ".antigo"); err != nil || !reserva.Mode().IsRegular() {
+		return errors.New("a reserva da versão anterior mudou. Reinicie o TARS")
+	}
+	// Root.Rename pede ao Windows a substituição no mesmo diretório com
+	// semântica POSIX quando o volume oferece esse recurso.
+	if err := raiz.Rename(filepath.Base(tmp), filepath.Base(exe)); err != nil {
+		return fmt.Errorf("o sistema não permitiu substituir o executável em uso. O original continua disponível: %w", err)
 	}
 	return nil
+}
+
+func travarExecutavel(exe string) (*os.File, error) {
+	f, err := arquivolocal.Travar(filepath.Dir(exe), "."+filepath.Base(exe)+".atualizacao.lock")
+	if errors.Is(err, arquivolocal.ErrEmUso) {
+		return nil, errors.New("outro processo está atualizando o mesmo executável")
+	}
+	return f, err
+}
+
+func temporarioExecutavel(dir string, conteudo io.Reader, modo os.FileMode) (string, error) {
+	tmp, err := os.CreateTemp(dir, ".tars-atualizacao-*")
+	if err != nil {
+		return "", err
+	}
+	_, err = io.Copy(tmp, conteudo)
+	if err == nil {
+		err = tmp.Chmod(modo)
+	}
+	if err == nil {
+		err = tmp.Sync()
+	}
+	if err = errors.Join(err, tmp.Close()); err != nil {
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	return tmp.Name(), nil
+}
+
+func guardarReserva(exe string, original os.FileInfo) error {
+	antigo := exe + ".antigo"
+	if err := os.Link(exe, antigo); err == nil {
+		return nil
+	}
+	// Uma tentativa anterior pode ter terminado entre a reserva e a publicação.
+	if existente, err := os.Lstat(antigo); err == nil {
+		if os.SameFile(original, existente) {
+			return nil
+		}
+		if existente.Mode().IsRegular() && existente.Size() == original.Size() {
+			a, err := hashExecutavel(antigo)
+			if err != nil {
+				return err
+			}
+			b, err := hashExecutavel(exe)
+			if err != nil {
+				return err
+			}
+			if bytes.Equal(a, b) {
+				return nil
+			}
+		}
+		return errors.New("já existe uma reserva diferente da versão em uso")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	// Em volumes sem hard links, publicar uma cópia completa e fechada.
+	f, err := os.Open(exe)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	tmp, err := temporarioExecutavel(filepath.Dir(exe), f, original.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	return arquivolocal.PublicarNovo(tmp, antigo)
+}
+
+func hashExecutavel(caminho string) ([]byte, error) {
+	f, err := os.Open(caminho)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	h := sha256.New()
+	_, err = io.Copy(h, f)
+	return h.Sum(nil), err
 }
 
 // LimparAntigo apaga o executável da atualização anterior, se sobrou.
 func LimparAntigo() {
 	if exe, err := os.Executable(); err == nil {
-		_ = os.Remove(filepath.Clean(exe) + ".antigo")
+		limparReserva(exe)
+	}
+}
+
+func limparReserva(exe string) {
+	exe, err := filepath.EvalSymlinks(exe)
+	if err != nil {
+		return
+	}
+	antigo := exe + ".antigo"
+	reserva, err := os.Lstat(antigo)
+	if err != nil || !reserva.Mode().IsRegular() {
+		return
+	}
+	trava, err := travarExecutavel(exe)
+	if err != nil {
+		return
+	}
+	defer trava.Close()
+	// A abertura só recolhe a reserva que já observou. Se outra instalação
+	// começou, o novo arquivo de recuperação deve permanecer com seu dono.
+	mesma, err := os.Lstat(antigo)
+	if err == nil && os.SameFile(reserva, mesma) {
+		_ = os.Remove(antigo)
 	}
 }

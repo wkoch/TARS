@@ -276,13 +276,11 @@ func Lixeira(db *sql.DB) []ItemLixeira {
 	if len(lix) == 0 {
 		return nil
 	}
-	rows, err := db.Query(`SELECT i.id,
-			(SELECT e.de FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0 ORDER BY e.data DESC LIMIT 1),
-			COALESCE(g.descartavel,0), COALESCE(g.acao,''), COALESCE(g.acao_conf,0)
-		FROM item i LEFT JOIN sugestao g ON g.item_id = i.id AND g.estado <> 'ignorada'
-		WHERE i.tipo IN ('email','nota') AND i.estado IN ('novo','triado','aguardando')
-		AND EXISTS (SELECT 1 FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = i.id AND e.removido = 0)
-		ORDER BY i.id DESC LIMIT 500`)
+	rows, err := db.Query(`SELECT c.item_id,
+			(SELECT e.de FROM email e JOIN email_caixa_lixeira ie ON ie.email_id=e.id WHERE ie.item_id=c.item_id ORDER BY e.data DESC,e.id DESC LIMIT 1),
+			c.descartavel, COALESCE(g.acao,''), COALESCE(g.acao_conf,0)
+		FROM caixa_lixeira c LEFT JOIN sugestao g ON g.item_id=c.item_id AND g.estado<>'ignorada'
+		ORDER BY c.item_id DESC LIMIT 500`)
 	if err != nil {
 		return nil
 	}

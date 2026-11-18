@@ -39,6 +39,7 @@ Flags:
 - `--abrir`: abre o navegador sozinho.
 
 Na primeira execução o TARS cria a pasta, `tars.db`, `backups/` e `tars.log`.
+Cada servidor reserva sua pasta de dados enquanto estiver aberto. Para abrir dois servidores em portas diferentes, use uma pasta de dados para cada um. Se o processo terminar de forma inesperada, o sistema operacional libera a reserva. Os comandos de avaliação da IA continuam disponíveis com o servidor em uso. Durante a restauração, eles informam que a pasta está ocupada e podem ser repetidos após a abertura.
 
 ## 4. Configurar o e-mail
 
@@ -54,7 +55,7 @@ Na primeira execução o TARS cria a pasta, `tars.db`, `backups/` e `tars.log`.
 ## 5. Onde ficam os dados
 
 - Banco: `<dados>/tars.db` (SQLite, WAL).
-- Backups: `<dados>/backups/tars-AAAAMMDD-HH.db` (1 por dia, guarda os 14
+- Backups: `<dados>/backups/tars-*.db` (1 por dia, guarda os 14
   mais novos — `backup.manter`).
 - Log: `<dados>/tars.log`.
 
@@ -91,20 +92,22 @@ WantedBy=default.target
 
 Ative com `systemctl --user enable --now tars`.
 
-## 8. Instalar a extensão do navegador (v0.2)
+## 8. Instalar a extensão do navegador
 
 A extensão **só lê** as páginas que você já abriu no eProtocolo e no
 Workflow e manda o HTML das tabelas para o TARS no seu PC. Ela não clica,
 não preenche nada e não executa nada nos sistemas.
 
-1. Em **Configuração → Extensão**, preencha **Seu nome nos sistemas**
+Ao iniciar, o TARS instala os arquivos da extensão ao lado do executável. Com `C:\TARS\tars.exe`, a pasta é `C:\TARS\Extensão`. No Linux, o nome também é `Extensão`. A opção `--dados` escolhe o local do banco e dos backups.
+
+1. Em **Configuração → Geral**, preencha **Seu nome**
    exatamente como aparece em "Atribuído Para" no eProtocolo e
    "Atribuído a" no Workflow. Sem isso, nenhum item de protocolo ou
    chamado é criado (o indicador mostra `configure seu nome`).
-2. Clique em **Gerar token** e copie o token mostrado uma única vez.
+2. Em **Configuração → Fontes e extensão**, confira o caminho da pasta e clique em **Gerar novo token** na primeira configuração. Copie o token mostrado uma única vez.
 3. No Chrome ou Edge, abra `chrome://extensions` (ou `edge://extensions`),
    ative o **modo do desenvolvedor** e clique em **Carregar sem
-   compactação**, escolhendo a pasta `extensao/` do repositório.
+   compactação**, escolhendo a pasta **Extensão** mostrada pelo TARS.
 4. Clique no ícone da extensão (ou abra a página de opções), cole o token
    e clique em **Salvar** e depois em **Testar** (deve responder `ok`).
 5. Abra a tela inicial do eProtocolo e a caixa do Workflow. Em até 1
@@ -117,11 +120,13 @@ não preenche nada e não executa nada nos sistemas.
 
 ### Atualizar e diagnosticar a extensão
 
-Depois de atualizar a pasta `extensao/`, clique em **Recarregar** na página de extensões e recarregue também as abas do eProtocolo e Workflow já abertas. A versão corrigida é **0.2.1**.
+Após instalar uma atualização, reinicie o TARS. A nova versão atualiza os arquivos na mesma pasta **Extensão**. Na página de extensões do navegador, clique em **Recarregar** no leitor do TARS e recarregue as abas abertas do eProtocolo e do Workflow.
+
+Se você carregava o leitor de outra pasta, aguarde o envio das capturas pendentes antes de trocar. Desative a cópia antiga, carregue a pasta **Extensão** indicada em Configuração e confira o token nas opções do novo leitor. Se o TARS avisar que não conseguiu preparar a extensão, confira a permissão de escrita na pasta do executável e reinicie.
 
 O eProtocolo troca as listas por AJAX sem mudar o endereço. Abra **Minhas Pendências** ou pesquise o local desejado em **Protocolos no Local** e aguarde alguns segundos. A coleta tem espera limitada mesmo com mudanças contínuas no DOM. Trocar o local/filtros participa da identidade da captura.
 
-Se uma lista não aparecer, abra as opções da extensão → **Atualizar diagnóstico** → **Copiar diagnóstico**. O diagnóstico distingue tabela encontrada, captura preparada, falta de token, erro HTTP e recebimento pelo TARS. Inclui somente IDs conhecidos das tabelas, contagens e estados; não inclui células, endereço, filtros, cookies, token ou conteúdo da fila. `401` pede conferir o token; `422` indica leitura recusada e deve ser conferido em Frescor no TARS. A fila continua guardada para nova tentativa.
+Se uma lista não aparecer, abra as opções da extensão → **Atualizar diagnóstico** → **Copiar diagnóstico**. O diagnóstico inclui IDs conhecidos das tabelas, contagens e estados. `401` pede conferir o token. Falhas de acesso e indisponibilidade mantêm a captura na fila para nova tentativa. Em **Capturas em quarentena**, é possível tentar reenviar ou excluir uma captura recusada. Se o problema foi o relógio do navegador, ajuste-o e abra a lista de novo para coletar uma captura atual.
 
 Listas parciais continuam parciais: percorra as páginas e confira os filtros/ano no próprio eProtocolo. O leitor nunca altera esses campos ou executa ações no sistema.
 
@@ -129,9 +134,10 @@ Listas parciais continuam parciais: percorra as páginas e confira os filtros/an
 
 Na primeira abertura o TARS mostra "Crie sua senha" (mínimo de 8 caracteres).
 Depois disso todas as telas pedem a senha. Trocar: **Configuração → Acesso e
-painel → Sua senha**. Esqueceu? Pare o TARS e apague as quatro chaves `acesso.*`
-da tabela `config` do `tars.db` (ou restaure um backup); na próxima abertura ele
-pede uma senha nova.
+painel → Sua senha**. Esqueceu? O procedimento local de redefinição usa as chaves
+`acesso.*` do `tars.db` com o TARS fechado. A restauração de um backup ZIP pela
+interface também pede uma nova senha. Backups automáticos `.db` preservam a
+senha que estava em uso quando foram criados.
 
 ## 10. Painel de desempenho para a chefe
 
@@ -153,14 +159,16 @@ endereço de rede para `127.0.0.1`.
 O TARS consulta `api.github.com/repos/wkoch/TARS/releases/latest` a cada 6 horas
 (nada seu vai junto). Em **Configuração → Atualização** você escolhe entre
 instalar sozinho, só avisar ou não verificar. A troca só acontece se o SHA-256 do
-arquivo baixado bater com o publicado na release. O executável antigo fica como
-`tars.antigo` até a próxima abertura. Reinicie o TARS para usar a nova versão.
+arquivo baixado bater com o publicado na release. O TARS prepara uma reserva do
+executável atual com o sufixo `.antigo` e então substitui o arquivo usado pelo
+atalho. Reinicie o TARS para usar a nova versão. Se o sistema impedir a troca
+em uso, o executável atual continua disponível. A abertura bem-sucedida remove a reserva.
 
 Para publicar uma release que se atualiza:
 
 ```
-CGO_ENABLED=0 go build -trimpath -ldflags "-X tars/internal/atualizacao.Versao=v0.6.7" -o tars-linux ./cmd/tars
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-X tars/internal/atualizacao.Versao=v0.6.7" -o tars-windows.exe ./cmd/tars
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-X tars/internal/atualizacao.Versao=vX.Y.Z" -o tars-linux ./cmd/tars
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-X tars/internal/atualizacao.Versao=vX.Y.Z" -o tars-windows.exe ./cmd/tars
 ```
 
 Anexe `tars-linux` e `tars-windows.exe` à release (o GitHub calcula o SHA-256).
@@ -171,6 +179,8 @@ manualmente, feche o TARS, substitua o executável e abra novamente; dados e
 credenciais permanecem nos seus locais habituais. Notas em
 [release-v0.6.7.md](release-v0.6.7.md).
 
+A v0.6.8 traz a lixeira proposta e as correções listadas em [release-v0.6.8.md](release-v0.6.8.md). Na primeira abertura, o TARS acrescenta ao banco o registro das análises de lixeira; entre com a senha que já usava.
+
 ## 12. Lixeira do Expresso (opcional)
 
 Desligada por padrão. Em **Configuração → E-mail → Lixeira do Expresso**:
@@ -179,7 +189,9 @@ Desligada por padrão. Em **Configuração → E-mail → Lixeira do Expresso**:
 2. Ative **Permitir arquivar, mover para a lixeira e spam após meu clique** e salve.
 3. Na **Triagem**, a aba **Lixeira proposta** lista o que a IA acha descartável. Marque e clique em **Mover para a lixeira**. Um prompt curto informa a quantidade de mensagens; confirme para mover e atualizar a própria lista. Não há uma segunda tela de revisão. A mesma ação está disponível para os itens marcados na lista da Triagem.
 
-A aba **Lixeira proposta** fica sempre visível na Triagem. Quando a função está desligada, ela explica como testar e liberar em Configuração → E-mail. Testar não ativa a permissão: é preciso ligar **Permitir mover…** e salvar.
+A aba **Lixeira proposta** permite consultar recomendações mesmo com a movimentação desligada. Clique em **Sincronizar e analisar** para ler novamente as pastas de e-mail configuradas e procurar mensagens ausentes no período de leitura. Para incluir e-mails mais antigos, aumente os dias de leitura em **Configuração → E-mail** e use o botão novamente.
+
+Com a IA ligada e o Jev configurado para a triagem, cada clique avalia até 30 conversas dentro dos tetos de gasto. As novas ou alteradas têm prioridade, inclusive as já triadas. A tela informa o progresso, quantas foram analisadas e quantas aguardam outro clique. Quando todas já passaram pela análise manual, outro clique reavalia as que estão há mais tempo sem revisão. O envio de mensagens à lixeira exige selecionar e confirmar o lote.
 
 Se o servidor não identificar automaticamente a lixeira, o TARS usa `INBOX/Lixeira` como padrão, conferindo que essa pasta existe. Para outra pasta, informe seu nome em **Configuração → E-mail**, salve com a permissão desligada e teste antes de liberar.
 
@@ -213,8 +225,8 @@ Nada disso funciona sem a chave, e com a IA desligada o TARS é o mesmo de antes
   reinicie e só então ligue novamente. Reiniciar sozinho não liga a IA.
 - No Linux, a pasta de dados e backups fica privada (0700), e banco, log e novos
   backups usam 0600. No Windows, continuam valendo as permissões da pasta do usuário.
-- A fila da extensão é persistida antes do envio e só é removida após confirmação
-  do servidor. Recarregue a extensão no navegador para usar o código atualizado.
+- A extensão guarda a fila antes do envio. Capturas recusadas podem ser tratadas
+  nas opções do leitor. Recarregue a extensão para usar o código atualizado.
 
 Verificações adicionais para desenvolvimento:
 

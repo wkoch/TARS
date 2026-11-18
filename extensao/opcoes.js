@@ -37,9 +37,9 @@
     });
   }
 
-  async function carregar() {
-    const cfg = await chrome.storage.local.get(["token", "ultimos", "detalheStatus", "filaN"]);
-    if (cfg.token) {
+  async function carregar(inicial = false) {
+    const cfg = await chrome.storage.local.get(["token", "ultimos", "detalheStatus", "filaN", "filaRetentativa", "quarentena"]);
+    if (inicial && cfg.token) {
       document.getElementById("token").value = cfg.token;
     }
     mostrarUltimos(cfg.ultimos || {});
@@ -49,9 +49,54 @@
     }
     if (cfg.filaN) {
       partes.push("fila: " + cfg.filaN);
+      if (cfg.filaRetentativa) partes.push(cfg.filaRetentativa.erro);
     }
     document.getElementById("statusDetalhe").textContent = partes.join(" · ");
+    document.getElementById("reenviarFila").hidden = !cfg.filaN;
+    mostrarQuarentena(cfg.quarentena || []);
   }
+
+  function mostrarQuarentena(capturas) {
+    const lista = document.getElementById("quarentena");
+    lista.replaceChildren();
+    document.getElementById("capturasRecusadas").hidden = capturas.length === 0;
+    for (const captura of capturas) {
+      const linha = document.createElement("li");
+      const descricao = document.createElement("p");
+      const fonte = captura.corpo.fonte === "eprotocolo" ? "eProtocolo" : "Workflow";
+      const quando = new Date(captura.em).toLocaleString("pt-BR");
+      descricao.textContent = fonte + " · " + quando + " · " + captura.motivo;
+      linha.append(descricao);
+      for (const [acao, rotulo] of [["reenviar", "Tentar reenviar"], ["excluir", "Excluir captura"]]) {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.textContent = rotulo;
+        botao.setAttribute("aria-label", rotulo + " de " + fonte + " de " + quando);
+        botao.addEventListener("click", function () {
+          atualizarFila(botao, { tipo: "quarentena", acao: acao, id: captura.id });
+        });
+        linha.append(botao, " ");
+      }
+      lista.append(linha);
+    }
+  }
+
+  async function atualizarFila(botao, pedido) {
+    const estado = document.getElementById("estadoFila");
+    botao.disabled = true;
+    try {
+      const resposta = await chrome.runtime.sendMessage(pedido);
+      estado.textContent = resposta.ok ? "Fila atualizada." : resposta.erro;
+      await carregar();
+    } catch (_) {
+      estado.textContent = "Não foi possível atualizar a fila. Tente novamente.";
+    } finally {
+      botao.disabled = false;
+    }
+  }
+  document.getElementById("reenviarFila").addEventListener("click", function (ev) {
+    atualizarFila(ev.currentTarget, { tipo: "reenviarFila" });
+  });
 
   document.getElementById("salvar").addEventListener("click", async function () {
     const token = document.getElementById("token").value.trim();
@@ -79,8 +124,8 @@
   });
 
   async function diagnostico() {
-    const cfg = await chrome.storage.local.get(["diagnosticos", "envios", "filaN"]);
-    const seguro = {versao: chrome.runtime.getManifest().version, paginas:cfg.diagnosticos || [], envios:cfg.envios || {}, fila:cfg.filaN || 0};
+    const cfg = await chrome.storage.local.get(["diagnosticos", "envios", "filaN", "quarentena"]);
+    const seguro = {versao: chrome.runtime.getManifest().version, paginas:cfg.diagnosticos || [], envios:cfg.envios || {}, fila:cfg.filaN || 0, quarentena:(cfg.quarentena || []).length};
     document.getElementById("diagnostico").textContent = JSON.stringify(seguro, null, 2);
   }
   document.getElementById("diagnosticar").addEventListener("click", diagnostico);
@@ -94,5 +139,5 @@
     }
   });
   diagnostico();
-  carregar();
+  carregar(true);
 })();

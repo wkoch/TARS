@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"tars/internal/acesso"
 	"tars/internal/dados"
 	"tars/internal/transferencia"
 )
@@ -97,7 +99,11 @@ func (s *Servidor) importarDados(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
-	p, err := transferencia.Preparar(r.Context(), s.dirDados, tmp.Name())
+	var referencia string
+	if cookie, err := r.Cookie(cookieSessao); err == nil {
+		referencia = acesso.ReferenciaSessao(cookie.Value)
+	}
+	p, err := transferencia.PrepararDaSessao(r.Context(), s.dirDados, tmp.Name(), referencia)
 	if err != nil {
 		s.paginaErro(w, 400, "O backup não pôde ser importado", err.Error())
 		return
@@ -116,11 +122,27 @@ func (s *Servidor) confirmarImportacao(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/config?aba=dados", 303)
 }
 func (s *Servidor) cancelarImportacao(w http.ResponseWriter, r *http.Request) {
-	if err := transferencia.Cancelar(s.dirDados); err != nil {
-		s.erro(w, err)
+	if err := transferencia.Cancelar(s.dirDados, r.PostFormValue("id")); err != nil {
+		if errors.Is(err, transferencia.ErrPendenciaMudou) {
+			s.paginaErro(w, http.StatusConflict, "A restauração continua preparada", err.Error())
+		} else {
+			s.erro(w, err)
+		}
 		return
 	}
 	http.Redirect(w, r, "/config?aba=dados", 303)
+}
+
+func (s *Servidor) descartarPrevia(w http.ResponseWriter, r *http.Request) {
+	if s.dirDados == "" {
+		http.Error(w, "A pasta de dados não está disponível. Reinicie o TARS.", http.StatusServiceUnavailable)
+		return
+	}
+	if err := transferencia.DescartarPrevia(s.dirDados, r.PostFormValue("id")); err != nil {
+		s.paginaErro(w, http.StatusBadRequest, "A prévia não foi descartada", err.Error())
+		return
+	}
+	http.Redirect(w, r, "/config?aba=dados", http.StatusSeeOther)
 }
 func (s *Servidor) baixarBackup(w http.ResponseWriter, r *http.Request) {
 	nome := r.PathValue("nome")

@@ -174,6 +174,58 @@ func TestFalhaRegistraEReagendaSemRepetir(t *testing.T) {
 	}
 }
 
+func TestAgendaReservaAntesDeChamarIA(t *testing.T) {
+	c := nova(t)
+	c.agoraEm("2026-11-16 08:01")
+	prevista := utc("2026-11-16 08:00")
+	id := c.prompt(t, "Resumo fictício", "0 8 * * 1", "nenhum", prevista)
+	if _, err := c.db.Exec(`CREATE TRIGGER pausa BEFORE INSERT ON execucao BEGIN SELECT RAISE(ABORT,'pausa simulada'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.ex.Ciclo(context.Background()); err == nil || len(c.pedidos) != 0 {
+		t.Fatal("a agenda devia informar a falha antes da chamada")
+	}
+	var proxima string
+	if err := c.db.QueryRow(`SELECT proxima FROM prompt WHERE id=?`, id).Scan(&proxima); err != nil || proxima != prevista {
+		t.Fatalf("a ocorrência se perdeu: %q, %v", proxima, err)
+	}
+	if _, err := c.db.Exec(`DROP TRIGGER pausa`); err != nil {
+		t.Fatal(err)
+	}
+	resultado := make(chan error, 2)
+	for range 2 {
+		go func() { _, err := c.ex.Ciclo(context.Background()); resultado <- err }()
+	}
+	for range 2 {
+		if err := <-resultado; err != nil {
+			t.Fatal(err)
+		}
+	}
+	var execucoes int
+	if err := c.db.QueryRow(`SELECT COUNT(*) FROM execucao WHERE prompt_id=? AND status='ok'`, id).Scan(&execucoes); err != nil || execucoes != 1 || len(c.pedidos) != 1 {
+		t.Fatalf("execuções %d, pedidos %d, erro %v", execucoes, len(c.pedidos), err)
+	}
+}
+
+func TestNotaEHistoricoDoPromptSaoAtomicos(t *testing.T) {
+	c := nova(t)
+	id := c.prompt(t, "Nota sintética", "0 8 * * 1", "nenhum", utc("2026-11-16 08:00"))
+	if _, err := c.db.Exec(`CREATE TRIGGER pausa BEFORE UPDATE OF status ON execucao WHEN NEW.status='ok' BEGIN SELECT RAISE(ABORT,'pausa simulada'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if item, err := c.ex.RodarAgora(context.Background(), id); err == nil || item != 0 {
+		t.Fatal("informou sucesso sem concluir o histórico")
+	}
+	var status string
+	var notas, eventos int
+	if err := c.db.QueryRow(`SELECT status,(SELECT COUNT(*) FROM item WHERE fonte='ia'),(SELECT COUNT(*) FROM evento WHERE tipo='item_criado') FROM execucao WHERE prompt_id=?`, id).Scan(&status, &notas, &eventos); err != nil {
+		t.Fatal(err)
+	}
+	if status != "erro" || notas != 0 || eventos != 0 {
+		t.Fatalf("estado parcial: %q, %d notas, %d eventos", status, notas, eventos)
+	}
+}
+
 func TestContextosEMascaramento(t *testing.T) {
 	c := nova(t)
 	c.db.Exec(`INSERT INTO projeto(nome, descricao, cor, estado, criado_em, atualizado_em) VALUES ('Portal','troca do portal','#2a55b8','ativo','x','x')`)

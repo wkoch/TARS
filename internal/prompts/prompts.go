@@ -5,6 +5,7 @@ package prompts
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -181,11 +182,6 @@ func (e *Executor) Iniciar(ctx context.Context) <-chan struct{} {
 	return pronto
 }
 
-func (e *Executor) cfg() map[string]string {
-	m, _ := dados.ObterConfig(e.db)
-	return m
-}
-
 type prompt struct {
 	ID                                 int64
 	Nome, Texto, Recorrencia, Contexto string
@@ -195,7 +191,10 @@ type prompt struct {
 // Ciclo roda os prompts vencidos. Dentro do horário de silêncio não roda (roda quando acabar);
 // execução perdida há mais de 24 h vira "pulada"; nunca acumula várias.
 func (e *Executor) Ciclo(ctx context.Context) (int, error) {
-	cfg := e.cfg()
+	cfg, err := dados.ObterConfig(e.db)
+	if err != nil {
+		return 0, err
+	}
 	if cfg["ia.ativa"] != "true" {
 		return 0, nil
 	}
@@ -215,21 +214,26 @@ func (e *Executor) Ciclo(ctx context.Context) (int, error) {
 	var lista []vencido
 	for rows.Next() {
 		var v vencido
-		if rows.Scan(&v.p.ID, &v.p.Nome, &v.p.Texto, &v.p.Recorrencia, &v.p.Contexto, &v.p.Modelo, &v.proxima) == nil {
-			lista = append(lista, v)
+		if err := rows.Scan(&v.p.ID, &v.p.Nome, &v.p.Texto, &v.p.Recorrencia, &v.p.Contexto, &v.p.Modelo, &v.proxima); err != nil {
+			rows.Close()
+			return 0, err
 		}
+		lista = append(lista, v)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
 	feitos := 0
 	for _, v := range lista {
-		prevista, _ := time.Parse(time.RFC3339, v.proxima)
-		if agora.Sub(prevista) > 24*time.Hour {
-			e.db.Exec(`INSERT INTO execucao(prompt_id, agendada_para, status, concluida_em, erro) VALUES (?,?,'pulada',?,'perdida há mais de 24 h')`, v.p.ID, v.proxima, dados.Agora())
-			e.reagendar(v.p, agora)
+		execID, err := e.reservar(ctx, v.p, v.proxima, agora)
+		if err != nil {
+			return feitos, err
+		}
+		if execID == 0 {
 			continue
 		}
-		e.reagendar(v.p, agora) // antes de rodar: uma falha não repete o prompt a cada minuto
-		if _, err := e.executar(ctx, v.p, v.proxima); err != nil {
+		if _, err := e.executar(ctx, v.p, execID); err != nil {
 			e.log.Warn("prompt falhou", "prompt", v.p.Nome, "erro", err)
 		}
 		feitos++
@@ -237,14 +241,43 @@ func (e *Executor) Ciclo(ctx context.Context) (int, error) {
 	return feitos, nil
 }
 
-// reagendar calcula a próxima execução; recorrência "uma vez" já cumprida desativa o prompt.
-func (e *Executor) reagendar(p prompt, depois time.Time) {
-	prox, err := cron.Proxima(p.Recorrencia, depois)
+const iniciarExecucao = `INSERT INTO execucao(prompt_id, agendada_para, iniciada_em, status) VALUES (?,?,?,'pendente') RETURNING id`
+
+// reservar avança a agenda e registra a ocorrência antes de qualquer chamada paga.
+func (e *Executor) reservar(ctx context.Context, p prompt, agendada string, depois time.Time) (int64, error) {
+	prevista, err := time.Parse(time.RFC3339, agendada)
 	if err != nil {
-		e.db.Exec(`UPDATE prompt SET proxima = NULL, ativo = 0, atualizado_em = ? WHERE id = ?`, dados.Agora(), p.ID)
-		return
+		return 0, err
 	}
-	e.db.Exec(`UPDATE prompt SET proxima = ?, atualizado_em = ? WHERE id = ?`, prox.UTC().Format(time.RFC3339), dados.Agora(), p.ID)
+	tx, err := e.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	var proxima *string
+	prox, err := cron.Proxima(p.Recorrencia, depois)
+	if err == nil {
+		s := prox.UTC().Format(time.RFC3339)
+		proxima = &s
+	}
+	res, err := tx.Exec(`UPDATE prompt SET proxima=?, ativo=?, atualizado_em=? WHERE id=? AND ativo=1 AND proxima=?`,
+		proxima, proxima != nil, dados.Agora(), p.ID, agendada)
+	if err != nil {
+		return 0, err
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return 0, err
+	}
+	var id int64
+	if depois.Sub(prevista) > 24*time.Hour {
+		_, err = tx.Exec(`INSERT INTO execucao(prompt_id, agendada_para, status, concluida_em, erro) VALUES (?,?,'pulada',?,'perdida há mais de 24 h')`, p.ID, agendada, dados.Agora())
+	} else {
+		err = tx.QueryRow(iniciarExecucao, p.ID, agendada, dados.Agora()).Scan(&id)
+	}
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit()
 }
 
 // RodarAgora roda um prompt já (botão "Rodar agora") e devolve o id do item criado.
@@ -254,20 +287,22 @@ func (e *Executor) RodarAgora(ctx context.Context, id int64) (int64, error) {
 		Scan(&p.ID, &p.Nome, &p.Texto, &p.Recorrencia, &p.Contexto, &p.Modelo); err != nil {
 		return 0, fmt.Errorf("prompt não encontrado")
 	}
-	return e.executar(ctx, p, e.agora().UTC().Format(time.RFC3339))
+	var execID int64
+	if err := e.db.QueryRowContext(ctx, iniciarExecucao, p.ID, e.agora().UTC().Format(time.RFC3339), dados.Agora()).Scan(&execID); err != nil {
+		return 0, err
+	}
+	return e.executar(ctx, p, execID)
 }
 
-func (e *Executor) executar(ctx context.Context, p prompt, agendada string) (int64, error) {
-	r, err := e.db.Exec(`INSERT INTO execucao(prompt_id, agendada_para, iniciada_em, status) VALUES (?,?,?,'pendente')`, p.ID, agendada, dados.Agora())
-	if err != nil {
-		return 0, err
-	}
-	execID, _ := r.LastInsertId()
+func (e *Executor) executar(ctx context.Context, p prompt, execID int64) (int64, error) {
 	falha := func(err error) (int64, error) {
-		e.db.Exec(`UPDATE execucao SET status = 'erro', erro = ?, concluida_em = ? WHERE id = ?`, err.Error(), dados.Agora(), execID)
-		return 0, err
+		_, registroErr := e.db.Exec(`UPDATE execucao SET status = 'erro', erro = ?, concluida_em = ? WHERE id = ?`, err.Error(), dados.Agora(), execID)
+		return 0, errors.Join(err, registroErr)
 	}
-	cfg := e.cfg()
+	cfg, err := dados.ObterConfig(e.db)
+	if err != nil {
+		return falha(err)
+	}
 	modelo := p.Modelo
 	if modelo == "" {
 		modelo = cfg["ia.modelo_forte"]
@@ -309,39 +344,44 @@ func (e *Executor) executar(ctx context.Context, p prompt, agendada string) (int
 	if strings.HasPrefix(p.Contexto, "projeto:") {
 		projeto, _ = strconv.ParseInt(strings.TrimPrefix(p.Contexto, "projeto:"), 10, 64)
 	}
-	itemID, err := criarNotaProjeto(e.db, p.Nome, resp.Texto, execID, projeto)
+	itemID, err := concluirExecucao(e.db, p.Nome, resp.Texto, execID, projeto)
 	if err != nil {
 		return falha(err)
 	}
-	e.db.Exec(`UPDATE execucao SET status = 'ok', concluida_em = ?, item_id = ? WHERE id = ?`, dados.Agora(), itemID, execID)
 	return itemID, nil
 }
 
-// criarNota guarda a resposta como nota nova (tipo nota, fonte ia), pronta para a Triagem.
-func criarNota(db *sql.DB, nome, resposta string, execID int64) (int64, error) {
-	return criarNotaProjeto(db, nome, resposta, execID, 0)
-}
-func criarNotaProjeto(db *sql.DB, nome, resposta string, execID, projeto int64) (int64, error) {
+func concluirExecucao(db *sql.DB, nome, resposta string, execID, projeto int64) (int64, error) {
 	titulo := nome + " · " + time.Now().In(dados.Local()).Format("02/01")
 	agora := dados.Agora()
 	tx, err := db.Begin()
 	if err != nil {
 		return 0, err
 	}
+	defer tx.Rollback()
 	res, err := tx.Exec(`INSERT INTO item(tipo, fonte, chave_fonte, titulo, resumo, estado, entrou_em, ultimo_movimento, criado_em, atualizado_em,projeto_id)
 		VALUES ('nota','ia',?,?,?,'novo',?,?,?,?,NULLIF(?,0))`, "prompt:"+strconv.FormatInt(execID, 10), titulo, cortar(strings.TrimSpace(resposta), LimiteResposta), agora, agora, agora, agora, projeto)
 	if err != nil {
-		tx.Rollback()
 		return 0, err
 	}
-	id, _ := res.LastInsertId()
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
 	if err := dados.RegistrarEvento(tx, "item_criado", &id, nil, "", titulo, "sistema", "{}"); err != nil {
-		tx.Rollback()
 		return 0, err
 	}
 	if err := itens.RecalcularTx(tx, id); err != nil {
-		tx.Rollback()
 		return 0, err
+	}
+	res, err = tx.Exec(`UPDATE execucao SET status='ok', concluida_em=?, item_id=? WHERE id=? AND status='pendente'`, agora, id, execID)
+	if err != nil {
+		return 0, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return 0, err
+	} else if n != 1 {
+		return 0, errors.New("execução pendente não encontrada")
 	}
 	return id, tx.Commit()
 }

@@ -409,43 +409,37 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 		}
 	case "editar_projeto":
 		pid := num(a.Args, "id")
-		p, err := prj.Obter(pid)
-		if err != nil {
-			return "", err
-		}
-		nome, desc, estado, prazo := p.Nome, p.Descricao, p.Estado, p.Prazo
-		if v := str(a.Args, "nome"); v != "" {
-			nome = v
-		}
-		if v, ok := a.Args["descricao"].(string); ok {
-			desc = v
-		}
-		if v := str(a.Args, "estado"); v != "" {
-			estado = v
-		}
-		if v := str(a.Args, "prazo"); v != "" {
-			prazo = v
-		}
-		if estado == "concluido" && p.Estado != "concluido" {
-			if err := prj.ConcluirComDescarte(pid, false); err != nil {
-				return "", err
+		campo := func(nome string) *string {
+			if v, ok := a.Args[nome].(string); ok {
+				return &v
 			}
-		} else if err := prj.Atualizar(pid, nome, desc, p.Cor, estado, prazo); err != nil {
+			return nil
+		}
+		edicao := projetos.Edicao{Nome: campo("nome"), Descricao: campo("descricao"), Estado: campo("estado"), Prazo: campo("prazo")}
+		if err := prj.Editar(pid, edicao, "ia"); err != nil {
 			return "", err
 		}
 		projID = &pid
 		res = "Projeto atualizado"
 	case "editar_item":
 		id := num(a.Args, "id")
+		tx, err := s.db.Begin()
+		if err != nil {
+			return "", err
+		}
+		defer tx.Rollback()
 		if v, ok := a.Args["prazo"].(string); ok {
-			if err := rep.EditarPrazo(id, v); err != nil {
+			if err := itens.EditarPrazoTx(tx, id, v, "ia"); err != nil {
 				return "", err
 			}
 		}
 		if v, ok := a.Args["pronto_quando"].(string); ok {
-			if err := rep.EditarProntoQuando(id, v); err != nil {
+			if err := itens.EditarProntoQuandoTx(tx, id, v, "ia"); err != nil {
 				return "", err
 			}
+		}
+		if err := tx.Commit(); err != nil {
+			return "", err
 		}
 		itemID = &id
 		res = "Item atualizado"

@@ -4,8 +4,9 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"time"
+
+	"tars/internal/dados"
 )
 
 func lerBackups(dir string) ([]time.Time, error) {
@@ -16,8 +17,7 @@ func lerBackups(dir string) ([]time.Time, error) {
 	}
 	var tempos []time.Time
 	for _, e := range entradas {
-		n := e.Name()
-		if e.IsDir() || !strings.HasPrefix(n, "tars-") || !strings.HasSuffix(n, ".db") {
+		if _, ok := dados.DataBackupAutomatico(e.Name()); !ok || !e.Type().IsRegular() {
 			continue
 		}
 		if info, err := e.Info(); err == nil {

@@ -153,6 +153,10 @@
         partes: partes,
         formulario: formulario
       }
+    }).then(function (resposta) {
+      if (resposta && resposta.guardada === false) {
+        for (var parte in partes) delete ULTIMOS[parte];
+      }
     }).catch(function () {
       ULTIMOS = {};
       diagnosticar(tabelas, "extensão indisponível; recarregue a página");

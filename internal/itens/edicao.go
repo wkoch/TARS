@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"tars/internal/dados"
 )
@@ -68,7 +69,7 @@ func (r *Repositorio) CriarTarefa(projetoID int64, titulo, prazo, prontoQuando s
 	if titulo == "" {
 		return 0, fmt.Errorf("título é obrigatório")
 	}
-	if len(prontoQuando) > 200 {
+	if utf8.RuneCountInString(prontoQuando) > 200 {
 		return 0, fmt.Errorf("pronto_quando passa de 200 caracteres")
 	}
 	var n int
@@ -229,27 +230,30 @@ func EditarProjetoTx(tx *sql.Tx, id int64, projetoID *int64, origem string) erro
 }
 
 func (r *Repositorio) EditarProntoQuando(id int64, texto string) error {
-	if len(texto) > 200 {
-		return fmt.Errorf("passa de 200 caracteres")
-	}
 	tx, err := r.db.Begin()
 	if err != nil {
 		return fmt.Errorf("editar pronto_quando: %w", err)
 	}
-	var de string
-	if err := tx.QueryRow(`SELECT pronto_quando FROM item WHERE id = ?`, id).Scan(&de); err != nil {
-		tx.Rollback()
-		return fmt.Errorf("item não encontrado")
-	}
-	if _, err := tx.Exec(`UPDATE item SET pronto_quando = ?, atualizado_em = ? WHERE id = ?`, texto, dados.Agora(), id); err != nil {
-		tx.Rollback()
-		return fmt.Errorf("editar pronto_quando: %w", err)
-	}
-	if err := dados.RegistrarEvento(tx, "pronto_quando", &id, nil, de, texto, "usuario", "{}"); err != nil {
-		tx.Rollback()
+	defer tx.Rollback()
+	if err := EditarProntoQuandoTx(tx, id, texto, "usuario"); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+// EditarProntoQuandoTx permite aplicar todos os campos de uma edição juntos.
+func EditarProntoQuandoTx(tx *sql.Tx, id int64, texto, origem string) error {
+	if utf8.RuneCountInString(texto) > 200 {
+		return fmt.Errorf("passa de 200 caracteres")
+	}
+	var de string
+	if err := tx.QueryRow(`SELECT pronto_quando FROM item WHERE id = ?`, id).Scan(&de); err != nil {
+		return fmt.Errorf("item não encontrado")
+	}
+	if _, err := tx.Exec(`UPDATE item SET pronto_quando = ?, atualizado_em = ? WHERE id = ?`, texto, dados.Agora(), id); err != nil {
+		return fmt.Errorf("editar pronto_quando: %w", err)
+	}
+	return dados.RegistrarEvento(tx, "pronto_quando", &id, nil, de, texto, origem, "{}")
 }
 
 func (r *Repositorio) TrocarOrdem(id int64, direcao int) error {

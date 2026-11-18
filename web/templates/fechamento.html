@@ -29,7 +29,7 @@
   <form class="campos" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#folha" hx-swap="outerHTML">
    <input type="hidden" name="resultado" value="nao_feito">
    <label class="campo">Categoria<select name="categoria_id">{{range $.Categorias}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}</select></label>
-   <label class="campo">Por quê (opcional, só você vê)<input name="justificativa" maxlength="500" placeholder="Ex.: aguardando retorno da rede"></label>
+   <label class="campo">Por quê (opcional, só você vê)<input name="justificativa" data-limite-caracteres="500" placeholder="Ex.: aguardando retorno da rede"></label>
    <div><button class="btn peq tinta" type="submit">Registrar</button></div>
   </form>
  </details>
