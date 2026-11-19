@@ -179,7 +179,7 @@ manualmente, feche o TARS, substitua o executável e abra novamente; dados e
 credenciais permanecem nos seus locais habituais. Notas em
 [release-v0.6.7.md](release-v0.6.7.md).
 
-A v0.6.9 volta a justificar o que não foi feito com botões de categoria e mostra um ícone para cada tipo de item (notas em [release-v0.6.9.md](release-v0.6.9.md)). Não há migração de banco; a v0.6.8 trouxe a lixeira proposta ([release-v0.6.8.md](release-v0.6.8.md)).
+A v0.7.0 (que substitui a v0.6.9) volta a justificar o que não foi feito com botões de categoria e mostra um ícone para cada tipo de item (notas em [release-v0.7.0.md](release-v0.7.0.md)). Não há migração de banco; a v0.6.8 trouxe a lixeira proposta ([release-v0.6.8.md](release-v0.6.8.md)).
 
 ## 12. Lixeira do Expresso (opcional)
 

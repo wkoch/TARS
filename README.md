@@ -50,7 +50,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release atual: [v0.6.9](https://github.com/wkoch/TARS/releases/tag/v0.6.9): justificativa do fechamento do dia em botões de categoria e ícones para cada tipo de item. Veja [as notas da versão](docs/release-v0.6.9.md).
+Release atual: [v0.7.0](https://github.com/wkoch/TARS/releases/tag/v0.7.0): justificativa do fechamento do dia em botões de categoria e ícones para cada tipo de item. Veja [as notas da versão](docs/release-v0.7.0.md).
 
 ## Validação pendente da v0.2
 
