@@ -1,7 +1,6 @@
 {{define "tri-revisao"}}
 <div class="tri-leitura" data-item-id="{{.Item.ID}}">
  <div class="tri-acoes" role="group" aria-label="Decidir">
- <button class="btn leve peq icone voltar-lista" type="button" data-voltar-lista aria-label="Voltar à lista"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
  {{/* Pôr no dia fica ao lado de Pôr na fila: decisão do dono em 14/11 (urgente vai à folha num clique). */}}{{$temFila := false}}
  {{range .AcoesEstado}}{{if or (ne .Estado "descartado") (eq $.HabitoBotao "descartado")}}<button class="btn{{if and (eq .Estado "triado") (not $.HabitoBotao)}} tinta{{else if and $.HabitoBotao (eq .Estado $.HabitoBotao)}} tinta{{end}}" type="button" hx-post="/item/{{$.Item.ID}}/estado" hx-vals='{"estado":"{{.Estado}}"}' hx-swap="none" data-triagem-acao data-aviso="{{if eq .Estado "triado"}}Posto na fila{{else if eq .Estado "concluido"}}Concluído{{else if eq .Estado "descartado"}}Descartado{{else}}Feito{{end}}"{{if eq .Estado "triado"}} data-tecla="t" aria-keyshortcuts="T"{{end}}>{{if and (eq .Estado "triado") (eq $.Item.Estado "novo")}}Pôr na fila{{else}}{{.Rotulo}}{{end}}</button>{{if and (eq .Estado "triado") $.PodePorNoDia}}{{$temFila = true}}<button class="btn" type="button" hx-post="/dia/adicionar" hx-vals='{"item_id":"{{$.Item.ID}}","origem":"item"}' hx-swap="none" data-triagem-acao data-aviso="Posto no dia">Pôr no dia</button>{{end}}{{end}}{{end}}
  {{if and .PodePorNoDia (not $temFila)}}<button class="btn" type="button" hx-post="/dia/adicionar" hx-vals='{"item_id":"{{$.Item.ID}}","origem":"item"}' hx-swap="none" data-triagem-acao data-aviso="Posto no dia">Pôr no dia</button>{{end}}
@@ -19,7 +18,7 @@
  <a class="btn leve peq direita" href="/item/{{.Item.ID}}" data-painel><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fora"/></svg>Detalhes</a>
  </div>
  <header class="leitura-titulo-v2"><h2 tabindex="-1">{{.Item.Titulo}}</h2>
-  <div class="tri-meta"><span class="tipo">{{.TipoNome}}</span>{{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}{{if .Item.Solicitante}}<span>{{.Item.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div></header>
+  <div class="tri-meta"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .TipoNome}}"/></svg>{{.TipoNome}}</span>{{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}{{if .Item.Solicitante}}<span>{{.Item.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div></header>
  {{template "proj-linha" .MenuProj}}
  {{if .AcoesEmail}}
  <p class="mudo tri-abrangencia">{{if eq .MensagensNaCaixa 1}}A ação vale para 1 mensagem.{{else}}A ação vale para as {{.MensagensNaCaixa}} mensagens desta conversa.{{end}} Apagar move para a Lixeira.</p>

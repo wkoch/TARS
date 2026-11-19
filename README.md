@@ -2,7 +2,7 @@
 
 Assistente pessoal de trabalho: junta e-mails, chamados, protocolos e tarefas numa fila única, prioriza por regras configuráveis e organiza o dia em 6 compromissos. Ele só lê e sugere; quem age é sempre o usuário.
 
-Binário Go único, SQLite e interface HTMX, rodando no próprio PC (Windows e Linux).
+Binário Go único, SQLite e interface HTMX para navegador de desktop, rodando no próprio PC (Windows e Linux).
 
 ## Documentos
 
@@ -50,7 +50,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release atual: [v0.6.8](https://github.com/wkoch/TARS/releases/tag/v0.6.8): lixeira proposta com análise do Expresso, atualização da Biblioteca e do backup, limites de upload e correções de acesso e painéis. Veja [as notas da versão](docs/release-v0.6.8.md).
+Release atual: [v0.6.9](https://github.com/wkoch/TARS/releases/tag/v0.6.9): justificativa do fechamento do dia em botões de categoria e ícones para cada tipo de item. Veja [as notas da versão](docs/release-v0.6.9.md).
 
 ## Validação pendente da v0.2
 

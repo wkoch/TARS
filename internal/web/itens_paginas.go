@@ -117,8 +117,6 @@ func (s *Servidor) dadosTriagem(w http.ResponseWriter, r *http.Request, aba stri
 		s.paginaErro(w, http.StatusBadRequest, "Filtro inválido", "Essa aba ou esse filtro não existe na Entrada.")
 		return nil, false
 	}
-	novos, fila, aguardando, encalhados := rep.ContarAbas()
-	sairam := rep.ContarSairam()
 	restam := total - (de + len(lista))
 	if restam < 0 {
 		restam = 0
@@ -134,16 +132,14 @@ func (s *Servidor) dadosTriagem(w http.ResponseWriter, r *http.Request, aba stri
 	extra := map[string]any{
 		"Aba": aba, "Dono": dono, "Tipo": tipo, "Busca": busca, "Tipos": tipos,
 		"Projeto": projeto, "Projetos": s.projetosAtivos(),
-		"Itens": visaoLinhas(s.db, lista),
-		"Novos": novos, "Fila": fila, "Aguardando": aguardando, "Encalhados": encalhados,
-		"Sairam": sairam, "CSRF": s.csrf,
-		"Abas":   abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono),
+		"Itens": visaoLinhas(s.db, lista), "CSRF": s.csrf,
+		"Abas":   s.abasEntrada(aba, dono),
 		"Resumo": resumoTriagem(len(lista), de, total),
 		"Total":  total, "Restam": restam, "Proximo": proximo,
 		"MaisURL":      triagemURL(aba, dono, tipo, busca, projeto, de+len(lista)),
 		"VoltaURL":     triagemURL(aba, dono, tipo, busca, projeto, 0),
 		"Filtrando":    tipo != "" || busca != "" || projeto != "",
-		"LixeiraAtiva": s.lixeiraAtiva(), "LixeiraN": contaLixeira(s.db),
+		"LixeiraAtiva": s.lixeiraAtiva(),
 	}
 	if len(lista) > 0 && (!HX(r) || q.Get("de") == "") {
 		extra["PrimeiroID"] = lista[0].ID
@@ -178,20 +174,27 @@ func resumoTriagem(mostrados, de, total int) string {
 
 // abaLinha é uma aba com contagem para o template.
 type abaLinha struct {
-	Chave, Rotulo string
-	Contagem      int
-	Ativa         bool
-	Dono          string
+	Rotulo, URL string
+	Contagem    int
+	Ativa       bool
 }
 
-func abasContagem(novos, fila, aguardando, encalhados, sairam int, aba, dono string) []abaLinha {
-	cont := map[string]int{"novos": novos, "fila": fila, "aguardando": aguardando, "encalhados": encalhados, "sairam": sairam}
-	nomes := [][2]string{{"novos", "Novos"}, {"fila", "Fila"}, {"aguardando", "Aguardando"}, {"encalhados", "Encalhados"}, {"sairam", "Saíram"}}
-	out := make([]abaLinha, 0, len(nomes))
-	for _, n := range nomes {
-		out = append(out, abaLinha{Chave: n[0], Rotulo: n[1], Contagem: cont[n[0]], Ativa: n[0] == aba, Dono: dono})
+func (s *Servidor) abasEntrada(ativa, dono string) []abaLinha {
+	if dono == "" {
+		dono = "todos"
 	}
-	return out
+	rep := itens.Novo(s.db)
+	novos, fila, aguardando, encalhados := rep.ContarAbas()
+	abas := []abaLinha{{"Novos", triagemURL("novos", dono, "", "", "", 0), novos, ativa == "novos"}}
+	if ativa == "fila" {
+		abas = append(abas, abaLinha{"Fila", triagemURL("fila", dono, "", "", "", 0), fila, true})
+	}
+	return append(abas,
+		abaLinha{"Aguardando", triagemURL("aguardando", dono, "", "", "", 0), aguardando, ativa == "aguardando"},
+		abaLinha{"Encalhados", triagemURL("encalhados", dono, "", "", "", 0), encalhados, ativa == "encalhados"},
+		abaLinha{"Saíram da fonte", triagemURL("sairam", dono, "", "", "", 0), rep.ContarSairam(), ativa == "sairam"},
+		abaLinha{"Lixeira recomendada", "/triagem/lixeira", contaLixeira(s.db), ativa == "lixeira"},
+	)
 }
 
 // frescorDetalhe mostra as últimas capturas por fonte e lista.
@@ -240,19 +243,11 @@ func (s *Servidor) respostaEstado(w http.ResponseWriter, r *http.Request, rep *i
 		if aba == "" {
 			aba = "fila"
 		}
-		if dono == "" {
-			dono = "todos"
-		}
-		novos, fila, aguardando, encalhados := rep.ContarAbas()
-		sairam := rep.ContarSairam()
-		extra := map[string]any{"Abas": abasContagem(novos, fila, aguardando, encalhados, sairam, aba, dono), "LixeiraN": contaLixeira(s.db)}
+		extra := map[string]any{"Abas": s.abasEntrada(aba, dono), "OOB": true}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(`<nav class="seg-v2" id="abas" aria-label="O que mostrar" hx-swap-oob="outerHTML">`))
 		if err := s.tpls.ExecuteTemplate(w, "abas-triagem", extra); err != nil {
 			s.erro(w, err)
-			return
 		}
-		w.Write([]byte(`</nav>`))
 		return
 	}
 	http.Redirect(w, r, voltaSegura(r, "/item/"+itoa(int(id))), http.StatusSeeOther)
@@ -786,10 +781,10 @@ func (s *Servidor) busca(w http.ResponseWriter, r *http.Request) {
 		id := itoa(int(it.ID))
 		if abrir {
 			// Na tela de abrir o dia o resultado é uma linha marcável como as sugestões.
-			b.WriteString(`<li class="item"><label class="linha"><input type="checkbox" name="id" value="` + id + `" data-titulo="` + templateEscape(it.Titulo) + `" data-tipo="` + templateEscape(nomeTipoItem(it.Tipo)) + `"><span class="mag m0"></span><span class="t">` + templateEscape(it.Titulo) + `</span><div class="sob"><span class="tipo">` + templateEscape(nomeTipoItem(it.Tipo)) + `</span></div></label></li>`)
+			b.WriteString(`<li class="item"><label class="linha"><input type="checkbox" name="id" value="` + id + `" data-titulo="` + templateEscape(it.Titulo) + `" data-tipo="` + templateEscape(nomeTipoItem(it.Tipo)) + `"><span class="mag m0"></span><span class="t">` + templateEscape(it.Titulo) + `</span><div class="sob"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#` + iconeTipoItem(it.Tipo) + `"/></svg>` + templateEscape(nomeTipoItem(it.Tipo)) + `</span></div></label></li>`)
 			continue
 		}
-		b.WriteString(`<li class="item"><div class="in"><div class="linha"><span></span><span class="t"><a href="/item/` + id + `">` + templateEscape(it.Titulo) + `</a></span><div class="sob"><span class="tipo">` + templateEscape(nomeTipoItem(it.Tipo)) + `</span></div></div></div></li>`)
+		b.WriteString(`<li class="item"><div class="in"><div class="linha"><span></span><span class="t"><a href="/item/` + id + `">` + templateEscape(it.Titulo) + `</a></span><div class="sob"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#` + iconeTipoItem(it.Tipo) + `"/></svg>` + templateEscape(nomeTipoItem(it.Tipo)) + `</span></div></div></div></li>`)
 	}
 	b.WriteString(`</ul>`)
 	w.Write([]byte(b.String()))
@@ -895,10 +890,7 @@ func (s *Servidor) buscaPaleta(w http.ResponseWriter, termo string) {
 	var itensP, projetosP, docsP []opPaleta
 	if lista, err := itens.Novo(s.db).Buscar(termo, 6); err == nil {
 		for _, it := range lista {
-			icone := map[string]string{"email": "email", "protocolo": "protocolo", "chamado": "workflow"}[it.Tipo]
-			if icone == "" {
-				icone = "documento"
-			}
+			icone := iconeTipoItem(it.Tipo)
 			lado := it.Referencia
 			if lado == "" {
 				lado = nomeTipoItem(it.Tipo)

@@ -22,7 +22,7 @@ O TARS lê e sugere; toda ação depende do usuário. Com as ações de e-mail l
 
 ## Operating Context
 
-- Navegador do PC do trabalho, servidor local em `127.0.0.1`, monitor de escritório, luz de escritório durante o dia.
+- Interface para navegadores de desktop. No PC do trabalho, servidor local em `127.0.0.1`, monitor de escritório, luz de escritório durante o dia.
 - Rituais: abrir o dia (escolher 6), triar novos, fechar o dia com justificativa do que não foi feito, Faxina dos itens que saíram da fonte.
 - Fontes: sincronização IMAP só leitura (`EXAMINE`/`BODY.PEEK`), extensão do navegador que captura tabelas do eProtocolo e do Workflow, notas `[TARS]` por e-mail ou coladas. A organização de e-mail aprovada pelo usuário usa conexão própria; abrir a prévia não marca como lido nem move mensagens.
 - Frescor das capturas importa: a interface avisa quando a última captura está velha.

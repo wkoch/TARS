@@ -101,6 +101,42 @@ func TestPainelPaginasAbremSemLogin(t *testing.T) {
 	}
 }
 
+func TestPainelProjetosMostraProgressoPrioridadesEPrazos(t *testing.T) {
+	db, p := banco(t)
+	for _, q := range []string{
+		`UPDATE projeto SET prazo = '2026-11-13' WHERE id = 1`,
+		`UPDATE item SET prazo = '2026-11-19', score = 90 WHERE titulo = 'Publicar'`,
+		`UPDATE item SET prazo = '2026-11-14' WHERE titulo = 'Levantar requisitos'`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, alvo := range []string{"/", "/projetos"} {
+		corpo := get(p, alvo).Body.String()
+		for _, texto := range []string{"1 de 3 tarefas concluídas", "1 conclusão nesta semana", "1 tarefa atrasada", "Tarefas prioritárias"} {
+			if !strings.Contains(corpo, texto) {
+				t.Errorf("%s: faltou %q", alvo, texto)
+			}
+		}
+		publicar, montar := strings.Index(corpo, "Publicar"), strings.Index(corpo, "Montar protótipo")
+		if publicar < 0 || montar < publicar {
+			t.Errorf("%s: a tarefa de maior score deveria aparecer primeiro", alvo)
+		}
+	}
+	prazos, err := p.prazosProximos(p.hoje(), p.hoje().AddDate(0, 0, 6))
+	if err != nil || len(prazos) != 2 {
+		t.Fatalf("prazos: %+v, erro: %v", prazos, err)
+	}
+	if prazos[0].Projeto != "Portal novo" || prazos[0].Tarefa != "" || prazos[0].Prazo != "2026-11-13" ||
+		prazos[1].Tarefa != "Publicar" || prazos[1].Prazo != "2026-11-19" {
+		t.Errorf("prazos fora da ordem ou do período: %+v", prazos)
+	}
+	if corpo := get(p, "/").Body.String(); !strings.Contains(corpo, "Próximos 7 dias") || !strings.Contains(corpo, "Prazo do projeto") {
+		t.Error("a visão geral deveria mostrar os prazos próximos")
+	}
+}
+
 func TestPainelNuncaMostraConteudoSigiloso(t *testing.T) {
 	_, p := banco(t)
 	for _, alvo := range []string{"/", "/projetos", "/projetos/1", "/foco", "/foco?periodo=mes", "/pendencias"} {

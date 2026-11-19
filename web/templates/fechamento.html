@@ -19,20 +19,12 @@
 <ol class="linhas">
 {{range .Linhas}}
 <li class="slot{{if .Feito}} feito{{end}}{{if .ResolvidaNao}} resolvido-nao{{end}}" id="fech-{{.EscolhaID}}">
-<span class="marcar" aria-hidden="true"></span><span class="t"><span class="txt">{{.Titulo}}</span></span><div class="meta"><span class="tipo">{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}</div>
+<span class="marcar" aria-hidden="true"></span><span class="t"><span class="txt">{{.Titulo}}</span></span><div class="meta"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .Tipo}}"/></svg>{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}</div>
 {{if .ResolvidaNao}}<span class="resumo-dia">Não feito · {{.CategoriaNome}}</span>{{end}}
 {{if eq .Resultado ""}}
 <div class="decide">
  <button class="btn peq" hx-post="/fechamento/{{.EscolhaID}}" hx-vals='{"resultado":"feito"}' hx-target="#folha" hx-swap="outerHTML">Feito</button>
- <details class="nao-feito">
-  <summary class="btn peq">Não feito</summary>
-  <form class="campos" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#folha" hx-swap="outerHTML">
-   <input type="hidden" name="resultado" value="nao_feito">
-   <label class="campo">Categoria<select name="categoria_id">{{range $.Categorias}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}</select></label>
-   <label class="campo">Por quê (opcional, só você vê)<input name="justificativa" data-limite-caracteres="500" placeholder="Ex.: aguardando retorno da rede"></label>
-   <div><button class="btn peq tinta" type="submit">Registrar</button></div>
-  </form>
- </details>
+ {{template "fech-justificar" (dict "EscolhaID" .EscolhaID "Categorias" $.Categorias "CSRF" $.CSRF "Painel" "pagina")}}
 </div>
 {{end}}
 </li>
@@ -40,4 +32,15 @@
 </ol>
 <footer class="pe"><span class="conta"><b>{{.Feitos}}</b> de {{.Total}} {{if eq .Total 1}}feito{{else}}feitos{{end}}</span></footer>
 </article>
+{{end}}
+
+{{define "fech-justificar"}}
+<form class="nao-feito motivos" role="group" aria-label="Por que não foi feito" action="/fechamento/{{.EscolhaID}}" method="post" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#folha" hx-swap="outerHTML">
+ <input type="hidden" name="csrf" value="{{.CSRF}}">
+ <input type="hidden" name="painel" value="{{.Painel}}">
+ <input type="hidden" name="resultado" value="nao_feito">
+ <span class="mudo">Não feito. Por quê?</span>
+ <div class="chips">{{range .Categorias}}<button class="chip" type="submit" name="categoria_id" value="{{.ID}}">{{.Nome}}</button>{{end}}</div>
+ <input name="justificativa" data-limite-caracteres="500" placeholder="Detalhe (opcional, só você vê)" aria-label="Detalhe (opcional, só você vê)">
+</form>
 {{end}}

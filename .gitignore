@@ -31,3 +31,6 @@ testdata/local/
 
 # capturas e relatórios locais da revisão de interface (caminhos pessoais)
 /.impeccable/
+
+# dados do make run
+/.dados-teste/

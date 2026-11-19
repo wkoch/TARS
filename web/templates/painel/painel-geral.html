@@ -1,10 +1,28 @@
 {{template "pn-inicio" .}}
-<div class="cabeca"><div><h1>Andamento da semana</h1><p>{{if .Nome}}{{.Nome}} · {{end}}Semana de {{.SemanaRotulo}}. {{.DiaSemana}} Só números: nada de e-mails nem de conteúdo.</p></div></div>
+<div class="cabeca"><div><h1>Andamento da semana</h1><p>{{if .Nome}}{{.Nome}} · {{end}}Semana de {{.SemanaRotulo}}</p></div></div>
 <div class="pn-cartoes">
  <div class="pn-cartao"><span class="pn-rot">Concluídos na semana</span><b class="pn-num">{{.Total.Concluidos}}</b><span class="mudo">itens de todos os tipos</span></div>
  <div class="pn-cartao"><span class="pn-rot">Foco da semana</span><b class="pn-num">{{.Foco.TaxaTexto}}</b><span class="mudo">{{if .Foco.TemDados}}{{.Foco.Feitos}} de {{.Foco.Escolhidos}} {{if eq .Foco.Escolhidos 1}}linha feita{{else}}linhas feitas{{end}}{{else}}sem dias abertos ainda{{end}}</span></div>
  <div class="pn-cartao{{if gt .Total.Atrasados 0}} alerta{{end}}"><span class="pn-rot">Atrasados</span><b class="pn-num">{{.Total.Atrasados}}</b><span class="mudo">de {{.Total.Abertos}} abertos</span></div>
  <div class="pn-cartao{{if gt .Total.Encalhados 0}} atencao{{end}}"><span class="pn-rot">Itens encalhados</span><b class="pn-num">{{.Total.Encalhados}}</b><span class="mudo">sem movimento há muito tempo</span></div>
+</div>
+<div class="pn-acompanhamento">
+ <section aria-labelledby="pn-projetos-ativos">
+  <h2 id="pn-projetos-ativos">Projetos ativos</h2>
+  {{template "pn-lista-projetos" .}}
+ </section>
+ <section aria-labelledby="pn-prazos">
+  <h2 id="pn-prazos">Próximos 7 dias</h2>
+  <p class="pn-periodo mudo">{{.PeriodoPrazos}} · Prazos de projetos ativos e suas tarefas</p>
+  {{if .ErroPrazos}}<p class="status erro">Não foi possível carregar os prazos.</p>
+  {{else if .Prazos}}<ul class="pn-prazos">
+   {{range .Prazos}}<li><time datetime="{{.Prazo}}">{{dataBR .Prazo}}</time><div>
+    {{if .Tarefa}}<strong>{{.Tarefa}}</strong><a href="/projetos/{{.ProjetoID}}">{{.Projeto}}</a>
+    {{else}}<strong><a href="/projetos/{{.ProjetoID}}">{{.Projeto}}</a></strong><span class="mudo">Prazo do projeto</span>{{end}}
+   </div></li>{{end}}
+  </ul>{{else}}<p class="pn-periodo">Nenhum prazo registrado para esse período.</p>{{end}}
+  <p class="pn-periodo mudo">Agenda de reuniões ainda não conectada.</p>
+ </section>
 </div>
 <h2>Por tipo</h2>
 <div class="cartao">
@@ -16,21 +34,33 @@
 </tbody>
 </table></div>
 </div>
-<h2>Projetos ativos</h2>
-{{template "pn-lista-projetos" .Projetos}}
 <p><a class="btn" href="/foco">Ver o foco dia a dia</a></p>
 {{template "pn-fim" .}}
 {{define "pn-lista-projetos"}}
-<ul class="lista">
-{{range .}}
-<li class="item"><div class="in"><div class="linha pn-projeto">
-<span class="cor cor-{{cor .Cor}}"></span>
-<span class="t"><a href="/projetos/{{.ID}}">{{.Nome}}</a></span>
-<div class="sob"><span class="mudo">{{rotulo .Estado}}{{if .Prazo}} · prazo {{dataBR .Prazo}}{{end}} · {{.Concluidas}} de {{pl (.Total) "tarefa" "tarefas"}}</span>{{if gt .Atrasadas 0}}<span class="prazo vencido">{{.Atrasadas}} atrasada{{if gt .Atrasadas 1}}s{{end}}</span>{{end}}{{if .Proxima}}<span>Próxima: {{.Proxima}}</span>{{end}}</div>
-<div class="lado"><progress max="100" value="{{.Pct}}" aria-label="Progresso de {{.Nome}}">{{.Pct}}%</progress><span class="score">{{.Pct}}%</span></div>
-</div></div></li>
-{{else}}
-<li class="vazio"><strong>Nenhum projeto.</strong>Quando houver projetos ativos, eles aparecem aqui.</li>
-{{end}}
+{{if .ErroProjetos}}<p class="status erro">Não foi possível carregar os projetos.</p>
+{{else if .Projetos}}
+<ul class="pn-projetos">
+ {{range .Projetos}}<li class="pn-projeto">
+  <div class="pn-projeto-cabeca">
+   <div>
+    <h3><span class="cor cor-{{cor .Cor}}" aria-hidden="true"></span> <a href="/projetos/{{.ID}}">{{.Nome}}</a></h3>
+    <p class="mudo">{{rotulo .Estado}}{{if .Prazo}} · Prazo {{dataBR .Prazo}}{{end}}</p>
+   </div>
+   {{if .Total}}<div class="pn-progresso">
+    <span>{{.Concluidas}} de {{pl (.Total) "tarefa concluída" "tarefas concluídas"}}</span>
+    <progress max="{{.Total}}" value="{{.Concluidas}}" aria-label="Progresso de {{.Nome}}">{{.Pct}}%</progress>
+   </div>{{end}}
+  </div>
+  {{if .Total}}<p class="pn-projeto-situacao"><span>{{pl (.NaSemana) "conclusão nesta semana" "conclusões nesta semana"}}</span>{{if .Atrasadas}} <span class="prazo vencido">{{pl (.Atrasadas) "tarefa atrasada" "tarefas atrasadas"}}</span>{{end}}</p>
+  {{else}}<p class="mudo pn-projeto-situacao">Nenhuma tarefa cadastrada.</p>{{end}}
+  {{if .Proximas}}<h4>Tarefas prioritárias</h4>
+  <ol class="pn-prioridades">
+   {{range .Proximas}}<li>
+    <span>{{.Titulo}}{{if eq .Estado "aguardando"}} <span class="selo">Aguardando</span>{{end}}</span>
+    {{if .Prazo}}<time datetime="{{.Prazo}}" class="{{if .Atrasada}}vermelho{{else}}mudo{{end}}">{{dataBR .Prazo}}{{if .Atrasada}} · Atrasada{{end}}</time>{{end}}
+   </li>{{end}}
+  </ol>{{end}}
+ </li>{{end}}
 </ul>
+{{else}}<p class="pn-periodo">Nenhum projeto para acompanhar.</p>{{end}}
 {{end}}

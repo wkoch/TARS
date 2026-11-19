@@ -111,6 +111,7 @@ document.addEventListener("keydown", function (ev) {
 document.addEventListener("change", function (ev) {
   var t = ev.target;
   if (!t.matches || !t.matches("input[data-marcar-todos]")) return;
+  if (t.closest("[data-lixeira]")) return;
   var tabela = t.closest("table");
   if (!tabela) return;
   tabela.querySelectorAll("tbody input[type=checkbox]").forEach(function (c) { c.checked = t.checked; });
@@ -132,7 +133,7 @@ document.addEventListener("submit",function(ev){
  var aviso=document.createElement("span");aviso.className="status-processamento";aviso.role="status";aviso.textContent=form.dataset.ocupado;form.appendChild(aviso);
  form.querySelectorAll("button[type=submit]").forEach(function(b){b.disabled=true;});
 });
-// Mantém a aba atual à vista quando a navegação precisa rolar no celular.
+// Mantém a aba atual à vista quando a barra de navegação precisa rolar.
 document.addEventListener("DOMContentLoaded",function(){
  document.querySelectorAll("nav.abas,nav.nav").forEach(function(nav){
   var atual=nav.querySelector("[aria-current]");
@@ -141,13 +142,35 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 
 // Lixeira: prepara identidades fixas, pede um único aceite e volta à mesma lista.
-function botoesLixeira() {
-  document.querySelectorAll('[data-mover-lixeira]').forEach(function(b) { b.disabled = false; });
+function atualizarSelecaoLixeira(form, marcarTodas) {
+  if (form.dataset.lixeiraOcupada) return;
+  var todas = form.querySelector('[data-marcar-todos]');
+  var conversas = Array.from(form.querySelectorAll('input[name="id"]'));
+  if (marcarTodas) conversas.forEach(function(c) { c.checked = todas.checked; });
+  var marcadas = conversas.filter(function(c) { return c.checked; }).length;
+  todas.checked = marcadas === conversas.length;
+  todas.indeterminate = marcadas > 0 && marcadas < conversas.length;
+  form.querySelector('[data-lixeira-selecao]').textContent = marcadas === 0 ? 'Nenhuma conversa selecionada' :
+    marcadas + (marcadas === 1 ? ' conversa selecionada' : ' conversas selecionadas');
+  form.querySelector('[data-mover-lixeira]').disabled = marcadas === 0;
 }
+function botoesLixeira() {
+  document.querySelectorAll('[data-mover-lixeira]').forEach(function(botao) {
+    if (botao.form.matches('[data-lixeira]')) atualizarSelecaoLixeira(botao.form, false);
+    else if (!botao.form.dataset.lixeiraOcupada) botao.disabled = false;
+  });
+}
+document.addEventListener('change', function(ev) {
+  var form = ev.target.closest('[data-lixeira]');
+  if (!form || !ev.target.matches('input[name="id"], [data-marcar-todos]')) return;
+  atualizarSelecaoLixeira(form, ev.target.matches('[data-marcar-todos]'));
+});
+window.addEventListener('pageshow', botoesLixeira);
 function recadoLixeira(texto, erro) {
-  var alvo = document.getElementById('erro-acao');
+  var alvo = document.querySelector('[data-lixeira-recado]') || document.getElementById('erro-acao');
   if (!alvo) return;
-  alvo.className = erro ? 'status erro' : 'status';
+  alvo.classList.add('status');
+  alvo.classList.toggle('erro', erro);
   alvo.setAttribute('role', erro ? 'alert' : 'status');
   alvo.textContent = texto;
 }
@@ -300,11 +323,9 @@ document.addEventListener('click', function (ev) {
   var resumo = ev.target.closest('#lista-tri .tri-revisao > summary');
   if (resumo && document.getElementById('leitura')) {
     ev.preventDefault();
-    var entrada = document.getElementById('entrada'); if (entrada) entrada.classList.add('lendo');
     carregarLeitura(resumo.parentElement, false);
     return;
   }
-  if (ev.target.closest('[data-voltar-lista]')) { var e = document.getElementById('entrada'); if (e) e.classList.remove('lendo'); }
 });
 document.addEventListener('keydown', function (ev) {
   if (!document.getElementById('leitura') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -337,19 +358,7 @@ function garantirRevisaoTriagem(focar) {
   }
 }
 document.addEventListener('DOMContentLoaded', function() {
-  var telaPequena = window.matchMedia('(max-width: 44rem)');
-  function ajustarFerramentas() { document.querySelectorAll('.tri-ferramentas').forEach(function(el) { el.open = !telaPequena.matches; }); }
-  ajustarFerramentas();
-  telaPequena.addEventListener('change', ajustarFerramentas);
   garantirRevisaoTriagem(false);
-});
-document.addEventListener('change', function(ev) {
-  if (!ev.target.matches('#lista-tri input[name=id]')) return;
-  var lote = document.getElementById('triagem-lote');
-  if (!lote) return;
-  var quantidade = document.querySelectorAll('#lista-tri input[name=id]:checked').length;
-  lote.querySelector('summary').textContent = 'Ações dos marcados' + (quantidade ? ' · ' + quantidade : '');
-  if (quantidade) lote.open = true;
 });
 document.addEventListener('htmx:afterSwap', function() { garantirRevisaoTriagem(false); });
 document.addEventListener('toggle', function(ev) {
@@ -589,7 +598,7 @@ function abrirCamada(id) {
   return true;
 }
 document.addEventListener("click", function (ev) {
-  var t = ev.target.closest("[data-abre],[data-fecha],[data-tema],[data-recolher],[data-gaveta],[data-gaveta-fechar]");
+  var t = ev.target.closest("[data-abre],[data-fecha],[data-tema],[data-recolher]");
   if (t) {
     var pop = t.closest("[popover]");
     if (pop && pop.hidePopover) pop.hidePopover();
@@ -597,11 +606,8 @@ document.addEventListener("click", function (ev) {
     if (t.hasAttribute("data-fecha")) { var d = t.closest("dialog"); if (d) d.close(); }
     if (t.hasAttribute("data-tema")) { var v = t.dataset.tema === "escuro" ? "dark" : t.dataset.tema === "claro" ? "light" : ""; if (v) document.documentElement.setAttribute("data-theme", v); else document.documentElement.removeAttribute("data-theme"); guardar("tars.tema", v); }
     if (t.hasAttribute("data-recolher") && app) { var r = app.classList.toggle("recolhida"); document.documentElement.classList.toggle("lateral-recolhida", r); guardar("tars.lateral", r ? "recolhida" : ""); }
-    if (t.hasAttribute("data-gaveta") && app) app.classList.add("gaveta");
-    if (t.hasAttribute("data-gaveta-fechar") && app) app.classList.remove("gaveta");
     return;
   }
-  if (app && app.classList.contains("gaveta") && !ev.target.closest(".lateral")) app.classList.remove("gaveta");
 });
 // Clique no véu fecha a camada.
 document.addEventListener("click", function (ev) {
@@ -806,45 +812,20 @@ document.addEventListener("htmx:afterSettle", function (ev) {
   linhaEmFoco = null;
   if (l) l.focus();
 });
-// Fechar na folha: a linha ativa mostra os motivos (teclas 1–9); clicar outra
-// linha aberta a ativa; Esc volta à folha normal. Depois de cada escolha a
-// folha volta do servidor e o foco vai para a próxima pergunta ou para
-// "Destacar a folha".
-function ativarLinhaFech(li) {
-  document.querySelectorAll("#folha.fechando .slot.ativa").forEach(function (o) { o.classList.remove("ativa"); });
-  if (!li) return;
-  li.classList.add("ativa");
-  var b = li.querySelector(".motivo"); if (b) b.focus({ preventScroll: true });
-}
-document.addEventListener("click", function (ev) {
-  var li = ev.target.closest && ev.target.closest("#folha.fechando .slot.aberta:not(.ativa)");
-  if (!li || ev.target.closest("a,button,input,summary")) return;
-  ativarLinhaFech(li);
-});
+// Esc volta à folha normal depois de sair do campo de justificativa.
 document.addEventListener("keydown", function (ev) {
+  if (ev.key !== "Escape" || ev.defaultPrevented) return;
   var f = document.querySelector("#folha.fechando");
   if (!f || ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector("dialog[open]:not(#assistente)")) return;
-  if (ev.target.closest && ev.target.closest("input,textarea,select")) { if (ev.key === "Escape") ev.target.blur(); return; }
-  if (/^[1-9]$/.test(ev.key)) {
-    var b = f.querySelector('.slot.ativa [data-tecla-motivo="' + ev.key + '"]');
-    if (b) { ev.preventDefault(); b.click(); }
-    return;
-  }
-  if (ev.key === "Escape") { var v = f.querySelector("[data-voltar-fech]"); if (v) { ev.preventDefault(); v.click(); } }
+  if (ev.target.closest && ev.target.closest("input,textarea,select")) { ev.target.blur(); return; }
+  var v = f.querySelector("[data-voltar-fech]");
+  if (v) { ev.preventDefault(); v.click(); }
 });
 document.addEventListener("htmx:afterSettle", function (ev) {
   var f = ev.detail.elt;
   if (!f || f.id !== "folha" || !f.classList.contains("fechando")) return;
-  var alvo = f.querySelector(".slot.ativa .motivo") || f.querySelector("#destacar");
+  var alvo = f.querySelector(".nao-feito .chip") || f.querySelector("#destacar");
   if (alvo) alvo.focus({ preventScroll: true });
-});
-// "Anotar" abre o campo e já põe o foco nele, para as letras não virarem atalhos.
-document.addEventListener("click", function (ev) {
-  var sum = ev.target.closest && ev.target.closest("details.anotar > summary");
-  if (!sum) return;
-  ev.preventDefault();
-  var d = sum.parentElement; d.open = true;
-  var i = d.querySelector("input"); if (i) i.focus();
 });
 // Enquanto a folha fecha, a coluna ao lado fica esmaecida e fora do Tab e do leitor de tela.
 document.addEventListener("htmx:afterSettle", function (ev) {

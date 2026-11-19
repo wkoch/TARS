@@ -34,7 +34,7 @@ Ordem exata, de cima para baixo:
 
 Não existe mais a barra superior preta (`.topo`). Os avisos de versão nova e de IA (`AvisoAtualizacao`, `AvisoIA`) passam a ser uma faixa no topo da área de conteúdo, acima do cabeçalho da página, com o mesmo texto e botão.
 
-Abaixo de 860 px a lateral vira gaveta: botão de menu no cabeçalho de cada página, abre por cima com sombra, fecha ao navegar ou ao tocar fora.
+A interface é para desktop. A barra lateral alterna entre aberta e recolhida, inclusive em janelas estreitas.
 
 ### 2.2 Cabeçalho de página
 
@@ -64,7 +64,7 @@ Toda camada tem no topo a **faixa de picote** (1,75 rem, cor `--picote`, borda s
 
 | Camada | Elemento | Abre com | Conteúdo |
 |---|---|---|---|
-| **Painel do item** | `<dialog class="painel" id="painel">` à direita, 38 rem (100 % no celular, subindo de baixo) | qualquer link de item que tenha `data-painel` | Picote: tipo + referência. Corpo: título; chips Prazo, Projeto, Solicitante; campo "Pronto quando" (salva ao sair do campo); frase "Score N. motivo"; `<details>` Como o score foi calculado, Na fonte (conversa de e-mail com corpo em `<pre>`, como hoje), Sugestão da IA, Histórico. Pé: Pôr no dia (tinta), Concluir, `Mais` → popover com Aguardando alguém, Pedir sugestão à IA, Abrir em página inteira, Descartar |
+| **Painel do item** | `<dialog class="painel" id="painel">` à direita, 38 rem | qualquer link de item que tenha `data-painel` | Picote: tipo + referência. Corpo: título; chips Prazo, Projeto, Solicitante; campo "Pronto quando" (salva ao sair do campo); frase "Score N. motivo"; `<details>` Como o score foi calculado, Na fonte (conversa de e-mail com corpo em `<pre>`, como hoje), Sugestão da IA, Histórico. Pé: Pôr no dia (tinta), Concluir, `Mais` → popover com Aguardando alguém, Pedir sugestão à IA, Abrir em página inteira, Descartar |
 | **Fechar o dia** | `<dialog class="janela" id="dlg-fechar">` | botão Fechar o dia; `/?fechar=1` | Linhas feitas com "Feito"; linhas abertas com chips dos motivos de "não feito" (vêm de `config` categorias). Pé: "Faltam N motivos" + Voltar + **Fechar e destacar a folha** (desabilitado até não faltar motivo). Cada chip faz o mesmo POST de hoje: `/fechamento/{id}` |
 | **Novo** | `<dialog class="janela" id="dlg-novo">` | botão Novo, tecla `N`, paleta | Segmentos Item / Colar nota / Tarefa de projeto. Item: título + chips Tipo, Prazo, Projeto + caixa "Já pôr no dia". Nota: textarea. Tarefa: projeto + título. Usa `POST /item/novo`, `POST /nota`, `POST /projetos/{id}/tarefas` |
 | **Paleta** | `<dialog class="paleta" id="dlg-paleta">` | Ctrl K / Cmd K, campo Buscar | Campo + resultados agrupados: Ações, Ir para, Itens, Projetos, Documentos. Setas escolhem, Enter abre, Tab prepara o texto como pedido à IA e pede confirmação (seção 9.3; só se `IAAtiva`) |
@@ -131,7 +131,7 @@ Uma etapa por vez; cada uma termina com os quatro comandos do `AGENTS.md` e `tra
 10. **Projeto** com abas e diálogo de edição; **Projetos** lista.
 11. **Biblioteca e Documento**.
 12. **IA** (segmentos + gráfico) e **Configuração** (sub-navegação).
-13. Passe final: tema escuro, 390 px, zoom de 200 %, só teclado. Compare cada tela com o protótipo.
+13. Passe final: tema escuro, janelas de desktop de larguras diferentes, zoom de 200 %, só teclado. Compare cada tela com o protótipo.
 
 ## 8. Testes que precisam existir
 
@@ -159,14 +159,14 @@ Diferenças em relação às seções 2 a 7, decididas na implementação:
 - **Sem redirecionamentos.** `/faxina`, `/frescor`, `/fechamento`, `/triagem/lixeira` e `/trabalho` continuam como páginas. O fechamento de dia esquecido (`exigirFechamento`) depende de `/fechamento?data=`; a Faxina tem ações próprias (copiar números, pôr no foco); `/trabalho` é o "Só a folha" (sem lateral). Todas saíram da navegação principal e são alcançadas pela paleta, pelos popovers ou por botões contextuais.
 - **`/triagem` abre em Novos.** `/triagem?aba=fila` continua existindo (lista com projeto e lote), mas a navegação leva à tabela de `/fila`.
 - **Configuração mantém as abas horizontais** que já existiam (uma seção por vez via `?aba=`), em vez da sub-navegação lateral.
-- **Fechar na folha (15/11/2026, substitui o diálogo; protótipo em `docs/prototipo-fechar.html`).** "Fechar o dia" troca a folha pelo modo *fechando* (`GET /fechamento?formato=folha`, ou `/?fechar=1`). Só a linha ativa mostra os motivos (teclas 1–9); as outras dizem "Ficou por quê?" e se ativam com um clique. Cada motivo faz `POST /fechamento/{id}` com `painel=folha` e devolve a folha; o motivo fica escrito na linha com "mudar" (`POST /fechamento/{id}/reabrir`, só antes de fechar o dia). Feito continua sendo a bolinha. Com tudo decidido, "Destacar a folha" envia `/dia/fechar`; a transição entre páginas faz a folha cair e, por baixo, o Hoje fechado mostra a folha do próximo dia útil (`folha-amanha`) e, ao lado, o motivo de cada linha que ficou. O fechamento de uma folha esquecida (`/fechamento?data=`) continua na página própria.
+- **Fechar na folha.** "Fechar o dia" troca a folha pelo modo *fechando* (`GET /fechamento?formato=folha` ou `/?fechar=1`). Em cada linha aberta, "Não feito" expande o formulário com Categoria, justificativa opcional e botão Registrar. O formulário envia `POST /fechamento/{id}` com `painel=folha` e devolve a folha. O motivo fica na linha com "mudar" (`POST /fechamento/{id}/reabrir`, antes de fechar o dia). A bolinha marca a linha como Feito. Com tudo decidido, "Destacar a folha" envia `/dia/fechar`. A transição faz a folha cair e o Hoje mostra a folha do próximo dia útil (`folha-amanha`) com os motivos das linhas que ficaram ao lado. O fechamento de uma folha esquecida (`/fechamento?data=`) usa o mesmo formulário na página própria. Hoje, Focar e as telas de fechamento mostram primeiro as linhas abertas e depois as resolvidas, por score decrescente dentro de cada grupo.
 - **Ícones novos:** `pontos` e `lista` em `web/static/icones.svg`.
 - **Documento sem painel lateral.** A página do documento também abre dentro da camada da Biblioteca (`documento-painel`), e um painel lateral por cima dela empilharia duas camadas. Em vez disso, o conteúdo da versão vem logo abaixo do título e todo o resto fica recolhido numa seção "Detalhes": editar conteúdo, editar dados e organização, enviar nova versão, histórico e arquivar ou apagar.
 - **Datas na tela em dd/mm/aaaa.** A função de template `data` (`dataLegivel` em `internal/web/prompts.go`) aceita RFC 3339, `AAAA-MM-DD HH:MM:SS` e `AAAA-MM-DD`. Valores de formulário (`value=`, `hx-vals`) continuam em ISO.
 
 ## 11. Pedidos do dono (15/11/2026, noite)
 
-- **Sino de avisos.** As faixas do topo (falha da IA, nova versão, hábito pausado) viraram um sino, na lateral e na barra do celular.
+- **Sino de avisos.** As faixas do topo (falha da IA, nova versão, hábito pausado) viraram um sino, na barra lateral.
   - **Origem:** os avisos são calculados na hora. Só o que o dono dispensou fica guardado (`notificacao_dispensada`, migração `0052`).
   - **Volta a aparecer:** cada aviso tem uma chave que muda quando o fato muda (nova falha, nova versão, nova proposta, novo dia), e aí ele volta.
   - **Cores:** sério em vermelho (contabilização, teto, fonte com erro); falha de IA em ocre; comum em azul (atualização, hábitos propostos ou pausados, hora de abrir ou fechar o dia). O número fica com a cor do aviso mais urgente.

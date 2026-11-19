@@ -66,7 +66,7 @@ func (s *Servidor) lixeiraSincronizar(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	if s.sync == nil || a.ctx == nil || a.ctx.Err() != nil {
 		a.mu.Unlock()
-		s.paginaErro(w, http.StatusServiceUnavailable, "Sincronização indisponível", "Reinicie o TARS e abra novamente a Lixeira proposta.")
+		s.paginaErro(w, http.StatusServiceUnavailable, "Sincronização indisponível", "Reinicie o TARS e abra novamente a Lixeira recomendada.")
 		return
 	}
 	if !a.estado.Rodando {

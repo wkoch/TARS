@@ -360,9 +360,6 @@ Só trocar as classes pelos componentes novos, sem mudar comportamento:
 
 ### 6.8 Detalhes fixados na revisão do protótipo
 
-- Celular: o botão Tema do protótipo não existe no produto; a barra fica em duas linhas (marca + frescor, depois navegação) e a navegação rola na horizontal com esmaecimento à direita (`mask-image`, já no CSS).
-- Toque (`@media (hover:none)`): as linhas não mostram "Trocar por urgente". O rodapé da folha ganha um botão rotulado `Trocar` (`.troca-toque`, link para `/?escolher=1`). Com `?escolher=1`, a folha recebe a classe `escolhendo`, o rodapé mostra "Qual linha sai?" e o link "Cancelar" (para `/`), e cada linha aberta mostra o link rotulado "Trocar este" (mesmo `href` de "Trocar por urgente"). No mouse, o comportamento por linha continua (aparece no hover e no foco). CSS: copiar `.troca-toque` e o `@media (hover:none)` do protótipo.
-- Frescor no celular: mantém a idade ("4 min"); só a palavra "há" some (`<span class="ha">há </span>` + `.frescor .ha{display:none}` no `@media (max-width:44rem)`). O template da moldura passa a ser `{{.Rotulo}} <span class="det"><span class="ha">há </span>{{.Idade}}{{.Sufixo}}</span>`: separe em `SeloFrescor` os campos `Idade` ("4 min") e `Sufixo` (" (parcial)" etc.) no lugar de `Texto`; "sem captura" vai em `Sufixo` com `Idade` vazia.
 - Fila da Hoje: depois das 8 linhas, se houver mais itens na aba Fila, uma linha `<li class="mais"><a href="/triagem?aba=fila">Mais N na fila</a><span class="mudo">mostrando os 8 de maior score</span></li>`, com N = contagem da aba Fila menos as linhas mostradas e menos as que já estão na folha.
 - `select` com a seta desenhada pelo CSS (`appearance:none`); `textarea` cresce com o conteúdo (`field-sizing:content`) até 16rem.
 
@@ -433,7 +430,7 @@ Testes existentes que comparam HTML antigo (por exemplo, procurando `id="escolha
 8. Item.
 9. Fechamento e a transição de destacar.
 10. Faxina, Projetos, Configuração; teste 1.
-11. Conferência visual: rodar o TARS com dados inventados, abrir cada tela ao lado da mesma tela do protótipo, em 1440 px e 390 px, claro e escuro. Anotar em `DUVIDAS.md` qualquer diferença que não deu para resolver.
+11. Conferência visual: rodar o TARS com dados inventados, abrir cada tela ao lado da mesma tela do protótipo, em larguras de desktop, claro e escuro. Anotar em `DUVIDAS.md` qualquer diferença que não deu para resolver.
 
 Cada etapa só está pronta com os quatro comandos do `AGENTS.md` passando.
 

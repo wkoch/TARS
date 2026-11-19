@@ -53,7 +53,7 @@ func TestBotaoLixeiraSincronizaAntesDaAnaliseEReuneCliques(t *testing.T) {
 	const acao = pagina + "/sincronizar"
 	const andamento = pagina + "/andamento"
 	inicio := chama(t, s, "GET", pagina, nil, false)
-	if inicio.Code != 200 || !strings.Contains(inicio.Body.String(), "Sincronizar e analisar") || !strings.Contains(inicio.Body.String(), "Nada proposto") {
+	if inicio.Code != 200 || !strings.Contains(inicio.Body.String(), "Sincronizar e analisar") || !strings.Contains(inicio.Body.String(), "Ainda não há recomendações.") {
 		t.Fatalf("tela vazia: HTTP %d", inicio.Code)
 	}
 	if w := chama(t, s, "GET", acao, nil, false); w.Code != http.StatusNotFound {
@@ -106,7 +106,7 @@ func TestBotaoLixeiraSincronizaAntesDaAnaliseEReuneCliques(t *testing.T) {
 		t.Fatalf("não atualizou a lista ao terminar: %v", w.Header())
 	}
 	tela := chama(t, s, "GET", pagina, nil, false)
-	for _, quer := range []string{"1 conversa analisada", "Boletim recém-chegado", "98% de chance", "desligado"} {
+	for _, quer := range []string{"1 conversa analisada", "Boletim recém-chegado", "98% de chance", "A movimentação está desativada"} {
 		if !strings.Contains(tela.Body.String(), quer) {
 			t.Errorf("faltou %q na página final", quer)
 		}

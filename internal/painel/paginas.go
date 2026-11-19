@@ -158,9 +158,8 @@ type Categoria struct {
 }
 
 // O gráfico do Foco é desenhado no tamanho real (sem esticar o viewBox), para o texto
-// ficar em 12px: na semana, colunas com "seg 16" que cabem no celular; no mês, colunas
-// estreitas só com o número do dia, rolando de lado no celular. margemGrafico deixa os
-// rótulos das pontas inteiros.
+// ficar em 12px. Na semana, as colunas mostram o dia da semana. No mês,
+// mostram só o número. margemGrafico deixa os rótulos das pontas inteiros.
 const (
 	alturaBarra   = 96
 	margemGrafico = 8
@@ -254,44 +253,104 @@ func (p *Painel) resumoFoco(de, ate time.Time) ResumoFoco {
 
 // ProjetoResumo é a visão de um projeto para a chefe.
 type ProjetoResumo struct {
-	ID                           int64
-	Nome, Cor, Estado, Prazo     string
-	Total, Concluidas, Atrasadas int
-	Proxima                      string
-	Pct                          int
+	ID                                     int64
+	Nome, Cor, Estado, Prazo               string
+	Total, Concluidas, Atrasadas, NaSemana int
+	Pct                                    int
+	Proximas                               []TarefaResumo
 }
 
-func (p *Painel) projetosResumo(hoje string, soAtivos bool) []ProjetoResumo {
+func (p *Painel) projetosResumo(hoje time.Time, soAtivos bool) ([]ProjetoResumo, error) {
 	q := `SELECT p.id, p.nome, p.cor, p.estado, COALESCE(p.prazo,''),
 		(SELECT COUNT(*) FROM item i WHERE i.projeto_id = p.id AND i.tipo = 'tarefa' AND i.estado <> 'descartado'),
 		(SELECT COUNT(*) FROM item i WHERE i.projeto_id = p.id AND i.tipo = 'tarefa' AND i.estado = 'concluido'),
 		(SELECT COUNT(*) FROM item i WHERE i.projeto_id = p.id AND i.tipo = 'tarefa' AND i.estado IN ` + abertos + ` AND COALESCE(i.prazo,'') <> '' AND i.prazo < ?),
-		COALESCE((SELECT i.titulo FROM item i WHERE i.projeto_id = p.id AND i.tipo = 'tarefa' AND i.estado IN ` + abertos + ` ORDER BY i.ordem LIMIT 1),'')
+		(SELECT COUNT(*) FROM item i WHERE i.projeto_id = p.id AND i.tipo = 'tarefa' AND i.estado = 'concluido'
+			AND EXISTS (SELECT 1 FROM evento e WHERE e.item_id = i.id AND e.tipo = 'estado' AND e.para = 'concluido'
+				AND e.em >= ? AND e.em < ?))
 		FROM projeto p`
 	if soAtivos {
 		q += ` WHERE p.estado = 'ativo'`
 	}
-	q += ` ORDER BY CASE p.estado WHEN 'ativo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END, p.nome`
-	rows, err := p.db.Query(q, hoje)
+	q += ` ORDER BY CASE p.estado WHEN 'ativo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END, p.nome, p.id`
+	rows, err := p.db.Query(q, data(hoje), inicioSemana(hoje).UTC().Format(time.RFC3339), hoje.AddDate(0, 0, 1).UTC().Format(time.RFC3339))
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	defer rows.Close()
+
 	var out []ProjetoResumo
+	ativos := make(map[int64]int)
 	for rows.Next() {
 		var r ProjetoResumo
-		if rows.Scan(&r.ID, &r.Nome, &r.Cor, &r.Estado, &r.Prazo, &r.Total, &r.Concluidas, &r.Atrasadas, &r.Proxima) != nil {
-			continue
+		if err := rows.Scan(&r.ID, &r.Nome, &r.Cor, &r.Estado, &r.Prazo, &r.Total, &r.Concluidas, &r.Atrasadas, &r.NaSemana); err != nil {
+			return nil, err
 		}
-		if r.Estado != "ativo" {
-			r.Proxima = ""
+		if r.Estado == "ativo" {
+			ativos[r.ID] = len(out)
 		}
 		if r.Total > 0 {
 			r.Pct = r.Concluidas * 100 / r.Total
 		}
 		out = append(out, r)
 	}
-	return out
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(ativos) == 0 {
+		return out, nil
+	}
+
+	tarefas, err := p.db.Query(`WITH por_projeto AS (
+		SELECT i.projeto_id, i.titulo, i.estado, COALESCE(i.prazo,'') AS prazo,
+			ROW_NUMBER() OVER (PARTITION BY i.projeto_id ORDER BY i.score DESC, i.ordem, i.id) AS prioridade
+		FROM item i JOIN projeto p ON p.id = i.projeto_id
+		WHERE p.estado = 'ativo' AND i.tipo = 'tarefa' AND i.estado IN ` + abertos + `
+	)
+	SELECT projeto_id, titulo, estado, prazo FROM por_projeto WHERE prioridade <= 3 ORDER BY projeto_id, prioridade`)
+	if err != nil {
+		return nil, err
+	}
+	defer tarefas.Close()
+	for tarefas.Next() {
+		var id int64
+		var t TarefaResumo
+		if err := tarefas.Scan(&id, &t.Titulo, &t.Estado, &t.Prazo); err != nil {
+			return nil, err
+		}
+		if pos, ok := ativos[id]; ok {
+			t.Atrasada = t.Prazo != "" && t.Prazo < data(hoje)
+			out[pos].Proximas = append(out[pos].Proximas, t)
+		}
+	}
+	return out, tarefas.Err()
+}
+
+type PrazoProjeto struct {
+	ProjetoID              int64
+	Projeto, Tarefa, Prazo string
+}
+
+func (p *Painel) prazosProximos(de, ate time.Time) ([]PrazoProjeto, error) {
+	rows, err := p.db.Query(`SELECT id AS projeto_id, nome AS projeto, '' AS tarefa, prazo FROM projeto
+		WHERE estado = 'ativo' AND prazo BETWEEN ?1 AND ?2
+		UNION ALL
+		SELECT p.id, p.nome, i.titulo, i.prazo FROM item i JOIN projeto p ON p.id = i.projeto_id
+		WHERE p.estado = 'ativo' AND i.tipo = 'tarefa' AND i.estado IN `+abertos+` AND i.prazo BETWEEN ?1 AND ?2
+		ORDER BY prazo, projeto, tarefa, projeto_id`, data(de), data(ate))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var prazos []PrazoProjeto
+	for rows.Next() {
+		var prazo PrazoProjeto
+		if err := rows.Scan(&prazo.ProjetoID, &prazo.Projeto, &prazo.Tarefa, &prazo.Prazo); err != nil {
+			return nil, err
+		}
+		prazos = append(prazos, prazo)
+	}
+	return prazos, rows.Err()
 }
 
 func (p *Painel) visaoGeral(w http.ResponseWriter, r *http.Request) {
@@ -303,21 +362,24 @@ func (p *Painel) visaoGeral(w http.ResponseWriter, r *http.Request) {
 	d["Tipos"] = tipos
 	d["Total"] = total
 	d["Foco"] = p.resumoFoco(ini, ini.AddDate(0, 0, 6))
-	d["Projetos"] = p.projetosResumo(data(hoje), true)
+	projetos, errProjetos := p.projetosResumo(hoje, true)
+	ate := hoje.AddDate(0, 0, 6)
+	prazos, errPrazos := p.prazosProximos(hoje, ate)
+	d["Projetos"] = projetos
+	d["ErroProjetos"] = errProjetos != nil
+	d["Prazos"] = prazos
+	d["ErroPrazos"] = errPrazos != nil
+	d["PeriodoPrazos"] = hoje.Format("02/01") + " a " + ate.Format("02/01")
 	d["SemanaRotulo"] = ini.Format("02/01") + " a " + ini.AddDate(0, 0, 6).Format("02/01")
-	// Contexto para ler os números: numa segunda de manhã, "0 concluídos" é o normal.
-	if n := int(hoje.Sub(ini).Hours()/24) + 1; n <= 1 {
-		d["DiaSemana"] = "A semana começou hoje."
-	} else {
-		d["DiaSemana"] = fmt.Sprintf("%dº dia da semana.", n)
-	}
 	p.render(w, http.StatusOK, "painel-geral.html", d)
 }
 
 func (p *Painel) projetos(w http.ResponseWriter, r *http.Request) {
 	d := p.base("Projetos")
 	d["Nav"] = "projetos"
-	d["Projetos"] = p.projetosResumo(data(p.hoje()), false)
+	projetos, err := p.projetosResumo(p.hoje(), false)
+	d["Projetos"] = projetos
+	d["ErroProjetos"] = err != nil
 	p.render(w, http.StatusOK, "painel-projetos.html", d)
 }
 

@@ -116,6 +116,7 @@ func Novo(log *slog.Logger, porta int, db *sql.DB) (*Servidor, error) {
 		}, "pl": rotulo.Plural, "nomeCor": func(c string) string {
 			return map[string]string{"#5f6d7d": "Ardósia", "#727645": "Oliva", "#807262": "Areia", "#a2567c": "Ameixa", "#7a62a9": "Violeta", "#227982": "Petróleo"}[c]
 		},
+		"icoTipo":           iconeTipoItem,
 		"snippetBiblioteca": destacarBiblioteca,
 		"score":             func(f float64) string { return formatarPts(f) },
 		"pts":               func(f float64) string { return formatarPts(f) },
@@ -436,7 +437,7 @@ func navDe(pagina string) string {
 		return "biblioteca"
 	case "hoje.html", "abrir.html", "fechamento.html", "trabalho.html":
 		return "hoje"
-	case "triagem.html", "item.html", "faxina.html", "lixeira.html":
+	case "triagem.html", "item.html", "faxina.html", "lixeira.html", "lixeira_resultado.html":
 		return "entrada"
 	case "fila.html":
 		return "fila"

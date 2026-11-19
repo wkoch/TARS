@@ -2,7 +2,7 @@
 <div class="item-pagina">{{template "item-corpo" .}}</div>
 {{template "fim" .}}
 {{define "item-corpo"}}
-<div class="camada-picote"><span>{{.TipoNome}}</span>{{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}
+<div class="camada-picote"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .Item.Tipo}}"/></svg>{{.TipoNome}}</span>{{if .Item.Referencia}}<span class="ref">{{.Item.Referencia}}</span>{{end}}
  {{if .Painel}}<button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button>{{else}}<a class="fechar" href="{{if .Item.ProjetoID}}/projetos/{{.Item.ProjetoID}}{{else}}/triagem{{end}}" aria-label="{{if .Item.ProjetoID}}Voltar ao projeto{{else}}Voltar à Entrada{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></a>{{end}}</div>
 <div class="camada-corpo item-v2">
  <div>

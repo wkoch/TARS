@@ -28,6 +28,73 @@ func criarItens(t *testing.T, s *Servidor, n int, tipo string) []string {
 	return ids
 }
 
+func TestFolhaOrdenaLinhasPorResultadoEScore(t *testing.T) {
+	s := servidorFluxo(t)
+	itens := criarItens(t, s, 4, "chamado")
+	w := chama(t, s, "POST", "/dia/abrir", url.Values{"id": itens}, false)
+	if w.Code != 303 {
+		t.Fatalf("abrir dia: HTTP %d", w.Code)
+	}
+	escolhas, err := foco.Novo(s.db).EscolhasDoDia(hojeLocal())
+	if err != nil || len(escolhas) != len(itens) {
+		t.Fatalf("escolhas: %v, erro: %v", escolhas, err)
+	}
+	for i, score := range []int{10, 90, 50, 50} {
+		if _, err := s.db.Exec("UPDATE item SET score = ? WHERE id = ?", score, escolhas[i].ItemID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	conferir := func(t *testing.T, corpo, prefixo string, ordem ...int) {
+		t.Helper()
+		anterior := -1
+		for _, i := range ordem {
+			pos := strings.Index(corpo, fmt.Sprintf(`id="%s-%d"`, prefixo, escolhas[i].ID))
+			if pos <= anterior {
+				t.Fatalf("ordem %v: escolha no índice %d apareceu na posição %d depois de %d", ordem, i, pos, anterior)
+			}
+			anterior = pos
+		}
+	}
+	conferir(t, chama(t, s, "GET", "/", nil, false).Body.String(), "escolha", 1, 2, 3, 0)
+	urlEscolha := fmt.Sprintf("/escolha/%d", escolhas[1].ID)
+	w = chama(t, s, "POST", urlEscolha+"/feito", nil, true)
+	if w.Code != 200 {
+		t.Fatalf("marcar feito: HTTP %d", w.Code)
+	}
+	conferir(t, w.Body.String(), "escolha", 2, 3, 0, 1)
+	conferir(t, chama(t, s, "GET", "/", nil, false).Body.String(), "escolha", 2, 3, 0, 1)
+	w = chama(t, s, "POST", urlEscolha+"/desmarcar", nil, true)
+	if w.Code != 200 {
+		t.Fatalf("desmarcar: HTTP %d", w.Code)
+	}
+	// Reabrir recalcula o score do item. As outras três mantêm a ordem.
+	conferir(t, w.Body.String(), "escolha", 2, 3, 0)
+	if !strings.Contains(w.Body.String(), urlEscolha+`/feito"`) {
+		t.Fatal("a escolha deveria voltar ao grupo aberto")
+	}
+	for i, score := range map[int]int{0: 80, 1: 20} {
+		w := chama(t, s, "POST", fmt.Sprintf("/escolha/%d/feito", escolhas[i].ID), nil, true)
+		if w.Code != 200 {
+			t.Fatalf("marcar feito: HTTP %d", w.Code)
+		}
+		if _, err := s.db.Exec(`UPDATE item SET score = ? WHERE id = ?`, score, escolhas[i].ItemID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for rota, prefixo := range map[string]string{
+		"/": "escolha", "/?fechar=1": "escolha", "/fechamento?formato=folha": "escolha",
+		"/fechamento": "fech", "/trabalho": "trab",
+	} {
+		t.Run(rota, func(t *testing.T) {
+			w := chama(t, s, "GET", rota, nil, false)
+			if w.Code != 200 {
+				t.Fatalf("HTTP %d", w.Code)
+			}
+			conferir(t, w.Body.String(), prefixo, 2, 3, 0, 1)
+		})
+	}
+}
+
 func TestModoTrabalhoMostraSoAsLinhasDoDia(t *testing.T) {
 	s := servidorFluxo(t)
 	if w := chama(t, s, "GET", "/trabalho", nil, false); w.Code != 303 || w.Header().Get("Location") != "/" {
@@ -476,8 +543,14 @@ func TestFolhaEsquecidaVemAntesDeHoje(t *testing.T) {
 	rows.Close()
 	var cat int64
 	_ = s.db.QueryRow(`SELECT id FROM categoria_justificativa WHERE ativa = 1 AND nome <> 'Entrou urgente' LIMIT 1`).Scan(&cat)
-	chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[0]), url.Values{"resultado": {"feito"}}, true)
-	w := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[1]), url.Values{"resultado": {"nao_feito"}, "categoria_id": {fmt.Sprint(cat)}}, true)
+	w := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[0]), url.Values{"resultado": {"feito"}}, true)
+	corpo = w.Body.String()
+	aberta := strings.Index(corpo, fmt.Sprintf(`id="fech-%d"`, es[1]))
+	feita := strings.Index(corpo, fmt.Sprintf(`id="fech-%d"`, es[0]))
+	if w.Code != 200 || aberta < 0 || feita <= aberta {
+		t.Fatalf("a linha aberta deve aparecer antes da concluída na folha esquecida: HTTP %d", w.Code)
+	}
+	w = chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[1]), url.Values{"resultado": {"nao_feito"}, "categoria_id": {fmt.Sprint(cat)}, "painel": {"pagina"}}, true)
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `name="data" value="2020-01-06"`) {
 		t.Fatalf("resolver = %d, e o botão de fechar precisa levar a data da folha", w.Code)
 	}

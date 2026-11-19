@@ -136,8 +136,7 @@ func HX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
 
 // dadosHoje monta os dados da Hoje (tela cheia e fragmentos).
 func (s *Servidor) dadosHoje(hoje string, troca int64, escolhendo bool) (map[string]any, error) {
-	rep := foco.Novo(s.db)
-	escolhas, err := rep.EscolhasDoDia(hoje)
+	escolhas, err := s.escolhasDaFolha(hoje)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +228,6 @@ func (s *Servidor) dadosHoje(hoje string, troca int64, escolhendo bool) (map[str
 	}
 	if !fechado {
 		if f, err := s.dadosFechamento(hoje); err == nil {
-			f["CSRF"] = s.csrf
 			d["Fech"] = f
 		}
 	}
@@ -331,7 +329,6 @@ func (s *Servidor) escolhaFeito(w http.ResponseWriter, r *http.Request) {
 			s.erro(w, err)
 			return
 		}
-		d["CSRF"] = s.csrf
 		s.fragmentoFolha(w, d)
 		return
 	}
@@ -361,7 +358,6 @@ func (s *Servidor) escolhaDesmarcar(w http.ResponseWriter, r *http.Request) {
 			s.erro(w, err)
 			return
 		}
-		d["CSRF"] = s.csrf
 		s.fragmentoFolha(w, d)
 		return
 	}
@@ -469,7 +465,6 @@ func (s *Servidor) fechamentoTela(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Query().Get("formato") == "folha" && data == hojeLocal() {
-		d["CSRF"] = s.csrf
 		s.fragmentoFolha(w, d)
 		return
 	}
@@ -486,7 +481,6 @@ type linhaFech struct {
 	LinhaFolha
 	CategoriaNome string
 	ResolvidaNao  bool
-	Ativa         bool // a linha cuja pergunta está aberta no Fechar na folha
 }
 
 // resumoFech é uma linha que ficou, com o motivo, no resumo do dia fechado.
@@ -495,17 +489,9 @@ type resumoFech struct {
 	Titulo, Motivo string
 }
 
-// motivoFech é um botão de motivo de "não feito", com a tecla 1–9.
-type motivoFech struct {
-	ID    int64
-	Nome  string
-	Tecla int
-}
-
 // dadosFechamento monta os dados da tela de fechamento.
 func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
-	rep := foco.Novo(s.db)
-	escolhas, err := rep.EscolhasDoDia(data)
+	escolhas, err := s.escolhasDaFolha(data)
 	if err != nil {
 		return nil, err
 	}
@@ -516,11 +502,13 @@ func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
 	}
 	linhas := linhasFolha(s.db, escolhas)
 	fech := make([]linhaFech, 0, len(linhas))
-	feitos, justif := 0, 0
+	feitos, justif, pend := 0, 0, 0
 	for i, l := range linhas {
 		f := linhaFech{LinhaFolha: l}
 		e := escolhas[i]
 		switch e.Resultado {
+		case "":
+			pend++
 		case "feito":
 			feitos++
 		case "nao_feito":
@@ -532,30 +520,13 @@ func (s *Servidor) dadosFechamento(data string) (map[string]any, error) {
 		}
 		fech = append(fech, f)
 	}
-	pend := 0
-	for i, e := range escolhas {
-		if e.Resultado == "" {
-			if pend == 0 {
-				fech[i].Ativa = true
-			}
-			pend++
-		}
-	}
-	motivos := make([]motivoFech, 0, len(categorias))
-	for i, c := range categorias {
-		m := motivoFech{ID: c.ID, Nome: c.Nome}
-		if i < 9 {
-			m.Tecla = i + 1
-		}
-		motivos = append(motivos, m)
-	}
 	return map[string]any{
 		"Atrasada": data < hojeLocal(),
 		"Data":     data, "Folha": montarFolha(s.db, data),
 		"Modo": "fech", "Linhas": fech, "Feitos": feitos, "Total": len(fech),
 		"Pendentes": pend, "Justificados": justif,
 		"ResumoTexto": textoFechResumo(feitos, justif, pend),
-		"Categorias":  categorias, "Motivos": motivos,
+		"Categorias":  categorias, "CSRF": s.csrf,
 	}, nil
 }
 
@@ -607,15 +578,24 @@ func (s *Servidor) fechamentoResolver(w http.ResponseWriter, r *http.Request) {
 	if dataEscolha != "" {
 		data = dataEscolha
 	}
-	_ = id
+	painel := r.FormValue("painel")
+	if !HX(r) {
+		switch painel {
+		case "folha":
+			http.Redirect(w, r, "/?fechar=1", http.StatusSeeOther)
+			return
+		case "pagina":
+			http.Redirect(w, r, "/fechamento?data="+data, http.StatusSeeOther)
+			return
+		}
+	}
 	d, err := s.dadosFechamento(data)
 	if err != nil {
 		s.erro(w, err)
 		return
 	}
-	if r.FormValue("painel") == "folha" {
+	if painel == "folha" {
 		// Fechar na própria folha de Hoje.
-		d["CSRF"] = s.csrf
 		s.fragmentoFolha(w, d)
 		return
 	}
@@ -640,7 +620,6 @@ func (s *Servidor) fechamentoReabrir(w http.ResponseWriter, r *http.Request) {
 		s.erro(w, err)
 		return
 	}
-	d["CSRF"] = s.csrf
 	s.fragmentoFolha(w, d)
 }
 

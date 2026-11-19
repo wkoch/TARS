@@ -114,7 +114,8 @@ func (s *Servidor) lixeiraTela(w http.ResponseWriter, r *http.Request) {
 	estado := s.analiseLixeira.estadoAtual()
 	acompanhando := estado.Rodando && r.URL.Query().Get("acompanhar") == "1"
 	ativa := s.lixeiraAtiva()
-	s.render(w, "lixeira.html", base{Titulo: "Lixeira proposta"}, map[string]any{
+	s.render(w, "lixeira.html", base{Titulo: "Lixeira recomendada"}, map[string]any{
+		"Abas":    s.abasEntrada("lixeira", ""),
 		"Analise": estado, "Acompanhando": acompanhando, "LoteAnalise": ia.LoteAnaliseLixeira,
 		"Operacoes": operacoes, "Aviso": aviso, "Linhas": linhas, "Ativa": ativa, "PodeMarcar": ativa && !acompanhando, "Max": imap.MaxLote,
 	})
@@ -223,7 +224,9 @@ func (s *Servidor) lixeiraMover(w http.ResponseWriter, r *http.Request) {
 		respostaLixeiraJSON(w, http.StatusOK, map[string]any{"movidos": res.Movidos, "itens": res.Itens, "ignorados": res.Ignorados, "falhas": res.Falhas})
 		return
 	}
-	s.render(w, "lixeira_resultado.html", base{Titulo: "Lixeira"}, map[string]any{"Res": res})
+	s.render(w, "lixeira_resultado.html", base{Titulo: "Lixeira"}, map[string]any{
+		"Res": res, "Abas": s.abasEntrada("lixeira", ""),
+	})
 }
 
 func (s *Servidor) moverLixeiraReal(ctx context.Context, ids []int64, assinatura string) (*imap.Resultado, error) {

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -109,6 +110,23 @@ func (f Folha) NotaDepois() string {
 	return ""
 }
 
+// escolhasDaFolha agrupa as linhas abertas primeiro e ordena cada grupo por score.
+func (s *Servidor) escolhasDaFolha(data string) ([]foco.Escolha, error) {
+	escolhas, err := foco.Novo(s.db).EscolhasDoDia(data)
+	if err != nil {
+		return nil, err
+	}
+	// Em empates, mantém a ordem da folha gravada no banco.
+	sort.SliceStable(escolhas, func(i, j int) bool {
+		a, b := escolhas[i], escolhas[j]
+		if (a.Resultado == "") != (b.Resultado == "") {
+			return a.Resultado == ""
+		}
+		return a.Score > b.Score
+	})
+	return escolhas, nil
+}
+
 // linhasFolha converte as escolhas do dia em linhas da folha.
 func linhasFolha(db *sql.DB, escolhas []foco.Escolha) []LinhaFolha {
 	rep := itens.Novo(db)
@@ -128,6 +146,27 @@ func linhasFolha(db *sql.DB, escolhas []foco.Escolha) []LinhaFolha {
 		out = append(out, l)
 	}
 	return out
+}
+
+// iconeTipoItem devolve o símbolo de icones.svg do tipo, pela chave ("reuniao") ou pelo nome ("reunião").
+func iconeTipoItem(tipo string) string {
+	switch tipo {
+	case "email", "e-mail":
+		return "email"
+	case "chamado":
+		return "workflow"
+	case "protocolo":
+		return "protocolo"
+	case "assinatura":
+		return "assinatura"
+	case "reuniao", "reunião":
+		return "reuniao"
+	case "tarefa":
+		return "tarefa"
+	case "nota":
+		return "nota"
+	}
+	return "documento"
 }
 
 func nomeTipoItem(tipo string) string {

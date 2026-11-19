@@ -130,7 +130,6 @@ label.campo small{font-weight:400;color:var(--tinta-2)}
 .cabeca h1{font-size:var(--fs-3);font-weight:700}
 .cabeca .sub{color:var(--tinta-2);font-size:var(--fs-1)}
 .cabeca .direita{margin-left:auto;display:flex;gap:.5rem;align-items:center}
-.menu-movel{display:none}
 .tela{display:none;flex:1}
 .tela.ativa{display:flex;flex-direction:column}
 .conteudo{padding:1.5rem;max-width:80rem;width:100%}
@@ -163,7 +162,6 @@ label.campo small{font-weight:400;color:var(--tinta-2)}
 .prazo.vence{color:var(--vermelho);font-weight:600}.prazo.perto{color:var(--ocre);font-weight:600}
 .slot .mais-acoes{grid-row:1;grid-column:3;opacity:0;transition:opacity var(--t-rapido)}
 .slot:hover .mais-acoes,.slot:focus-within .mais-acoes{opacity:1}
-@media (hover:none){.slot .mais-acoes{opacity:1}}
 .slot.feito .t{color:var(--tinta-3);text-decoration:line-through;text-decoration-thickness:2px}
 .slot.feito .marcar{background:var(--tinta);border-color:var(--tinta);color:var(--folha)}
 .slot.vazia{color:var(--tinta-3);font-size:var(--fs-1)}
@@ -395,28 +393,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
   .hoje{grid-template-columns:minmax(0,40rem);}
   .lado-hoje{position:static}
 }
-@media (max-width:860px){
-  .app,.app.recolhida{grid-template-columns:1fr}
-  .lateral{position:fixed;inset:0 auto 0 0;width:min(17rem,85vw);z-index:40;transform:translateX(-105%);transition:transform var(--t-medio) var(--sair);box-shadow:var(--sombra-alta)}
-  .app.gaveta .lateral{transform:none}
-  .app.recolhida .lateral .rot,.app.recolhida .lateral .n,.app.recolhida .grupo-tit,.app.recolhida .lat-sub,.app.recolhida .marca{display:revert}
-  .menu-movel{display:inline-flex}
-  .cabeca{padding:0 1rem}
-  .hoje{padding:1rem 1rem 5rem;gap:1.5rem}
-  .entrada{grid-template-columns:1fr}
-  .entrada .leitura{display:none}
-  .entrada.lendo .lista-e{display:none}
-  .entrada.lendo .leitura{display:block}
-  #t-entrada.ativa{height:auto;overflow:visible}
-  .bib,.config{grid-template-columns:1fr}
-  .pastas{display:none}
-  .config nav{position:static;display:flex;overflow:auto;gap:.25rem}
-  .cartoes-ia{grid-template-columns:1fr}
-  .painel{width:100vw;border-radius:0;margin-top:3rem;height:calc(100vh - 3rem);border-radius:var(--r) var(--r) 0 0}
-  .painel .camada-picote{border-radius:var(--r) var(--r) 0 0}
-  .num{font-size:4.5rem}
-  .tabela .col-ref,.tabela .col-proj{display:none}
-}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
 </style>
 </head>
@@ -498,7 +474,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
 <!-- ===================== Hoje ===================== -->
 <section class="tela ativa" id="t-hoje" data-tela="hoje">
   <header class="cabeca">
-    <button class="btn leve icone menu-movel" data-gaveta aria-label="Abrir navegação"><svg class="ic"><use href="#lista"/></svg></button>
     <h1>Hoje</h1><span class="sub" id="sub-hoje">2 de 6 feitos</span>
     <div class="direita">
       <button class="btn leve" id="btn-foco" aria-pressed="false" title="Esconde tudo menos a folha  [F]"><svg class="ic"><use href="#hoje"/></svg>Só a folha</button>
@@ -542,7 +517,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
 <!-- ===================== Entrada ===================== -->
 <section class="tela" id="t-entrada" data-tela="entrada">
   <header class="cabeca">
-    <button class="btn leve icone menu-movel" data-gaveta aria-label="Abrir navegação"><svg class="ic"><use href="#lista"/></svg></button>
     <h1>Entrada</h1><span class="sub">Decida um por vez. O próximo abre sozinho.</span>
   </header>
   <div class="barra-ferr">
@@ -573,7 +547,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
 <!-- ===================== Fila ===================== -->
 <section class="tela" id="t-fila" data-tela="fila">
   <header class="cabeca">
-    <button class="btn leve icone menu-movel" data-gaveta aria-label="Abrir navegação"><svg class="ic"><use href="#lista"/></svg></button>
     <h1>Fila</h1><span class="sub">23 itens, maior score primeiro</span>
     <div class="direita"><button class="btn peq" popovertarget="pop-filtros"><svg class="ic"><use href="#busca"/></svg>Filtros</button></div>
   </header>
@@ -594,7 +567,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
 <!-- ===================== Projeto ===================== -->
 <section class="tela" id="t-projeto" data-tela="projeto">
   <header class="cabeca">
-    <button class="btn leve icone menu-movel" data-gaveta aria-label="Abrir navegação"><svg class="ic"><use href="#lista"/></svg></button>
     <h1 class="mudo">Projetos</h1><span class="sub">/ Aurora</span>
     <div class="direita">
       <button class="btn peq" data-abre="dlg-projeto"><svg class="ic"><use href="#editar"/></svg>Editar</button>
@@ -622,7 +594,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
 <!-- ===================== Biblioteca ===================== -->
 <section class="tela" id="t-biblioteca" data-tela="biblioteca">
   <header class="cabeca">
-    <button class="btn leve icone menu-movel" data-gaveta aria-label="Abrir navegação"><svg class="ic"><use href="#lista"/></svg></button>
     <h1>Biblioteca</h1>
     <div class="direita"><button class="btn peq" popovertarget="pop-bib-qual">Principal <svg class="ic"><use href="#desce"/></svg></button><button class="btn peq tinta" data-abre="dlg-doc"><svg class="ic"><use href="#importar"/></svg>Adicionar</button></div>
   </header>
@@ -648,7 +619,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
 <!-- ===================== IA ===================== -->
 <section class="tela" id="t-ia" data-tela="ia">
   <header class="cabeca">
-    <button class="btn leve icone menu-movel" data-gaveta aria-label="Abrir navegação"><svg class="ic"><use href="#lista"/></svg></button>
     <h1>IA</h1>
     <nav class="seg" aria-label="Partes da IA"><a href="#ia" aria-current="page">Uso</a><a href="#ia">Prompts agendados</a><a href="#ia">Planos</a></nav>
     <div class="direita"><button class="btn peq tinta" data-abre="dlg-paleta" data-pedir><svg class="ic"><use href="#ia"/></svg>Pedir ao TARS</button></div>
@@ -678,7 +648,6 @@ details.dobra>div{padding-top:.75rem;font-size:var(--fs-1);color:var(--tinta-2);
 <!-- ===================== Configuração ===================== -->
 <section class="tela" id="t-config" data-tela="config">
   <header class="cabeca">
-    <button class="btn leve icone menu-movel" data-gaveta aria-label="Abrir navegação"><svg class="ic"><use href="#lista"/></svg></button>
     <h1>Configuração</h1>
   </header>
   <div class="config">
@@ -857,12 +826,11 @@ function entrada(){
   novos.forEach((n,i)=>{const d=document.createElement('div');d.className='linha-e';d.setAttribute('role','option');d.setAttribute('aria-selected',i===sel);
    d.innerHTML=`<input type="checkbox" aria-label="Marcar" ${marcados.has(n.id)?'checked':''}><span class="t">${n.t}</span><span class="quando">${n.q}</span>
    <span class="sob"><span class="tipo">${n.tipo}</span>${n.ref?`<span class="ref">${n.ref}</span>`:''}${n.ia?`<span class="selo-ia">IA: ${n.ia}</span>`:''}</span>`;
-   d.onclick=e=>{if(e.target.matches('input')){e.target.checked?marcados.add(n.id):marcados.delete(n.id);lote();return}sel=i;entrada();$('#entrada').classList.add('lendo')};
+   d.onclick=e=>{if(e.target.matches('input')){e.target.checked?marcados.add(n.id):marcados.delete(n.id);lote();return}sel=i;entrada()};
    l.appendChild(d)});
   const n=novos[sel]; if(!n){$('#leitura').innerHTML='<div class="leitura-corpo"><h2>Entrada limpa</h2><p class="mudo">Nada novo esperando decisão. O que chegar aparece aqui.</p></div>';return}
   const email=n.tipo==='e-mail';
   $('#leitura').innerHTML=`<div class="decisao">
-    <button class="btn leve peq icone menu-movel" data-volta-lista aria-label="Voltar à lista"><svg class="ic"><use href="#volta"/></svg></button>
     <button class="btn tinta" data-decide="Posto na fila">Pôr na fila <kbd>T</kbd></button>
     <button class="btn" data-decide="Posto no dia">Pôr no dia</button>
     ${email?`<span class="sep"></span><button class="btn" data-decide="Arquivado"><svg class="ic"><use href="#arquivo"/></svg>Arquivar <kbd>E</kbd></button><button class="btn" data-decide="Movido para a Lixeira"><svg class="ic"><use href="#lixeira"/></svg>Apagar</button><button class="btn leve" data-decide="Movido para o Spam"><svg class="ic"><use href="#spam"/></svg>Spam</button>`:`<span class="sep"></span><button class="btn" data-decide="Concluído">Já resolvi</button>`}
@@ -883,12 +851,12 @@ function ir(h){h=(h||'hoje').replace('#','');if(h==='projetos')h='projeto';
   $$('.tela').forEach(t=>t.classList.toggle('ativa',t.dataset.tela===h));
   $$('.lateral .lat-item[href]').forEach(a=>a.removeAttribute('aria-current'));
   const a=$(`.lateral .lat-item[href="#${h}"]`);if(a)a.setAttribute('aria-current','page');
-  app.classList.remove('gaveta');window.scrollTo(0,0)}
+  window.scrollTo(0,0)}
 addEventListener('hashchange',()=>ir(location.hash));
 function abre(id){const d=$('#'+id);if(!d.open)d.showModal();if(id==='dlg-paleta'){$('#paleta-q').value='';$('#paleta-q').focus()}}
 let tAviso;function aviso(t){$('#aviso-t').textContent=t;$('#aviso').classList.add('visivel');clearTimeout(tAviso);tAviso=setTimeout(()=>$('#aviso').classList.remove('visivel'),3200)}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-abre],[data-fecha],[data-item],[data-por],[data-decide],[data-ir],[data-acao],[data-tema],[data-estado],[data-gaveta],[data-volta-lista],[data-limpa]');if(!b)return;
+  const b=e.target.closest('[data-abre],[data-fecha],[data-item],[data-por],[data-decide],[data-ir],[data-acao],[data-tema],[data-estado],[data-limpa]');if(!b)return;
   const pop=b.closest('[popover]');if(pop&&!b.hasAttribute('popovertarget'))pop.hidePopover?.();
   if(b.dataset.abre){abre(b.dataset.abre)}
   if(b.hasAttribute('data-fecha'))b.closest('dialog').close();
@@ -899,8 +867,6 @@ document.addEventListener('click',e=>{
   if(b.dataset.acao){b.closest('dialog').close();if(b.dataset.acao==='novo'||b.dataset.acao==='nota')abre('dlg-novo');if(b.dataset.acao==='fechar')abre('dlg-fechar');if(b.dataset.acao==='sync')aviso('Sincronizando o e-mail')}
   if(b.hasAttribute('data-tema')){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'}
   if(b.dataset.estado){manha=b.dataset.estado==='manha';location.hash='hoje';folha()}
-  if(b.hasAttribute('data-gaveta'))app.classList.add('gaveta');
-  if(b.hasAttribute('data-volta-lista'))$('#entrada').classList.remove('lendo');
   if(b.hasAttribute('data-limpa')){marcados.clear();entrada();lote()}
 });
 $('#recolher').onclick=()=>app.classList.toggle('recolhida');

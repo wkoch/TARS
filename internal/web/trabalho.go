@@ -16,7 +16,7 @@ type linhaTrab struct {
 
 // dadosTrabalho monta só o que o modo trabalho mostra: as linhas da folha de hoje.
 func (s *Servidor) dadosTrabalho(hoje string) (map[string]any, error) {
-	escolhas, err := foco.Novo(s.db).EscolhasDoDia(hoje)
+	escolhas, err := s.escolhasDaFolha(hoje)
 	if err != nil {
 		return nil, err
 	}

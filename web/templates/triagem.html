@@ -10,7 +10,7 @@
  </div>
 </div>
 <div class="barra-ferr">
- <nav class="seg-v2" id="abas" aria-label="O que mostrar">{{template "abas-triagem" .}}</nav>
+ {{template "abas-triagem" .}}
  <span class="mudo direita" id="tri-resumo">{{.Resumo}}</span>
 </div>
 <div class="entrada" id="entrada">
@@ -28,15 +28,18 @@
  {{if .LixeiraAtiva}}<button class="btn peq" type="submit" formaction="/triagem/lixeira/confirmar" data-mover-lixeira disabled>Mover para a lixeira</button>{{end}}
 </form>{{end}}
 {{template "fim" .}}
-{{define "abas"}}{{range .Abas}}{{if or (ne .Chave "fila") .Ativa}}<a {{if .Ativa}}aria-current="page" {{end}}href="/triagem?aba={{.Chave}}&amp;dono={{.Dono}}">{{if eq .Chave "sairam"}}Saíram da fonte{{else}}{{.Rotulo}}{{end}}<span class="n">{{.Contagem}}</span></a>{{end}}{{end}}{{end}}
-{{define "abas-triagem"}}{{template "abas" .}}<a href="/triagem/lixeira">Lixeira proposta<span class="n">{{.LixeiraN}}</span></a>{{end}}
+{{define "abas-triagem"}}
+<nav class="seg-v2" id="abas" aria-label="Abas da Entrada"{{if .OOB}} hx-swap-oob="outerHTML"{{end}}>
+ {{range .Abas}}<a {{if .Ativa}}aria-current="page" {{end}}href="{{.URL}}">{{.Rotulo}}<span class="n">{{.Contagem}}</span></a>{{end}}
+</nav>
+{{end}}
 {{define "tri-linhas"}}{{range .Itens}}
 <li class="item tri-item" data-item-id="{{.ID}}"{{if and $.PrimeiroID (eq .ID $.PrimeiroID) $.PrimeiraRevisao}} data-lendo{{end}}>
  <div class="tri-opcoes"><label class="sel"><input type="checkbox" name="id" value="{{.ID}}" form="f-lote" aria-label="Marcar {{.Titulo}}"></label>{{template "menu-proj" (menuDe . $.Projetos)}}<span class="score">{{score .Score}}</span></div>
  <details class="tri-revisao" name="triagem-revisao" {{if and $.PrimeiroID (eq .ID $.PrimeiroID)}}open{{end}}>
  <summary>
   <div class="tri-cabeca"><span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span><span class="tri-titulo">{{.Titulo}}</span><svg class="ic tri-seta" aria-hidden="true"><use href="/static/icones.svg#desce"/></svg>
-  <div class="tri-meta"><span class="tipo">{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .DoSetor}}<span class="selo">setor</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}{{if .AguardandoQuem}}<span>Aguardando {{.AguardandoQuem}}</span>{{end}}{{with .Sug}}{{if .Descartavel}}<span class="selo">IA: parece descartável</span>{{end}}{{end}}</div></div>
+  <div class="tri-meta"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .TipoNome}}"/></svg>{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .DoSetor}}<span class="selo">setor</span>{{end}}{{if .Solicitante}}<span>{{.Solicitante}}</span>{{end}}{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}{{if .AguardandoQuem}}<span>Aguardando {{.AguardandoQuem}}</span>{{end}}{{with .Sug}}{{if .Descartavel}}<span class="selo">IA: parece descartável</span>{{end}}{{end}}</div></div>
  </summary>
  <div class="tri-preview" data-revisao-src="/triagem/{{.ID}}/revisao"></div>
  </details>

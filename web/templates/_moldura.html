@@ -19,7 +19,7 @@
 <aside class="lateral" id="lateral" aria-label="Navegação">
  <div class="marca-l"><a class="marca" href="/">TARS</a>
   <button class="btn leve peq icone recolher" type="button" data-recolher aria-label="Recolher a barra lateral" title="Recolher a barra lateral ([)" aria-keyshortcuts="["><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#volta"/></svg></button>
-  <button class="btn leve peq icone fechar-gaveta" type="button" data-gaveta-fechar aria-label="Fechar a navegação"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
+ </div>
  <div class="lat-acoes">
   <button class="btn tinta" type="button" data-abre="dlg-novo" data-tecla="n" aria-keyshortcuts="N" title="Novo [N]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#mais"/></svg><span class="rot">Novo</span></button>
   <button class="lat-item assist-botao" type="button" data-assistente aria-keyshortcuts="A" title="Falar com o TARS [A]"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#ia"/></svg><span class="rot">Falar com o TARS</span></button>
@@ -48,8 +48,6 @@
  </div>
 </aside>
 <div class="area">
-<header class="barra-movel"><button class="btn leve icone" type="button" data-gaveta aria-label="Abrir a navegação"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#lista"/></svg></button><a class="marca" href="/">TARS</a>
- {{template "sino-botao-movel" .}}<button class="btn leve icone" type="button" data-abre="dlg-paleta" aria-label="Buscar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg></button></header>
 <main id="conteudo"><p class="limite" role="alert" id="erro-acao"></p>{{end}}
 
 {{define "inicio-simples"}}{{template "cabeca-html" .}}
@@ -223,7 +221,6 @@
 
 {{define "sino-n"}}{{with .Sino}}{{if .Itens}}<span class="sino-n {{.Nivel}}" data-sino-n aria-hidden="true">{{len .Itens}}</span>{{else}}<span class="sino-n" data-sino-n aria-hidden="true" hidden></span>{{end}}{{end}}{{end}}
 {{define "sino-botao"}}<button class="lat-item sino-botao" type="button" popovertarget="pop-sino" data-sino-botao aria-label="Avisos{{with .Sino}}{{if .Itens}}: {{len .Itens}}{{end}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sino"/></svg><span class="rot">Avisos</span>{{template "sino-n" .}}</button>{{end}}
-{{define "sino-botao-movel"}}<button class="btn leve icone sino-botao" type="button" popovertarget="pop-sino" data-sino-botao aria-label="Avisos{{with .Sino}}{{if .Itens}}: {{len .Itens}}{{end}}{{end}}"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#sino"/></svg>{{template "sino-n" .}}</button>{{end}}
 {{define "sino-lista"}}<div id="sino-lista" data-n="{{len .Sino.Itens}}" data-nivel="{{.Sino.Nivel}}">
  <div class="sino-topo"><span class="tit">Avisos</span>{{if .Sino.Itens}}<button class="btn leve peq" type="button" hx-post="/notificacoes/limpar" hx-target="#sino-lista" hx-swap="outerHTML">Limpar todos</button>{{end}}</div>
  {{if .Sino.Itens}}<ul>{{range .Sino.Itens}}<li class="sino-item {{.Nivel}}"><i class="sino-ponto" aria-hidden="true"></i><div><p>{{.Texto}}</p><a href="{{.Link}}">{{.Rotulo}}</a></div><button class="btn leve peq icone" type="button" hx-post="/notificacoes/dispensar" hx-vals='{"chave":"{{.Chave}}"}' hx-target="#sino-lista" hx-swap="outerHTML" aria-label="Dispensar este aviso" title="Dispensar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></li>{{end}}</ul>

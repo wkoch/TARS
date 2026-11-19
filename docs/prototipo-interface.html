@@ -139,10 +139,6 @@ label.campo{display:grid;gap:.3rem;font-size:var(--fs-0);color:var(--tinta-2);fo
 .slot .meta{grid-column:2;font-size:var(--fs-0);color:var(--tinta-2);display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 .slot .acoes{position:absolute;right:.75rem;bottom:.45rem;display:flex;gap:.35rem;opacity:0;transition:opacity var(--t-rapido);background:var(--folha-2);border-radius:var(--r)}
 .slot:hover .acoes,.slot:focus-within .acoes{opacity:1}
-.troca-toque{display:none}
-@media (hover:none){.slot .acoes{display:none}.troca-toque{display:inline-flex}
-  .escolhendo .slot:not(.feito):not(.vazia) .acoes{display:flex;position:static;opacity:1;grid-column:2;background:none;margin-top:.35rem}
-  .escolhendo .slot .acoes .btn{border-color:var(--fio-forte);min-height:2.25rem}}
 .slot.vazia{color:var(--tinta-3);align-items:center}
 .slot.vazia .t{font-weight:400;font-size:var(--fs-1)}
 .slot.vazia::before{content:"";position:absolute;left:3.15rem;right:1.5rem;top:50%;border-top:1px dashed var(--fio-forte);z-index:0;opacity:.0}
@@ -314,26 +310,6 @@ table.fonte tr + tr > *{border-top:1px solid var(--fio)}
   .dia{grid-template-columns:minmax(0,1fr)}
   .bloco{position:static;max-width:34rem}
   .item-grade{grid-template-columns:minmax(0,1fr)}
-}
-@media (max-width:44rem){
-  .topo-in{padding:0 1rem;gap:.75rem 1rem;height:auto;flex-wrap:wrap;padding-top:.6rem}
-  .nav{order:3;width:calc(100% + 1rem);height:2.75rem;margin:0 -.5rem;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
-  .nav a{padding:0 .55rem}
-  .tema{display:none}
-  .frescor{gap:.6rem}
-  .frescor .ha{display:none}
-  main{padding:1.25rem 1rem 3rem}
-  .cab{padding:1rem 1.1rem .8rem}
-  .num{font-size:4.5rem}
-  .slot{padding:.65rem 1rem .65rem .6rem}
-  .pe{padding:.9rem 1.1rem 1rem}
-  .gaveta{grid-template-columns:minmax(0,1fr)}
-  .linha{grid-template-columns:1.25rem minmax(0,1fr)}
-  .linha .lado{grid-row:auto;grid-column:2;margin-top:.4rem}
-  .sug .linha{grid-template-columns:1.25rem 1.5rem minmax(0,1fr)}
-  .sug .linha .lado{grid-column:3}
-  .secao{padding:1.1rem}
-  .prot{padding:0 1rem 2rem}
 }
 
 /* ===== Movimento reduzido ===== */
@@ -639,7 +615,7 @@ function folhaHTML(modo){
   if(modo==="abrir") pe=`<span class="conta"><b>${ls.length}</b> de 6 linhas</span><button class="btn tinta" id="abrir-ok" ${ls.length?"":"disabled"}>Abrir o dia</button>`;
   else if(modo==="fech") pe=`<span class="conta"><b>${feitos}</b> de ${ls.length} ${ls.length===1?"feito":"feitos"}</span>`;
   else if(!st.aberto) pe=`<span class="conta">Folha em branco</span><a class="btn tinta" href="#abrir">Abrir o dia</a>`;
-  else pe=st.escolhendo?`<span class="conta">Qual linha sai?</span><button class="btn peq leve" type="button" data-escolher="0">Cancelar</button>`:`<span class="conta"><b>${feitos}</b> de ${ls.length} ${ls.length===1?"feito":"feitos"}</span><span class="pe-acoes"><button class="btn troca-toque" type="button" data-escolher="1"><svg class="ic"><use href="#i-troca"/></svg>Trocar</button><a class="btn" href="#fechamento">Fechar o dia</a></span>`;
+  else pe=st.escolhendo?`<span class="conta">Qual linha sai?</span><button class="btn peq leve" type="button" data-escolher="0">Cancelar</button>`:`<span class="conta"><b>${feitos}</b> de ${ls.length} ${ls.length===1?"feito":"feitos"}</span><span class="pe-acoes"><a class="btn" href="#fechamento">Fechar o dia</a></span>`;
   return `<article class="folha ${d.verm?"vermelha":""} ${st.escolhendo&&modo==="hoje"?"escolhendo":""}" aria-label="Folha do dia ${d.num}">
     <div class="picote">${d.mes}</div>
     <header class="cab"><span class="num">${d.num}</span><span class="semana">${d.sem}</span><span class="nota-dia">${d.nota}</span></header>

@@ -485,14 +485,21 @@ func TestFecharNaFolha(t *testing.T) {
 	}
 	rows.Close()
 	f := chama(t, s, "GET", "/fechamento?formato=folha", nil, true).Body.String()
-	if !strings.Contains(f, `class="folha`) || !strings.Contains(f, " fechando") || !strings.Contains(f, "Ficou por quê?") || !strings.Contains(f, "Faltam <b>2</b>") {
-		t.Fatalf("folha no modo fechando: %s", f)
+	for _, quer := range []string{" fechando", "Faltam <b>2</b>", `class="chip" type="submit" name="categoria_id"`, `name="justificativa"`} {
+		if !strings.Contains(f, quer) {
+			t.Fatalf("folha no modo fechando sem %q: %s", quer, f)
+		}
 	}
 	var cat string
 	_ = s.db.QueryRow(`SELECT id FROM categoria_justificativa WHERE ativa = 1 ORDER BY id LIMIT 1`).Scan(&cat)
-	w := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[0]), url.Values{"resultado": {"nao_feito"}, "categoria_id": {cat}, "painel": {"folha"}}, true)
-	if b := w.Body.String(); !strings.Contains(b, "Não feito ·") || !strings.Contains(b, "/reabrir") {
+	const anotacao = "Aguardando avaliação do fornecedor fictício"
+	w := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[0]), url.Values{"resultado": {"nao_feito"}, "categoria_id": {cat}, "justificativa": {anotacao}, "painel": {"folha"}}, true)
+	if b := w.Body.String(); w.Code != 200 || !strings.Contains(b, "Não feito ·") || !strings.Contains(b, "/reabrir") {
 		t.Fatalf("motivo não ficou escrito na folha: %d %s", w.Code, b)
+	}
+	var registrada string
+	if err := s.db.QueryRow(`SELECT justificativa FROM escolha WHERE id = ?`, es[0]).Scan(&registrada); err != nil || registrada != anotacao {
+		t.Fatalf("justificativa registrada: %q, erro: %v", registrada, err)
 	}
 	if b := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d/reabrir", es[0]), nil, true).Body.String(); !strings.Contains(b, "Faltam <b>2</b>") {
 		t.Fatalf("mudar não reabriu: %s", b)

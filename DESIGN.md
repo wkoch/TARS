@@ -302,7 +302,7 @@ Seis tons de identificação, todos fora dos sinais (decisão do dono em 16/11/2
 **Character:** Uma grotesca de legibilidade alta, usada do peso 400 ao 800; a hierarquia vem do tamanho e do peso, não de troca de família. A Mono marca o que é identificador da fonte (número de protocolo, ref), nunca texto corrido. O produto hospeda as duas famílias localmente; o carregamento pelo Google Fonts é só do protótipo.
 
 ### Hierarchy
-- **Display** (800, 6rem, 0.82, -0.04em): só o numeral do dia na folha. Cai para 4.5rem abaixo de 44rem.
+- **Display** (800, 6rem, 0.82, -0.04em): só o numeral do dia na folha.
 - **Headline** (700, 1.728rem, 1.2, -0.015em): título de tela (`h1`), título do item.
 - **Title Large** (700, 1.44rem, 1.15): dia da semana na folha, total do score (este em 800).
 - **Title** (700, 1.2rem, 1.2): `h2` de seção como "Fila". Títulos de cartão e seção descem para 1rem 700.
@@ -314,7 +314,7 @@ Seis tons de identificação, todos fora dos sinais (decisão do dono em 16/11/2
 - **Descrição** (400, 0.875rem, `tinta-2`): subtítulo de tela, texto explicativo de cartão e contagem de lista ("22 itens · mais importantes primeiro").
 - **Contador** (700, 0.75rem, `--fs-mini`): só número dentro de pílula (lateral, sino, idade) e `kbd`. Nunca texto corrido nem metadado.
 
-A escala é modular de razão 1.2 a partir de 1rem (`--fs-2` a `--fs-5`), com dois degraus abaixo (`--fs-0`, `--fs-1`), o degrau de contador (`--fs-mini`) e o numeral (`--fs-num`, com `--fs-num-m` 4.5rem no celular e `--fs-num-p` 3.5rem no fechamento) fora da escala. Nenhum tamanho literal fora desses tokens, exceto os rótulos dos gráficos em SVG.
+A escala é modular de razão 1.2 a partir de 1rem (`--fs-2` a `--fs-5`), com dois degraus abaixo (`--fs-0`, `--fs-1`), o degrau de contador (`--fs-mini`) e o numeral (`--fs-num`, com `--fs-num-p` 3.5rem no fechamento) fora da escala. Nenhum tamanho literal fora desses tokens, exceto os rótulos dos gráficos em SVG.
 
 Pesos: 400 texto, 500 rótulo e título de linha, 700 títulos, rótulos de seção e ênfase, 800 numeral e marca. O 600 não é usado: ao lado do 700 ele não separa papel nenhum.
 
@@ -325,17 +325,17 @@ Pesos: 400 texto, 500 rótulo e título de linha, 700 títulos, rótulos de seç
 
 ## Layout
 
-Duas colunas fixas na moldura: a **lateral** de 15rem (`--lat-l`), presa e da altura da janela, e a **área** fluida. A lateral recolhe para 3.5rem (`--lat-c`, só ícones; tecla `[`, lembrada no navegador). Abaixo de 860px ela vira gaveta, aberta por um botão de menu numa barra de topo do celular, e fecha ao navegar ou ao tocar fora. O conteúdo da área tem no máximo 80rem, com 2rem de topo e de lados e 5rem de pé.
+Duas colunas fixas na moldura: a **lateral** de 15rem (`--lat-l`), presa e da altura da janela, e a **área** fluida. A lateral recolhe para 3.5rem (`--lat-c`, só ícones; tecla `[`, lembrada no navegador). O conteúdo da área tem no máximo 80rem, com 2rem de topo e de lados e 5rem de pé.
 
 Cada tela começa com o **cabeçalho de página**: `h1`, uma frase curta em `tinta-2` e, à direita, no máximo duas ações. Abaixo dele vêm as abas da área, quando há.
 
 A tela **Hoje** é uma grade de duas colunas: a folha (30 a 42rem) à esquerda e a coluna do lado (prazos da semana, cobranças, próximos da fila) à direita, com 2.5rem a 3rem de vão; a coluna do lado fica presa no topo. Abaixo de 1100px tudo vira uma coluna e a folha se limita a 42rem. No Focar (`/trabalho`) a folha aparece grande e sozinha, sem a coluna do lado; a lateral continua (pedido do dono em 15/11: Focar com a moldura inteira).
 
-O que é secundário abre **por cima**, sem trocar de tela: o painel do item à direita (até 40rem; no celular, a largura toda), janelas centradas de até 36rem (Novo, Fechar o dia, Editar projeto, Adicionar documento) e a paleta de 38rem a 12% do topo. Menus, filtros, prazo, projeto, fontes e conta são popovers nativos ancorados no botão que os abre.
+O que é secundário abre **por cima**, sem trocar de tela: o painel do item à direita (até 40rem), janelas centradas de até 36rem (Novo, Fechar o dia, Editar projeto, Adicionar documento) e a paleta de 38rem a 12% do topo. Menus, filtros, prazo, projeto, fontes e conta são popovers nativos ancorados no botão que os abre.
 
 O ritmo vertical é denso por dentro e generoso entre blocos: linhas de 0.7–0.85rem de respiro interno, seções separadas por 1.25rem. Linhas da folha têm altura mínima de 3.6rem, para que seis linhas vazias ainda pareçam uma folha.
 
-A biblioteca é uma superfície contínua de papel: coluna de pastas de 14rem e lista fluida, separadas por fio, com altura mínima de 34rem; abaixo de 44rem as pastas passam para cima da lista. A tela do item em página inteira usa conteúdo fluido e uma coluna lateral de 22rem com 2rem de vão.
+A biblioteca é uma superfície contínua de papel: coluna de pastas de 14rem e lista fluida, separadas por fio, com altura mínima de 34rem. A tela do item em página inteira usa conteúdo fluido e uma coluna lateral de 22rem com 2rem de vão.
 
 Em dispositivos sem hover, as ações de cada linha da folha ficam visíveis, com alvo de 44px; a bolinha de Feito ganha a mesma área de toque sem mudar de tamanho.
 
@@ -378,7 +378,7 @@ Contorno fino e calmo; a tinta cheia é reservada à ação principal.
 - **Corner Style:** 0.375rem.
 - **Background:** `folha` sobre a `mesa`.
 - **Shadow Strategy:** só a Base de Papel (ver Elevation & Depth).
-- **Internal Padding:** cartão 1.25rem; seção 1.25rem × 1.5rem (1.1rem no celular).
+- **Internal Padding:** cartão 1.25rem; seção 1.25rem × 1.5rem.
 
 ### Inputs / Fields
 - **Style:** fundo `folha`, contorno 1px `fio-forte`, cantos 0.375rem, 0.875rem, altura mínima 2.25rem. Hover escurece o contorno para `tinta-3`.
@@ -402,7 +402,7 @@ Phosphor Icons Duotone, servidos pelo sprite SVG local `web/static/icones.svg`, 
 - **Lateral (`.lateral`):** fundo `lateral` (cinza mais escuro que a mesa no claro, quase preto no escuro), fio à direita. De cima para baixo: marca TARS (800, espaçada) com o botão de recolher; **Novo** em tinta cheia (tecla N); **Falar com o TARS** (o assistente, tecla A); **Avisos** (o sino, com a contagem do que pede atenção); campo falso **Buscar** com `Ctrl K`, que abre a paleta; Hoje, Entrada, Fila e Delegados; o grupo **Projetos** (os 5 ativos mais recentes, cada um com o quadrado da cor e as tarefas abertas, e "Todos os projetos"); Biblioteca; e, no pé, separados por fio, Fontes, IA (só com a IA ligada, com o gasto do dia), Configuração e Conta e tema.
 - **Item da lateral:** ícone Duotone e rótulo 500 em 0.875rem, `tinta-2`, alvo de 2.1rem. O atual vira um retalho de papel (`folha`, peso 700, sombra mínima). Contagens em pílula de `fio` com `fs-mini` 700; a de novos da Entrada em tinta cheia (pede decisão, não é prazo); cobrança vencida em Delegados em ocre. Recolhida, mostra só os ícones.
 - **Estado das fontes:** três pontos de 0.5rem no pé da lateral: verde em dia, ocre velha, vermelho parada, vazio sem captura; o nome e a idade de cada uma estão no popover de Fontes.
-- **Abas sublinhadas (`.abas`):** partes de uma área (Configuração, Projeto, IA). Texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. Quando rolam no celular, a atual é trazida à vista sem animação.
+- **Abas sublinhadas (`.abas`):** partes de uma área (Configuração, Projeto, IA). Texto 500 em `tinta-2` sobre um fio `fio-forte`; a ativa em `tinta` com traço de 2px. Quando a barra precisa rolar, a atual é trazida à vista sem animação.
 - **Segmentado (`.seg-v2`):** vistas de uma mesma lista (Entrada, Delegados, Projetos, partes da Memória). Trilho `lateral`, opção ativa em papel com sombra mínima, contagem em `fs-0`.
 - **Painel da chefe:** é o único lugar que ainda usa a faixa preta do topo (`.topo`, `barra`), porque não tem lateral.
 
@@ -412,7 +412,7 @@ Papel contínuo, sem sombra ambiente. Lateral e lista se separam por fio; seleç
 ### Painel sobreposto
 O mesmo painel atende documento, formulários, origem e edição de projeto. Dialog nativo com nome acessível, foco contido, Escape e devolução do foco ao abridor; erros preservam o formulário. Sem animação de entrada inventada.
 - **Forma:** encostado à direita, largura e altura do componente `bib-overlay`, cantos retos, fio forte na borda esquerda e rolagem interna. O fundo da página fica coberto por preto a 35%, sem sombra ambiente.
-- **Cabeçalho:** preso no topo do painel, papel, fio inferior e botão Fechar com alvo de 2.75rem. Corpo com 1.5rem de respiro, reduzido a 1rem no celular; seções internas planas, separadas por fio.
+- **Cabeçalho:** preso no topo do painel, papel, fio inferior e botão Fechar com alvo de 2.75rem. Corpo com 1.5rem de respiro; seções internas planas, separadas por fio.
 - **Estados:** carregamento anuncia Abrindo; envio anuncia Salvando, desabilita o submit e evita duplicação. Erro anuncia a falha no próprio painel; salvar atualiza o contexto de origem.
 
 ### Camadas (o que abre por cima)
