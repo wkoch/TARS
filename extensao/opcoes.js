@@ -4,6 +4,13 @@
 
   var BASE = "http://127.0.0.1:7878";
 
+  // Mostra o resultado de salvar/testar; o tom ("ok", "erro" ou "") só muda a cor.
+  function tom(tipo, texto) {
+    var el = document.getElementById("estado");
+    el.dataset.tom = tipo;
+    el.textContent = texto;
+  }
+
   function mostrarUltimos(ultimos) {
     var corpo = document.getElementById("ultimos");
     while (corpo.firstChild) {
@@ -101,25 +108,24 @@
   document.getElementById("salvar").addEventListener("click", async function () {
     const token = document.getElementById("token").value.trim();
     await chrome.storage.local.set({ token: token });
-    document.getElementById("estado").textContent = "Token guardado neste navegador.";
+    tom("ok", "Token guardado neste navegador.");
   });
 
   document.getElementById("testar").addEventListener("click", async function () {
     const token = document.getElementById("token").value.trim();
-    const estado = document.getElementById("estado");
-    estado.textContent = "Testando…";
+    tom("", "Testando…");
     try {
       const resp = await fetch(BASE + "/captura/pendentes", {
         method: "GET",
         headers: { "X-TARS-Token": token }
       });
       if (resp.ok) {
-        estado.textContent = "ok: o TARS respondeu com esse token.";
+        tom("ok", "ok: o TARS respondeu com esse token.");
       } else {
-        estado.textContent = "erro " + resp.status + ": confira o token.";
+        tom("erro", "erro " + resp.status + ": confira o token.");
       }
     } catch (e) {
-      estado.textContent = "erro: o TARS não respondeu em " + BASE + ".";
+      tom("erro", "erro: o TARS não respondeu em " + BASE + ".");
     }
   });
 

@@ -2,48 +2,125 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TARS leitor — opções</title>
 <style>
-body { font-family: sans-serif; max-width: 640px; margin: 2em auto; padding: 0 1em; }
-h1 { font-size: 2rem; line-height: 1.2; }
-h2 { font-size: 1.4rem; line-height: 1.3; }
-label { display: block; margin: 1em 0 0.3em; font-weight: bold; }
-input { width: 100%; box-sizing: border-box; }
-.botoes { margin-top: 0.6em; }
-table { border-collapse: collapse; width: 100%; margin-top: 1em; }
-th, td { border: 1px solid #999; padding: 0.3em 0.6em; text-align: left; }
-#estado { min-height: 1.4em; font-weight: bold; }
+:root {
+  --mesa: #e7e9ec; --folha: #fff; --folha-2: #f5f6f7;
+  --tinta: #16171a; --tinta-2: #55585f;
+  --fio: #dcdfe3; --fio-forte: #c3c7cd;
+  --ok: #1c6b3a; --ok-suave: #e3f3e9;
+  --erro: #c0262d; --erro-suave: #fbe7e6;
+  --foco: #1f5fd1;
+  --r: .5rem;
+  --ui: system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mesa: #121315; --folha: #1d1f22; --folha-2: #25272b;
+    --tinta: #eceef1; --tinta-2: #a7abb3;
+    --fio: #2d3035; --fio-forte: #3b3f45;
+    --ok: #7fd49c; --ok-suave: #16301f;
+    --erro: #ff7066; --erro-suave: #3a1b1a;
+    --foco: #7aa7ff;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--mesa); color: var(--tinta); font: 400 1rem/1.5 var(--ui); }
+:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+main { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem 3rem; display: grid; gap: 1rem; }
+header { display: flex; align-items: center; gap: .9rem; margin-bottom: .5rem; }
+header img { width: 3rem; height: 3rem; border-radius: .75rem; }
+h1 { margin: 0; font-size: 1.6rem; line-height: 1.15; letter-spacing: -.015em; }
+h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+header p { margin: .15rem 0 0; color: var(--tinta-2); font-size: .9rem; }
+section { background: var(--folha); border: 1px solid var(--fio); border-radius: var(--r); padding: 1.25rem; box-shadow: 0 1px 2px rgb(20 22 26 / .06); }
+section > p { margin: 0 0 .9rem; color: var(--tinta-2); font-size: .9rem; }
+code { font: .85em var(--mono); background: var(--folha-2); border: 1px solid var(--fio); border-radius: .3rem; padding: .05em .35em; }
+label { display: block; margin-bottom: .35rem; font-size: .9rem; font-weight: 700; }
+input { width: 100%; min-height: 2.5rem; padding: 0 .75rem; border: 1px solid var(--fio-forte); border-radius: var(--r); background: var(--folha); color: inherit; font: inherit; }
+.botoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+button { min-height: 2.25rem; padding: 0 1rem; border: 1px solid var(--fio-forte); border-radius: var(--r); background: var(--folha); color: inherit; font: 600 .9rem var(--ui); cursor: pointer; }
+button:hover:not(:disabled) { background: var(--folha-2); border-color: var(--tinta-2); }
+button:disabled { opacity: .55; cursor: default; }
+button.principal { background: var(--tinta); border-color: var(--tinta); color: var(--folha); }
+button.principal:hover:not(:disabled) { background: var(--tinta); opacity: .88; }
+button[hidden], [hidden] { display: none; }
+[role="status"], #estado { margin: .75rem 0 0; font-size: .9rem; color: var(--tinta-2); }
+[role="status"]:empty, #estado:empty { display: none; }
+#estado { padding: .5rem .75rem; border-radius: var(--r); background: var(--folha-2); color: var(--tinta); }
+#estado[data-tom="ok"] { background: var(--ok-suave); color: var(--ok); }
+#estado[data-tom="erro"] { background: var(--erro-suave); color: var(--erro); }
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+th, td { padding: .5rem .6rem; text-align: left; border-bottom: 1px solid var(--fio); }
+th { color: var(--tinta-2); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+tbody tr:last-child td { border-bottom: 0; }
+td[colspan] { color: var(--tinta-2); padding: 1rem .6rem; }
+#capturasRecusadas { border-color: #c98a22; }
+#quarentena { margin: 0; padding: 0; list-style: none; display: grid; gap: .75rem; }
+#quarentena li { padding: .75rem; background: var(--folha-2); border: 1px solid var(--fio); border-radius: var(--r); }
+#quarentena p { margin: 0 0 .5rem; color: var(--tinta); font-size: .875rem; }
+#quarentena button { min-height: 2rem; font-size: .8rem; }
+#diagnostico { margin: .9rem 0 0; padding: .75rem; max-height: 18rem; overflow: auto; background: var(--folha-2); border: 1px solid var(--fio); border-radius: var(--r); font: .8rem/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { button, input { transition: background-color .12s, border-color .12s, opacity .12s; } }
 </style>
 </head>
 <body>
+<main>
+<header>
+<img src="icone-128.png" alt="" width="48" height="48">
+<div>
 <h1>TARS leitor</h1>
-<p>Endereço do TARS: <code>http://127.0.0.1:7878</code></p>
+<p>Lê as listas que você abre e manda para o TARS no seu PC.</p>
+</div>
+</header>
+
+<section aria-labelledby="tituloConexao">
+<h2 id="tituloConexao">Conexão</h2>
+<p>Endereço do TARS: <code>http://127.0.0.1:7878</code>. O token fica só neste navegador.</p>
 <label for="token">Token</label>
 <input id="token" type="password" autocomplete="off">
 <div class="botoes">
-<button id="salvar" type="button">Salvar</button>
+<button id="salvar" class="principal" type="button">Salvar</button>
 <button id="testar" type="button">Testar</button>
 </div>
-<p id="estado"></p>
-<h2>Último resultado por lista</h2>
+<p id="estado" role="status"></p>
+</section>
+
+<section aria-labelledby="tituloUltimos">
+<h2 id="tituloUltimos">Último resultado por lista</h2>
+<div class="rolagem">
 <table>
 <thead><tr><th>Lista</th><th>Quando</th><th>Linhas</th><th>Erro</th></tr></thead>
 <tbody id="ultimos"></tbody>
 </table>
+</div>
 <p id="statusDetalhe" role="status"></p>
-<button id="reenviarFila" type="button" hidden>Tentar enviar a fila</button>
+<div class="botoes"><button id="reenviarFila" type="button" hidden>Tentar enviar a fila</button></div>
+<p id="estadoFila" role="status"></p>
+</section>
+
 <section id="capturasRecusadas" aria-labelledby="recusadasTitulo" hidden>
 <h2 id="recusadasTitulo">Capturas em quarentena</h2>
 <p>O TARS recusou estas capturas. Elas continuam guardadas neste navegador.</p>
 <ul id="quarentena"></ul>
 </section>
-<p id="estadoFila" role="status"></p>
-<h2>Diagnóstico da coleta</h2>
+
+<section aria-labelledby="tituloDiagnostico">
+<h2 id="tituloDiagnostico">Diagnóstico da coleta</h2>
 <p>Estrutura das listas e situação do envio. Sem conteúdo das células, endereço da página, filtros ou credenciais.</p>
+<div class="botoes">
 <button id="diagnosticar" type="button">Atualizar diagnóstico</button>
 <button id="copiarDiagnostico" type="button">Copiar diagnóstico</button>
-<pre id="diagnostico" tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+</div>
+<pre id="diagnostico" tabindex="0"></pre>
 <p id="estadoDiagnostico" role="status"></p>
+</section>
+</main>
 <script src="opcoes.js"></script>
 </body>
 </html>
