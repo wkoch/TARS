@@ -50,7 +50,7 @@ suíte `go test ./...` verde, builds Linux + Windows do mesmo código,
 release testada no Windows real contra o Expresso (leitura sem marcar
 lido, 30 dias em Novos/conversas, nota `[TARS]` do celular em ≤5 min).
 
-Release atual: [v0.7.1](https://github.com/wkoch/TARS/releases/tag/v0.7.1): nova tela de opções do leitor, em cartões e com tema claro e escuro. Veja [as notas da versão](docs/release-v0.7.1.md).
+Release atual: [v0.8.0](https://github.com/wkoch/TARS/releases/tag/v0.8.0): seleção e ações em massa nas telas com lista. Veja [as notas da versão](docs/release-v0.8.0.md).
 
 ## Validação pendente da v0.2
 
