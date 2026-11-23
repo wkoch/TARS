@@ -758,8 +758,9 @@ input[type="file"]::file-selector-button{font:inherit;color:var(--tinta);backgro
 .bib-tabela{overflow:auto;flex:1}.bib-tabela table{margin:0;width:100%;font-size:var(--fs-1)}
 .bib-tabela th{font-weight:500;font-size:var(--fs-0);color:var(--tinta-2);background:var(--folha-2);text-align:left;padding:.65rem 1.25rem;white-space:nowrap}
 .bib-tabela td{padding:1rem 1.25rem;border-top:1px solid var(--fio);vertical-align:middle}
-.bib-tabela th:first-child{width:50%}@media (hover:hover) and (pointer:fine){.bib-tabela tbody tr:hover{background:var(--folha-2)}}
-.bib-nome{color:var(--tinta);display:flex;gap:.65rem;align-items:center;text-decoration:none;font-weight:500;min-width:0;overflow-wrap:anywhere}@media (hover:hover) and (pointer:fine){.bib-nome:hover{text-decoration:underline}}.bib-nome .ic{font-size:1.3rem;color:var(--tinta-2)}
+.bib-tabela th:first-child:not(.marca-sel),.bib-tabela th.marca-sel+th{width:50%}@media (hover:hover) and (pointer:fine){.bib-tabela tbody tr:hover{background:var(--folha-2)}}
+.bib-nome{color:var(--tinta);display:flex;gap:.65rem;align-items:center;text-decoration:none;font-weight:500;overflow-wrap:break-word}
+@media (hover:hover) and (pointer:fine){.bib-nome:hover{text-decoration:underline}}.bib-nome .ic{font-size:1.3rem;color:var(--tinta-2)}
 .bib-rodape{border-top:1px solid var(--fio);padding:.65rem 1.25rem;font-size:var(--fs-0);color:var(--tinta-2);margin-top:auto}
 .bib-vazio{padding:3rem 1rem;display:grid;justify-items:center;text-align:center;gap:.75rem}.bib-vazio>.ic{font-size:2.5rem;color:var(--tinta-3)}.bib-vazio h2{font-size:var(--fs-2)}.bib-vazio p{margin:0;color:var(--tinta-2);max-width:36ch}
 .bib-resultados{padding:1rem 1.25rem}.bib-resultados h2{font-size:var(--fs-2)}.bib-resultados article{padding:1.25rem 0;border-bottom:1px solid var(--fio)}
@@ -1013,6 +1014,23 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2{transform:translate(-50%,0)
 .lote-v2{visibility:hidden;transition:transform var(--t-medio) var(--sair),visibility 0s linear var(--t-medio)}
 body:has(#lista-tri input[name=id]:checked) .lote-v2,body:has(.entrada input[name=id]:checked) .lote-v2{visibility:visible;transition:transform var(--t-medio) var(--sair),visibility 0s}
 #lista-tri input[name=id]:checked{counter-increment:marcados}
+/* Seleção em massa das listas (tars.js, atualizarLotes): a barra desce quando há algo marcado. */
+.lote-v2.ativo{transform:translate(-50%,0);visibility:visible;transition:transform var(--t-medio) var(--sair),visibility 0s}
+.lote-v2[data-lote]{width:max-content}
+.lote-v2 .conta-sel{font-size:var(--fs-1);white-space:nowrap;padding:0 .5rem 0 .25rem}
+.lote-v2 .btn:disabled{opacity:.45;cursor:default}
+.marca-sel{width:2.5rem;padding-inline:.6rem!important;vertical-align:middle}
+.marca-sel input[type=checkbox]{display:block;width:1.1rem;height:1.1rem;margin:0;accent-color:var(--tinta);cursor:pointer}
+tr.marcado td,li.marcado{background:var(--folha-2)}
+.pop-lote{display:grid;gap:.6rem;padding:.5rem;width:17rem;max-width:100%}
+.pop-lote:not(:popover-open){display:none}
+.marca-trab{align-self:start;justify-self:end;width:1.1rem;height:1.1rem;margin:.35rem .1rem 0;accent-color:var(--tinta);cursor:pointer}
+.ligados .linha{grid-template-columns:auto 1.5rem minmax(0,1fr) auto}
+.ligados .linha .sob{grid-column:3}
+.ligados .linha .lado{grid-column:4}
+.ligados .linha>input[type=checkbox]{margin-top:.2rem;width:1.1rem;height:1.1rem;accent-color:var(--tinta);cursor:pointer}
+.marca-lista{display:flex;align-items:flex-start;gap:.5rem}
+.marca-lista>input[type=checkbox]{flex:none;width:1.1rem;height:1.1rem;margin:.35rem 0 0;accent-color:var(--tinta);cursor:pointer}
 
 /* Fila */
 .tabela{width:100%;border-collapse:collapse;background:var(--folha);border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px var(--fio)}
@@ -1026,7 +1044,7 @@ body:has(#lista-tri input[name=id]:checked) .lote-v2,body:has(.entrada input[nam
 .tabela .num-c{text-align:right;font-weight:700;white-space:nowrap}
 .tabela td form{margin:0}
 /* A descrição pode quebrar em palavras longas. Origem e projeto mantêm suas colunas. */
-.tabela td:first-child{width:40%;min-width:12rem;overflow-wrap:anywhere}
+.tabela td:first-child:not(.marca-sel),.tabela td.marca-sel+td{width:40%;min-width:12rem;overflow-wrap:anywhere}
 .tabela .col-ref{width:10rem;min-width:7.25rem;overflow-wrap:anywhere}
 .tabela .col-proj{width:13rem;min-width:7.5rem;overflow-wrap:anywhere}
 .tabela .item-c{display:grid;grid-template-columns:1.5rem minmax(0,1fr);gap:0 .25rem}

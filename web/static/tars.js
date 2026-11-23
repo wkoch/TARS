@@ -1289,3 +1289,39 @@ function mostrarCamposAgenda() {
 }
 document.addEventListener("change", function (ev) { if (ev.target.id === "p-quando") mostrarCamposAgenda(); });
 document.addEventListener("DOMContentLoaded", mostrarCamposAgenda);
+
+// Seleção em massa das listas. Cada tela tem uma barra .lote-v2[data-lote] com id;
+// os itens marcáveis são input[name=id][form=<id da barra>]. A barra só aparece com
+// algo marcado, mostra a contagem e desabilita as ações que pedem marcados.
+// data-marcar-todos=<id da barra> no cabeçalho marca ou desmarca a lista inteira.
+function atualizarLotes() {
+  document.querySelectorAll('[data-lote][id]').forEach(function (barra) {
+    var marcaveis = Array.from(document.querySelectorAll('input[name="id"][form="' + barra.getAttribute("id") + '"]'));
+    var n = marcaveis.filter(function (c) { return c.checked; }).length;
+    barra.classList.toggle('ativo', n > 0);
+    barra.setAttribute('data-n', n);
+    var conta = barra.querySelector('.conta-sel');
+    if (conta) conta.textContent = n === 1 ? '1 marcado' : n + ' marcados';
+    barra.querySelectorAll('[data-com-marcados]').forEach(function (b) { b.disabled = n === 0; });
+    marcaveis.forEach(function (c) {
+      var linha = c.closest('tr, li');
+      if (linha) linha.classList.toggle('marcado', c.checked);
+    });
+    document.querySelectorAll('input[data-marcar-todos="' + barra.getAttribute("id") + '"]').forEach(function (todas) {
+      todas.checked = n > 0 && n === marcaveis.length;
+      todas.indeterminate = n > 0 && n < marcaveis.length;
+    });
+  });
+}
+document.addEventListener('change', function (ev) {
+  var alvo = ev.target;
+  if (!alvo || !alvo.matches) return;
+  if (alvo.matches('input[data-marcar-todos]')) {
+    document.querySelectorAll('input[name="id"][form="' + alvo.getAttribute('data-marcar-todos') + '"]').forEach(function (c) { c.checked = alvo.checked; });
+    atualizarLotes();
+  } else if (alvo.matches('input[name="id"][form]')) {
+    atualizarLotes();
+  }
+});
+document.addEventListener('htmx:afterSettle', atualizarLotes);
+document.addEventListener('DOMContentLoaded', atualizarLotes);

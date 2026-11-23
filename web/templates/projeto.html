@@ -74,6 +74,7 @@
   <ul class="lista">
   {{range .Ligados}}
    <li class="item"><div class="in"><div class="linha">
+    <input type="checkbox" name="id" value="{{.ID}}" form="lote-ligados" aria-label="Marcar {{.Titulo}}">
     <span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span>
     <span class="t"><a href="/item/{{.ID}}" data-painel>{{.Titulo}}</a></span>
     <div class="sob"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .TipoNome}}"/></svg>{{.TipoNome}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}<span class="selo">{{rotulo .Estado}}</span>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{end}}</div>
@@ -83,6 +84,15 @@
    <li class="vazio"><strong>Nada ligado ainda</strong>Em qualquer e-mail, chamado ou protocolo, use o botão “Projeto” para ligá-lo aqui.</li>
   {{end}}
   </ul>
+  {{if .Ligados}}
+  <form class="lote-v2" id="lote-ligados" data-lote action="/itens/projeto" method="post" aria-label="Ações dos marcados nos itens ligados">
+   <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="volta" value="{{.Volta}}"><input type="hidden" name="projeto_id" value="">
+   <span class="conta-sel" aria-live="polite">Nenhum marcado</span>
+   <button class="btn peq" type="submit" data-com-marcados disabled>Tirar do projeto</button>
+   <button class="btn peq" type="button" popovertarget="pop-ligados-concluir" data-com-marcados disabled>Concluir</button>
+  </form>
+  <div popover id="pop-ligados-concluir" class="pop-lote"><p>Concluir os itens marcados? Eles saem das listas abertas.</p><div class="form-linha"><button class="btn tinta" type="submit" form="lote-ligados" formaction="/itens/estado" name="estado" value="concluido">Concluir marcados</button><button class="btn leve" type="button" popovertarget="pop-ligados-concluir" popovertargetaction="hide">Cancelar</button></div></div>
+  {{end}}
  </section>{{end}}
 
 </div>

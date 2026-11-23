@@ -11,6 +11,13 @@
   </div>
  </div>
 </div>
+{{if gt .Pendentes 0}}<form class="lote-v2" id="lote-fech" data-lote action="/fechamento/lote" method="post" aria-label="Ações das linhas marcadas do dia">
+ <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="data" value="{{.Data}}"><input type="hidden" name="volta" value="/fechamento?data={{.Data}}">
+ <span class="conta-sel" aria-live="polite">Nenhum marcado</span>
+ <button class="btn peq" type="submit" name="resultado" value="feito" data-com-marcados disabled>Marcar como feitas</button>
+ <button class="btn peq" type="button" popovertarget="pop-fech-motivo" data-com-marcados disabled>Não feitas…</button>
+</form>
+<div popover id="pop-fech-motivo" class="pop-lote"><span class="tit">Não feitas. Por quê?</span><div class="chips">{{range .Categorias}}<button class="chip" type="submit" form="lote-fech" formaction="/fechamento/lote?resultado=nao_feito" name="categoria_id" value="{{.ID}}">{{.Nome}}</button>{{end}}</div></div>{{end}}
 {{template "fim" .}}
 {{define "folha-fech"}}
 <article class="folha{{if .Folha.Vermelha}} vermelha{{end}}{{if .FolhaExtra}} {{.FolhaExtra}}{{end}}" id="folha" aria-label="Folha do dia {{.Folha.Numero}}">
@@ -23,6 +30,7 @@
 {{if .ResolvidaNao}}<span class="resumo-dia">Não feito · {{.CategoriaNome}}</span>{{end}}
 {{if eq .Resultado ""}}
 <div class="decide">
+ <input type="checkbox" name="id" value="{{.EscolhaID}}" form="lote-fech" aria-label="Marcar {{.Titulo}} para o lote">
  <button class="btn peq" hx-post="/fechamento/{{.EscolhaID}}" hx-vals='{"resultado":"feito"}' hx-target="#folha" hx-swap="outerHTML">Feito</button>
  {{template "fech-justificar" (dict "EscolhaID" .EscolhaID "Categorias" $.Categorias "CSRF" $.CSRF "Painel" "pagina")}}
 </div>

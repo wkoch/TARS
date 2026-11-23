@@ -144,11 +144,7 @@ func (s *Servidor) itensProjetoLote(w http.ResponseWriter, r *http.Request) {
 		s.paginaErro(w, http.StatusBadRequest, "Nada foi marcado", "Marque os itens da lista e escolha o projeto.")
 		return
 	}
-	volta := r.FormValue("volta")
-	if !strings.HasPrefix(volta, "/triagem") {
-		volta = "/triagem"
-	}
-	http.Redirect(w, r, volta, http.StatusSeeOther)
+	http.Redirect(w, r, voltaSegura(r, "/triagem"), http.StatusSeeOther)
 }
 
 // itensLigados são os itens que não são tarefa e pertencem ao projeto (abertos primeiro).

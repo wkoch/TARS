@@ -7,20 +7,31 @@
 {{if .Itens}}
 <div class="rolagem-x" role="region" aria-label="Itens da fila" tabindex="0">
 <table class="tabela">
- <thead><tr><th scope="col">Item</th><th scope="col" class="col-ref">Origem</th><th scope="col" class="col-proj">Projeto</th><th scope="col">Prazo</th><th scope="col" class="num-c">Score</th><th scope="col"><span class="sr">Ação</span></th></tr></thead>
+ <thead><tr><th scope="col" class="marca-sel"><input type="checkbox" data-marcar-todos="lote-fila" aria-label="Marcar todos os itens da fila"></th><th scope="col">Item</th><th scope="col" class="col-ref">Origem</th><th scope="col" class="col-proj">Projeto</th><th scope="col">Prazo</th><th scope="col" class="num-c">Score</th><th scope="col"><span class="sr">Ação</span></th></tr></thead>
  <tbody id="fila-corpo">{{template "fila-pagina" .}}</tbody>
 </table>
 </div>
+<form class="lote-v2" id="lote-fila" data-lote action="/itens/estado" method="post" aria-label="Ações dos marcados na fila">
+ <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="volta" value="/fila">
+ <span class="conta-sel" aria-live="polite">Nenhum marcado</span>
+ <button class="btn peq" type="button" popovertarget="pop-fila-concluir" data-com-marcados disabled>Concluir</button>
+ <button class="btn peq" type="button" popovertarget="pop-fila-descartar" data-com-marcados disabled>Descartar</button>
+ <label class="sr" for="lote-fila-p">Projeto para os itens marcados</label>
+ <select id="lote-fila-p" name="projeto_id">{{range .Projetos}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}<option value="">(tirar do projeto)</option></select>
+ <button class="btn peq" type="submit" formaction="/itens/projeto" data-com-marcados disabled>Ligar ao projeto</button>
+</form>
+<div popover id="pop-fila-concluir" class="pop-lote"><p>Concluir os itens marcados? Eles saem das listas abertas.</p><div class="form-linha"><button class="btn tinta" type="submit" form="lote-fila" formaction="/itens/estado" name="estado" value="concluido">Concluir marcados</button><button class="btn leve" type="button" popovertarget="pop-fila-concluir" popovertargetaction="hide">Cancelar</button></div></div>
+<div popover id="pop-fila-descartar" class="pop-lote"><p>Descartar os itens marcados? Eles saem da fila e não voltam sozinhos.</p><div class="form-linha"><button class="btn tinta" type="submit" form="lote-fila" formaction="/itens/estado" name="estado" value="descartado">Descartar marcados</button><button class="btn leve" type="button" popovertarget="pop-fila-descartar" popovertargetaction="hide">Cancelar</button></div></div>
 {{else}}<div class="lista"><p class="vazio"><strong>{{if .Filtrando}}Nada casa com o filtro{{else}}Fila vazia{{end}}</strong>{{if .Filtrando}}Tente outro tipo ou outra busca, ou limpe o filtro.{{else}}Os itens triados na Entrada aparecem aqui, do mais importante ao menos.{{end}}</p></div>{{end}}
 {{template "fim" .}}
 {{define "fila-pagina"}}{{range .Itens}}
-<tr><td><div class="item-c"><span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span><a class="t" href="/item/{{.ID}}" data-painel>{{.Titulo}}</a><div class="porque-l">{{.PorqueTexto}}</div></div></td>
+<tr><td class="marca-sel"><input type="checkbox" name="id" value="{{.ID}}" form="lote-fila" aria-label="Marcar {{.Titulo}}"></td><td><div class="item-c"><span class="mag m{{.Magnitude}}" title="score {{score .Score}}"></span><a class="t" href="/item/{{.ID}}" data-painel>{{.Titulo}}</a><div class="porque-l">{{.PorqueTexto}}</div></div></td>
  <td class="col-ref">{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{else}}<span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .Tipo}}"/></svg>{{.TipoNome}}</span>{{end}}</td>
  <td class="col-proj">{{if .ProjetoNome}}<span class="cor cor-{{corClasse .ProjetoCor}}" aria-hidden="true"></span> {{.ProjetoNome}}{{else}}<span class="mudo">—</span>{{end}}</td>
  <td>{{if .PrazoTexto}}<span class="prazo {{.PrazoClasse}}">{{.PrazoTexto}}</span>{{else}}<span class="mudo">—</span>{{end}}</td>
  <td class="num-c">{{score .Score}}</td>
  <td class="acoes-linha"><form hx-post="/dia/adicionar" hx-target="closest tr" hx-swap="delete" data-aviso="Posto no dia"><input type="hidden" name="item_id" value="{{.ID}}"><button class="btn peq" type="submit" {{if not $.Livre}}disabled title="{{if $.DiaAberto}}A folha está cheia{{else}}Abra o dia primeiro{{end}}"{{end}}>Pôr no dia</button></form><button class="btn peq leve" type="button" popovertarget="pop-delegar" data-delegar="{{.ID}}" data-titulo="{{.Titulo}}">Delegar</button></td></tr>
-{{end}}{{if gt .Restam 0}}<tr class="mais-linha"><td colspan="6"><button class="btn peq" type="button" hx-get="{{.MaisURL}}" hx-target="closest tr" hx-swap="outerHTML">Mostrar mais {{.Proximo}}</button> <span class="mudo">restam {{.Restam}}</span></td></tr>{{end}}{{end}}
+{{end}}{{if gt .Restam 0}}<tr class="mais-linha"><td colspan="7"><button class="btn peq" type="button" hx-get="{{.MaisURL}}" hx-target="closest tr" hx-swap="outerHTML">Mostrar mais {{.Proximo}}</button> <span class="mudo">restam {{.Restam}}</span></td></tr>{{end}}{{end}}
 {{define "filtros-pop"}}<button class="btn peq{{if .Filtrando}} tinta{{end}}" type="button" popovertarget="pop-filtros"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#busca"/></svg>{{if .Filtrando}}Filtros ativos{{else}}Filtros{{end}}</button>
 <div popover id="pop-filtros"><form class="pop-form" action="{{if eq .Aba "fila"}}/fila{{else}}/triagem{{end}}" method="get" role="search">
  {{if ne .Aba "fila"}}<input type="hidden" name="aba" value="{{.Aba}}">{{end}}

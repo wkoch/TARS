@@ -74,6 +74,7 @@
 <p class="mudo lembr-ajuda">As quentes vão sempre para a IA; as mornas entram quando têm a ver com o pedido. Sem uso por 180 dias, a lembrança é arquivada, nunca apagada.</p>
 <section class="habitos" aria-label="Lembranças">
 {{range .Lembrancas}}<article class="habito lembr estado-{{.Estado}}" id="lembranca-{{.ID}}">
+ <input class="marca-trab" type="checkbox" name="id" value="{{.ID}}" form="lote-lembr" aria-label="Marcar a lembrança: {{.Texto}}">
  <div class="habito-txt">
   <p class="habito-frase">{{.Texto}}</p>
   <p class="mudo lembr-meta"><span class="chip habito faixa-{{.Estado}}">{{.Faixa}}</span> <span>{{rotulo .Tipo}} · {{.EscopoTxt}} · {{if .OrigemLink}}<a href="{{.OrigemLink}}">{{.Origem}}</a>{{else}}{{.Origem}}{{end}}{{if .Usos}} · {{pl .Usos "uso" "usos"}}{{end}}</span></p>
@@ -85,6 +86,14 @@
   <div popover id="pop-apagar-{{.ID}}"><form class="pop-form" method="post" action="/memoria/lembranca/{{.ID}}/apagar"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="confirmar" value="1"><p>Apagar de verdade? Não tem volta. Para só tirar de uso, arquive.</p><div class="form-linha"><button class="btn tinta" type="submit">Apagar</button><button class="btn leve" type="button" popovertarget="pop-apagar-{{.ID}}" popovertargetaction="hide">Cancelar</button></div></form></div>
  </div>
 </article>{{else}}<p class="mudo vazio-habitos">{{if .Q}}Nenhuma lembrança com essas palavras.{{else if .Faixa}}Nada nesta faixa.{{else}}Nenhuma lembrança ainda. Elas nascem das conversas com o TARS, meia hora depois da última mensagem, e quando você diz “lembre que…”.{{end}}</p>{{end}}
+{{if .Lembrancas}}<form class="lote-v2" id="lote-lembr" data-lote action="/memoria/lembrancas/lote" method="post" aria-label="Ações das lembranças marcadas">
+ <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="volta" value="/memoria?aba=lembrancas{{if .Faixa}}&amp;faixa={{.Faixa}}{{end}}">
+ <span class="conta-sel" aria-live="polite">Nenhum marcado</span>
+ <button class="btn peq" type="submit" name="acao" value="arquivar" data-com-marcados disabled>Arquivar</button>
+ <button class="btn peq" type="submit" name="acao" value="reativar" data-com-marcados disabled>Reativar</button>
+ <button class="btn peq" type="button" popovertarget="pop-lembr-apagar" data-com-marcados disabled>Apagar</button>
+</form>
+<div popover id="pop-lembr-apagar" class="pop-lote"><label class="marca-linha"><input type="checkbox" name="confirmar" value="1" form="lote-lembr" required>Entendo que as lembranças marcadas são apagadas de vez.</label><div class="form-linha"><button class="btn tinta" type="submit" form="lote-lembr" name="acao" value="apagar">Apagar marcadas</button><button class="btn leve" type="button" popovertarget="pop-lembr-apagar" popovertargetaction="hide">Cancelar</button></div></div>{{end}}
 </section>
 {{else}}
 <section class="habitos" aria-labelledby="h-propostos">

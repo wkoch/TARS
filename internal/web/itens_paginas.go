@@ -282,11 +282,7 @@ func (s *Servidor) itensEstadoLote(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !HX(r) {
-		volta := r.FormValue("volta")
-		if !strings.HasPrefix(volta, "/triagem") {
-			volta = "/triagem"
-		}
-		http.Redirect(w, r, volta, http.StatusSeeOther)
+		http.Redirect(w, r, voltaSegura(r, "/triagem"), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

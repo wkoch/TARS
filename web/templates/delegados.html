@@ -6,10 +6,24 @@
 {{else if .PorCobranca}}<section class="cartao deleg"><ul class="deleg-lista">{{range .Linhas}}{{template "linha-delegada" (dict "L" . "Raiz" $ "ComQuem" true)}}{{end}}</ul></section>
 {{else}}{{range .Grupos}}<section class="cartao deleg"><h2>{{.Quem}} <span class="n">{{len .Linhas}}</span></h2><ul class="deleg-lista">{{range .Linhas}}{{template "linha-delegada" (dict "L" . "Raiz" $ "ComQuem" false)}}{{end}}</ul></section>{{end}}
 {{end}}
+{{if .Total}}
+<form class="lote-v2" id="lote-deleg" data-lote action="/itens/estado" method="post" aria-label="Ações dos marcados nos delegados">
+ <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="volta" value="/delegados">
+ <span class="conta-sel" aria-live="polite">Nenhum marcado</span>
+ <button class="btn peq" type="button" popovertarget="pop-deleg-cobrar" data-com-marcados disabled>Cobrar</button>
+ <button class="btn peq" type="submit" name="estado" value="triado" data-com-marcados disabled title="Volta para a sua fila">Voltou para mim</button>
+ <button class="btn peq" type="button" popovertarget="pop-deleg-concluir" data-com-marcados disabled>Concluir</button>
+</form>
+<div popover id="pop-deleg-cobrar" class="pop-lote"><span class="tit">Cobrar os marcados de novo em</span>
+ <fieldset class="cobrar"><legend class="sr">Próxima cobrança</legend>{{range .OpcoesCobrar}}<label class="chip-radio"><input type="radio" name="cobrar_em" value="{{.Data}}" form="lote-deleg"{{if .Padrao}} checked{{end}}><span>{{.Rotulo}} <small>{{data .Data}}</small></span></label>{{end}}</fieldset>
+ <div class="form-linha"><button class="btn tinta" type="submit" form="lote-deleg" formaction="/itens/cobrar">Registrar cobrança</button><button class="btn leve" type="button" popovertarget="pop-deleg-cobrar" popovertargetaction="hide">Cancelar</button></div></div>
+<div popover id="pop-deleg-concluir" class="pop-lote"><p>Concluir os itens marcados? Eles saem das listas abertas.</p><div class="form-linha"><button class="btn tinta" type="submit" form="lote-deleg" name="estado" value="concluido">Concluir marcados</button><button class="btn leve" type="button" popovertarget="pop-deleg-concluir" popovertargetaction="hide">Cancelar</button></div></div>
+{{end}}
 {{template "fim" .}}
 {{define "linha-delegada"}}{{$l := .L}}{{$r := .Raiz}}<li>
- <div class="deleg-corpo"><a class="t" href="/item/{{$l.ID}}" data-painel>{{$l.Titulo}}</a>
-  <div class="sob">{{if .ComQuem}}<b>{{$l.Quem}}</b>{{end}}{{if $l.Referencia}}<span class="ref">{{$l.Referencia}}</span>{{end}}{{if $l.ProjetoNome}}<span>{{$l.ProjetoNome}}</span>{{end}}<span>delegado há {{if eq $l.HaDias 0}}menos de 1 dia{{else}}{{pl $l.HaDias "dia" "dias"}}{{end}}</span></div></div>
+ <div class="deleg-corpo marca-lista"><input type="checkbox" name="id" value="{{$l.ID}}" form="lote-deleg" aria-label="Marcar {{$l.Titulo}}">
+  <div><a class="t" href="/item/{{$l.ID}}" data-painel>{{$l.Titulo}}</a>
+  <div class="sob">{{if .ComQuem}}<b>{{$l.Quem}}</b>{{end}}{{if $l.Referencia}}<span class="ref">{{$l.Referencia}}</span>{{end}}{{if $l.ProjetoNome}}<span>{{$l.ProjetoNome}}</span>{{end}}<span>delegado há {{if eq $l.HaDias 0}}menos de 1 dia{{else}}{{pl $l.HaDias "dia" "dias"}}{{end}}</span></div></div></div>
  <span class="prazo {{$l.Classe}}">{{$l.CobrarTexto}}</span>
  <div class="deleg-acoes">
   <button class="btn peq" type="button" popovertarget="pop-cobrei-{{$l.ID}}">Cobrei</button>
