@@ -20,6 +20,7 @@ TARS é um assistente pessoal de trabalho: um binário Go único, SQLite e inter
 6. **Eventos só de acréscimo.** A tabela `evento` nunca recebe UPDATE nem DELETE.
 7. **Nenhuma dependência nova** além das listadas na seção 2 da especificação (na v0.2, inclui `goquery` + `cascadia` + `x/net/html` para os leitores).
 8. **Funciona em Windows e Linux** com o mesmo código: `CGO_ENABLED=0`, caminhos com `filepath`, sem comandos externos exceto abrir o navegador e o `pdftotext` da biblioteca. O `pdftotext` só roda em `internal/conversor`, com argumentos fixos, sem shell e timeout de 60 s.
+9. **Nenhum release quebra versões anteriores em uso.** Uma versão nova não pode quebrar o que o usuário já usa: banco, configuração, extensão, dados exportados ou comportamento esperado. Exceção só com aprovação expressa do dono. Nesse caso a mudança incompatível sobe a versão maior do SemVer (`vMAIOR.MENOR.PATCH`, por exemplo v0.7.1 → v1.0.0), e as notas da release dizem o que deixou de funcionar e como migrar.
 
 O teste `internal/invariantes_test.go` verifica as regras 1 a 3. Ele não pode ser desligado nem afrouxado.
 
