@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"tars/internal/dados"
 )
 
 func Escanear(rows *sql.Rows) (LinhaFila, error) {
@@ -142,6 +144,9 @@ func (r *Repositorio) ListarFiltrado(f Filtro) ([]LinhaFila, int, error) {
 		onde += ` AND (titulo LIKE '%' || ? || '%' COLLATE NOCASE OR COALESCE(referencia,'') LIKE '%' || ? || '%' COLLATE NOCASE OR solicitante LIKE '%' || ? || '%' COLLATE NOCASE)`
 		args = append(args, b, b, b)
 	}
+	if f.Aba == "novos" || f.Aba == "fila" {
+		ordem = r.ordemDireta() + ", " + ordem
+	}
 	var total int
 	if err := r.db.QueryRow(`SELECT COUNT(*) FROM item WHERE `+onde, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("contar: %w", err)
@@ -165,6 +170,37 @@ func (r *Repositorio) ListarFiltrado(f Filtro) ([]LinhaFila, int, error) {
 		lista = append(lista, l)
 	}
 	return lista, total, rows.Err()
+}
+
+// ordemDireta é o começo do ORDER BY da Entrada: e-mails diretos recentes
+// primeiro, do dia mais novo para o mais antigo (hoje, ontem...). O corte é
+// uma data calculada aqui, nunca texto do usuário.
+func (r *Repositorio) ordemDireta() string {
+	corte := CorteDireto(r.db, dados.Hoje())
+	return `(CASE WHEN tipo = 'email' AND direto_dia >= '` + corte + `' THEN 0 ELSE 1 END),
+		(CASE WHEN tipo = 'email' AND direto_dia >= '` + corte + `' THEN direto_dia END) DESC`
+}
+
+// ListarDiretos devolve os e-mails diretos recentes ainda abertos na Entrada,
+// do dia mais novo para o mais antigo e, no mesmo dia, pelo score.
+func (r *Repositorio) ListarDiretos() ([]LinhaFila, error) {
+	corte := CorteDireto(r.db, dados.Hoje())
+	rows, err := r.db.Query(`SELECT `+colunas+` FROM item
+		WHERE tipo = 'email' AND estado IN ('novo','triado') AND encalhado = 0 AND direto_dia >= ?
+		ORDER BY direto_dia DESC, score DESC, id DESC`, corte)
+	if err != nil {
+		return nil, fmt.Errorf("e-mails diretos: %w", err)
+	}
+	defer rows.Close()
+	var lista []LinhaFila
+	for rows.Next() {
+		l, err := escanearLinha(rows)
+		if err != nil {
+			return nil, err
+		}
+		lista = append(lista, l)
+	}
+	return lista, rows.Err()
 }
 
 func (r *Repositorio) ContarAbas() (novos, fila, aguardando, encalhados int) {

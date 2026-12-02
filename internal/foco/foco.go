@@ -61,13 +61,27 @@ func (r *Repositorio) FechamentoPendente(hoje string) string {
 	return data
 }
 
+// Sugestao monta a lista do Abrir o dia: primeiro os e-mails diretos
+// recentes (para mim, com meu nome ou resposta a e-mail meu; hoje, depois
+// ontem...), depois as próximas tarefas dos projetos e, por fim, a fila por score.
 func (r *Repositorio) Sugestao(hoje string, limite int) ([]itens.LinhaFila, error) {
+	vistas := map[int64]bool{}
+	var out []itens.LinhaFila
+	diretos, err := itens.Novo(r.db).ListarDiretos()
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range diretos {
+		if len(out) >= limite {
+			break
+		}
+		vistas[d.ID] = true
+		out = append(out, d)
+	}
 	proximas, err := r.proximasTarefas()
 	if err != nil {
 		return nil, err
 	}
-	vistas := map[int64]bool{}
-	var out []itens.LinhaFila
 	for _, p := range proximas {
 		if len(out) >= limite {
 			break

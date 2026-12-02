@@ -26,9 +26,12 @@
    <label class="campo">Usuário<input name="usuario" value="{{.Cfg.imap_usuario}}" size="30" autocomplete="username"></label>
    <label class="campo">Senha<input type="password" name="senha" placeholder="{{.SenhaEstado}}" autocomplete="current-password"></label>
    <label class="campo">Pastas (separadas por vírgula)<input name="pastas" value="{{.Cfg.imap_pastas}}" size="30"></label>
+   <label class="campo">Pasta de enviados (opcional)<input name="enviados" value="{{.Cfg.imap_enviados}}" size="30" placeholder="INBOX/Enviados"></label>
+   <label class="campo">Seus endereços de e-mail (opcional, separados por vírgula)<input name="enderecos" value="{{.Cfg.usuario_enderecos}}" size="30" autocomplete="email"></label>
    <label class="campo">Período de leitura (dias)<input name="dias" value="{{.Cfg.imap_dias_iniciais}}" size="4" inputmode="numeric"></label>
    <label class="campo">Conferir a cada (min)<input name="intervalo" value="{{.Cfg.imap_intervalo_min}}" size="4" inputmode="numeric"></label>
   </div>
+  <p class="mudo">E-mails dos últimos 5 dias enviados a você, que citam o seu nome ou que respondem a um e-mail seu passam à frente na Entrada e no Abrir o dia (hoje, depois ontem...). A pasta de enviados só é lida para reconhecer essas respostas; nada é criado a partir dela.</p>
   <label class="alternancia"><input role="switch" type="checkbox" name="respondido" value="true" {{if eq .Cfg.imap_respondido_conclui "true"}}checked{{end}}><span> Conversa respondida conclui o item</span></label>
   <label class="alternancia"><input role="switch" type="checkbox" name="removido" value="true" {{if eq .Cfg.imap_removido_conclui "true"}}checked{{end}}><span> E-mail que saiu da caixa conclui o item</span></label>
   <div class="form-linha"><button class="btn tinta" type="submit">Salvar e-mail</button>

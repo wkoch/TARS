@@ -541,7 +541,7 @@ func RecalcularTx(tx *sql.Tx, itemID int64) error {
 	if _, err := tx.Exec(`UPDATE item SET score = ?, score_detalhe = ? WHERE id = ?`, score, string(b), itemID); err != nil {
 		return fmt.Errorf("recalcular score: %w", err)
 	}
-	return nil
+	return atualizarDiretoTx(tx, itemID, tipo)
 }
 
 func (r *Repositorio) RecalcularTodos() error {
@@ -579,7 +579,11 @@ func (r *Repositorio) RecalcularTodos() error {
 		sr.Close()
 	}
 	hoje := dados.Hoje()
+	var linhasEmail []int64
 	for _, l := range linhas {
+		if l.tipo == "email" {
+			linhasEmail = append(linhasEmail, l.id)
+		}
 		score, detalhe := CalcularComIA(l.tipo, l.prazo, l.sol, l.mov, cfg, hoje, sinais[l.id])
 		detalhe.Habito = FatorHabito(cfg.Habitos, l.sol, l.tipo, l.projeto)
 		score = arred(score + detalhe.Habito.Pts)
@@ -588,7 +592,26 @@ func (r *Repositorio) RecalcularTodos() error {
 			return fmt.Errorf("recalcular todos: %w", err)
 		}
 	}
+	if err := r.atualizarDiretos(linhasEmail); err != nil {
+		return err
+	}
 	return r.atualizarEncalhados(cfg)
+}
+
+// atualizarDiretos refaz direto_dia dos e-mails abertos (por exemplo depois
+// de mudar o nome, os endereços ou a pasta de enviados na configuração).
+func (r *Repositorio) atualizarDiretos(ids []int64) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range ids {
+		if err := atualizarDiretoTx(tx, id, "email"); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (r *Repositorio) atualizarEncalhados(cfg ConfigScore) error {

@@ -86,11 +86,23 @@ func (s *Sincronizador) sincronizar(conferirJanela bool) error {
 	totalNovos := 0
 	var falhas []error
 	pastas := dividirPastas(cfg["imap.pastas"])
+	if env := strings.TrimSpace(cfg["imap.enviados"]); env != "" {
+		pastas = append(pastas, env)
+	}
 	for _, pasta := range pastas {
 		novos, err := s.sincronizarPasta(dial, cfg, pasta, conferirJanela)
 		if err != nil {
 			s.log.Error("sincronizar pasta", "pasta", pasta, "erro", err)
 			falhas = append(falhas, fmt.Errorf("%s: %w", pasta, err))
+			continue
+		}
+		if env := strings.TrimSpace(cfg["imap.enviados"]); env != "" && pasta == env {
+			if novos > 0 {
+				// Respostas já guardadas podem ter passado a responder a um e-mail do dono.
+				if err := itens.Novo(s.db).RecalcularTodos(); err != nil {
+					s.log.Error("recalcular após enviados", "erro", err)
+				}
+			}
 			continue
 		}
 		totalNovos += novos
@@ -347,6 +359,13 @@ func (s *Sincronizador) processarMensagem(pasta string, uidValidity, uid uint32,
 	}
 	emailID, _ := res.LastInsertId()
 
+	if env := strings.TrimSpace(cfg["imap.enviados"]); env != "" && pasta == env {
+		// Enviados só serve para reconhecer respostas a e-mails do dono.
+		if _, err := tx.Exec(`UPDATE email SET ignorado = 1 WHERE id = ?`, emailID); err != nil {
+			return rollback(err)
+		}
+		return tx.Commit()
+	}
 	if ehNota(campos, cfg) {
 		if err := criarItemNota(tx, s.db, emailID, campos); err != nil {
 			return rollback(err)

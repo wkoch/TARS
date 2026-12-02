@@ -412,3 +412,22 @@ func TestCancelarSyncInterrompeTransporteENaoAbreOutro(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A pasta de enviados só guarda o e-mail (para reconhecer respostas): não cria item.
+func TestSyncEnviadosNaoCriaItem(t *testing.T) {
+	db := bancoMemoria(t)
+	falsa := novaFalsa(5)
+	falsa.anexar("Enviado por mim", "corpo", "", time.Now().Add(-time.Hour))
+	s := Novo(db, nil)
+	cfg := cfgSync()
+	cfg["imap.enviados"] = "Enviados"
+	if n, err := s.sincronizarPasta(falsa, cfg, "Enviados", false); err != nil || n != 1 {
+		t.Fatalf("enviados: %d %v", n, err)
+	}
+	var itens, ignorados int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM item`).Scan(&itens)
+	_ = db.QueryRow(`SELECT COUNT(*) FROM email WHERE pasta = 'Enviados' AND ignorado = 1`).Scan(&ignorados)
+	if itens != 0 || ignorados != 1 {
+		t.Fatalf("itens=%d ignorados=%d, queria 0 e 1", itens, ignorados)
+	}
+}

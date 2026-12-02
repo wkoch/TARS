@@ -12,6 +12,7 @@ import (
 	"tars/extensao"
 	"tars/internal/dados"
 	"tars/internal/fonte/imap"
+	"tars/internal/itens"
 	"tars/internal/projetos"
 	"tars/internal/segredo"
 )
@@ -207,6 +208,8 @@ func (s *Servidor) configImap(w http.ResponseWriter, r *http.Request) {
 		"imap.host": imap.HostExpresso, "imap.porta": imap.PortaExpresso, "imap.tls": "implicito",
 		"imap.usuario": usuario,
 		"imap.pastas":  pastas, "imap.dias_iniciais": dias, "imap.intervalo_min": intervalo,
+		"imap.enviados":           strings.TrimSpace(r.FormValue("enviados")),
+		"usuario.enderecos":       strings.TrimSpace(r.FormValue("enderecos")),
 		"imap.respondido_conclui": strconv.FormatBool(resp), "imap.removido_conclui": strconv.FormatBool(rem),
 	}
 	if err := dados.GravarConfig(s.db, valores); err != nil {
@@ -223,6 +226,11 @@ func (s *Servidor) configImap(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+	}
+	// Nome, endereços e pasta de enviados mudam quais e-mails são diretos.
+	if err := itens.Novo(s.db).RecalcularTodos(); err != nil {
+		http.Error(w, "E-mail salvo, mas não foi possível atualizar a prioridade: "+err.Error(), http.StatusInternalServerError)
+		return
 	}
 	s.status(w, "ok", "E-mail salvo.")
 }

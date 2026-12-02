@@ -2,6 +2,7 @@ package foco
 
 import (
 	"testing"
+	"time"
 
 	"tars/internal/dados"
 	"tars/internal/itens"
@@ -383,5 +384,50 @@ func TestDesmarcarFeito(t *testing.T) {
 	}
 	if err := r.DesmarcarFeito(esc[1].ID); err == nil {
 		t.Fatal("dia fechado não deveria deixar desmarcar")
+	}
+}
+
+// Abrir o dia sugere primeiro os e-mails diretos recentes, hoje antes de ontem.
+func TestSugestaoDiretosPrimeiro(t *testing.T) {
+	db, err := dados.Abrir(t.TempDir() + "/foco.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	rep := itens.Novo(db)
+	if err := dados.GravarConfig(db, map[string]string{"usuario.enderecos": "eu@ex.com"}); err != nil {
+		t.Fatal(err)
+	}
+	cria := func(chave, tipo string, diasAtras int, para string) int64 {
+		data := time.Now().UTC().AddDate(0, 0, -diasAtras).Format(time.RFC3339)
+		var id int64
+		if err := db.QueryRow(`INSERT INTO item(tipo, fonte, chave_fonte, titulo, estado, entrou_em, ultimo_movimento, criado_em, atualizado_em, score)
+			VALUES (?, 'imap', ?, ?, 'novo', ?, ?, ?, ?, ?) RETURNING id`, tipo, chave, chave, data, data, data, data, 50).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if tipo == "email" {
+			var em int64
+			if err := db.QueryRow(`INSERT INTO email(pasta, uidvalidity, uid, message_id, de, de_endereco, para, assunto, data, sincronizado_em)
+				VALUES ('INBOX',1,?,?,'x@ex.com','x@ex.com',?,?,?,?) RETURNING id`, id, chave, para, chave, data, data).Scan(&em); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.Exec(`INSERT INTO item_email(item_id, email_id) VALUES (?, ?)`, id, em); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return id
+	}
+	chamado := cria("chamado", "chamado", 0, "")
+	ontem := cria("ontem", "email", 1, "eu@ex.com")
+	hoje := cria("hoje", "email", 0, "eu@ex.com")
+	if err := rep.RecalcularTodos(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := Novo(db).Sugestao(dados.Hoje(), 12)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) < 3 || out[0].ID != hoje || out[1].ID != ontem || out[2].ID != chamado {
+		t.Fatalf("ordem inesperada: %+v", out)
 	}
 }

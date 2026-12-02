@@ -207,6 +207,11 @@ var configPadrao = [][2]string{
 	{"imap.tls", "implicito"},
 	{"imap.usuario", ""},
 	{"imap.pastas", "INBOX"},
+	// Pasta de enviados (opcional): lida só para reconhecer respostas a
+	// e-mails do dono; nunca gera item.
+	{"imap.enviados", ""},
+	{"usuario.enderecos", ""},
+	{"prioridade.direta_dias", "5"},
 	{"imap.dias_iniciais", "30"},
 	{"imap.intervalo_min", "5"},
 	{"imap.respondido_conclui", "true"},
