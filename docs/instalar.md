@@ -179,7 +179,7 @@ manualmente, feche o TARS, substitua o executável e abra novamente; dados e
 credenciais permanecem nos seus locais habituais. Notas em
 [release-v0.6.7.md](release-v0.6.7.md).
 
-A v0.8.0 traz a seleção em massa nas telas com lista (notas em [release-v0.8.0.md](release-v0.8.0.md)). Não há migração de banco. A v0.7.1 renova a tela de opções do leitor (notas em [release-v0.7.1.md](release-v0.7.1.md)). Não há migração de banco; a v0.7.0 trouxe a justificativa do fechamento em botões e os ícones por tipo ([release-v0.7.0.md](release-v0.7.0.md)).
+A v0.9.0 prioriza e-mails diretos recentes (notas em [release-v0.9.0.md](release-v0.9.0.md)); há uma migração de banco automática, sem perda de dados. A v0.8.0 traz a seleção em massa nas telas com lista (notas em [release-v0.8.0.md](release-v0.8.0.md)). Não há migração de banco. A v0.7.1 renova a tela de opções do leitor (notas em [release-v0.7.1.md](release-v0.7.1.md)). Não há migração de banco; a v0.7.0 trouxe a justificativa do fechamento em botões e os ícones por tipo ([release-v0.7.0.md](release-v0.7.0.md)).
 
 ## 12. Lixeira do Expresso (opcional)
 
