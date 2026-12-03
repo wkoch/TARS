@@ -266,7 +266,7 @@
  {{if .Atualizacao.Pronta}}<p class="status ok">Já instalada. <b>Reinicie o TARS</b> para usar a nova versão.</p>
  {{else if .Atualizacao.PodeInstalar}}<button class="btn tinta" type="button" hx-post="/config/atualizacao/instalar" hx-target="#atualizacao-estado" hx-swap="innerHTML">Atualizar agora</button>
  {{else}}<p class="mudo">Esta versão não pode ser instalada sozinha ({{.Atualizacao.Motivo}}). Baixe na página de releases.</p>{{end}}
-{{else}}
+{{else if not .Atualizacao.Erro}}
  <p class="mudo">{{if .Atualizacao.VerificadoEm}}Você está na versão mais recente (conferido {{.Atualizacao.VerificadoEm}}).{{else}}Ainda não verificado.{{end}}</p>
 {{end}}
 <button class="btn" type="button" hx-post="/config/atualizacao/verificar" hx-target="#atualizacao-estado" hx-swap="innerHTML">Verificar agora</button>

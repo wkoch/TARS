@@ -258,13 +258,14 @@ func (a *Atualizador) Verificar(ctx context.Context) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
+		err := errors.New("O GitHub não encontrou uma release pública para verificar (404).")
 		a.mu.Lock()
 		a.rel = nil
-		a.estado.Erro, a.estado.Nova, a.estado.Notas, a.estado.Motivo = "", "", "", ""
+		a.estado.Erro = err.Error()
+		a.estado.Nova, a.estado.Notas, a.estado.Motivo = "", "", ""
 		a.estado.Pronta, a.estado.PodeInstalar = false, false
-		a.estado.VerificadoEm = a.agora().Format("02/01 15:04")
 		a.mu.Unlock()
-		return nil
+		return err
 	}
 	if resp.StatusCode != http.StatusOK {
 		err := fmt.Errorf("o GitHub respondeu %d", resp.StatusCode)

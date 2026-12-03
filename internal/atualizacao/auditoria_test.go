@@ -32,10 +32,15 @@ func TestAuditoriaAtualizacaoNaoConservaEstadoDeOutraRelease(t *testing.T) {
 			a.cliente.Transport = transporteAuditoria(func(r *http.Request) (*http.Response, error) {
 				return &http.Response{StatusCode: tc.status, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(tc.resposta)), Request: r}, nil
 			})
-			if err := a.Verificar(context.Background()); err != nil {
+			err := a.Verificar(context.Background())
+			e := a.Estado()
+			if tc.status == http.StatusNotFound {
+				if err == nil || !strings.Contains(e.Erro, "404") || e.VerificadoEm != "" {
+					t.Fatalf("consulta sem acesso: erro=%v, estado=%+v", err, e)
+				}
+			} else if err != nil {
 				t.Fatal(err)
 			}
-			e := a.Estado()
 			if e.Notas != "" {
 				t.Error("a resposta sem notas conservou o link anterior")
 			}
