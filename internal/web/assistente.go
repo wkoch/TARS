@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"tars/internal/biblioteca"
 	"tars/internal/dados"
@@ -186,6 +187,10 @@ func (s *Servidor) assistenteEnviar(w http.ResponseWriter, r *http.Request) {
 	cfg, _ := dados.ObterConfig(s.db)
 	if cfg["ia.ativa"] != "true" {
 		s.fragmentoAssistente(w, "A IA está desligada. Ligue em Configuração → IA.")
+		return
+	}
+	if limite := ia.LimiteMensagemAssistente(cfg); utf8.RuneCountInString(texto) > limite {
+		http.Error(w, fmt.Sprintf("A mensagem passa de %d caracteres. Divida a lista ou envie-a como arquivo.", limite), http.StatusRequestEntityTooLarge)
 		return
 	}
 	if caracteres > limiteCaracteresDocumento && r.FormValue("confirmar") != "1" {

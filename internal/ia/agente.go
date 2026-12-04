@@ -13,12 +13,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"tars/internal/biblioteca"
 	"tars/internal/dados"
+	"tars/internal/projetos"
 )
 
 const (
@@ -30,8 +32,9 @@ const (
 // Ferramentas de escrita do catálogo (só propostas) e de leitura (rodam na hora).
 var (
 	FerramentasEscrita = []string{"criar_projeto", "criar_tarefa", "ligar_itens", "editar_projeto", "editar_item", "mudar_estado",
-		"delegar", "mover_documento", "por_no_dia", "abrir_dia", "trocar_linha", "marcar_feito"}
-	FerramentasLeitura = []string{"buscar_itens", "listar_projetos", "obter_item", "ler_documento", "buscar_documentos", "listar_delegados", "ver_dia"}
+		"delegar", "mover_documento", "por_no_dia", "abrir_dia", "trocar_linha", "marcar_feito", "mover_tarefa", "sugerir_foco"}
+	FerramentasLeitura = []string{"buscar_itens", "listar_projetos", "obter_item", "ler_documento", "buscar_documentos", "listar_delegados", "ver_dia",
+		"buscar_historico", "buscar_mensagens", "ler_mensagem", "obter_projeto"}
 )
 
 type campo struct {
@@ -60,34 +63,55 @@ func ferramenta(nome, desc string, params map[string]any) map[string]any {
 	return map[string]any{"type": "function", "function": map[string]any{"name": nome, "description": desc, "parameters": params}}
 }
 
+var campoCorProjeto = campo{tipo: "string", desc: "Escolha uma cor da paleta do TARS: " + strings.Join(projetos.Cores, ", ") + "."}
+
 // catalogo monta as definições enviadas ao modelo.
 func catalogo() []any {
 	ref := "Projeto existente (o número do id) ou um projeto criado neste plano (escreva @alias, o mesmo alias dado em criar_projeto)."
 	base := []any{
-		ferramenta("buscar_itens", "Procura itens abertos (e-mails, chamados, protocolos, notas…). Devolve até 20.", esquema(map[string]campo{
-			"q": {tipo: "string", desc: "Texto no título, na referência ou no solicitante."}, "tipo": {tipo: "string", desc: "email, chamado, protocolo, assinatura, reuniao, nota ou tarefa."},
-			"sem_projeto": {tipo: "boolean", desc: "Só os que não pertencem a nenhum projeto."}, "limite": {tipo: "integer", desc: "No máximo 20."}})),
-		ferramenta("listar_projetos", "Lista os projetos com estado, prazo e quantas tarefas e itens têm.", esquema(map[string]campo{})),
-		ferramenta("obter_item", "Detalhe de um item: título, referência, estado, prazo, projeto e um trecho curto do texto.", esquema(map[string]campo{
+		ferramenta("buscar_itens", "Busca itens com filtros combináveis. Retorna total exato e até 20 itens por página. Use o total para responder quantos.", esquema(map[string]campo{
+			"q": {tipo: "string", desc: "Texto no título, na referência, no solicitante ou no resumo."}, "tipo": {tipo: "string", desc: "email, chamado, protocolo, assinatura, reuniao, nota ou tarefa."},
+			"projeto_id": {tipo: "integer", desc: "Só itens deste projeto."}, "estado": campoEstadoItem,
+			"sem_projeto":   {tipo: "boolean", desc: "Só itens sem projeto, exceto tarefas."},
+			"dono":          {tipo: "string", desc: "meus, setor ou todos (padrão)."},
+			"na_fonte":      {tipo: "boolean", desc: "Verdadeiro para excluir itens que saíram da fonte; falso para incluir só os que saíram. Omitir para incluir ambos."},
+			"campo_fonte":   {tipo: "string", desc: "Campo operacional da fonte a filtrar, por exemplo local, situacao, categoria, servico ou atividade."},
+			"valor_fonte":   {tipo: "string", desc: "Trecho do valor a procurar no campo_fonte."},
+			"entrada_de":    {tipo: "string", desc: "Data de entrada desde AAAA-MM-DD, inclusive."},
+			"entrada_ate":   {tipo: "string", desc: "Data de entrada até AAAA-MM-DD, inclusive."},
+			"prazo_de":      {tipo: "string", desc: "Prazo desde AAAA-MM-DD, inclusive."},
+			"prazo_ate":     {tipo: "string", desc: "Prazo até AAAA-MM-DD, inclusive."},
+			"somente_total": {tipo: "boolean", desc: "Retorna só a contagem dos itens que batem com os filtros."},
+			"ordenar_por":   {tipo: "string", desc: "prioridade (padrão), prazo (mais próximo primeiro) ou entrada_recente."},
+			"pagina":        campoPagina, "limite": {tipo: "integer", desc: "Itens por página, até 20. Mantenha o valor ao mudar de página."}})),
+		ferramenta("listar_projetos", "Lista projetos com estado, prazo e número de tarefas e itens. Procure pelo nome antes de propor um projeto novo.", esquema(map[string]campo{
+			"q":      {tipo: "string", desc: "Parte do nome do projeto (opcional)."},
+			"estado": {tipo: "string", desc: "ativo, pausado, concluido ou todos (padrão)."}, "pagina": campoPagina})),
+		ferramenta("obter_item", "Detalha um item: dados da fonte (chamado, protocolo, assinatura etc.), título, referência, estado, prazo, projeto, delegação e trecho do texto.", esquema(map[string]campo{
 			"id": {tipo: "integer", desc: "Id do item."}}, "id")),
+		ferramenta("obter_projeto", "Detalha um projeto e lista suas tarefas na ordem do projeto. Use estado=abertos para as pendentes e total para a contagem.", esquema(map[string]campo{
+			"id": {tipo: "integer", desc: "Id do projeto."}, "estado": campoEstadoItem, "pagina": campoPagina}, "id")),
 		ferramenta("criar_projeto", "PROPÕE criar um projeto. Só executa se o dono aprovar.", esquema(map[string]campo{
 			"alias": {tipo: "string", desc: "Apelido curto, só letras e números, para usar nas outras ações deste plano."}, "nome": {tipo: "string", desc: "Nome do projeto."},
-			"descricao": {tipo: "string", desc: "Uma frase."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD, se houver."}}, "alias", "nome")),
+			"descricao": {tipo: "string", desc: "Uma frase."}, "cor": campoCorProjeto, "prazo": {tipo: "string", desc: "AAAA-MM-DD, se houver."}}, "alias", "nome")),
 		ferramenta("criar_tarefa", "PROPÕE criar uma tarefa num projeto. Só executa se o dono aprovar.", esquema(map[string]campo{
 			"projeto": {tipo: "string", desc: ref}, "titulo": {tipo: "string", desc: "Título da tarefa."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD."},
 			"pronto_quando": {tipo: "string", desc: "Como saber que acabou (até 200 caracteres)."}}, "projeto", "titulo")),
+		ferramenta("mover_tarefa", "PROPÕE subir ou descer uma posição na lista do projeto. Só executa se o dono aprovar.", esquema(map[string]campo{
+			"id": {tipo: "integer", desc: "Id da tarefa existente."}, "direcao": {tipo: "string", desc: "subir ou descer."}}, "id", "direcao")),
 		ferramenta("ligar_itens", "PROPÕE ligar itens existentes a um projeto. Só executa se o dono aprovar.", esquema(map[string]campo{
 			"projeto": {tipo: "string", desc: ref}, "item_ids": {tipo: "array", itens: "integer", desc: "Ids dos itens (até 30)."}}, "projeto", "item_ids")),
-		ferramenta("editar_projeto", "PROPÕE mudar nome, descrição, estado ou prazo de um projeto existente.", esquema(map[string]campo{
-			"id": {tipo: "integer", desc: "Id do projeto."}, "nome": {tipo: "string", desc: ""}, "descricao": {tipo: "string", desc: ""},
+		ferramenta("editar_projeto", "PROPÕE mudar nome, descrição, cor, estado ou prazo de um projeto existente.", esquema(map[string]campo{
+			"id": {tipo: "integer", desc: "Id do projeto."}, "nome": {tipo: "string", desc: ""}, "descricao": {tipo: "string", desc: ""}, "cor": campoCorProjeto,
 			"estado": {tipo: "string", desc: "ativo, pausado ou concluido."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD; vazio tira o prazo."}}, "id")),
-		ferramenta("editar_item", "PROPÕE mudar o prazo ou o 'pronto quando' de um item.", esquema(map[string]campo{
-			"id": {tipo: "integer", desc: "Id do item."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD; vazio tira o prazo."}, "pronto_quando": {tipo: "string", desc: "Até 200 caracteres."}}, "id")),
+		ferramenta("editar_item", "PROPÕE mudar o projeto, o prazo ou o 'pronto quando' de um item.", esquema(map[string]campo{
+			"id": {tipo: "integer", desc: "Id do item."}, "prazo": {tipo: "string", desc: "AAAA-MM-DD; vazio tira o prazo."},
+			"projeto_id": {tipo: "integer", desc: "Id de projeto existente; 0 para tirar o vínculo."}, "pronto_quando": {tipo: "string", desc: "Até 200 caracteres."}}, "id")),
 		ferramenta("mudar_estado", "PROPÕE mudar o estado de um item: triado, aguardando, concluido ou descartado.", esquema(map[string]campo{
 			"id": {tipo: "integer", desc: "Id do item."}, "estado": {tipo: "string", desc: "triado, aguardando, concluido ou descartado."},
 			"aguardando_ate": {tipo: "string", desc: "AAAA-MM-DD, obrigatório para aguardando."}, "aguardando_quem": {tipo: "string", desc: "De quem se espera."}}, "id", "estado")),
 	}
-	return append(append(base, catalogoAssistente()...), catalogoMemoria()...)
+	return append(append(append(base, catalogoAssistente()...), catalogoConsultas()...), catalogoMemoria()...)
 }
 
 // NomesDoCatalogo devolve os nomes de todas as ferramentas oferecidas ao modelo.
@@ -102,9 +126,10 @@ func NomesDoCatalogo() []string {
 const sistemaAgente = `Você é o assistente do TARS, um painel de trabalho pessoal de um servidor público. Você ajuda a organizar projetos, tarefas e pendências.
 Regras:
 - Você NÃO executa nada. As ferramentas de escrita só registram uma proposta que o dono revisa e aprova.
-- Use buscar_itens, listar_projetos e obter_item para olhar os dados antes de propor. Nunca invente itens, ids, nomes de pessoas ou números de protocolo: use só o que as ferramentas devolveram.
-- Proponha pouco e com critério: só agrupe itens quando houver um assunto em comum claro (pelo menos 3 itens). Prefira ligar itens a projetos que já existem.
-- Para um projeto novo: criar_projeto (com um alias), depois criar_tarefa e ligar_itens usando @alias.
+- Consulte os dados antes de propor. Para registros existentes, use os ids das ferramentas. Use os títulos, nomes e referências informados pelo dono ou devolvidos pelas ferramentas.
+- Para contagens, use o total devolvido pela busca filtrada. Para contar entradas num período sem restringir o estado, passe estado=todos. Para listar mais resultados, siga proxima_pagina mantendo os filtros; se a lista ficar parcial, diga quantos encontrou e quantos mostrou. Para entender um chamado ou protocolo, consulte obter_item. Para tarefas de um projeto, consulte obter_projeto.
+- Ao descobrir agrupamentos por conta própria, agrupe apenas itens com assunto claramente em comum (pelo menos 3 itens). Prefira projetos existentes. Este mínimo não se aplica às listas e aos agrupamentos que o dono forneceu.
+- Para um projeto novo: criar_projeto (com um alias), depois criar_tarefa e, quando necessário, ligar_itens usando @alias.
 - Responda em português, em texto simples (sem Markdown, sem emojis, sem listas numeradas), em até 6 linhas: o que você encontrou e o que propõe, e por quê.`
 
 // Mensagem é uma mensagem da conversa com o modelo.
@@ -120,6 +145,7 @@ type chamadaFerr struct {
 
 type respAgente struct {
 	Choices []struct {
+		Fim     string `json:"finish_reason"`
 		Message struct {
 			Content   string        `json:"content"`
 			ToolCalls []chamadaFerr `json:"tool_calls"`
@@ -195,13 +221,13 @@ func NovoAgente(cli *Cliente) *Agente { return &Agente{cli: cli} }
 
 // Pedir cria um plano a partir do pedido do dono. Devolve o id do plano.
 func (a *Agente) Pedir(ctx context.Context, pedido string) (int64, error) {
-	return a.pedir(ctx, "", nil, pedido, "")
+	return a.pedir(ctx, "", nil, pedido, "", 2000)
 }
 
-func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem, pedido, contexto string) (int64, error) {
+func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem, pedido, contexto string, limite int) (int64, error) {
 	pedido = strings.TrimSpace(pedido)
-	if pedido == "" || len([]rune(pedido)) > 2000 {
-		return 0, errors.New("escreva o pedido (até 2000 caracteres)")
+	if pedido == "" || len([]rune(pedido)) > limite {
+		return 0, fmt.Errorf("escreva o pedido (até %d caracteres)", limite)
 	}
 	cfg := a.cli.cfg()
 	modelo := cfg["ia.modelo_forte"]
@@ -220,7 +246,7 @@ func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem,
 		_, _ = a.cli.db.Exec(`DELETE FROM plano WHERE id = ? AND NOT EXISTS (SELECT 1 FROM plano_acao WHERE plano_id = ?)`, planoID, planoID)
 		return 0, err
 	}
-	sistema := sistemaAgente + sistemaAssistente
+	sistema := sistemaAgente + sistemaAssistente + "\nData local de hoje: " + dados.Hoje() + "."
 	memTokens := 0
 	if a.mem != nil {
 		sistema += sistemaMemoria
@@ -244,15 +270,23 @@ func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem,
 	msgs = append(msgs, Mensagem{"role": "user", "content": Mascarar(pedido)})
 	aliases := map[string]string{}
 	ordem := 0
-	var resposta string
+	var resposta, aviso string
 	for volta := 0; volta < maxVoltas; volta++ {
 		resp, err := a.cli.chamarComFerramentas(ctx, modelo, msgs, planoID)
 		if err != nil {
-			return falhou(err)
+			if ordem == 0 {
+				return falhou(err)
+			}
+			aviso = "A geração do plano foi interrompida. Confira as propostas registradas antes de continuar."
+			break
 		}
-		m := resp.Choices[0].Message
+		escolha := resp.Choices[0]
+		m := escolha.Message
 		resposta = m.Content
 		if len(m.ToolCalls) == 0 {
+			if escolha.Fim == "length" {
+				aviso = "A resposta foi interrompida pelo limite do modelo. Confira o que foi processado antes de continuar."
+			}
 			break
 		}
 		var tcs []map[string]any
@@ -266,15 +300,22 @@ func (a *Agente) pedir(ctx context.Context, resumo string, historico []Mensagem,
 		msgs = append(msgs, Mensagem{"role": "assistant", "content": conteudo, "tool_calls": tcs})
 		for _, tc := range m.ToolCalls {
 			var args map[string]any
-			if err := json.Unmarshal([]byte(tc.Func.Args), &args); err != nil {
-				args = map[string]any{}
+			saida := `{"erro":"os argumentos da ferramenta precisam ser um objeto JSON completo"}`
+			if err := json.Unmarshal([]byte(tc.Func.Args), &args); err == nil && args != nil {
+				saida = a.executarFerramenta(planoID, &ordem, aliases, tc.Func.Nome, args)
 			}
-			saida := a.executarFerramenta(planoID, &ordem, aliases, tc.Func.Nome, args)
 			msgs = append(msgs, Mensagem{"role": "tool", "tool_call_id": tc.ID, "content": Mascarar(saida)})
 		}
 		if ordem >= maxAcoesPlano {
+			aviso = fmt.Sprintf("O plano chegou ao limite de %d ações. Confira a lista antes de continuar com o que faltar.", maxAcoesPlano)
 			break
 		}
+		if volta == maxVoltas-1 {
+			aviso = "O assistente chegou ao limite de etapas deste pedido. Confira o que foi processado antes de continuar."
+		}
+	}
+	if aviso != "" {
+		resposta = strings.TrimSpace(resposta + "\n\n" + aviso)
 	}
 	_, _ = a.cli.db.Exec(`UPDATE plano SET resposta = ? WHERE id = ?`, strings.TrimSpace(resposta), planoID)
 	if memTokens > 0 {
@@ -296,9 +337,17 @@ func (a *Agente) executarFerramenta(planoID int64, ordem *int, aliases map[strin
 	case "buscar_itens":
 		return leituraBuscar(db, args)
 	case "listar_projetos":
-		return leituraProjetos(db)
+		return leituraProjetos(db, args)
 	case "obter_item":
 		return leituraItem(db, args)
+	case "obter_projeto":
+		return leituraProjeto(db, args)
+	case "buscar_historico":
+		return leituraHistorico(db, args)
+	case "buscar_mensagens":
+		return leituraMensagens(db, args)
+	case "ler_mensagem":
+		return leituraMensagem(db, inteiro(args, "mensagem_id"))
 	}
 	if s, ok := a.leituraAssistente(nome, args); ok {
 		return s
@@ -313,7 +362,7 @@ func (a *Agente) executarFerramenta(planoID int64, ordem *int, aliases map[strin
 		}
 	}
 	if !ehEscrita {
-		return `{"erro":"ferramenta desconhecida: ` + nome + `"}`
+		return `{"erro":` + quote("ferramenta desconhecida: "+nome) + `}`
 	}
 	if *ordem >= maxAcoesPlano {
 		return `{"erro":"o plano já tem ações demais"}`
@@ -324,11 +373,14 @@ func (a *Agente) executarFerramenta(planoID int64, ordem *int, aliases map[strin
 	}
 	b, _ := json.Marshal(norm)
 	motivo, _ := args["motivo"].(string)
-	*ordem++
 	if _, err := db.Exec(`INSERT INTO plano_acao(plano_id, ordem, ferramenta, argumentos, resumo, motivo) VALUES (?,?,?,?,?,?)`,
-		planoID, *ordem, nome, string(b), resumo, motivo); err != nil {
+		planoID, *ordem+1, nome, string(b), resumo, motivo); err != nil {
+		if nome == "criar_projeto" {
+			delete(aliases, texto(norm, "alias"))
+		}
 		return `{"erro":"não foi possível registrar a proposta"}`
 	}
+	*ordem++
 	return `{"ok":"proposta registrada para o dono aprovar; nada foi feito ainda"}`
 }
 
@@ -355,87 +407,7 @@ func inteiro(args map[string]any, k string) int64 {
 	return 0
 }
 
-func leituraBuscar(db *sql.DB, args map[string]any) string {
-	q := `SELECT id, tipo, titulo, COALESCE(referencia,''), COALESCE(prazo,''), estado, COALESCE(projeto_id,0) FROM item WHERE estado IN ('novo','triado','no_foco','aguardando')`
-	var ar []any
-	if t := texto(args, "q"); t != "" {
-		q += ` AND (titulo LIKE '%' || ? || '%' COLLATE NOCASE OR COALESCE(referencia,'') LIKE '%' || ? || '%' OR solicitante LIKE '%' || ? || '%' COLLATE NOCASE)`
-		ar = append(ar, t, t, t)
-	}
-	if t := texto(args, "tipo"); t != "" {
-		q += ` AND tipo = ?`
-		ar = append(ar, t)
-	}
-	if b, _ := args["sem_projeto"].(bool); b {
-		q += ` AND projeto_id IS NULL AND tipo <> 'tarefa'`
-	}
-	lim := int(inteiro(args, "limite"))
-	if lim <= 0 || lim > maxLinhasBusca {
-		lim = maxLinhasBusca
-	}
-	q += ` ORDER BY score DESC, id DESC LIMIT ?`
-	ar = append(ar, lim)
-	rows, err := db.Query(q, ar...)
-	if err != nil {
-		return `{"erro":"busca falhou"}`
-	}
-	defer rows.Close()
-	var out []map[string]any
-	for rows.Next() {
-		var id, pid int64
-		var tipo, titulo, ref, prazo, estado string
-		if rows.Scan(&id, &tipo, &titulo, &ref, &prazo, &estado, &pid) == nil {
-			out = append(out, map[string]any{"id": id, "tipo": tipo, "titulo": titulo, "ref": ref, "prazo": prazo, "estado": estado, "projeto_id": pid})
-		}
-	}
-	b, _ := json.Marshal(map[string]any{"itens": out})
-	return string(b)
-}
-
-func leituraProjetos(db *sql.DB) string {
-	rows, err := db.Query(`SELECT p.id, p.nome, p.descricao, p.estado, COALESCE(p.prazo,''),
-		(SELECT COUNT(*) FROM item i WHERE i.projeto_id = p.id AND i.tipo = 'tarefa'),
-		(SELECT COUNT(*) FROM item i WHERE i.projeto_id = p.id AND i.tipo <> 'tarefa') FROM projeto p ORDER BY p.nome`)
-	if err != nil {
-		return `{"erro":"consulta falhou"}`
-	}
-	defer rows.Close()
-	var out []map[string]any
-	for rows.Next() {
-		var id int64
-		var nome, desc, estado, prazo string
-		var tarefas, ligados int
-		if rows.Scan(&id, &nome, &desc, &estado, &prazo, &tarefas, &ligados) == nil {
-			out = append(out, map[string]any{"id": id, "nome": nome, "descricao": desc, "estado": estado, "prazo": prazo, "tarefas": tarefas, "itens_ligados": ligados})
-		}
-	}
-	b, _ := json.Marshal(map[string]any{"projetos": out})
-	return string(b)
-}
-
-func leituraItem(db *sql.DB, args map[string]any) string {
-	id := inteiro(args, "id")
-	var tipo, titulo, ref, prazo, estado, resumo, sol string
-	var pid int64
-	err := db.QueryRow(`SELECT tipo, titulo, COALESCE(referencia,''), COALESCE(prazo,''), estado, resumo, solicitante, COALESCE(projeto_id,0) FROM item WHERE id = ?`, id).
-		Scan(&tipo, &titulo, &ref, &prazo, &estado, &resumo, &sol, &pid)
-	if err != nil {
-		return `{"erro":"item não encontrado"}`
-	}
-	var corpo sql.NullString
-	_ = db.QueryRow(`SELECT e.corpo_texto FROM email e JOIN item_email ie ON ie.email_id = e.id WHERE ie.item_id = ? ORDER BY e.data DESC LIMIT 1`, id).Scan(&corpo)
-	trecho := resumo
-	if corpo.Valid && strings.TrimSpace(corpo.String) != "" {
-		trecho = corpo.String
-	}
-	if r := []rune(trecho); len(r) > 600 {
-		trecho = string(r[:600])
-	}
-	b, _ := json.Marshal(map[string]any{"id": id, "tipo": tipo, "titulo": titulo, "ref": ref, "prazo": prazo, "estado": estado, "solicitante": sol, "projeto_id": pid, "trecho": trecho})
-	return string(b)
-}
-
-// ---- validação das propostas de escrita ----
+// ---- validação das propostas ----
 
 func dataValida(s string) bool {
 	_, err := time.Parse("2006-01-02", s)
@@ -459,6 +431,14 @@ func nomeProjeto(db *sql.DB, ref string, aliases map[string]string) (string, err
 		return "", fmt.Errorf("o projeto %d não existe", id)
 	}
 	return nome, nil
+}
+
+func corDoPlano(cor string) (string, error) {
+	cor = projetos.NormalizarCor(strings.ToLower(strings.TrimSpace(cor)))
+	if !slices.Contains(projetos.Cores, cor) {
+		return "", errors.New("cor inválida; escolha uma cor da paleta do TARS")
+	}
+	return cor, nil
 }
 
 // ValidarAcao confere os argumentos de uma proposta e devolve a forma normalizada e o resumo em
@@ -485,12 +465,21 @@ func ValidarAcao(db *sql.DB, nome string, args map[string]any, aliases map[strin
 		if len([]rune(desc)) > 160 {
 			desc = string([]rune(desc)[:160])
 		}
-		aliases["@"+alias] = nm
 		res := "Criar o projeto “" + nm + "”"
+		norm := map[string]any{"alias": "@" + alias, "nome": nm, "descricao": desc, "prazo": prazo}
+		if cor := texto(args, "cor"); cor != "" {
+			cor, err := corDoPlano(cor)
+			if err != nil {
+				return nil, "", err
+			}
+			norm["cor"] = cor
+			res += " na cor " + cor
+		}
 		if prazo != "" {
 			res += " com prazo " + prazo
 		}
-		return map[string]any{"alias": "@" + alias, "nome": nm, "descricao": desc, "prazo": prazo}, res, nil
+		aliases["@"+alias] = nm
+		return norm, res, nil
 	case "criar_tarefa":
 		ref := texto(args, "projeto")
 		pn, err := nomeProjeto(db, ref, aliases)
@@ -513,6 +502,21 @@ func ValidarAcao(db *sql.DB, nome string, args map[string]any, aliases map[strin
 			res += ", prazo " + prazo
 		}
 		return map[string]any{"projeto": ref, "titulo": titulo, "prazo": prazo, "pronto_quando": pronto}, res, nil
+	case "mover_tarefa":
+		id := inteiro(args, "id")
+		direcao := texto(args, "direcao")
+		if direcao != "subir" && direcao != "descer" {
+			return nil, "", errors.New("direção da tarefa: subir ou descer")
+		}
+		var projetoID int64
+		var titulo, projeto string
+		err := db.QueryRow(`SELECT i.titulo, p.id, p.nome FROM item i JOIN projeto p ON p.id = i.projeto_id
+			WHERE i.id = ? AND i.tipo = 'tarefa' AND i.ordem IS NOT NULL`, id).Scan(&titulo, &projetoID, &projeto)
+		if err != nil {
+			return nil, "", errors.New("tarefa sem posição no projeto ou não encontrada")
+		}
+		resumo := fmt.Sprintf("%s a tarefa “%s” uma posição em %s", map[string]string{"subir": "Subir", "descer": "Descer"}[direcao], titulo, projeto)
+		return map[string]any{"id": id, "projeto_id": projetoID, "direcao": direcao}, resumo, nil
 	case "ligar_itens":
 		ref := texto(args, "projeto")
 		pn, err := nomeProjeto(db, ref, aliases)
@@ -566,6 +570,14 @@ func ValidarAcao(db *sql.DB, nome string, args map[string]any, aliases map[strin
 			norm["descricao"] = strings.TrimSpace(v)
 			partes = append(partes, "descrição")
 		}
+		if v, ok := args["cor"].(string); ok {
+			cor, err := corDoPlano(v)
+			if err != nil {
+				return nil, "", err
+			}
+			norm["cor"] = cor
+			partes = append(partes, "cor "+cor)
+		}
 		if v := texto(args, "estado"); v != "" {
 			if v != "ativo" && v != "pausado" && v != "concluido" {
 				return nil, "", errors.New("estado do projeto: ativo, pausado ou concluido")
@@ -597,6 +609,23 @@ func ValidarAcao(db *sql.DB, nome string, args map[string]any, aliases map[strin
 		}
 		norm := map[string]any{"id": id}
 		var partes []string
+		if v, existe := args["projeto_id"]; existe {
+			n, ok := v.(float64)
+			pid := int64(n)
+			if !ok || pid < 0 || n != float64(pid) {
+				return nil, "", errors.New("projeto_id deve ser o id de um projeto ou 0 para tirar o vínculo")
+			}
+			if pid == 0 {
+				partes = append(partes, "tirar o vínculo com o projeto")
+			} else {
+				projeto, err := nomeProjeto(db, strconv.FormatInt(pid, 10), aliases)
+				if err != nil {
+					return nil, "", err
+				}
+				partes = append(partes, "vincular ao projeto "+projeto)
+			}
+			norm["projeto_id"] = pid
+		}
 		if v, ok := args["prazo"].(string); ok {
 			v = strings.TrimSpace(v)
 			if v != "" && !dataValida(v) {

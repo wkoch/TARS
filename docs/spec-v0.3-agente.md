@@ -68,17 +68,19 @@ O `resumo` é montado pelo TARS a partir dos argumentos validados, para o modelo
 
 | Ferramenta | Tipo | Faz |
 |---|---|---|
-| `buscar_itens(q, tipo?, estado?, limite≤20)` | leitura | título, ref, prazo, estado, score |
-| `obter_item(id)` | leitura | detalhe sem corpo de e-mail inteiro (≤2000 caracteres) |
-| `listar_projetos()` / `obter_projeto(id)` | leitura | com tarefas |
+| `buscar_itens(q?, tipo?, estado?, projeto_id?, dono?, na_fonte?, campo_fonte?, valor_fonte?, entrada_de?, entrada_ate?, prazo_de?, prazo_ate?, pagina?, limite≤20, ordenar_por?, somente_total?)` | leitura | contagem exata e itens da página, com título, ref, prazo, estado e score |
+| `obter_item(id)` | leitura | dados operacionais da fonte, delegação, prazo, posição da tarefa e trecho de até 2 000 caracteres |
+| `listar_projetos(q?, estado?, pagina?)` / `obter_projeto(id, estado?, pagina?)` | leitura | lista com contagem ou detalhe com as tarefas na ordem do projeto |
 | `criar_projeto(nome, descricao?, cor?, prazo?)` | escrita | |
 | `editar_projeto(id, ...)` | escrita | nome, descrição, cor, estado, prazo |
 | `criar_tarefa(projeto_id, titulo, prazo?, pronto_quando?)` | escrita | |
-| `mover_tarefa(id, direcao)` | escrita | subir/descer |
+| `mover_tarefa(id, direcao)` | escrita | sobe ou desce uma posição no projeto, após aprovação |
 | `editar_item(id, prazo?, projeto_id?, pronto_quando?)` | escrita | |
 | `mudar_estado(id, estado, aguardando_ate?, aguardando_quem?)` | escrita | só `triado`, `aguardando`, `concluido`, `descartado` |
 | `propor_lixeira(item_ids[])` | escrita | marca para o lote da seção 5; **não move nada** |
-| `sugerir_foco(item_ids[≤6])` | escrita | só preenche a sugestão da tela Abrir o dia |
+| `sugerir_foco(item_ids[≤6])` | escrita | após aprovação, destaca os itens ainda abertos na lista de sugestões de Abrir o dia |
+
+Os filtros de datas são inclusivos e usam o calendário local do TARS. O campo `total` traz a contagem exata mesmo quando a página mostra apenas parte dos itens. Quando houver mais resultados, `proxima_pagina` indica como continuar com os mesmos filtros.
 
 **Atualização de 15/11/2026** (`docs/spec-delegacao-assistente.md` 3.4): entraram `delegar`, `mover_documento`, `por_no_dia`, `abrir_dia`, `trocar_linha` e `marcar_feito` (escrita) e `ler_documento`, `buscar_documentos`, `listar_delegados` e `ver_dia` (leitura). Abrir o dia e marcar linha feita saíram da lista abaixo por decisão do dono.
 

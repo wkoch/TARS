@@ -55,12 +55,12 @@ var perguntasRota = map[string]Pergunta{
 	"rota": {Tipo: "choice", Instrucoes: "O que o dono está pedindo ao assistente nesta mensagem?", Criterios: map[string]string{
 		"consulta": "Ver dados do trabalho que se respondem com uma lista: o que vence, o que falta hoje, quem está com o quê",
 		"acao":     "Mudar alguma coisa: abrir o dia, pôr ou trocar item, marcar feito, delegar, criar",
-		"conversa": "Conversar, explicar, opinar, escrever um texto ou responder algo que pede raciocínio",
+		"conversa": "Conversar, explicar, opinar, escrever um texto, consultar histórico de atividades ou responder algo que pede raciocínio",
 		"lembrar":  "Guardar uma informação, preferência ou decisão para o assistente saber depois",
 	}},
 	// Redação medida em 15/11: a anterior ("uma lista pronta basta?") dava 0,2 a 0,6 às consultas.
-	"direta": {Tipo: "noul", Instrucoes: "A mensagem só pede para ver uma lista de itens do trabalho (prazos, o que falta hoje ou o que está com outras pessoas), sem pedir opinião, explicação, conselho, texto ou alguma mudança?",
-		Criterios: map[string]string{"true": "Só pede para ver a lista", "false": "Pede também opinião, explicação, conselho, texto ou mudança"}},
+	"direta": {Tipo: "noul", Instrucoes: "A mensagem só pede uma destas listas prontas, sem filtros adicionais: prazos próximos, o que falta na folha de hoje ou o que está com outras pessoas?",
+		Criterios: map[string]string{"true": "Só pede uma das três listas prontas", "false": "Pede filtros específicos, contagem, detalhes, histórico, priorização de mensagens, opinião, explicação ou mudança"}},
 	"consulta": {Tipo: "choice", Instrucoes: "Se a mensagem for uma consulta aos dados, qual destas ela pede?", Criterios: map[string]string{
 		"vence": "O que vence ou tem prazo nos próximos dias",
 		"falta": "O que ainda falta fazer hoje, na folha do dia",

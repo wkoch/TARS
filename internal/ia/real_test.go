@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
 	"tars/internal/biblioteca"
 	"tars/internal/dados"
+	"tars/internal/segredo"
 )
 
 // Testes com a rede de verdade. Só rodam com TARS_OPENROUTER_TEST_KEY definida (uma chave
@@ -23,7 +25,12 @@ func chaveReal(t *testing.T) string {
 }
 
 func clienteReal(t *testing.T) *Cliente {
-	k := chaveReal(t)
+	t.Helper()
+	return clienteRealComChave(t, chaveReal(t))
+}
+
+func clienteRealComChave(t *testing.T, k string) *Cliente {
+	t.Helper()
 	db, err := dados.Abrir(t.TempDir() + "/real.db")
 	if err != nil {
 		t.Fatal(err)
@@ -31,6 +38,51 @@ func clienteReal(t *testing.T) *Cliente {
 	t.Cleanup(func() { db.Close() })
 	dados.GravarConfig(db, map[string]string{"ia.ativa": "true"})
 	return Novo(db, func() (string, error) { return k, nil })
+}
+
+func TestRealAssistenteConsultaChamadosEProtocolo(t *testing.T) {
+	var chave string
+	if os.Getenv("TARS_TESTAR_CHAT_COM_COFRE") == "1" {
+		var err error
+		chave, err = segredo.LerOpenRouter()
+		if err != nil {
+			t.Skipf("cofre indisponível para o teste: %v", err)
+		}
+		if chave == "" {
+			t.Skip("sem chave do OpenRouter no cofre")
+		}
+	} else {
+		chave = chaveReal(t)
+	}
+	c := clienteRealComChave(t, chave)
+	if err := dados.GravarConfig(c.db, map[string]string{
+		"ia.modelo_forte": "~anthropic/claude-sonnet-latest", "ia.teto_dia_usd": "0.10",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.db.Exec(`WITH RECURSIVE num(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM num WHERE n < 23)
+		INSERT INTO item(tipo,fonte,chave_fonte,titulo,estado,entrou_em,ultimo_movimento,criado_em,atualizado_em,do_setor)
+		SELECT 'chamado','workflow','c'||n,'Chamado sintético '||n,'novo','2026-11-20','x','x','x',1 FROM num;
+		INSERT INTO item(tipo,fonte,chave_fonte,titulo,referencia,estado,entrou_em,ultimo_movimento,criado_em,atualizado_em,extra) VALUES
+		('protocolo','eprotocolo','p1','Processo de teste','99.001.234-5','triado','2026-11-20','x','x','x','{"local":"Unidade Atlântica"}')`); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancelar := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancelar()
+	plano, err := NovoAgente(c).Conversar(ctx, "", nil,
+		"Quantos chamados do setor entraram de 16 a 22 de novembro de 2026 e em qual unidade está o protocolo 99.001.234-5? Diga o número em algarismos.", "")
+	if err != nil {
+		t.Fatal(strings.ReplaceAll(err.Error(), chave, "[CHAVE]"))
+	}
+	var resposta string
+	var acoes int
+	if err := c.db.QueryRow(`SELECT resposta, (SELECT COUNT(*) FROM plano_acao WHERE plano_id = ?) FROM plano WHERE id = ?`,
+		plano, plano).Scan(&resposta, &acoes); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(resposta, "23") || !strings.Contains(resposta, "Unidade Atlântica") || acoes != 0 {
+		t.Fatalf("consulta retornou %q e %d propostas", resposta, acoes)
+	}
 }
 
 func TestRealChatComRetencaoZero(t *testing.T) {

@@ -118,6 +118,14 @@ Novas ferramentas de **leitura** (rodam na hora e devolvem dados curtos):
 - `buscar_documentos(q)`: a busca FTS5 da Biblioteca, até 10 resultados.
 - `listar_delegados(quem?)`.
 - `ver_dia()`: a folha de hoje com as linhas e o estado de cada uma.
+- `buscar_historico(q?, item_id?, de?, ate?, conclusoes?, pagina?)` consulta os eventos com a data e a hora locais, inclusive a conclusão de itens que voltaram à fila.
+- `buscar_mensagens(de?, ate?, q?, pagina?)` consulta os e-mails sincronizados pela data da mensagem no fuso do TARS. Sem data, usa hoje. O resultado tem prazo, prioridade, id da mensagem para leitura e id do item para a folha.
+- `ler_mensagem(mensagem_id)` lê até 2 000 caracteres mascarados da mensagem.
+- `listar_projetos(q?, pagina?)` permite localizar projetos pelo nome antes de propor novas criações.
+
+Ao priorizar e-mails, o assistente pode propor os itens mais importantes nas vagas da folha ou propor abrir o dia com esses itens. A aprovação vale para o dia indicado no plano.
+
+Para listas coladas, o chat aceita mensagens até o limite configurado em `ia.contexto_max`, com mínimo de 2 000 caracteres. O plano usa os ids dos projetos existentes e aliases dos novos para vincular cada tarefa. Cada ação tem sua caixa de aprovação. Ao atingir o limite de 40 ações do plano ou 6 chamadas do agente, a resposta pede que o dono confira as propostas antes de continuar.
 
 Novas ferramentas de **escrita** (só propõem e executam depois da aprovação):
 

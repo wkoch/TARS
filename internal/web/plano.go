@@ -366,7 +366,7 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 	var res string
 	switch a.Ferramenta {
 	case "criar_projeto":
-		pid, err := prj.Criar(str(a.Args, "nome"), str(a.Args, "descricao"), "", str(a.Args, "prazo"))
+		pid, err := prj.Criar(str(a.Args, "nome"), str(a.Args, "descricao"), str(a.Args, "cor"), str(a.Args, "prazo"))
 		if err != nil {
 			return "", err
 		}
@@ -384,6 +384,24 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 		}
 		projID, itemID = &pid, &tid
 		res = "Tarefa criada (id " + strconv.FormatInt(tid, 10) + ")"
+	case "mover_tarefa":
+		id, pid := num(a.Args, "id"), num(a.Args, "projeto_id")
+		direcao := 1
+		switch str(a.Args, "direcao") {
+		case "subir":
+			direcao = -1
+		case "descer":
+		default:
+			return "", fmt.Errorf("direção inválida para mover a tarefa")
+		}
+		if pid <= 0 {
+			return "", fmt.Errorf("projeto inválido para mover a tarefa")
+		}
+		if err := rep.TrocarOrdemNoProjeto(id, pid, direcao); err != nil {
+			return "", err
+		}
+		projID, itemID = &pid, &id
+		res = "Tarefa reordenada"
 	case "ligar_itens":
 		pid, err := resolverProjeto(str(a.Args, "projeto"), aliases)
 		if err != nil {
@@ -415,7 +433,7 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 			}
 			return nil
 		}
-		edicao := projetos.Edicao{Nome: campo("nome"), Descricao: campo("descricao"), Estado: campo("estado"), Prazo: campo("prazo")}
+		edicao := projetos.Edicao{Nome: campo("nome"), Descricao: campo("descricao"), Cor: campo("cor"), Estado: campo("estado"), Prazo: campo("prazo")}
 		if err := prj.Editar(pid, edicao, "ia"); err != nil {
 			return "", err
 		}
@@ -428,6 +446,14 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 			return "", err
 		}
 		defer tx.Rollback()
+		if v, ok := a.Args["projeto_id"].(float64); ok {
+			if pid := int64(v); pid > 0 {
+				projID = &pid
+			}
+			if err := itens.EditarProjetoTx(tx, id, projID, "ia"); err != nil {
+				return "", err
+			}
+		}
 		if v, ok := a.Args["prazo"].(string); ok {
 			if err := itens.EditarPrazoTx(tx, id, v, "ia"); err != nil {
 				return "", err
@@ -472,12 +498,20 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 		res = "Documento na biblioteca do projeto"
 	case "por_no_dia":
 		id := num(a.Args, "item_id")
-		if err := foco.Novo(s.db).Adicionar(hojeLocal(), id); err != nil {
+		hoje := hojeLocal()
+		if data := str(a.Args, "data"); data != "" && data != hoje {
+			return "", fmt.Errorf("esta proposta era para a folha de %s", data)
+		}
+		if err := foco.Novo(s.db).Adicionar(hoje, id); err != nil {
 			return "", err
 		}
 		itemID = &id
 		res = "Posto na folha de hoje"
 	case "abrir_dia":
+		hoje := hojeLocal()
+		if data := str(a.Args, "data"); data != "" && data != hoje {
+			return "", fmt.Errorf("esta proposta era para abrir o dia %s", data)
+		}
 		var ids []int64
 		if v, ok := a.Args["item_ids"].([]any); ok {
 			for _, x := range v {
@@ -486,10 +520,19 @@ func (s *Servidor) executarAcaoPlano(a acaoPlano, aliases map[string]int64) (str
 				}
 			}
 		}
-		if err := foco.Novo(s.db).AbrirDia(hojeLocal(), ids); err != nil {
+		if err := foco.Novo(s.db).AbrirDia(hoje, ids); err != nil {
 			return "", err
 		}
 		res = "Dia aberto com " + strconv.Itoa(len(ids)) + " linhas"
+	case "sugerir_foco":
+		hoje := hojeLocal()
+		if data := str(a.Args, "data"); data != hoje {
+			return "", fmt.Errorf("esta proposta era para a folha de %s", data)
+		}
+		if foco.Novo(s.db).DiaAberto(hoje) {
+			return "", fmt.Errorf("o dia de hoje já foi aberto")
+		}
+		res = "Sugestões disponíveis em Abrir o dia"
 	case "trocar_linha":
 		id := num(a.Args, "item_id")
 		if err := foco.Novo(s.db).Trocar(num(a.Args, "escolha_id"), id); err != nil {

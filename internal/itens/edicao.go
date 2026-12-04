@@ -257,6 +257,15 @@ func EditarProntoQuandoTx(tx *sql.Tx, id int64, texto, origem string) error {
 }
 
 func (r *Repositorio) TrocarOrdem(id int64, direcao int) error {
+	return r.trocarOrdem(id, 0, direcao)
+}
+
+// TrocarOrdemNoProjeto confere também o projeto que constava no plano aprovado.
+func (r *Repositorio) TrocarOrdemNoProjeto(id, projetoID int64, direcao int) error {
+	return r.trocarOrdem(id, projetoID, direcao)
+}
+
+func (r *Repositorio) trocarOrdem(id, projetoID int64, direcao int) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return fmt.Errorf("reordenar: %w", err)
@@ -270,6 +279,10 @@ func (r *Repositorio) TrocarOrdem(id int64, direcao int) error {
 	if !proj.Valid || !ordem.Valid {
 		tx.Rollback()
 		return fmt.Errorf("tarefa sem posição")
+	}
+	if projetoID > 0 && proj.Int64 != projetoID {
+		tx.Rollback()
+		return fmt.Errorf("a tarefa mudou de projeto desde a proposta")
 	}
 	var vizinho int64
 	var ordemViz sql.NullInt64

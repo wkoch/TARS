@@ -2,6 +2,7 @@ package web
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -12,6 +13,8 @@ import (
 	"tars/internal/itens"
 	"tars/internal/memoria"
 )
+
+const limiteSugestoesAbrir = 12
 
 func hojeLocal() string {
 	return dados.Hoje()
@@ -265,7 +268,12 @@ func cfgFocoLembrete(db *sql.DB, chave string) string {
 
 func (s *Servidor) abrirTela(w http.ResponseWriter, r *http.Request, hoje string) {
 	rep := foco.Novo(s.db)
-	sug, err := rep.Sugestao(hoje, 12)
+	sug, err := rep.Sugestao(hoje, limiteSugestoesAbrir)
+	if err != nil {
+		s.erro(w, err)
+		return
+	}
+	sug, err = s.sugestoesAprovadas(hoje, sug)
 	if err != nil {
 		s.erro(w, err)
 		return
@@ -276,6 +284,54 @@ func (s *Servidor) abrirTela(w http.ResponseWriter, r *http.Request, hoje string
 		"Modo": "abrir", "Vazias": vazias(6),
 		"Sugestao": visaoLinhas(s.db, sug), "CSRF": s.csrf,
 	})
+}
+
+func (s *Servidor) sugestoesAprovadas(hoje string, automaticas []itens.LinhaFila) ([]itens.LinhaFila, error) {
+	var raw string
+	err := s.db.QueryRow(`SELECT dados FROM evento WHERE tipo = 'ia_acao' AND origem = 'ia' AND para = 'sugerir_foco'
+		AND json_extract(dados, '$.data') = ? ORDER BY id DESC LIMIT 1`, hoje).Scan(&raw)
+	if err == sql.ErrNoRows {
+		return automaticas, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var proposta struct {
+		IDs []int64 `json:"item_ids"`
+	}
+	if err := json.Unmarshal([]byte(raw), &proposta); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Query(`SELECT `+itens.Colunas()+` FROM item WHERE id IN (SELECT value FROM json_each(?, '$.item_ids'))`, raw)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	porID := make(map[int64]itens.LinhaFila)
+	for rows.Next() {
+		linha, err := itens.Escanear(rows)
+		if err != nil {
+			return nil, err
+		}
+		if itens.Aberto(linha.Estado) {
+			porID[linha.ID] = linha
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var sugestoes []itens.LinhaFila
+	for _, id := range proposta.IDs {
+		if linha, ok := porID[id]; ok {
+			sugestoes = append(sugestoes, linha)
+		}
+	}
+	for _, linha := range automaticas {
+		if _, aprovada := porID[linha.ID]; !aprovada {
+			sugestoes = append(sugestoes, linha)
+		}
+	}
+	return sugestoes[:min(len(sugestoes), limiteSugestoesAbrir)], nil
 }
 
 func (s *Servidor) diaAbrir(w http.ResponseWriter, r *http.Request) {

@@ -1005,6 +1005,10 @@ document.addEventListener("htmx:afterSettle", function (ev) { if (ev.detail.elt 
 document.addEventListener("htmx:responseError", function (ev) {
   var f = ev.detail.elt; if (!f || f.id !== "f-assist") return;
   var x = ev.detail.xhr;
+  if (x.status === 413) {
+    avisar(x.responseText.trim() || "Divida a mensagem ou envie-a como arquivo.");
+    return;
+  }
   if (x.status === 409 && x.getResponseHeader("X-Confirmar")) {
     var c = f.querySelector(".assist-confirmar") || document.createElement("div");
     c.className = "assist-confirmar"; c.innerHTML = "";
