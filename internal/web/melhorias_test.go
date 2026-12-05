@@ -532,6 +532,11 @@ func TestFolhaEsquecidaVemAntesDeHoje(t *testing.T) {
 	if !strings.Contains(corpo, "Esta folha ficou aberta") || !strings.Contains(corpo, "segunda-feira") || strings.Contains(corpo, "Voltar ao dia") {
 		t.Fatalf("o fechamento da folha esquecida devia explicar e não oferecer voltar ao dia")
 	}
+	for _, id := range ids[:2] {
+		if link := fmt.Sprintf(`href="/item/%s" data-painel class="detalhe-fech"`, id); !strings.Contains(corpo, link) {
+			t.Errorf("o fechamento devia abrir o painel do item %s", id)
+		}
+	}
 	// Uma feita, a outra justificada.
 	rows, _ := s.db.Query(`SELECT id FROM escolha WHERE data = '2020-01-06' ORDER BY posicao`)
 	var es []int64
@@ -543,7 +548,15 @@ func TestFolhaEsquecidaVemAntesDeHoje(t *testing.T) {
 	rows.Close()
 	var cat int64
 	_ = s.db.QueryRow(`SELECT id FROM categoria_justificativa WHERE ativa = 1 AND nome <> 'Entrou urgente' LIMIT 1`).Scan(&cat)
-	w := chama(t, s, "POST", fmt.Sprintf("/fechamento/%d", es[0]), url.Values{"resultado": {"feito"}}, true)
+	acaoFeito := fmt.Sprintf("/fechamento/%d", es[0])
+	if !strings.Contains(corpo, `<form class="feito-fech" action="`+acaoFeito+`" method="post"`) {
+		t.Fatal("Feito precisa ser um formulário POST na folha esquecida")
+	}
+	w := chama(t, s, "POST", acaoFeito, url.Values{"resultado": {"feito"}, "painel": {"pagina"}}, false)
+	if w.Code != 303 || w.Header().Get("Location") != "/fechamento?data=2020-01-06" {
+		t.Fatalf("Feito sem HTMX = %d %q", w.Code, w.Header().Get("Location"))
+	}
+	w = chama(t, s, "GET", w.Header().Get("Location"), nil, false)
 	corpo = w.Body.String()
 	aberta := strings.Index(corpo, fmt.Sprintf(`id="fech-%d"`, es[1]))
 	feita := strings.Index(corpo, fmt.Sprintf(`id="fech-%d"`, es[0]))

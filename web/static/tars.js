@@ -656,8 +656,11 @@ async function abrirPainel(url) {
   var vez = painelVez, pedido = window.AbortController ? new AbortController() : null;
   painelPedido = pedido;
   var alvo = new URL(url, location.origin); alvo.searchParams.set("painel", "1");
+  corpo.replaceChildren(document.getElementById("painel-abrindo").content.cloneNode(true));
+  var estado = corpo.querySelector('[role="status"]');
   corpo.setAttribute("aria-busy", "true");
   if (!d.open) d.showModal();
+  else corpo.querySelector("[data-fecha]").focus({ preventScroll: true });
   try {
     var res = await fetch(alvo, pedido ? { signal: pedido.signal } : undefined);
     if (vez !== painelVez) return;
@@ -668,7 +671,7 @@ async function abrirPainel(url) {
     corpo.innerHTML = html;
     if (window.htmx) htmx.process(corpo);
     var h = corpo.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-  } catch (e) { if (vez === painelVez) corpo.textContent = e.message; }
+  } catch (e) { if (vez === painelVez) estado.textContent = "Não foi possível abrir o item. Feche o painel e tente de novo."; }
   finally { if (vez === painelVez) { corpo.removeAttribute("aria-busy"); painelPedido = null; } }
 }
 document.addEventListener("click", function (ev) {
@@ -717,9 +720,30 @@ async function recarregarItemPagina() {
     if (window.htmx) htmx.process(novo);
   } catch (e) { if (vez === itemPaginaVez && location.pathname + location.search === url) location.reload(); }
 }
+async function atualizarAoFecharPainel() {
+  cancelarPainel();
+  if (!painelMudou) return;
+  var folha = app && app.querySelector("#folha");
+  if (!window.htmx || !folha || !folha.querySelector("[name=justificativa]")) { location.reload(); return; }
+  var vez = painelVez, url = location.href;
+  try {
+    var res = await fetch(url);
+    if (!res.ok) throw new Error("Falha ao atualizar a folha.");
+    var html = await res.text();
+    if (vez !== painelVez || location.href !== url || app.querySelector("#folha") !== folha) return;
+    if (res.redirected) { location.assign(res.url); return; }
+    var novo = new DOMParser().parseFromString(html, "text/html").getElementById("app");
+    if (!novo) throw new Error("Folha não encontrada.");
+    // O HTMX mantém os campos de justificativa das escolhas que continuam em aberto.
+    htmx.swap(app, novo.innerHTML, { swapStyle: "innerHTML" });
+    painelMudou = false;
+  } catch (e) {
+    if (vez === painelVez && location.href === url) avisar("Não foi possível atualizar a folha.");
+  }
+}
 document.addEventListener("DOMContentLoaded", function () {
   var d = document.getElementById("painel");
-  if (d) d.addEventListener("close", function () { cancelarPainel(); if (painelMudou) location.reload(); });
+  if (d) d.addEventListener("close", atualizarAoFecharPainel);
 });
 // Paleta: filtra as ações fixas, navega por setas, Tab prepara o pedido à IA.
 function opcoesPaleta() { return Array.prototype.slice.call(document.querySelectorAll("#paleta-r .op")).filter(function (o) { return !o.hidden; }); }

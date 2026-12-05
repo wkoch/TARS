@@ -256,6 +256,7 @@ form.motivos input[name=justificativa]{width:100%}
 .nao-feito .campos{display:grid;gap:.5rem;padding:.6rem 0 .2rem}
 .decide{grid-column:2;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35rem;align-items:start;margin-top:.35rem}
 .decide .campos{min-width:0}
+.feito-fech .btn{width:100%}
 .slot.resolvido-nao .t{color:var(--tinta-3)}
 .resumo-dia{font-size:var(--fs-0);color:var(--tinta-2);grid-column:2}
 /* ===== Abrir ===== */
@@ -865,7 +866,6 @@ dialog.painel-lado::backdrop,dialog.janela::backdrop,dialog.paleta::backdrop{bac
 .camada-corpo h2{font-size:var(--fs-4);line-height:1.2}
 .camada-acoes{display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap;margin-top:.25rem}
 .painel-corpo{flex:1;overflow:auto;display:flex;flex-direction:column;min-height:0}
-.painel-corpo[aria-busy="true"]{opacity:.6}
 .painel-pe{position:sticky;bottom:0;margin-top:auto;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.85rem 1.5rem;border-top:1px solid var(--fio);background:var(--folha-2)}
 .painel-pe .direita{margin-left:auto;display:flex;gap:.5rem}
 .painel-pe form{margin:0}
@@ -1130,7 +1130,7 @@ tr.marcado td,li.marcado{background:var(--folha-2)}
 #f-abrir .linha .sob{flex-wrap:nowrap;overflow:hidden}
 #f-abrir .linha .sob>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #f-abrir .linha .sob>.tipo,#f-abrir .linha .sob>.ref,#f-abrir .linha .sob>.prazo{flex:none}
-@media (max-width:1100px){.hoje-v2{grid-template-columns:minmax(0,1fr)}.lado-hoje{position:static}.area main:has(.hoje-v2) .pilha{max-width:42rem}}
+@media (max-width:72rem){.hoje-v2{grid-template-columns:minmax(0,1fr)}.lado-hoje{position:static}.area main:has(.hoje-v2) .pilha{max-width:42rem}}
 
 /* ===== Painel da chefe: mantém a barra superior própria (body.painel) =====
    O body do painel da chefe tem a classe "painel"; o painel lateral do item usa painel-lado. */
@@ -1182,6 +1182,7 @@ body.painel .marca{color:var(--barra-tinta)}
 .fechando .slot.feito .meta{display:none}
 .fechando .slot.feito .t{font-size:var(--fs-1)}
 .fechando .nao-feito{margin-top:.35rem}
+.slot .t a.detalhe-fech{text-decoration:underline;text-underline-offset:.15em}
 .escrito{grid-column:2;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:.3rem 0 0;font-size:var(--fs-1);color:var(--tinta-2)}
 .escrito .mudar{font:500 var(--fs-0)/1 var(--ui);color:var(--tinta-2);background:none;border:0;padding:.25rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .slot.decidida .marcar{border-color:var(--tinta-3);position:relative}

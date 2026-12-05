@@ -26,12 +26,18 @@
 <ol class="linhas">
 {{range .Linhas}}
 <li class="slot{{if .Feito}} feito{{end}}{{if .ResolvidaNao}} resolvido-nao{{end}}" id="fech-{{.EscolhaID}}">
-<span class="marcar" aria-hidden="true"></span><span class="t"><span class="txt">{{.Titulo}}</span></span><div class="meta"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .Tipo}}"/></svg>{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}</div>
+<span class="marcar" aria-hidden="true"></span>
+<span class="t"><a href="/item/{{.ItemID}}" data-painel{{if not .Feito}} class="detalhe-fech"{{end}}><span class="txt">{{.Titulo}}</span></a></span>
+<div class="meta"><span class="tipo"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#{{icoTipo .Tipo}}"/></svg>{{.Tipo}}</span>{{if .Referencia}}<span class="ref">{{.Referencia}}</span>{{end}}{{if .Prazo}}<span class="prazo {{.PrazoClasse}}">{{.Prazo}}</span>{{end}}</div>
 {{if .ResolvidaNao}}<span class="resumo-dia">Não feito · {{.CategoriaNome}}</span>{{end}}
 {{if eq .Resultado ""}}
 <div class="decide">
  <input type="checkbox" name="id" value="{{.EscolhaID}}" form="lote-fech" aria-label="Marcar {{.Titulo}} para o lote">
- <button class="btn peq" hx-post="/fechamento/{{.EscolhaID}}" hx-vals='{"resultado":"feito"}' hx-target="#folha" hx-swap="outerHTML">Feito</button>
+ <form class="feito-fech" action="/fechamento/{{.EscolhaID}}" method="post" hx-post="/fechamento/{{.EscolhaID}}" hx-target="#folha" hx-swap="outerHTML">
+  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+  <input type="hidden" name="painel" value="pagina">
+  <button class="btn peq" type="submit" name="resultado" value="feito">Feito</button>
+ </form>
  {{template "fech-justificar" (dict "EscolhaID" .EscolhaID "Categorias" $.Categorias "CSRF" $.CSRF "Painel" "pagina")}}
 </div>
 {{end}}
@@ -49,6 +55,6 @@
  <input type="hidden" name="resultado" value="nao_feito">
  <span class="mudo">Não feito. Por quê?</span>
  <div class="chips">{{range .Categorias}}<button class="chip" type="submit" name="categoria_id" value="{{.ID}}">{{.Nome}}</button>{{end}}</div>
- <input name="justificativa" data-limite-caracteres="500" placeholder="Detalhe (opcional, só você vê)" aria-label="Detalhe (opcional, só você vê)">
+ <input id="justificativa-{{.EscolhaID}}" name="justificativa" hx-preserve data-limite-caracteres="500" placeholder="Detalhe (opcional, só você vê)" aria-label="Detalhe (opcional, só você vê)">
 </form>
 {{end}}

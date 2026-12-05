@@ -66,8 +66,12 @@
 
 {{define "camadas"}}
 <dialog class="painel-lado" id="painel" aria-label="Item">
- <div class="painel-corpo" id="painel-corpo"><div class="camada-picote"><span>Item</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div></div>
+ <div class="painel-corpo" id="painel-corpo"></div>
 </dialog>
+<template id="painel-abrindo">
+ <div class="camada-picote"><span>Item</span><button class="fechar" type="button" data-fecha aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="/static/icones.svg#fechar"/></svg></button></div>
+ <p class="camada-corpo" role="status">Abrindo atividade…</p>
+</template>
 
 <div popover id="pop-delegar" class="pop-delegar"><form class="pop-form" id="f-delegar" method="post" action="/item/0/delegar">
  <input type="hidden" name="csrf" value="{{.CSRF}}">
