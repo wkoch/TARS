@@ -86,25 +86,22 @@ func TestTrabalhoViaAPI(t *testing.T) {
 	h.pedir(get, "/api/agenda", nil, 200)
 	h.pedir(get, "/api/integracoes", nil, 200)
 	h.pedir(post, "/api/integracoes/agenda", map[string]string{}, 422)
-	h.pedir(post, "/api/sync/ticktick", map[string]string{}, 200)
+	h.pedir(post, "/api/sync/conecta", map[string]string{}, 200)
 	h.pedir(post, "/api/sync/nao-existe", map[string]string{}, 404)
 	h.pedir(post, "/api/projetos", map[string]string{"nome": " "}, 422)
 	h.pedir(post, "/api/projetos", map[string]string{"nome": "Projeto de teste"}, 200)
 	p := respostaJSON[paineltrabalho.Painel](t, h.pedir(get, "/api/painel", nil, 200))
 	projeto := p.Projetos[0].ID
-	h.pedir(post, "/api/projetos/"+projeto+"/renomear", map[string]string{"nome": "Projeto revisado"}, 200)
+	h.pedir(post, "/api/projetos/"+projeto, map[string]string{"nome": "Projeto revisado"}, 200)
 	h.pedir(post, "/api/tarefas", map[string]string{"titulo": "Atividade", "prazo": "2099-02-30"}, 422)
 	h.pedir(post, "/api/tarefas", map[string]string{"titulo": "Atividade", "projeto": "ausente"}, 422)
-	a.tick.Lock()
-	h.pedir(post, "/api/tarefas", map[string]string{"titulo": "Atividade"}, 422)
-	a.tick.Unlock()
 	h.pedir(post, "/api/tarefas", map[string]any{"titulo": "Atividade", "projeto": projeto, "prazo": "2099-02-28", "urgente": true, "pedido": "Pedido fictício"}, 200)
 	p = respostaJSON[paineltrabalho.Painel](t, h.pedir(get, "/api/painel", nil, 200))
 	if len(p.Agora) != 1 || p.Agora[0].Pedido != "Pedido fictício" || p.Projetos[0].Nome != "Projeto revisado" {
 		t.Fatalf("estado: %+v", p)
 	}
 	id := fmt.Sprintf("/api/itens/%d", p.Agora[0].ID)
-	h.pedir(post, id+"/renomear", map[string]string{"titulo": "Atividade revisada"}, 200)
+	h.pedir(post, fmt.Sprintf("/api/tarefas/%d", p.Agora[0].ID), map[string]string{"titulo": "Atividade revisada", "projeto": projeto}, 200)
 	h.pedir(post, id+"/foco", map[string]string{"foco": "normal"}, 200)
 	h.pedir(post, id+"/delegar", map[string]string{"pessoa": "Pessoa de teste", "motivo": "Conferência", "previsto": "2099-02-28"}, 200)
 	h.pedir(post, id+"/concluir", map[string]string{}, 404)
@@ -127,53 +124,11 @@ func TestTrabalhoViaAPI(t *testing.T) {
 	}
 }
 
-type tickTeste struct {
-	falhar     string
-	realizadas []string
-}
-
-func (c *tickTeste) executar(nome string) error {
-	c.realizadas = append(c.realizadas, nome)
-	if c.falhar == nome {
-		return errors.New("falha fictícia")
-	}
-	return nil
-}
-func (c *tickTeste) Close() error { return c.executar("fechar") }
-func (c *tickTeste) Listar(context.Context) ([]paineltrabalho.Projeto, []paineltrabalho.Item, error) {
-	return []paineltrabalho.Projeto{{ID: "p", Nome: "Infra de teste"}}, []paineltrabalho.Item{
-		{TickID: "t", Projeto: "p", Titulo: "Atividade externa", Ocorrido: time.Now().UnixMilli()},
-	}, c.executar("listar")
-}
-func (c *tickTeste) CriarProjeto(_ context.Context, n string) (paineltrabalho.Projeto, error) {
-	return paineltrabalho.Projeto{ID: "novo", Nome: n}, c.executar("criar projeto")
-}
-func (c *tickTeste) CriarTarefa(_ context.Context, t, d, p, prazo string, _ bool) (paineltrabalho.Item, error) {
-	return paineltrabalho.Item{TickID: "vinculo", Titulo: t, Detalhe: d, Projeto: p, Prazo: prazo}, c.executar("criar tarefa")
-}
-func (c *tickTeste) Concluir(context.Context, string, string) error { return c.executar("concluir") }
-func (c *tickTeste) RenomearProjeto(context.Context, string, string) error {
-	return c.executar("renomear projeto")
-}
-func (c *tickTeste) RenomearTarefa(context.Context, paineltrabalho.Item, string) error {
-	return c.executar("renomear tarefa")
-}
-
 func TestIntegracoesEResultadosPreservadosEmFalha(t *testing.T) {
 	a := testarApp(t, false)
 	h := pedidos{t: t, h: a.Handler(), host: "http://127.0.0.1:7878"}
 	ctx := context.Background()
 	post, get := http.MethodPost, http.MethodGet
-	c := &tickTeste{}
-	a.abrirTickTick = func(_ context.Context, chave string) (clienteTickTick, error) {
-		if chave != "token-ficticio" {
-			t.Fatalf("token não veio do cofre: %q", chave)
-		}
-		if c.falhar == "abrir" {
-			return nil, errors.New("indisponível")
-		}
-		return c, nil
-	}
 	mailFalha := false
 	a.lerCorreio = func(_ context.Context, u, s string) ([]paineltrabalho.Item, error) {
 		if u != "login-teste" || s != "senha-teste" {
@@ -182,16 +137,15 @@ func TestIntegracoesEResultadosPreservadosEmFalha(t *testing.T) {
 		if mailFalha {
 			return nil, errors.New("servidor indisponível")
 		}
-		return []paineltrabalho.Item{{Referencia: "email-1", Titulo: "E-mail de teste", Ocorrido: time.Now().UnixMilli()}}, nil
+		return []paineltrabalho.Item{{Referencia: "email-1", Titulo: "E-mail de teste", Ocorrido: time.Now().UnixMilli(),
+			Email: &paineltrabalho.Correio{Para: []string{"login-teste@example.test"}, Cc: []string{"outro@example.test"}, Texto: "Olá, Pessoa Teste. Seu material chegou."}}}, nil
 	}
-	for _, f := range []string{"ticktick", "conecta"} {
-		h.pedir(post, "/api/sync/"+f, map[string]string{}, 422)
-	}
-	h.pedir(post, "/api/integracoes/ticktick", map[string]string{"segredo": "\r\n"}, 422)
+	h.pedir(post, "/api/sync/conecta", map[string]string{}, 422)
+	h.pedir(post, "/api/sync/ticktick", map[string]string{}, 404)
+	h.pedir(post, "/api/integracoes/ticktick", map[string]string{"segredo": "token-ficticio"}, 404)
 	h.pedir(post, "/api/integracoes/conecta", map[string]string{"usuario": "login-teste"}, 422)
 	h.pedir(post, "/api/integracoes/desconhecida", map[string]string{}, 404)
-	h.pedir(post, "/api/integracoes/ticktick", map[string]string{"segredo": "token-ficticio"}, 200)
-	h.pedir(post, "/api/integracoes/conecta", map[string]string{"usuario": "login-teste", "segredo": "senha-teste"}, 200)
+	h.pedir(post, "/api/integracoes/conecta", map[string]string{"usuario": "login-teste", "segredo": "senha-teste", "nome": "Pessoa Teste"}, 200)
 	h.pedir(get, "/api/agenda", nil, 422)
 	h.pedir(post, "/api/integracoes/agenda", map[string]string{"link": "https://fora.example.test"}, 422)
 	h.pedir(post, "/api/integracoes/agenda", map[string]string{"link": "http://conecta.pr.gov.br/SOGo/dav/conta/Calendar/personal", "usuario": "login-teste", "segredo": "senha-agenda"}, 200)
@@ -203,53 +157,32 @@ func TestIntegracoesEResultadosPreservadosEmFalha(t *testing.T) {
 	if w := h.pedir(get, "/api/integracoes", nil, 200); strings.Contains(w.Body.String(), "token-ficticio") || strings.Contains(w.Body.String(), "senha-") {
 		t.Fatal("configuração expôs segredo")
 	}
-	c.falhar = "abrir"
-	h.pedir(post, "/api/sync/ticktick", map[string]string{}, 422)
-	c.falhar = ""
-	h.pedir(post, "/api/sync/ticktick", map[string]string{}, 200)
+	a.correio.Lock()
+	h.pedir(post, "/api/sync/conecta", map[string]string{}, 422)
+	a.correio.Unlock()
 	h.pedir(post, "/api/sync/conecta", map[string]string{}, 200)
-	c.falhar = "listar"
 	mailFalha = true
-	h.pedir(post, "/api/sync/ticktick", map[string]string{}, 422)
 	h.pedir(post, "/api/sync/conecta", map[string]string{}, 422)
 	p := respostaJSON[struct {
 		paineltrabalho.Painel
 		Erros map[string]string
 	}](t, h.pedir(get, "/api/painel", nil, 200))
-	if len(p.Erros) != 2 || len(p.Fila) != 2 || len(p.Fontes) != 2 {
+	if len(p.Erros) != 1 || len(p.Fila) != 1 || len(p.Fontes) != 1 {
 		t.Fatalf("falha de sincronismo apagou a última visão: %+v", p)
 	}
-	cam := map[string]int64{}
-	for _, i := range p.Fila {
-		cam[i.Fonte] = i.ID
+	origem := p.Fila[0]
+	if c := p.Correio[origem.ID]; !c.Direto || !c.Mencao || c.Copia {
+		t.Fatalf("sinais de destinatário: %+v", c)
 	}
-	c.falhar = "criar projeto"
-	h.pedir(post, "/api/projetos", map[string]string{"nome": "Novo"}, 422)
-	c.falhar = ""
-	h.pedir(post, "/api/projetos", map[string]string{"nome": "Novo"}, 200)
-	c.falhar = "renomear projeto"
-	h.pedir(post, "/api/projetos/novo/renomear", map[string]string{"nome": "Atual"}, 422)
-	c.falhar = ""
-	h.pedir(post, "/api/projetos/novo/renomear", map[string]string{"nome": "Atual"}, 200)
-	vincular := map[string]any{"titulo": "Acompanhar e-mail", "projeto": "novo", "vincular": cam["conecta"]}
-	c.falhar = "criar tarefa"
-	h.pedir(post, "/api/tarefas", vincular, 422)
-	c.falhar = ""
+	vincular := map[string]any{"titulo": "Acompanhar e-mail", "vincular": origem.ID}
 	h.pedir(post, "/api/tarefas", vincular, 200)
-	h.pedir(post, "/api/tarefas", vincular, 422)
-	h.pedir(post, fmt.Sprintf("/api/itens/%d/renomear", cam["conecta"]), map[string]string{"titulo": "Editar origem"}, 422)
-	rota := fmt.Sprintf("/api/itens/%d", cam["ticktick"])
-	c.falhar = "renomear tarefa"
-	h.pedir(post, rota+"/renomear", map[string]string{"titulo": "Nova versão"}, 422)
-	c.falhar = ""
-	h.pedir(post, rota+"/renomear", map[string]string{"titulo": "Nova versão"}, 200)
-	c.falhar = "concluir"
-	h.pedir(post, rota+"/concluir", map[string]string{}, 422)
-	if _, err := a.Dados.ItemParaConcluir(ctx, cam["ticktick"]); err != nil {
-		t.Fatal("falha remota não pode concluir localmente")
+	h.pedir(post, "/api/tarefas", vincular, 404)
+	item, err := a.Dados.Item(ctx, origem.ID)
+	if err != nil || !item.Tarefa || item.Fonte != "conecta" || item.Referencia != origem.Referencia || item.Titulo != "Acompanhar e-mail" {
+		t.Fatalf("vínculo local divergente: %+v, %v", item, err)
 	}
-	c.falhar = ""
-	h.pedir(post, rota+"/concluir", map[string]string{}, 200)
+	mailFalha = false
+	h.pedir(post, "/api/sync/conecta", map[string]string{}, 200)
 }
 
 func TestCapturaAutenticadaValidaTamanhoERepeticao(t *testing.T) {

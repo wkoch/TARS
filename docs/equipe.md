@@ -23,9 +23,19 @@ No Windows, use `tars.exe` com os mesmos argumentos. Abra o link impresso no ter
 
 Em **Contas**, o administrador gera convites de uso único e abre o e-mail já preenchido no cliente de e-mail do computador. O link também pode ser copiado. O convite vence em 72 horas. Faça a ativação de cada usuário com seu endereço institucional. O primeiro administrador usa o banco e as credenciais da instalação pessoal que estiver na mesma pasta de dados.
 
-Para sua chefe, escolha o perfil **Chefia**. Esse perfil vê o relatório filtrável e pode abrir os painéis individuais em modo de leitura. A aba **Chat da chefia** pesquisa a equipe inteira ou somente a pessoa citada por `@usuário`. O botão de confirmação em uma proposta de prioridade envia as tarefas selecionadas para **Fazer agora** da pessoa, com autoria e motivo. Os convites e as permissões são gerenciados pelo administrador.
+Para sua chefe, escolha o perfil **Chefia**. Em **Equipe → Visão geral**, ela vê os prazos e retornos a cobrar, o que está em Fazer agora e a carga por pessoa. Os indicadores abrem listas filtradas. Em **Atividades**, ela pode filtrar por pessoa, projeto ou situação e abrir os detalhes em leitura. Ao voltar, a aba e os filtros são recuperados na mesma sessão do navegador. Um pedido de prioridade pode sair da própria lista, com motivo e confirmação. A aba **Chat da chefia** pesquisa a equipe inteira ou somente a pessoa citada por `@usuário`. O botão de confirmação em uma proposta de prioridade envia as tarefas selecionadas para **Fazer agora** da pessoa, com autoria e motivo. Os convites e as permissões são gerenciados pelo administrador.
 
 Remover uma conta revoga as sessões, invalida os convites e o pareamento da extensão e retira a pessoa das consultas. A pasta da conta fica disponível para recuperação pelo responsável pela instalação. O modo equipe mantém os bancos em `equipe.db`, `trabalho.db` e `contas/`. Inclua esses arquivos e o diretório no backup com o TARS encerrado. Depois de criar `equipe.db`, use o modo equipe sempre que abrir essa mesma pasta.
+
+## Delegações entre contas
+
+Ao delegar, escolha **Conta do TARS** e selecione uma pessoa ou escolha **Terceiro sem conta** e informe o nome. Registre o motivo e a data de retorno. Em **Hoje**, a contagem de delegações recebidas abre a aba **Recebidas**. Ali, a pessoa da equipe pode aceitar, registrar andamento e devolver com o resultado. Registrar andamento ou devolver também registra o aceite se ele ainda estiver pendente. Quem delegou acompanha o aceite, o prazo e o histórico no próprio painel. Depois da devolução, o item original volta à fila do titular. Para terceiros, o titular registra manualmente os retornos e reagendamentos.
+
+## Chat pessoal
+
+**Chat do TARS** está disponível para cada conta consultar suas próprias atividades. Alterações exigem confirmação em uma proposta vinculada à conta. A agenda usa o calendário Conecta da pessoa que confirma. As permissões administrativas e a visão da equipe continuam nos respectivos perfis.
+
+As consultas pessoais e as análises de foco e de e-mail usam a configuração de IA a seguir e entram no consumo individual e global. A busca local e comandos simples de criação continuam disponíveis com a IA desativada. O histórico da conversa fica na página durante a sessão do navegador. As notas de trabalho ficam no SQLite.
 
 ## Chat e reuniões
 

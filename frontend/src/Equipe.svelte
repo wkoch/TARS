@@ -1,36 +1,60 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import PainelChefia from './PainelChefia.svelte';
   import ConsumoIA from './ConsumoIA.svelte';
   import { ArrowUpRight, BarChart3, CalendarDays, Check, Copy, Mail, MessageSquare, Send, Trash2, Users, Zap } from '@lucide/svelte';
 
-  let { api, admin = false } = $props();
+  let { api, admin = false, usuario = '' } = $props();
+  const chavePreferencias = untrack(() => 'tars:chefia:' + usuario);
+  const preferencias = untrack(() => {
+    if (admin) return {};
+    try { return JSON.parse(sessionStorage.getItem(chavePreferencias)) ?? {}; }
+    catch { return {}; }
+  });
   let contas = $state([]);
   let convite = $state(null);
   let convidar = $state({ nome: '', usuario: '', email: '', perfil: 'usuario' });
   let remover = $state(null);
-  let aba = $state('relatorio');
+  let aba = $state(['resumo','atividades','chat'].includes(preferencias.aba) ? preferencias.aba : 'resumo');
   let abaAdmin = $state('contas');
-  let filtros = $state({ usuario: '', atividade: '', projeto: '', estado: '' });
+  let filtros = $state({ usuario: '', atividade: '', projeto: '', estado: '', sinal: '', ...(preferencias.filtros ?? {}) });
   let relatorio = $state(null);
   let conversa = $state([]);
   let pergunta = $state('');
+  let escopoChat = $state('');
   let escolha = $state({ itens: [], pessoas: [], titulo: '', inicio: '', minutos: 30, motivo: '' });
   let rascunho = $state(null);
+  let prioridadeDireta = $state(null);
+  let motivoDireto = $state('');
+  let campoMotivo = $state(null);
+  let origemDireta;
+  let mudaFiltro = 0;
   let erro = $state('');
   let aviso = $state('');
   let carregando = $state(true);
   let ocupado = $state(false);
-  const estados = { fila: 'Na fila', foco: 'Em foco', urgente: 'Fazer agora', delegada: 'Delegada', concluida: 'Concluída', fora: 'Fora da fila' };
+  const estados = { fila: 'Na fila', foco: 'Em foco', urgente: 'Fazer agora', delegada: 'Delegada', concluida: 'Concluída', fora: 'Fora da fila', arquivada: 'Projeto arquivado' };
   const exemplos = [
     'Quem está trabalhando no projeto de contrato de Office?',
     'Quero reunir todos amanhã 15h.',
   ];
 
+  $effect(() => {
+    if (!admin) {
+      try { sessionStorage.setItem(chavePreferencias, JSON.stringify({ aba, filtros: { ...filtros } })); }
+      catch { /* O painel funciona com o armazenamento indisponível. */ }
+    }
+  });
+
   onMount(() => carregar().catch(e => erro = e.message).finally(() => carregando = false));
 
   async function carregar() {
     if (admin) contas = await api('/api/admin/contas');
-    else relatorio = await api('/api/chefia/relatorio?' + new URLSearchParams(filtros));
+    else {
+      const pedido = ++mudaFiltro;
+      const dados = await api('/api/chefia/relatorio?' + new URLSearchParams(filtros));
+      if (pedido === mudaFiltro) relatorio = dados;
+    }
   }
 
   async function operar(acao) {
@@ -75,10 +99,47 @@
     catch { erro = 'Selecione o link e copie-o pelo navegador.'; }
   }
 
+  function filtrarPor(sinal) {
+    aba = 'atividades';
+    filtros.sinal = sinal;
+    filtros.estado = sinal === 'concluida' ? 'concluida' : '';
+    operar(carregar);
+  }
+
+  function priorizar(item) {
+    origemDireta = document.activeElement;
+    operar(async () => {
+      prioridadeDireta = await api('/api/chefia/prioridade', { usuario: item.usuario, item: item.id });
+      motivoDireto = '';
+      await tick();
+      campoMotivo?.focus();
+      campoMotivo?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  async function fecharPrioridade() {
+    prioridadeDireta = null;
+    await tick();
+    if (origemDireta?.isConnected) origemDireta.focus();
+  }
+
+  function aplicarDireta(e) {
+    e.preventDefault();
+    if (!prioridadeDireta) return;
+    operar(async () => {
+      await api('/api/chefia/aplicar', { id: prioridadeDireta.id, itens: prioridadeDireta.itens.map(i => i.id), motivo: motivoDireto });
+      const pessoa = prioridadeDireta.itens[0].pessoa;
+      await fecharPrioridade();
+      aviso = 'Pedido enviado a Fazer agora de ' + pessoa + '.';
+      await carregar();
+    });
+  }
+
   function perguntar(evento) {
     evento.preventDefault();
-    const texto = pergunta.trim();
+    let texto = pergunta.trim();
     if (!texto || ocupado) return;
+    if (escopoChat && !/(^|\s)@[a-z][a-z0-9_-]*/i.test(texto)) texto += ' @' + escopoChat;
     pergunta = '';
     operar(async () => {
       conversa = [...conversa, { pergunta: texto }];
@@ -151,44 +212,27 @@
   </div>
   {/if}
 {:else}
-  <div class="filtros equipe-abas">
-    <button class:selecionado={aba === 'relatorio'} aria-pressed={aba === 'relatorio'} onclick={() => { aba = 'relatorio'; if (!relatorio) operar(carregar); }}><BarChart3 size={17} />Andamento</button>
+  <div class="filtros equipe-abas" aria-label="Visão da equipe">
+    <button class:selecionado={aba === 'resumo'} aria-pressed={aba === 'resumo'} onclick={() => { aba = 'resumo'; filtros.estado = ''; filtros.sinal = ''; operar(carregar); }}><BarChart3 size={17} />Visão geral</button>
+    <button class:selecionado={aba === 'atividades'} aria-pressed={aba === 'atividades'} onclick={() => aba = 'atividades'}><Users size={17} />Atividades</button>
     <button class:selecionado={aba === 'chat'} aria-pressed={aba === 'chat'} onclick={() => aba = 'chat'}><MessageSquare size={17} />Chat da chefia</button>
   </div>
-  {#if aba === 'relatorio'}
-    <section class="painel equipe-caixa">
-      <div class="secao-cab"><div><h2><BarChart3 size={19} /> Andamento das atividades</h2></div><button class="botao discreto" disabled={ocupado} onclick={() => operar(carregar)}>Atualizar</button></div>
-      <form class="filtro-equipe" onsubmit={e => { e.preventDefault(); operar(carregar); }}>
-        <label>Pessoa <select aria-label="Pessoa" bind:value={filtros.usuario}><option value="">Todas</option>{#each relatorio?.pessoas ?? [] as p (p.usuario)}<option value={p.usuario}>{p.nome}</option>{/each}</select></label>
-        <label>Atividade <input type="search" bind:value={filtros.atividade} placeholder="Título ou referência" /></label>
-        <label>Projeto <select aria-label="Projeto" bind:value={filtros.projeto}><option value="">Todos</option>{#each relatorio?.projetos ?? [] as projeto}<option>{projeto}</option>{/each}</select></label>
-        <label>Estado <select aria-label="Estado" bind:value={filtros.estado}><option value="">Em acompanhamento</option>{#each Object.entries(estados) as [id, nome]}<option value={id}>{nome}</option>{/each}</select></label>
-        <button class="botao primario" disabled={ocupado}>Filtrar</button>
+  {#if aba !== 'chat'}
+    {#if prioridadeDireta}
+      {@const i = prioridadeDireta.itens[0]}
+      <form class="painel gestora-decisao campos" aria-label="Revisar pedido de prioridade" onsubmit={aplicarDireta}>
+        <div><h2><Zap size={17} />Pedir prioridade</h2><p><strong>{i.titulo}</strong> vai para <strong>Fazer agora</strong> de {i.pessoa}.</p></div>
+        <label>Motivo do pedido<input bind:this={campoMotivo} bind:value={motivoDireto} maxlength="230" required /></label>
+        <div class="form-acoes"><button type="button" class="botao discreto" disabled={ocupado} onclick={fecharPrioridade}>Cancelar</button><button class="botao primario" disabled={ocupado || !motivoDireto.trim()}>Confirmar pedido</button></div>
       </form>
-      {#if relatorio}
-        <ul class="placar-equipe" aria-label="Contagem por estado">
-          {#each ['fila','foco','urgente','delegada','concluida'] as id}<li><span>{estados[id]}</span><strong>{relatorio.contagem[id]}</strong></li>{/each}
-        </ul>
-        <div class="pessoas-equipe"><strong>Painéis individuais</strong>
-          <div>{#each relatorio.pessoas as p (p.usuario)}
-            <a class="botao discreto" href={'/?ver=' + encodeURIComponent(p.usuario) + '#hoje'}>{p.nome} <ArrowUpRight size={15} /></a>
-          {/each}</div>
-        </div>
-        <div class="tabela-equipe">
-          <table>
-            <thead><tr><th>Atividade</th><th>Pessoa</th><th>Projeto</th><th>Estado</th></tr></thead>
-            <tbody>
-              {#each relatorio.atividades as i (i.usuario + '/' + i.id)}
-                <tr><td><strong>{i.titulo}</strong>{#if i.responsavel}<small>Com {i.responsavel}{i.retorno ? ' · retorno ' + i.retorno.split('-').reverse().join('/') : ''}</small>{/if}</td><td>{i.pessoa}</td><td>{i.nomeProjeto || '—'}</td><td><span class={'estado-equipe ' + i.estado}>{estados[i.estado]}</span></td></tr>
-              {:else}<tr><td colspan="4">Nenhuma atividade para esses filtros.</td></tr>{/each}
-            </tbody>
-          </table>
-        </div>
-      {:else}<p class="vazio">{carregando ? 'Carregando atividades…' : 'Atualize para consultar o andamento.'}</p>{/if}
-    </section>
+    {/if}
+    <PainelChefia {relatorio} bind:filtros modo={aba} {ocupado} {carregando} carregar={() => operar(carregar)} {filtrarPor} {priorizar} />
   {:else}
-    <section class="painel chat-equipe">
-      <div class="secao-cab"><div><h2><MessageSquare size={19} /> Chat da chefia</h2><p>Mencione um @usuário para delimitar a consulta. Sem menção, a busca abrange a equipe.</p></div></div>
+    <section class="painel chat-equipe chat-gestora">
+      <div class="secao-cab"><div><h2><MessageSquare size={19} /> Chat da chefia</h2><p>Consulte andamento, prepare prioridades ou proponha uma reunião.</p></div></div>
+      <label class="gestora-escopo">Consultar <select bind:value={escopoChat}><option value="">Toda a equipe</option>
+        {#each relatorio?.pessoas ?? [] as p (p.usuario)}<option value={p.usuario}>{p.nome} · @{p.usuario}</option>{/each}
+      </select></label>
       <div class="conversa" aria-live="polite">
         {#each conversa as m}
           {#if m.pergunta}<p class="pergunta-equipe">{m.pergunta}</p>

@@ -3,8 +3,6 @@ package paineltrabalho
 import (
 	"context"
 	"database/sql"
-	"errors"
-	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
@@ -197,137 +195,21 @@ func (d *Dados) GravarCorreio(ctx context.Context, email []Item, agora time.Time
 	}
 	defer tx.Rollback()
 	for _, i := range email {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO itens(fonte,referencia,titulo,detalhe,link,ocorrido,visto)
-			VALUES('conecta',?,?,?,?,?,?) ON CONFLICT(fonte,referencia) DO UPDATE SET visto=excluded.visto`,
-			i.Referencia, i.Titulo, i.Detalhe, i.Link, i.Ocorrido, agora.UnixMilli()); err != nil {
+		var id int64
+		err := tx.QueryRowContext(ctx, `INSERT INTO itens(fonte,referencia,titulo,detalhe,link,ocorrido,visto)
+			VALUES('conecta',?,?,?,?,?,?) ON CONFLICT(fonte,referencia) DO UPDATE SET visto=excluded.visto RETURNING id`,
+			i.Referencia, i.Titulo, i.Detalhe, i.Link, i.Ocorrido, agora.UnixMilli()).Scan(&id)
+		if err != nil {
 			return err
+		}
+		if i.Email != nil {
+			if err := gravarTriagem(ctx, tx, id, *i.Email); err != nil {
+				return err
+			}
 		}
 	}
 	if err := estadoSync(ctx, tx, "conecta", agora); err != nil {
 		return err
 	}
 	return tx.Commit()
-}
-
-func (d *Dados) GravarTickTick(ctx context.Context, projetos []Projeto, tarefas []Item, agora time.Time) error {
-	tx, err := d.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err = tx.ExecContext(ctx, "DELETE FROM projetos"); err != nil {
-		return err
-	}
-	for _, p := range projetos {
-		if err = gravarProjeto(ctx, tx, p); err != nil {
-			return err
-		}
-	}
-	for _, i := range tarefas {
-		if err = gravarTarefa(ctx, tx, i, agora); err != nil {
-			return err
-		}
-	}
-	// Itens de fontes institucionais mantêm sua presença própria, mesmo quando vinculados.
-	if _, err = tx.ExecContext(ctx, "UPDATE itens SET presente=0,foco='',pedido='' WHERE fonte='ticktick' AND visto<?", agora.UnixMilli()); err != nil {
-		return err
-	}
-	if err = estadoSync(ctx, tx, "ticktick", agora); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-func gravarTarefa(ctx context.Context, tx executor, i Item, agora time.Time) error {
-	if err := checkID(i.TickID); err != nil {
-		return err
-	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO itens(fonte,referencia,titulo,detalhe,ocorrido,visto,tick_id,projeto,prazo)
-		VALUES('ticktick',?,?,?,?,?,?,?,?)
-		ON CONFLICT(tick_id) DO UPDATE SET projeto=excluded.projeto,
-		titulo=CASE WHEN itens.fonte='ticktick' THEN excluded.titulo ELSE itens.titulo END,
-		detalhe=CASE WHEN itens.fonte='ticktick' THEN excluded.detalhe ELSE itens.detalhe END,
-		ocorrido=CASE WHEN itens.fonte='ticktick' THEN max(itens.ocorrido,excluded.ocorrido) ELSE itens.ocorrido END,
-		visto=CASE WHEN itens.fonte='ticktick' THEN excluded.visto ELSE itens.visto END,
-		presente=CASE WHEN itens.fonte='ticktick' THEN 1 ELSE itens.presente END,
-		prazo=CASE WHEN itens.fonte='ticktick' THEN excluded.prazo ELSE itens.prazo END,
-		concluido=CASE WHEN itens.fonte='ticktick' AND itens.presente=0 THEN 0 ELSE itens.concluido END`,
-		i.TickID, i.Titulo, i.Detalhe, i.Ocorrido, agora.UnixMilli(), i.TickID, i.Projeto, i.Prazo)
-	return err
-}
-
-func (d *Dados) GravarTarefa(ctx context.Context, i Item, vincular int64, urgente bool, pedido string) error {
-	tx, err := d.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	agora := time.Now()
-	if vincular != 0 {
-		if err = checkID(i.TickID); err != nil {
-			return err
-		}
-		r, err := tx.ExecContext(ctx, "UPDATE itens SET tick_id=?,projeto=? WHERE id=? AND tick_id IS NULL", i.TickID, i.Projeto, vincular)
-		if err = alterou(r, err); err != nil {
-			return err
-		}
-	} else if err = gravarTarefa(ctx, tx, i, agora); err != nil {
-		return err
-	}
-	if urgente {
-		if _, err = tx.ExecContext(ctx, "UPDATE itens SET foco='agora',marcado=?,pedido=? WHERE tick_id=?", agora.UnixMilli(), pedido, i.TickID); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
-}
-
-func gravarProjeto(ctx context.Context, tx executor, p Projeto) error {
-	if err := checkID(p.ID); err != nil {
-		return err
-	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO projetos(id,nome,cor) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET nome=excluded.nome,cor=excluded.cor`, p.ID, p.Nome, p.Cor)
-	return err
-}
-
-func (d *Dados) GravarProjeto(ctx context.Context, p Projeto) error {
-	return gravarProjeto(ctx, d.db, p)
-}
-
-func (d *Dados) ProjetoExiste(ctx context.Context, id string) error {
-	if id == "" {
-		return nil
-	}
-	var n int
-	err := d.db.QueryRowContext(ctx, "SELECT 1 FROM projetos WHERE id=?", id).Scan(&n)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Regra("Selecione um projeto atual do TickTick.")
-	}
-	return err
-}
-
-func DataTickTick(s string) int64 { return lerData(s) }
-
-func PrazoTickTick(s string) string {
-	if len(s) >= 10 && dataValida(s[:10]) {
-		return s[:10]
-	}
-	return ""
-}
-
-func ValidarPrazo(s string) error {
-	if s != "" && !dataValida(s) {
-		return fmt.Errorf("Informe uma data válida.")
-	}
-	return nil
-}
-
-func (d *Dados) RenomearProjeto(ctx context.Context, id, nome string) error {
-	r, err := d.db.ExecContext(ctx, "UPDATE projetos SET nome=? WHERE id=?", nome, id)
-	return alterou(r, err)
-}
-
-func (d *Dados) RenomearTarefa(ctx context.Context, id int64, titulo string) error {
-	r, err := d.db.ExecContext(ctx, "UPDATE itens SET titulo=?,ocorrido=max(ocorrido,?) WHERE id=? AND fonte='ticktick'", titulo, time.Now().UnixMilli(), id)
-	return alterou(r, err)
 }

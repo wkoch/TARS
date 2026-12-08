@@ -20,6 +20,9 @@ import (
 //go:embed schema.sql
 var esquema string
 
+//go:embed migrar_v2.sql
+var migracaoV2 string
+
 const LimiteFoco = 3
 const Fuso = "America/Sao_Paulo"
 
@@ -34,26 +37,33 @@ var local = func() *time.Location {
 func Hoje() string { return time.Now().In(local).Format(time.DateOnly) }
 
 type Projeto struct {
-	ID   string `json:"id"`
-	Nome string `json:"nome"`
-	Cor  string `json:"cor"`
+	ID        string `json:"id"`
+	Nome      string `json:"nome"`
+	Cor       string `json:"cor"`
+	Descricao string `json:"descricao"`
+	Arquivado bool   `json:"arquivado"`
 }
 
 type Item struct {
-	ID         int64  `json:"id"`
-	Fonte      string `json:"fonte"`
-	Referencia string `json:"referencia"`
-	Titulo     string `json:"titulo"`
-	Detalhe    string `json:"detalhe"`
-	Link       string `json:"link"`
-	Ocorrido   int64  `json:"ocorrido"`
-	Visto      int64  `json:"visto"`
-	Foco       string `json:"foco"`
-	Marcado    int64  `json:"-"`
-	Pedido     string `json:"pedido"`
-	TickID     string `json:"tickId"`
-	Projeto    string `json:"projeto"`
-	Prazo      string `json:"prazo"`
+	Email      *Correio `json:"-"`
+	ID         int64    `json:"id"`
+	Fonte      string   `json:"fonte"`
+	Referencia string   `json:"referencia"`
+	Titulo     string   `json:"titulo"`
+	Detalhe    string   `json:"detalhe"`
+	Link       string   `json:"link"`
+	Ocorrido   int64    `json:"ocorrido"`
+	Visto      int64    `json:"visto"`
+	Foco       string   `json:"foco"`
+	Marcado    int64    `json:"-"`
+	Pedido     string   `json:"pedido"`
+	Tarefa     bool     `json:"tarefa"`
+	Prioridade int      `json:"prioridade"`
+	Secao      int64    `json:"secao"`
+	Concluido  int64    `json:"concluido"`
+	Removido   bool     `json:"removido"`
+	Projeto    string   `json:"projeto"`
+	Prazo      string   `json:"prazo"`
 }
 
 type Mudanca struct {
@@ -64,15 +74,17 @@ type Mudanca struct {
 }
 
 type Delegacao struct {
-	ID        int64     `json:"id"`
-	Item      Item      `json:"item"`
-	Pessoa    string    `json:"pessoa"`
-	Motivo    string    `json:"motivo"`
-	Criado    int64     `json:"criado"`
-	Previsto  string    `json:"previsto"`
-	Retornou  int64     `json:"retornou"`
-	Resultado string    `json:"resultado"`
-	Mudancas  []Mudanca `json:"mudancas"`
+	ID           int64     `json:"id"`
+	Item         Item      `json:"item"`
+	Pessoa       string    `json:"pessoa"`
+	Motivo       string    `json:"motivo"`
+	Criado       int64     `json:"criado"`
+	Previsto     string    `json:"previsto"`
+	Retornou     int64     `json:"retornou"`
+	Resultado    string    `json:"resultado"`
+	Mudancas     []Mudanca `json:"mudancas"`
+	Destinatario string    `json:"destinatario,omitempty"`
+	Aceita       int64     `json:"aceita,omitempty"`
 }
 
 type Atividade struct {
@@ -82,15 +94,21 @@ type Atividade struct {
 }
 
 type Painel struct {
-	Hoje       string            `json:"hoje"`
-	Limite     int               `json:"limite"`
-	Agora      []Item            `json:"agora"`
-	Foco       []Item            `json:"foco"`
-	Fila       []Item            `json:"fila"`
-	Projetos   []Projeto         `json:"projetos"`
-	Delegacoes []Delegacao       `json:"delegacoes"`
-	Atividade  []Atividade       `json:"atividade"`
-	Fontes     map[string]string `json:"fontes"`
+	Correio    map[int64]Correio     `json:"correio"`
+	Sugestoes  []Item                `json:"sugestoes"`
+	Concluidas []Item                `json:"concluidas"`
+	Hoje       string                `json:"hoje"`
+	Limite     int                   `json:"limite"`
+	Agora      []Item                `json:"agora"`
+	Foco       []Item                `json:"foco"`
+	Fila       []Item                `json:"fila"`
+	Tarefas    []Item                `json:"tarefas"`
+	Secoes     []Secao               `json:"secoes"`
+	Subtarefas map[int64][]Subtarefa `json:"subtarefas"`
+	Projetos   []Projeto             `json:"projetos"`
+	Delegacoes []Delegacao           `json:"delegacoes"`
+	Atividade  []Atividade           `json:"atividade"`
+	Fontes     map[string]string     `json:"fontes"`
 }
 
 type Dados struct{ db *sql.DB }
@@ -127,22 +145,47 @@ func migrar(db *sql.DB) error {
 		if _, err := tx.Exec(esquema); err != nil {
 			return err
 		}
-		if _, err := tx.Exec("PRAGMA user_version=1"); err != nil {
+	case 1:
+		antes, depois, _ := strings.Cut(migracaoV2, "-- recriar tabelas")
+		for _, sql := range []string{antes, esquema, depois} {
+			if _, err := tx.Exec(sql); err != nil {
+				return fmt.Errorf("migrar tarefas: %w", err)
+			}
+		}
+	case 2, 3, 4, 5:
+		if _, err := tx.Exec(esquema); err != nil {
 			return err
 		}
-	case 1:
+	case 6:
+		return tx.Commit()
 	default:
 		return fmt.Errorf("versão do banco incompatível: %d", versao)
+	}
+	if _, err := tx.Exec("PRAGMA user_version=6"); err != nil {
+		return err
 	}
 	return tx.Commit()
 }
 
 func (d *Dados) Close() error { return d.db.Close() }
 
-const colunasItem = "i.id,i.fonte,i.referencia,i.titulo,i.detalhe,i.link,i.ocorrido,i.visto,i.foco,i.marcado,i.pedido,coalesce(i.tick_id,''),i.projeto,i.prazo"
+const colunasItem = `i.id,i.fonte,i.referencia,
+    CASE WHEN i.tarefa=1 THEN i.titulo_tarefa ELSE i.titulo END,
+    CASE WHEN i.tarefa=1 THEN i.descricao_tarefa ELSE i.detalhe END,
+    i.link,i.ocorrido,i.visto,i.foco,i.marcado,i.pedido,i.tarefa,i.projeto,
+    CASE WHEN i.tarefa=1 THEN i.prazo_tarefa ELSE i.prazo END,
+    i.prioridade,coalesce(i.secao,0),i.concluido,i.removido`
+
+const projetoAtivo = `NOT EXISTS(SELECT 1 FROM projetos p WHERE p.id=i.projeto AND p.arquivado=1)`
 
 func camposItem(i *Item) []any {
-	return []any{&i.ID, &i.Fonte, &i.Referencia, &i.Titulo, &i.Detalhe, &i.Link, &i.Ocorrido, &i.Visto, &i.Foco, &i.Marcado, &i.Pedido, &i.TickID, &i.Projeto, &i.Prazo}
+	return []any{&i.ID, &i.Fonte, &i.Referencia, &i.Titulo, &i.Detalhe, &i.Link, &i.Ocorrido, &i.Visto, &i.Foco, &i.Marcado, &i.Pedido, &i.Tarefa, &i.Projeto, &i.Prazo, &i.Prioridade, &i.Secao, &i.Concluido, &i.Removido}
+}
+
+func lerItem(r *sql.Rows) (Item, error) {
+	var i Item
+	err := r.Scan(camposItem(&i)...)
+	return i, err
 }
 
 func (d *Dados) Item(ctx context.Context, id int64) (Item, error) {
@@ -151,16 +194,8 @@ func (d *Dados) Item(ctx context.Context, id int64) (Item, error) {
 	return i, err
 }
 
-// ItemParaConcluir recusa registros que já terminaram ou aguardam devolução.
-func (d *Dados) ItemParaConcluir(ctx context.Context, id int64) (Item, error) {
-	var i Item
-	err := d.db.QueryRowContext(ctx, "SELECT "+colunasItem+` FROM itens i WHERE id=? AND concluido=0
-		AND NOT EXISTS(SELECT 1 FROM delegacoes WHERE item=i.id AND retornou=0)`, id).Scan(camposItem(&i)...)
-	return i, err
-}
-
 func (d *Dados) Painel(ctx context.Context, agora time.Time) (Painel, error) {
-	p := Painel{Hoje: agora.In(local).Format(time.DateOnly), Limite: LimiteFoco,
+	p := Painel{Correio: map[int64]Correio{}, Hoje: agora.In(local).Format(time.DateOnly), Limite: LimiteFoco,
 		Agora: []Item{}, Foco: []Item{}, Fila: []Item{}, Projetos: []Projeto{}, Delegacoes: []Delegacao{}, Atividade: []Atividade{}, Fontes: map[string]string{}}
 	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -168,16 +203,16 @@ func (d *Dados) Painel(ctx context.Context, agora time.Time) (Painel, error) {
 	}
 	defer tx.Rollback()
 	rows, err := tx.QueryContext(ctx, "SELECT "+colunasItem+` FROM itens i WHERE i.concluido=0
-		AND (i.presente=1 OR i.foco<>'') AND NOT EXISTS (SELECT 1 FROM delegacoes d WHERE d.item=i.id AND d.retornou=0)`)
+		AND (i.presente=1 OR i.tarefa=1 OR i.foco<>'') AND i.removido=0 AND `+projetoAtivo+`
+        AND NOT EXISTS (SELECT 1 FROM delegacoes d WHERE d.item=i.id AND d.retornou=0)`)
 	if err != nil {
 		return p, err
 	}
-	itens, err := lerLinhas(rows, func(r *sql.Rows) (Item, error) {
-		var i Item
-		err := r.Scan(camposItem(&i)...)
-		return i, err
-	})
+	itens, err := lerLinhas(rows, lerItem)
 	if err != nil {
+		return p, err
+	}
+	if err := carregarCorreio(ctx, tx, &p); err != nil {
 		return p, err
 	}
 	ordenar(itens, p.Hoje)
@@ -191,61 +226,29 @@ func (d *Dados) Painel(ctx context.Context, agora time.Time) (Painel, error) {
 			p.Fila = append(p.Fila, i)
 		}
 	}
-	rows, err = tx.QueryContext(ctx, "SELECT id,nome,cor FROM projetos ORDER BY nome COLLATE NOCASE")
+	p.Sugestoes = sugerir(p.Fila, p.Correio, p.Hoje)
+	rows, err = tx.QueryContext(ctx, "SELECT "+colunasItem+" FROM itens i WHERE i.concluido>0 AND i.removido=0 ORDER BY concluido DESC,id DESC LIMIT 200")
 	if err != nil {
 		return p, err
 	}
-	p.Projetos, err = lerLinhas(rows, func(r *sql.Rows) (Projeto, error) {
-		var p Projeto
-		err := r.Scan(&p.ID, &p.Nome, &p.Cor)
-		return p, err
-	})
+	p.Concluidas, err = lerLinhas(rows, lerItem)
 	if err != nil {
 		return p, err
 	}
-	rows, err = tx.QueryContext(ctx, "SELECT d.id,d.pessoa,d.motivo,d.criado,d.previsto,d.retornou,d.resultado,"+colunasItem+
-		" FROM delegacoes d JOIN itens i ON i.id=d.item ORDER BY d.retornou<>0,d.previsto,d.id DESC")
+	if err := carregarTarefas(ctx, tx, &p); err != nil {
+		return p, err
+	}
+	p.Delegacoes, err = listarDelegacoes(ctx, tx, "")
 	if err != nil {
 		return p, err
 	}
-	p.Delegacoes, err = lerLinhas(rows, func(r *sql.Rows) (Delegacao, error) {
-		d := Delegacao{Mudancas: []Mudanca{}}
-		err := r.Scan(append([]any{&d.ID, &d.Pessoa, &d.Motivo, &d.Criado, &d.Previsto, &d.Retornou, &d.Resultado}, camposItem(&d.Item)...)...)
-		return d, err
-	})
-	if err != nil {
-		return p, err
-	}
-	rows, err = tx.QueryContext(ctx, "SELECT delegacao,ocorrido,anterior,novo,motivo FROM mudancas_delegacao ORDER BY id DESC")
-	if err != nil {
-		return p, err
-	}
-	indices := make(map[int64]int, len(p.Delegacoes))
-	for i, d := range p.Delegacoes {
-		indices[d.ID] = i
-	}
-	for rows.Next() {
-		var id int64
-		var m Mudanca
-		if err := rows.Scan(&id, &m.Em, &m.Anterior, &m.Novo, &m.Motivo); err != nil {
-			rows.Close()
-			return p, err
-		}
-		i := indices[id]
-		p.Delegacoes[i].Mudancas = append(p.Delegacoes[i].Mudancas, m)
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return p, err
-	}
-	rows.Close()
 	dia := agora.In(local)
 	inicio := time.Date(dia.Year(), dia.Month(), dia.Day(), 0, 0, 0, 0, local).AddDate(0, 0, -6)
 	for range 7 {
 		fim := inicio.AddDate(0, 0, 1)
 		a := Atividade{Dia: inicio.Format(time.DateOnly)}
 		err := tx.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE ocorrido>=? AND ocorrido<?),
-			count(*) FILTER (WHERE concluido>=? AND concluido<?) FROM itens`, inicio.UnixMilli(), fim.UnixMilli(), inicio.UnixMilli(), fim.UnixMilli()).Scan(&a.Entradas, &a.Feitas)
+			count(*) FILTER (WHERE concluido>=? AND concluido<?) FROM itens WHERE removido=0`, inicio.UnixMilli(), fim.UnixMilli(), inicio.UnixMilli(), fim.UnixMilli()).Scan(&a.Entradas, &a.Feitas)
 		if err != nil {
 			return p, err
 		}
@@ -336,8 +339,9 @@ func (d *Dados) Marcar(ctx context.Context, id int64, foco, pedido string) error
 	}
 	defer tx.Rollback()
 	var atual string
-	err = tx.QueryRowContext(ctx, `SELECT foco FROM itens WHERE id=? AND concluido=0 AND (presente=1 OR foco<>'')
-		AND NOT EXISTS(SELECT 1 FROM delegacoes WHERE item=itens.id AND retornou=0)`, id).Scan(&atual)
+	err = tx.QueryRowContext(ctx, `SELECT foco FROM itens i WHERE id=? AND concluido=0 AND removido=0
+        AND (presente=1 OR tarefa=1 OR foco<>'') AND `+projetoAtivo+`
+        AND NOT EXISTS(SELECT 1 FROM delegacoes WHERE item=i.id AND retornou=0)`, id).Scan(&atual)
 	if err != nil {
 		return err
 	}
@@ -357,6 +361,10 @@ func (d *Dados) Marcar(ctx context.Context, id int64, foco, pedido string) error
 }
 
 func (d *Dados) Delegar(ctx context.Context, id int64, pessoa, motivo, previsto string) error {
+	return d.DelegarPara(ctx, id, pessoa, motivo, previsto, Destinatario{})
+}
+
+func (d *Dados) DelegarPara(ctx context.Context, id int64, pessoa, motivo, previsto string, destino Destinatario) error {
 	pessoa, motivo = strings.TrimSpace(pessoa), strings.TrimSpace(motivo)
 	if pessoa == "" || motivo == "" || len([]rune(pessoa)) > 120 || len([]rune(motivo)) > 2000 || !dataValida(previsto) {
 		return Regra("Informe a pessoa, o motivo e a data combinada de retorno.")
@@ -366,13 +374,19 @@ func (d *Dados) Delegar(ctx context.Context, id int64, pessoa, motivo, previsto 
 		return err
 	}
 	defer tx.Rollback()
-	r, err := tx.ExecContext(ctx, `UPDATE itens SET foco='',pedido='' WHERE id=? AND concluido=0
-		AND NOT EXISTS(SELECT 1 FROM delegacoes WHERE item=itens.id AND retornou=0)`, id)
+	r, err := tx.ExecContext(ctx, `UPDATE itens AS i SET foco='',pedido='' WHERE id=? AND concluido=0 AND removido=0 AND `+projetoAtivo+`
+        AND NOT EXISTS(SELECT 1 FROM delegacoes WHERE item=i.id AND retornou=0)`, id)
 	if err = alterou(r, err); err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO delegacoes(item,pessoa,motivo,criado,previsto) VALUES(?,?,?,?,?)", id, pessoa, motivo, time.Now().UnixMilli(), previsto); err != nil {
+	var delegacao int64
+	if err = tx.QueryRowContext(ctx, "INSERT INTO delegacoes(item,pessoa,motivo,criado,previsto) VALUES(?,?,?,?,?) RETURNING id", id, pessoa, motivo, time.Now().UnixMilli(), previsto).Scan(&delegacao); err != nil {
 		return err
+	}
+	if destino.ID != "" {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO delegacoes_equipe(delegacao,destino,usuario) VALUES(?,?,?)", delegacao, destino.ID, destino.Usuario); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
@@ -413,19 +427,29 @@ func (d *Dados) Retorno(ctx context.Context, id int64, resultado string) error {
 		return err
 	}
 	defer tx.Rollback()
-	agora := time.Now().UnixMilli()
-	r, err := tx.ExecContext(ctx, "UPDATE delegacoes SET retornou=?,resultado=? WHERE id=? AND retornou=0", agora, resultado, id)
-	if err = alterou(r, err); err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, `UPDATE itens SET ocorrido=max(ocorrido,?),presente=1 WHERE id=(SELECT item FROM delegacoes WHERE id=?) AND concluido=0`, agora, id); err != nil {
+	if err := devolver(ctx, tx, id, resultado, time.Now().UnixMilli()); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
+func devolver(ctx context.Context, tx *sql.Tx, id int64, resultado string, agora int64) error {
+	r, err := tx.ExecContext(ctx, "UPDATE delegacoes SET retornou=?,resultado=? WHERE id=? AND retornou=0", agora, resultado, id)
+	if err = alterou(r, err); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE itens SET ocorrido=max(ocorrido,?),presente=1 WHERE id=(SELECT item FROM delegacoes WHERE id=?) AND concluido=0`, agora, id)
+	return err
+}
+
 func (d *Dados) Concluir(ctx context.Context, id int64) error {
-	r, err := d.db.ExecContext(ctx, "UPDATE itens SET concluido=?,foco='',pedido='' WHERE id=? AND concluido=0", time.Now().UnixMilli(), id)
+	return concluir(ctx, d.db, id)
+}
+
+func concluir(ctx context.Context, db executor, id int64) error {
+	r, err := db.ExecContext(ctx, `UPDATE itens AS i SET concluido=?,foco='',pedido=''
+        WHERE id=? AND concluido=0 AND removido=0 AND `+projetoAtivo+`
+        AND NOT EXISTS(SELECT 1 FROM delegacoes WHERE item=i.id AND retornou=0)`, time.Now().UnixMilli(), id)
 	return alterou(r, err)
 }
 
@@ -480,13 +504,6 @@ func lerData(s string) int64 {
 
 func estadoSync(ctx context.Context, tx *sql.Tx, fonte string, agora time.Time) error {
 	return salvarConfig(ctx, tx, "sync/"+fonte, agora.UTC().Format(time.RFC3339))
-}
-
-func checkID(id string) error {
-	if strings.TrimSpace(id) == "" {
-		return fmt.Errorf("identificador não retornado pela fonte")
-	}
-	return nil
 }
 
 func (d *Dados) SalvarAgenda(ctx context.Context, link, login string) error {

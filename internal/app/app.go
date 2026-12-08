@@ -26,19 +26,9 @@ import (
 	"tars/internal/captura"
 	"tars/internal/conecta"
 	"tars/internal/fonte/imap"
+	"tars/internal/openrouter"
 	"tars/internal/paineltrabalho"
-	"tars/internal/ticktick"
 )
-
-type clienteTickTick interface {
-	Close() error
-	Listar(context.Context) ([]paineltrabalho.Projeto, []paineltrabalho.Item, error)
-	CriarTarefa(context.Context, string, string, string, string, bool) (paineltrabalho.Item, error)
-	CriarProjeto(context.Context, string) (paineltrabalho.Projeto, error)
-	Concluir(context.Context, string, string) error
-	RenomearProjeto(context.Context, string, string) error
-	RenomearTarefa(context.Context, paineltrabalho.Item, string) error
-}
 
 type App struct {
 	Dados  *paineltrabalho.Dados
@@ -49,37 +39,61 @@ type App struct {
 
 	Origem            string
 	Conta             string
+	Nome, Email       string
+	inferir           func(context.Context, []openrouter.Mensagem) (string, string, string)
+	organizacao       sync.Mutex
+	organizacaoAtiva  func(context.Context) bool
+	propostas         sync.Map
 	PastaExtensao     string
 	RegistrarExtensao func(context.Context, string) error
+	resolverDelegado  func(context.Context, string) (paineltrabalho.Destinatario, error)
+	listarDelegados   func(context.Context) ([]participante, error)
 
-	abrirTickTick func(context.Context, string) (clienteTickTick, error)
-	abrirAgenda   func(conecta.Agenda) clienteAgenda
-	lerCorreio    func(context.Context, string, string) ([]paineltrabalho.Item, error)
+	abrirAgenda func(conecta.Agenda) clienteAgenda
+	lerCorreio  func(context.Context, string, string) ([]paineltrabalho.Item, error)
 
-	tick       sync.Mutex
-	correio    sync.Mutex
-	extensao   sync.Mutex
-	movimentos sync.Mutex
-	estados    sync.Map
+	correio  sync.Mutex
+	extensao sync.Mutex
+	estados  sync.Map
+	plano    estadoPlanejador
 }
 
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/painel", a.painel)
 	mux.HandleFunc("GET /api/sessao", func(w http.ResponseWriter, _ *http.Request) { escrever(w, 200, map[string]bool{"equipe": false}) })
+	mux.HandleFunc("GET /api/organizacao", a.painelOrganizacao)
+	mux.HandleFunc("POST /api/organizacao/rodar", a.organizarAgora)
+	mux.HandleFunc("POST /api/organizacao/desfazer", a.desfazerOrganizacao)
 	mux.HandleFunc("GET /api/agenda", a.agenda)
 	mux.HandleFunc("GET /api/integracoes", a.integracoes)
 	mux.HandleFunc("POST /api/integracoes/{fonte}", a.configurar)
 	mux.HandleFunc("POST /api/sync/{fonte}", a.sincronizar)
-	mux.HandleFunc("POST /api/tarefas", a.criarTarefa)
-	mux.HandleFunc("POST /api/projetos", a.criarProjeto)
-	mux.HandleFunc("POST /api/projetos/{id}/renomear", a.renomearProjeto)
-	mux.HandleFunc("POST /api/itens/{id}/renomear", a.renomearTarefa)
+	mux.HandleFunc("POST /api/tarefas", a.salvarTarefa)
+	mux.HandleFunc("POST /api/tarefas/{id}", a.salvarTarefa)
+	mux.HandleFunc("POST /api/tarefas/{id}/reabrir", a.reabrirTarefa)
+	mux.HandleFunc("POST /api/tarefas/{id}/lixeira", a.lixeiraTarefa)
+	mux.HandleFunc("POST /api/tarefas/{id}/subtarefas", a.salvarSubtarefa)
+	mux.HandleFunc("POST /api/projetos", a.salvarProjeto)
+	mux.HandleFunc("POST /api/projetos/{id}", a.salvarProjeto)
+	mux.HandleFunc("POST /api/projetos/{id}/arquivo", a.arquivarProjeto)
+	mux.HandleFunc("POST /api/projetos/{projeto}/secoes", a.salvarSecao)
+	mux.HandleFunc("POST /api/projetos/{projeto}/secoes/{id}", a.salvarSecao)
+	mux.HandleFunc("POST /api/projetos/{projeto}/secoes/{id}/remover", a.removerSecao)
 	mux.HandleFunc("POST /api/itens/{id}/foco", a.marcar)
 	mux.HandleFunc("POST /api/itens/{id}/concluir", a.concluir)
 	mux.HandleFunc("POST /api/itens/{id}/delegar", a.delegar)
 	mux.HandleFunc("POST /api/delegacoes/{id}/retorno", a.retorno)
 	mux.HandleFunc("POST /api/delegacoes/{id}/reagendar", a.reagendar)
+	mux.HandleFunc("GET /api/itens/{id}/detalhes", a.detalhesAtividade)
+	mux.HandleFunc("POST /api/itens/{id}/notas", a.registrarNota)
+	mux.HandleFunc("POST /api/itens/{id}/triagem", a.classificarCorreio)
+	mux.HandleFunc("POST /api/assistente/chat", a.chatPessoal)
+	mux.HandleFunc("POST /api/assistente/foco", a.sugerirFoco)
+	mux.HandleFunc("POST /api/plano/corrigir", a.corrigirPlano)
+	mux.HandleFunc("POST /api/plano/preferencias/{id}", a.alterarPreferenciaPlano)
+	mux.HandleFunc("POST /api/assistente/aplicar", func(w http.ResponseWriter, r *http.Request) { a.aplicarProposta(mux, w, r) })
+	mux.HandleFunc("POST /api/agenda/eventos", a.criarEventoPessoal)
 	mux.HandleFunc("POST /captura", a.capturar)
 	mux.HandleFunc("GET /captura/pendentes", a.pendentes)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.ServeFileFS(w, r, a.Assets, "index.html") })
@@ -147,7 +161,7 @@ func responder(w http.ResponseWriter, err error) {
 	default:
 		// Erros remotos podem incluir conteúdo institucional ou credenciais.
 		slog.Error("falha de operação local", "tipo", fmt.Sprintf("%T", err))
-		falha(w, http.StatusInternalServerError, "A operação falhou. Atualize o painel e confira as integrações.")
+		falha(w, http.StatusInternalServerError, "A operação falhou. Atualize o painel e tente novamente.")
 	}
 }
 
@@ -176,7 +190,18 @@ func idRota(r *http.Request) int64 {
 }
 
 func (a *App) painel(w http.ResponseWriter, r *http.Request) {
-	p, err := a.Dados.Painel(r.Context(), time.Now())
+	agora := time.Now()
+	p, err := a.Dados.Painel(r.Context(), agora)
+	if err != nil {
+		responder(w, err)
+		return
+	}
+	vinculos, err := a.Dados.VinculosOrganizacao(r.Context())
+	if err != nil {
+		responder(w, err)
+		return
+	}
+	plano, err := a.planoParaPainel(r.Context(), p, agora)
 	if err != nil {
 		responder(w, err)
 		return
@@ -185,9 +210,11 @@ func (a *App) painel(w http.ResponseWriter, r *http.Request) {
 	a.estados.Range(func(k, v any) bool { erros[k.(string)] = v.(string); return true })
 	escrever(w, http.StatusOK, struct {
 		paineltrabalho.Painel
-		Demo  bool              `json:"demo"`
-		Erros map[string]string `json:"erros"`
-	}{p, a.Demo, erros})
+		Organizacao []paineltrabalho.VinculoOrganizacao `json:"organizacao"`
+		Demo        bool                                `json:"demo"`
+		Erros       map[string]string                   `json:"erros"`
+		Plano       planoDoDia                          `json:"plano"`
+	}{p, vinculos, a.Demo, erros, plano})
 }
 
 func (a *App) nomeCofre() string {
@@ -216,13 +243,16 @@ func (a *App) integracoes(w http.ResponseWriter, r *http.Request) {
 		responder(w, err)
 		return
 	}
+	nome, _ := a.Dados.Config(r.Context(), "imap/nome")
+	if nome == "" {
+		nome = a.Nome
+	}
 	agendaURL, _ := a.Dados.Config(r.Context(), "agenda/url")
 	agendaLogin, _ := a.Dados.Config(r.Context(), "agenda/login")
-	token, eTick := a.segredo("ticktick")
 	ext, eExt := a.segredo("extensao")
 	senha, eIMAP := a.segredo("imap/" + usuario)
-	escrever(w, 200, map[string]any{"usuario": usuario, "ticktick": token != "", "extensao": ext != "", "conecta": usuario != "" && senha != "",
-		"agenda": agendaURL != "", "agendaURL": agendaURL, "agendaLogin": agendaLogin, "cofre": eTick == nil && eExt == nil && eIMAP == nil, "host": net.JoinHostPort(imap.HostExpresso, imap.PortaExpresso)})
+	escrever(w, 200, map[string]any{"usuario": usuario, "nomeCorreio": nome, "extensao": ext != "", "conecta": usuario != "" && senha != "",
+		"agenda": agendaURL != "", "agendaURL": agendaURL, "agendaLogin": agendaLogin, "cofre": eExt == nil && eIMAP == nil, "host": net.JoinHostPort(imap.HostExpresso, imap.PortaExpresso)})
 }
 
 func (a *App) configurar(w http.ResponseWriter, r *http.Request) {
@@ -230,11 +260,11 @@ func (a *App) configurar(w http.ResponseWriter, r *http.Request) {
 		falha(w, 422, "A demonstração usa dados de exemplo.")
 		return
 	}
-	var form struct{ Usuario, Segredo, Link string }
+	var form struct{ Usuario, Segredo, Link, Nome string }
 	if !lerJSON(w, r, &form, 8192) {
 		return
 	}
-	if len(form.Segredo) > 4096 || len(form.Usuario) > 254 || len(form.Link) > 2048 {
+	if len(form.Segredo) > 4096 || len(form.Usuario) > 254 || len(form.Link) > 2048 || len(form.Nome) > 254 {
 		falha(w, 422, "Confira os dados da integração.")
 		return
 	}
@@ -250,15 +280,6 @@ func (a *App) configurar(w http.ResponseWriter, r *http.Request) {
 	case "agenda":
 		responder(w, a.salvarAgenda(ctx, form.Link, form.Usuario, form.Segredo))
 		return
-	case "ticktick":
-		form.Segredo = strings.TrimSpace(form.Segredo)
-		if form.Segredo == "" || strings.ContainsAny(form.Segredo, "\r\n") {
-			falha(w, 422, "Informe o token gerado no TickTick.")
-			return
-		}
-		if !guardar("ticktick", form.Segredo) {
-			return
-		}
 	case "conecta":
 		form.Usuario = strings.TrimSpace(form.Usuario)
 		if form.Usuario == "" || form.Segredo == "" {
@@ -268,7 +289,7 @@ func (a *App) configurar(w http.ResponseWriter, r *http.Request) {
 		if !guardar("imap/"+form.Usuario, form.Segredo) {
 			return
 		}
-		if err := a.Dados.SalvarConfig(ctx, "imap/usuario", form.Usuario); err != nil {
+		if err := a.Dados.SalvarConfiguracaoCorreio(ctx, form.Usuario, strings.TrimSpace(form.Nome)); err != nil {
 			responder(w, err)
 			return
 		}
@@ -348,6 +369,7 @@ func (a *App) capturar(w http.ResponseWriter, r *http.Request) {
 		responder(w, err)
 		return
 	}
+	a.solicitarPlano()
 	escrever(w, 200, map[string]any{"capturas": resultados})
 }
 func (a *App) pendentes(w http.ResponseWriter, r *http.Request) {
@@ -363,8 +385,7 @@ func (a *App) pendentes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) sincronizar(w http.ResponseWriter, r *http.Request) {
-	fonte := r.PathValue("fonte")
-	if fonte != "ticktick" && fonte != "conecta" {
+	if r.PathValue("fonte") != "conecta" {
 		falha(w, 404, "Integração desconhecida.")
 		return
 	}
@@ -372,60 +393,30 @@ func (a *App) sincronizar(w http.ResponseWriter, r *http.Request) {
 		responder(w, nil)
 		return
 	}
-	responder(w, a.sync(r.Context(), fonte))
+	err := a.sync(r.Context())
+	if err == nil {
+		a.solicitarPlano()
+	}
+	responder(w, err)
 }
 
-func (a *App) sync(ctx context.Context, fonte string) error {
-	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
-	defer cancel()
-	mutex := &a.tick
-	if fonte == "conecta" {
-		mutex = &a.correio
-	}
-	if !mutex.TryLock() {
+func (a *App) sync(ctx context.Context) error {
+	if !a.correio.TryLock() {
 		return paineltrabalho.Regra("A sincronização já está em andamento.")
 	}
-	defer mutex.Unlock()
-	var err error
-	if fonte == "ticktick" {
-		err = a.comTickTick(ctx, func(c clienteTickTick) error {
-			p, t, err := c.Listar(ctx)
-			if err != nil {
-				return err
-			}
-			return a.Dados.GravarTickTick(ctx, p, t, time.Now())
-		})
-	} else {
-		err = a.syncConecta(ctx)
-	}
-	if err != nil {
+	defer a.correio.Unlock()
+	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
+	defer cancel()
+	if err := a.syncConecta(ctx); err != nil {
 		var regra paineltrabalho.Regra
 		if !errors.As(err, &regra) {
 			regra = "A fonte não respondeu. Confira a conexão e as credenciais."
 		}
-		a.estados.Store(fonte, regra.Error())
+		a.estados.Store("conecta", regra.Error())
 		return regra
 	}
-	a.estados.Delete(fonte)
+	a.estados.Delete("conecta")
 	return nil
-}
-
-func (a *App) comTickTick(ctx context.Context, acao func(clienteTickTick) error) error {
-	token, err := a.segredo("ticktick")
-	if err != nil || token == "" {
-		return paineltrabalho.Regra("Salve o token do TickTick em Integrações.")
-	}
-	var c clienteTickTick
-	if a.abrirTickTick != nil {
-		c, err = a.abrirTickTick(ctx, token)
-	} else {
-		c, err = ticktick.Abrir(ctx, token)
-	}
-	if err != nil {
-		return paineltrabalho.Regra("O TickTick não aceitou a conexão. Confira o token e a rede.")
-	}
-	defer c.Close()
-	return acao(c)
 }
 
 func (a *App) syncConecta(ctx context.Context) error {
@@ -445,37 +436,55 @@ func (a *App) syncConecta(ctx context.Context) error {
 	if err != nil {
 		return paineltrabalho.Regra("O Conecta não respondeu. Confira o login, a senha e a rede.")
 	}
+	nome, _ := a.Dados.Config(ctx, "imap/nome")
+	if nome == "" {
+		nome = a.Nome
+	}
+	for _, i := range emails {
+		if i.Email != nil {
+			i.Email.Direto = contemEndereco(i.Email.Para, a.Email, usuario)
+			i.Email.Copia = contemEndereco(i.Email.Cc, a.Email, usuario)
+			i.Email.Mencao = mencionaPessoa(i.Titulo+" "+i.Email.Texto, nome, a.Email, usuario)
+		}
+	}
 	return a.Dados.GravarCorreio(ctx, emails, time.Now())
 }
 
 func (a *App) AtualizarPeriodicamente(ctx context.Context) {
+	a.atualizarPeriodicamente(ctx, 5*time.Minute, 15*time.Minute)
+}
+
+func (a *App) atualizarPeriodicamente(ctx context.Context, sincronismo, organizacao time.Duration) {
 	if a.Demo {
 		return
 	}
-	var grupo sync.WaitGroup
-	for _, fonte := range []string{"ticktick", "conecta"} {
-		grupo.Go(func() {
-			t := time.NewTicker(5 * time.Minute)
-			defer t.Stop()
-			for {
-				configurado := false
-				if fonte == "ticktick" {
-					valor, _ := a.segredo("ticktick")
-					configurado = valor != ""
-				} else {
-					valor, _ := a.Dados.Config(ctx, "imap/usuario")
-					configurado = valor != ""
-				}
-				if configurado {
-					_ = a.sync(ctx, fonte)
-				}
-				select {
-				case <-ctx.Done():
-					return
-				case <-t.C:
-				}
-			}
-		})
+	t := time.NewTicker(sincronismo)
+	defer t.Stop()
+	proximaOrganizacao := time.Now().Add(sincronismo / 2)
+	atualizarFontes := func() {
+		if usuario, _ := a.Dados.Config(ctx, "imap/usuario"); usuario != "" {
+			_ = a.sync(ctx)
+		}
+		a.atualizarAgendaPlano(ctx, time.Now())
 	}
-	grupo.Wait()
+	atualizarOrganizacao := func() {
+		if a.organizacaoAtiva != nil && time.Now().After(proximaOrganizacao) {
+			proximaOrganizacao = time.Now().Add(organizacao)
+			if a.organizacaoAtiva(ctx) {
+				_, _ = a.organizar(ctx)
+			}
+		}
+	}
+	atualizarFontes()
+	for ctx.Err() == nil {
+		_ = a.atualizarPlano(ctx, time.Now())
+		atualizarOrganizacao()
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			atualizarFontes()
+		case <-a.plano.canal():
+		}
+	}
 }

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"github.com/zalando/go-keyring"
 
@@ -67,8 +66,8 @@ func TestConfiguracaoGastoEZDRDaChefia(t *testing.T) {
 	}
 	admin := entrar("admin", "admin")
 	chefia := entrar("chefia", "chefia")
-	entrar("william", "usuario")
-	entrar("pessoa", "usuario")
+	william := entrar("william", "usuario")
+	pessoa := entrar("pessoa", "usuario")
 	for _, u := range []string{"william", "pessoa"} {
 		conta, err := e.conta(ctx, u)
 		if err != nil {
@@ -78,8 +77,8 @@ func TestConfiguracaoGastoEZDRDaChefia(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		i := paineltrabalho.Item{TickID: u + "-id", Titulo: "Wedo de " + u, Detalhe: "detalhe confidencial", Ocorrido: time.Now().UnixMilli()}
-		if err = p.app.Dados.GravarTarefa(ctx, i, 0, false, ""); err != nil {
+		i := paineltrabalho.FormularioTarefa{Titulo: "Wedo de " + u, Descricao: "detalhe confidencial"}
+		if _, err = p.app.Dados.SalvarTarefa(ctx, 0, i); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -128,6 +127,32 @@ func TestConfiguracaoGastoEZDRDaChefia(t *testing.T) {
 	antes := len(g.mensagens)
 	if v := chat(); v["modo"] != "limite" || len(g.mensagens) != antes {
 		t.Fatalf("consumo além do limite: %v", v)
+	}
+	g.err = nil
+	g.resposta = openrouter.Resultado{Texto: `{"resposta":"Sugestão","acao":"criar_projeto","argumentos":{"nome":"Projeto pessoal fictício"}}`, Custo: &real, ID: "uso-pessoal"}
+	william.pedir("POST", "/api/chefia/chat", consulta, 403)
+	pessoal := "/api/assistente/chat"
+	perguntaPessoal := map[string]string{"pergunta": "Organize meu trabalho sobre a Wedo"}
+	out := respostaJSON[respostaPessoal](t, william.pedir("POST", pessoal, perguntaPessoal, 200))
+	if out.Modo != "ia" || out.Proposta == nil || !strings.Contains(g.mensagens[antes][1].Texto, "Wedo de william") ||
+		strings.Contains(g.mensagens[antes][1].Texto, "Wedo de pessoa") {
+		t.Fatalf("chat pessoal teve escopo incorreto: %+v", out)
+	}
+	proposta := map[string]string{"id": out.Proposta.ID}
+	pessoa.pedir("POST", "/api/assistente/aplicar", proposta, 422)
+	william.pedir("POST", "/api/assistente/aplicar", proposta, 200)
+	p, err := e.conta(ctx, "william")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var custo int64
+	if err := e.db.QueryRowContext(ctx, "SELECT custo FROM ia_chamadas WHERE conta=? AND geracao='uso-pessoal'", p.ID).Scan(&custo); err != nil || custo != real {
+		t.Fatalf("consumo não foi registrado na conta: %d, %v", custo, err)
+	}
+	admin.pedir("POST", "/api/admin/ia/limites", map[string]any{"usuario": "william", "valores": []string{"0", "", ""}}, 200)
+	antes = len(g.mensagens)
+	if v := respostaJSON[respostaPessoal](t, william.pedir("POST", pessoal, perguntaPessoal, 200)); v.Modo != "limite" || len(g.mensagens) != antes {
+		t.Fatalf("o chat pessoal não respeitou o limite: %+v", v)
 	}
 	admin.pedir("POST", config, map[string]any{"zdr": false}, 200)
 	if v := chat(); v["modo"] != "busca" || len(g.mensagens) != antes {

@@ -20,10 +20,13 @@ import (
 type Agenda struct{ URL, Login, Senha string }
 
 type Evento struct {
-	Titulo     string    `json:"titulo"`
-	Inicio     time.Time `json:"inicio"`
-	Fim        time.Time `json:"fim"`
-	DiaInteiro bool      `json:"diaInteiro"`
+	UID         string    `json:"-"`
+	Recorrencia string    `json:"-"`
+	Organizacao string    `json:"organizacao,omitempty"`
+	Titulo      string    `json:"titulo"`
+	Inicio      time.Time `json:"inicio"`
+	Fim         time.Time `json:"fim"`
+	DiaInteiro  bool      `json:"diaInteiro"`
 }
 
 func ValidarColecao(s string) (string, error) {
@@ -129,7 +132,12 @@ func lerEventos(r io.Reader, inicio, fim time.Time) ([]Evento, error) {
 					titulo = "Evento sem título"
 				}
 				all := c.Props.Get(ical.PropDateTimeStart)
-				result = append(result, Evento{Titulo: titulo, Inicio: t, Fim: f, DiaInteiro: all != nil && all.ValueType() == ical.ValueDate})
+				uid, _ := c.Props.Text(ical.PropUID)
+				recorrencia := ""
+				if inst := c.Props.Get(ical.PropRecurrenceID); inst != nil {
+					recorrencia = inst.Value
+				}
+				result = append(result, Evento{UID: uid, Recorrencia: recorrencia, Titulo: titulo, Inicio: t, Fim: f, DiaInteiro: all != nil && all.ValueType() == ical.ValueDate})
 			}
 		}
 	}

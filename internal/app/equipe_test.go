@@ -159,7 +159,7 @@ func TestEquipeIsolaContasEConfirmaAcoesDaChefia(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err = p.app.Dados.GravarTarefa(ctx, paineltrabalho.Item{TickID: u + "-remota", Titulo: "Pendências Wedo " + u, Detalhe: "anotação interna", Ocorrido: time.Now().UnixMilli()}, 0, false, ""); err != nil {
+		if _, err = p.app.Dados.SalvarTarefa(ctx, 0, paineltrabalho.FormularioTarefa{Titulo: "Pendências Wedo " + u, Descricao: "anotação interna"}); err != nil {
 			t.Fatal(err)
 		}
 	}

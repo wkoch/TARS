@@ -58,7 +58,7 @@ func (e *Equipe) chefia(w http.ResponseWriter, r *http.Request, c Conta) {
 			return
 		}
 		p.app.painel(w, r)
-	case "GET /api/chefia/agenda":
+	case "GET /api/chefia/agenda", "GET /api/chefia/detalhes":
 		outro, err := e.conta(r.Context(), r.URL.Query().Get("usuario"))
 		if err != nil {
 			responder(w, err)
@@ -69,9 +69,16 @@ func (e *Equipe) chefia(w http.ResponseWriter, r *http.Request, c Conta) {
 			responder(w, err)
 			return
 		}
-		p.app.agenda(w, r)
+		if r.URL.Path == "/api/chefia/detalhes" {
+			r.SetPathValue("id", r.URL.Query().Get("item"))
+			p.app.detalhesAtividade(w, r)
+		} else {
+			p.app.agenda(w, r)
+		}
 	case "GET /api/chefia/relatorio":
 		e.relatorio(w, r)
+	case "POST /api/chefia/prioridade":
+		e.prepararPrioridade(w, r, c)
 	case "POST /api/chefia/chat":
 		e.chat(w, r, c)
 	case "POST /api/chefia/aplicar":
@@ -120,9 +127,14 @@ func (e *Equipe) relatorio(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	usuario, estado, projeto := q.Get("usuario"), q.Get("estado"), q.Get("projeto")
-	consulta := normalizar(q.Get("atividade"))
-	if usuario != "" {
-		contas = slices.DeleteFunc(contas, func(c Conta) bool { return c.Usuario != usuario })
+	consulta := normalizar(strings.TrimSpace(q.Get("atividade")))
+	sinal := q.Get("sinal")
+	contaSelecionada := ""
+	for _, c := range contas {
+		if c.Usuario == usuario {
+			contaSelecionada = c.ID
+			break
+		}
 	}
 	regs, err := e.registros(r.Context(), contas)
 	if err != nil {
@@ -130,9 +142,23 @@ func (e *Equipe) relatorio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	projetos := []string{}
-	contagem := map[string]int{"fila": 0, "foco": 0, "urgente": 0, "delegada": 0, "concluida": 0, "fora": 0}
+	contagem := map[string]int{"fila": 0, "foco": 0, "urgente": 0, "delegada": 0, "concluida": 0, "fora": 0, "arquivada": 0}
 	historico := []registroEquipe{}
+	alertas := []alertaChefia{}
+	porPessoa := map[string]*pessoaChefia{}
+	porID := map[string]*pessoaChefia{}
+	for _, c := range contas {
+		porPessoa[c.Usuario] = &pessoaChefia{participante: participante{Usuario: c.Usuario, Nome: c.Nome}}
+		porID[c.ID] = porPessoa[c.Usuario]
+	}
+	hoje := paineltrabalho.Hoje()
+	inicio := inicioChefia(hoje)
+	resumo := indicadoresChefia{}
+	datas := map[string]string{}
 	for _, v := range regs {
+		if usuario != "" && usuario != v.Usuario && (contaSelecionada == "" || contaSelecionada != v.DestinoID) {
+			continue
+		}
 		if v.NomeProjeto != "" && !slices.Contains(projetos, v.NomeProjeto) {
 			projetos = append(projetos, v.NomeProjeto)
 		}
@@ -140,19 +166,58 @@ func (e *Equipe) relatorio(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		contagem[v.Estado]++
-		if estado != "" && estado != v.Estado {
-			continue
-		}
-		if estado == "" && v.Estado == "fora" {
-			continue
-		}
 		v.Detalhe = ""
-		if len(historico) < 300 {
-			historico = append(historico, v)
+		v.Link = ""
+		medirChefia(&porPessoa[v.Usuario].Indicadores, v, hoje, inicio)
+		if destino := porID[v.DestinoID]; destino != nil {
+			destino.Indicadores.Recebidas++
+		}
+		sinais := medirChefia(&resumo, v, hoje, inicio)
+		tipo, data := sinais.principal(v)
+		if tipo != "" {
+			alertas = append(alertas, alertaChefia{registroEquipe: v, Tipo: tipo, Data: data})
+			if sinal == "atencao" {
+				datas[v.Usuario+"/"+strconv.FormatInt(v.ID, 10)] = data
+			}
+		}
+		if (estado != "" && estado != v.Estado) || (estado == "" && (v.Estado == "fora" || v.Estado == "arquivada")) {
+			continue
+		}
+		switch sinal {
+		case "atencao":
+			if tipo == "" {
+				continue
+			}
+		case "urgente":
+			if !sinais.urgente {
+				continue
+			}
+		case "concluida":
+			if v.Estado != "concluida" || v.Conclusao < inicio {
+				continue
+			}
+		case "prazo":
+			if !sinais.prazo {
+				continue
+			}
+		case "retorno":
+			if !sinais.retorno {
+				continue
+			}
+		}
+		historico = append(historico, v)
+	}
+	equipe := make([]pessoaChefia, 0, len(contas))
+	for _, c := range contas {
+		if usuario == "" || usuario == c.Usuario {
+			equipe = append(equipe, *porPessoa[c.Usuario])
 		}
 	}
+	slices.SortStableFunc(alertas, ordenarAlertas)
 	slices.Sort(projetos)
-	escrever(w, 200, map[string]any{"pessoas": nomes, "projetos": projetos, "atividades": historico, "contagem": contagem})
+	ordenarRelatorio(sinal, datas, historico)
+	escrever(w, 200, map[string]any{"pessoas": nomes, "projetos": projetos, "atividades": historico[:min(300, len(historico))],
+		"contagem": contagem, "resumo": resumo, "equipe": equipe, "alertas": alertas[:min(16, len(alertas))], "hoje": hoje, "total": len(historico)})
 }
 
 var mencao = regexp.MustCompile(`(?:^|\s)@([a-zA-Z][a-zA-Z0-9_-]{1,31})\b`)

@@ -6,17 +6,17 @@ Web em Linux e Windows, com acesso local e modo equipe publicado por HTTPS inter
 
 ## Usuário e rotina
 
-A rotina individual é de uma pessoa de TIC que alterna entre o TickTick, o Conecta, o eProtocolo e o Workflow. Abre o TARS para decidir o que fazer, atualiza o foco durante o expediente e consulta a quem precisa pedir retorno.
+A rotina individual é de uma pessoa de TIC que organiza tarefas no TARS e alterna entre o Conecta, o eProtocolo e o Workflow. Ao abrir o TARS, encontra um plano em ordem de prioridade, com a próxima providência e os retornos que precisam de atenção. Pode corrigir a decisão do dia e ensinar preferências pessoais.
 
-O modo equipe permite ao administrador convidar e remover contas. A chefia acompanha a equipe e abre painéis individuais em leitura. Pedidos no chat passam por confirmação antes de alterar prioridades ou agendar reuniões. O administrador governa o consumo da IA por período e por pessoa.
+O modo equipe permite ao administrador convidar e remover contas. A chefia acompanha a equipe e abre painéis individuais em leitura. Cada conta pode usar seu chat para consultar e preparar alterações no próprio trabalho. Propostas do chat passam por confirmação. A organização automática relaciona registros da conta a projetos e tarefas existentes e registra mudanças locais que podem ser desfeitas. A chefia também pode usar o chat no escopo da equipe. O administrador governa o consumo da IA por período e por pessoa.
 
 ## Princípios
 
-- Mostrar três vagas fixas de foco e manter urgências explícitas imediatamente acima. Mostrar motivo e pessoa solicitante quando informados.
-- Ordenar sugestões pela data mais recente da atividade. Manter seleção e acompanhamento entre sessões.
-- Mostrar a pessoa, a data combinada, o motivo, os reagendamentos e o resultado da delegação.
-- Manter tarefas e projetos no TickTick. Tratar e-mails, protocolos e chamados como entradas das fontes institucionais.
-- Exibir fonte e estado da sincronização. Toda escrita externa parte de uma ação do usuário.
+- Priorizar automaticamente no plano pessoal. Considerar prazos, retornos, dependências e a agenda conectada. Incorporar à análise de IA as preferências aprendidas na própria conta.
+- Preservar vagas de foco e urgências explicitamente marcadas. Mostrar motivo e pessoa solicitante quando informados.
+- Mostrar a pessoa, a data combinada, o motivo, os reagendamentos e o resultado da delegação. Contas da equipe recebem trabalho com aceite e devolução. Terceiros podem ser registrados por nome.
+- Manter tarefas e projetos no banco de cada conta. Usar a caixa de entrada para captura rápida, as seções para organizar projetos e os prazos para planejar. E-mails, protocolos e chamados podem virar tarefas locais com vínculo de origem.
+- Registrar serviços parciais, notas e conclusões com histórico por atividade. Exibir fonte e estado da sincronização. Toda escrita externa parte de uma ação do usuário.
 - Rodar em loopback, com SQLite e interface no executável. Guardar credenciais no cofre do sistema.
 
 ## Identidade

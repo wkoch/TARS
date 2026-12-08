@@ -28,14 +28,17 @@ func TestFocoConcorrenteUrgenciasERetorno(t *testing.T) {
 	d := abrirTeste(t)
 	agora := time.Now()
 	tarefas := []Item{
-		{TickID: "antiga", Titulo: "Antiga", Ocorrido: agora.Add(-48 * time.Hour).UnixMilli(), Prazo: Hoje()},
-		{TickID: "recente", Titulo: "Recente", Ocorrido: agora.Add(-time.Hour).UnixMilli()},
-		{TickID: "outra", Titulo: "Outra", Ocorrido: agora.Add(-2 * time.Hour).UnixMilli()},
-		{TickID: "mais", Titulo: "Mais", Ocorrido: agora.Add(-3 * time.Hour).UnixMilli()},
-		{TickID: "final", Titulo: "Final", Ocorrido: agora.Add(-4 * time.Hour).UnixMilli()},
+		{Referencia: "antiga", Titulo: "Antiga", Ocorrido: agora.Add(-48 * time.Hour).UnixMilli(), Prazo: Hoje()},
+		{Referencia: "recente", Titulo: "Recente", Ocorrido: agora.Add(-time.Hour).UnixMilli()},
+		{Referencia: "outra", Titulo: "Outra", Ocorrido: agora.Add(-2 * time.Hour).UnixMilli()},
+		{Referencia: "mais", Titulo: "Mais", Ocorrido: agora.Add(-3 * time.Hour).UnixMilli()},
+		{Referencia: "final", Titulo: "Final", Ocorrido: agora.Add(-4 * time.Hour).UnixMilli()},
 	}
-	if err := d.GravarTickTick(ctx, nil, tarefas, agora); err != nil {
-		t.Fatal(err)
+	for _, i := range tarefas {
+		if _, err := d.db.Exec(`INSERT INTO itens(fonte,referencia,titulo,ocorrido,visto,tarefa,titulo_tarefa,prazo_tarefa)
+			VALUES('tars',?,'',?,?,1,?,?)`, i.Referencia, i.Ocorrido, agora.UnixMilli(), i.Titulo, i.Prazo); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ler := func() Painel {
 		t.Helper()
@@ -46,12 +49,12 @@ func TestFocoConcorrenteUrgenciasERetorno(t *testing.T) {
 		return p
 	}
 	p := ler()
-	if len(p.Fila) != 5 || p.Fila[0].TickID != "recente" {
+	if len(p.Fila) != 5 || p.Fila[0].Referencia != "recente" {
 		t.Fatalf("a data mais recente deve vencer prazo anterior: %+v", p.Fila)
 	}
 	porID := make(map[string]int64)
 	for _, i := range p.Fila {
-		porID[i.TickID] = i.ID
+		porID[i.Referencia] = i.ID
 	}
 	var grupo sync.WaitGroup
 	var fixadas atomic.Int32
@@ -89,7 +92,7 @@ func TestFocoConcorrenteUrgenciasERetorno(t *testing.T) {
 	}
 	p = ler()
 	h := p.Delegacoes[0]
-	if h.Resultado != "Parecer chegou" || len(h.Mudancas) != 1 || h.Mudancas[0].Anterior != "2099-01-01" || p.Fila[0].TickID != "antiga" {
+	if h.Resultado != "Parecer chegou" || len(h.Mudancas) != 1 || h.Mudancas[0].Anterior != "2099-01-01" || p.Fila[0].Referencia != "antiga" {
 		t.Fatalf("retorno e histórico divergentes: %+v", h)
 	}
 }
@@ -162,63 +165,10 @@ func TestPriorizaUrgenciasEDesempataPorPrazo(t *testing.T) {
 	}
 }
 
-func TestReconciliacaoPreservaVinculoEReverteLoteInvalido(t *testing.T) {
-	ctx := context.Background()
-	d := abrirTeste(t)
-	agora := time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)
-	if err := d.GravarCorreio(ctx, []Item{{Referencia: "email-1", Titulo: "E-mail de origem"}}, agora); err != nil {
-		t.Fatal(err)
-	}
-	ler := func() Painel {
-		t.Helper()
-		p, err := d.Painel(ctx, agora)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return p
-	}
-	id := ler().Fila[0].ID
-	if err := d.GravarTarefa(ctx, Item{}, id, false, ""); err == nil {
-		t.Fatal("vínculo sem ID remoto aceito")
-	}
-	if err := d.GravarTarefa(ctx, Item{TickID: "vinculada"}, id, false, ""); err != nil {
-		t.Fatal(err)
-	}
-	if err := d.GravarTarefa(ctx, Item{TickID: "outro"}, id, false, ""); err == nil {
-		t.Fatal("vínculo existente foi sobrescrito")
-	}
-	projetos := []Projeto{{ID: "p", Nome: "Projeto original"}}
-	validas := []Item{{TickID: "vinculada", Projeto: "p", Titulo: "Nome remoto"}, {TickID: "t", Projeto: "p", Titulo: "Atividade de teste"}}
-	if err := d.GravarTickTick(ctx, projetos, validas, agora.Add(time.Minute)); err != nil {
-		t.Fatal(err)
-	}
-	for _, caso := range []struct {
-		projetos []Projeto
-		tarefas  []Item
-	}{
-		{[]Projeto{{ID: "p", Nome: "Não publicar"}, {Nome: "Sem identificador"}}, validas},
-		{[]Projeto{{ID: "p", Nome: "Não publicar"}}, append(validas, Item{Titulo: "Sem ID"})},
-	} {
-		if err := d.GravarTickTick(ctx, caso.projetos, caso.tarefas, agora.Add(2*time.Minute)); err == nil {
-			t.Fatal("sincronização parcial foi aceita")
-		}
-		if p := ler(); len(p.Projetos) != 1 || p.Projetos[0].Nome != "Projeto original" || len(p.Fila) != 2 {
-			t.Fatalf("lote inválido mudou o painel: %+v", p)
-		}
-	}
-	if err := d.GravarTickTick(ctx, projetos, nil, agora.Add(3*time.Minute)); err != nil {
-		t.Fatal(err)
-	}
-	p := ler()
-	if len(p.Fila) != 1 || p.Fila[0].ID != id || p.Fila[0].Titulo != "E-mail de origem" || p.Fila[0].Projeto != "p" {
-		t.Fatalf("item institucional foi sobrescrito ou removido: %+v", p.Fila)
-	}
-}
-
 func TestPrioridadeEmLoteNaoAplicaParcialmente(t *testing.T) {
 	ctx := context.Background()
 	d := abrirTeste(t)
-	if err := d.GravarTarefa(ctx, Item{TickID: "válida", Titulo: "Candidata"}, 0, false, ""); err != nil {
+	if _, err := d.SalvarTarefa(ctx, 0, FormularioTarefa{Titulo: "Candidata"}); err != nil {
 		t.Fatal(err)
 	}
 	p, err := d.Painel(ctx, time.Now())

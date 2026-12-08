@@ -186,6 +186,18 @@ func (e *Equipe) painel(c Conta) (painelConta, error) {
 		return painelConta{}, err
 	}
 	a := &App{Dados: d, Base: base, Assets: e.assets, Porta: e.porta, Origem: e.origem.String(), Conta: cofreConta,
+		Nome: c.Nome, Email: c.Email,
+		resolverDelegado: func(ctx context.Context, u string) (paineltrabalho.Destinatario, error) {
+			return e.resolverDelegacao(ctx, c, u)
+		},
+		listarDelegados: func(ctx context.Context) ([]participante, error) { return e.destinatarios(ctx, c) },
+		organizacaoAtiva: func(ctx context.Context) bool {
+			var ativa bool
+			return e.db.QueryRowContext(ctx, "SELECT zdr_confirmado FROM ia_config WHERE id=1").Scan(&ativa) == nil && ativa
+		},
+		inferir: func(ctx context.Context, msg []openrouter.Mensagem) (string, string, string) {
+			return e.inferirIA(ctx, c, msg)
+		},
 		PastaExtensao: e.pastaExtensao, RegistrarExtensao: func(ctx context.Context, tok string) error {
 			sum := digest(tok)
 			_, err := e.db.ExecContext(ctx, "UPDATE contas SET extensao=? WHERE id=? AND removida IS NULL", sum, c.ID)
@@ -498,6 +510,17 @@ func (e *Equipe) Handler() http.Handler {
 				http.SetCookie(w, e.cookie("", -1))
 			}
 			responder(w, err)
+		case r.Method == "GET" && r.URL.Path == "/api/delegacoes/destinatarios":
+			pessoas, err := e.destinatarios(r.Context(), c)
+			if err != nil {
+				responder(w, err)
+				return
+			}
+			escrever(w, 200, pessoas)
+		case r.Method == "GET" && r.URL.Path == "/api/delegacoes/recebidas":
+			e.recebidas(w, r, c)
+		case r.Method == "POST" && r.URL.Path == "/api/delegacoes/recebidas/acao":
+			e.agirRecebida(w, r, c)
 		case r.Method == "GET" && r.URL.Path == "/api/extensao.zip":
 			w.Header().Set("Content-Type", "application/zip")
 			w.Header().Set("Content-Disposition", `attachment; filename="tars-extensao.zip"`)
