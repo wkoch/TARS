@@ -200,3 +200,36 @@ test("aviso de relógio guarda a captura, inclusive para exclusão explícita", 
  await a.rodar("resolverQuarentena('excluir', " + JSON.stringify(a.estado.quarentena[0].id) + ")");
  assert.equal(a.estado.quarentena.length, 0);
 });
+
+test("mudar o pareamento preserva capturas antigas sem entregá-las a outra conta", async () => {
+ const chamadas = [];
+ const a = ambiente(async (url, op) => {
+   chamadas.push([url, op.headers["X-TARS-Token"], op.redirect]);
+   return {ok: true, json: async () => ({capturas: []})};
+ });
+ a.estado.pareamento = "primeira-conta";
+ await a.rodar("enfileirar({id:1})");
+ Object.assign(a.estado, {pareamento: "segunda-conta", servidor: "https://tars.example.test", token: "outro-token"});
+ await a.rodar("enviarAoTars({id:2})");
+ assert.deepEqual(chamadas, [["https://tars.example.test/captura", "outro-token", "error"]]);
+ assert.equal(a.estado.quarentena[0].corpo.id, 1);
+});
+
+test("rotina de detalhes para diante de resposta recusada ou rede indisponível", async () => {
+ let modo="recusada";
+ const chamadas=[];
+ const a=ambiente(async (url)=>{
+   chamadas.push(url);
+   if(modo==="rede") throw Error("offline");
+   return {ok:false,status:401};
+ });
+ await a.rodar("rotinaDetalhe()");
+ assert.equal(chamadas.length,1);
+ modo="rede";
+ await a.rodar("rotinaDetalhe()");
+ assert.equal(chamadas.length,2);
+ assert.ok(chamadas.every(url=>url.endsWith("/captura/pendentes")));
+ a.estado.token="";
+ await a.rodar("rotinaDetalhe()");
+ assert.equal(chamadas.length,2);
+});
