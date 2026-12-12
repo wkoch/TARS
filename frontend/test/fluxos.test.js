@@ -121,13 +121,17 @@ test('desktop corrige o plano, aprende preferências e acompanha uma cobrança',
 });
 
 test('desktop administra convites e salva limites globais e individuais', async t => {
-  const { endereco, saida } = await iniciar(t, ['-equipe', '-criar-admin', 'admin@example.test'],
+  const nomeAdmin = 'Administrador de teste';
+  const { endereco, saida } = await iniciar(t, ['-equipe', '-criar-admin', 'admin@example.test', '-admin-usuario', 'admin-teste', '-admin-nome', nomeAdmin],
     s => s.includes('/#convite/'));
   const token = saida.match(/#convite\/([A-Z2-7]{52})/)[1];
   const admin = await navegador(t);
   await admin.goto(endereco + '/#convite/' + token);
   await admin.getByLabel('Senha', { exact: true }).fill('senha-ficticia-desktop');
   await admin.getByRole('button', { name: 'Ativar conta', exact: true }).click();
+  const sessao = admin.getByRole('group', { name: 'Sessão do TARS' });
+  await sessao.getByText(nomeAdmin, { exact: true }).waitFor();
+  await sessao.getByText('@admin-teste', { exact: true }).waitFor();
   await admin.getByRole('link', { name: 'Contas', exact: true }).click();
   await admin.getByLabel('Nome', { exact: true }).fill('Chefia de teste');
   await admin.getByLabel('Usuário', { exact: true }).fill('chefia');
@@ -137,6 +141,7 @@ test('desktop administra convites e salva limites globais e individuais', async 
   await admin.getByLabel('Link do convite', { exact: true }).waitFor();
 
   await admin.getByRole('button', { name: 'Consumo de IA' }).click();
+  assert.equal(await admin.getByRole('link', { name: 'Criar chave no OpenRouter' }).getAttribute('href'), 'https://openrouter.ai/settings/keys');
   await admin.getByRole('button', { name: 'Editar limites: Equipe' }).click();
   await admin.getByLabel('Limite mensal em US$').fill('12,34');
   await admin.getByRole('button', { name: 'Salvar limites' }).click();
@@ -151,6 +156,9 @@ test('desktop administra convites e salva limites globais e individuais', async 
   await admin.getByRole('row', { name: /Chefia de teste.*Limite de US\$\s*0,00/ }).waitFor();
   await admin.getByRole('button', { name: 'Salvar configuração' }).click();
   await admin.getByText('Chamadas ao OpenRouter pausadas.', { exact: true }).waitFor();
+  await admin.getByRole('link', { name: 'Hoje', exact: true }).click();
+  await admin.setViewportSize({ width: 360, height: 800 });
+  await sessao.getByText('@admin-teste', { exact: true }).waitFor();
   assert.equal(await admin.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
 });
 
@@ -159,6 +167,9 @@ test('desktop gerencia projetos e tarefas locais sem credenciais externas', asyn
   const p = await navegador(t);
   await p.goto(endereco + '/#tarefas');
   await p.getByRole('region', { name: 'Área de tarefas' }).waitFor();
+  const sessao = p.getByRole('group', { name: 'Sessão do TARS' });
+  await sessao.getByText('Modo local', { exact: true }).waitFor();
+  await sessao.getByText('Sem login', { exact: true }).waitFor();
   await p.keyboard.press('Alt+q');
   await p.getByRole('dialog').getByLabel('Título', { exact: true }).fill('Revisar a agenda fictícia');
   await p.getByRole('button', { name: 'Criar tarefa', exact: true }).click();

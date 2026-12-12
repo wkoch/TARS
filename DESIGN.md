@@ -10,6 +10,8 @@ O plano pessoal abre a tela Hoje. A primeira providência tem destaque em lavand
 
 Animações curtas sinalizam a abertura do diálogo, a chegada de feedback e a entrada do gráfico. Movimento reduzido segue a preferência do navegador.
 
+O cabeçalho mostra o nome e o @usuário da sessão autenticada, com a ação de sair. No modo local exibe **Modo local · Sem login**. A identificação aparece em telas estreitas e continua distinta da conta visualizada pela chefia.
+
 O modo equipe usa as mesmas superfícies do painel pessoal. A visão da chefia dá precedência aos prazos e retornos a cobrar. Indicadores dão acesso à lista filtrada, e a carga por pessoa acompanha o trabalho em foco, delegado ou recebido. A lista oferece acesso aos detalhes em modo de leitura e pedidos de prioridade com revisão. O chat mantém perguntas e respostas legíveis e coloca a confirmação de prioridade ou reunião junto à proposta. A visualização de outro usuário identifica de quem é o painel no cabeçalho.
 
 A área de tarefas usa listas compactas, conclusão na linha e captura rápida no contexto atual. A caixa de entrada e a visão de prazos dão acesso às tarefas sem percorrer projetos. Cada projeto tem seções, contagem de progresso e escolha entre lista e quadro. Os formulários são compartilhados com o painel do dia e usam as mesmas cores, tipografia e ações. A prioridade aparece como texto e ícone. O prazo vencido tem tratamento próprio, enquanto **Fazer agora** continua reservado ao foco imediato.

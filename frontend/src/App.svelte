@@ -12,7 +12,7 @@
     Activity, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays,
     Check, CheckCircle2, ChevronRight, CircleAlert, Clock3, Crosshair, Folder,
     Inbox, Laptop, ListTodo, Mail, Pencil, Plug, Plus, RefreshCw, Radio, Search,
-    Send, Ticket, Workflow, X, Zap, Users, LogOut, MessageSquare, Sparkles, GitBranch
+    Send, Ticket, Workflow, X, Zap, Users, UserRound, LogOut, MessageSquare, Sparkles, GitBranch
   } from '@lucide/svelte';
 
   const fontes = {
@@ -544,14 +544,28 @@
 
     {/each}
   </nav>
-  <div class="estado-local"><Laptop size={16} /><span>{sessao.conta ? sessao.conta.nome : 'Servidor local'}</span>{#if sessao.conta}<button class="sair-equipe" aria-label="Sair da conta" onclick={sair}><LogOut size={17} /></button>{:else}<i aria-hidden="true"></i>{/if}</div>
 </aside>
 
 <main class="miolo" id="principal">
   <header class="topo">
     <div class="localizacao"><span>Área de trabalho</span><ChevronRight size={14} /><strong>{navVisivel.find(n => n.id === pagina)?.nome}</strong></div>
+    <div class="sessao-topo" role="group" aria-label="Sessão do TARS">
+      {#if sessao.conta}
+        <UserRound size={18} aria-hidden="true" />
+        <div class="sessao-identidade">
+          <strong title={sessao.conta.nome}>{sessao.conta.nome}</strong>
+          <small title={'@' + sessao.conta.usuario}>@{sessao.conta.usuario}</small>
+        </div>
+        <button class="icone-btn" aria-label="Sair da conta" title="Sair da conta" onclick={sair}><LogOut size={17} /></button>
+      {:else}
+        <Laptop size={18} aria-hidden="true" />
+        <div class="sessao-identidade">
+          <strong>{painel?.demo ? 'Demonstração' : 'Modo local'}</strong>
+          <small>{painel?.demo ? 'Dados fictícios' : 'Sem login'}</small>
+        </div>
+      {/if}
+    </div>
     <div class="topo-acoes">
-      {#if painel?.demo}<span class="demo">Demonstração</span>{/if}
       {#if leitura}
         <span class="demo">Visualizando @{ver}</span><a class="botao discreto" href="/#equipe">Voltar à equipe</a>
       {:else}
@@ -762,7 +776,11 @@
     {:else if pagina === 'integracoes' && !leitura}
       <section class="painel pagina-lista" aria-labelledby="titulo-integracoes">
         <div class="secao-cab"><div><h2 id="titulo-integracoes"><Plug size={19} />Fontes de trabalho</h2><p>Conecte as fontes deste computador.</p></div></div>
-        {#if painel.demo}<p class="vazio">Esta sessão usa dados de demonstração. Inicie o TARS em modo normal para conectar suas contas.</p>{/if}
+        {#if painel.demo}
+          <p class="vazio">Esta sessão usa dados de demonstração. Inicie o TARS em modo normal para conectar suas contas.</p>
+        {:else if !sessao.equipe}
+          <p class="vazio">O login e a configuração do OpenRouter ficam no modo equipe. <a href="https://github.com/wkoch/TARS/blob/tars-v2/docs/equipe.md" target="_blank" rel="noreferrer">Ver como ativar o modo equipe</a></p>
+        {/if}
         {#if integracoes && !integracoes.cofre && !painel.demo}<p class="vazio"><CircleAlert size={16} /> Desbloqueie o cofre de credenciais do sistema para salvar integrações.</p>{/if}
         {#each ['conecta', 'extensao'] as f}
           {@const conf = f === 'extensao' ? { nome: 'Extensão de navegador', Icon: Radio } : fontes[f]}

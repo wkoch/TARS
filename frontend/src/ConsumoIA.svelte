@@ -134,6 +134,7 @@
         <label>Chave de inferência <input type="password" bind:value={chave} maxlength="180" autocomplete="off" placeholder={dados.configurada ? 'Chave já salva no cofre' : 'sk-or-v1-…'} /></label>
         <label class="zdr-escolha"><input type="checkbox" bind:checked={confirmarZDR} /><span>Confirmei <strong>ZDR only</strong> em todos os grupos de modelos, sem Safety Retention. Desativei os logs de conteúdo, o cache de respostas e os plugins padrão no OpenRouter.</span></label>
         <div class="form-acoes config-ia-acoes">
+          {#if !dados.configurada}<a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">Criar chave no OpenRouter</a>{/if}
           <a href="https://openrouter.ai/settings/privacy" target="_blank" rel="noreferrer">Privacidade no OpenRouter</a>
           <button class="botao primario" disabled={ocupado}><KeyRound size={16} /> Salvar configuração</button>
         </div>

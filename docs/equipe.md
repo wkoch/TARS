@@ -1,5 +1,17 @@
 # Usar o TARS em equipe
 
+## Ativar no próprio computador
+
+Sem parâmetros, o TARS abre em **Modo local**. Para usar login e configurar a IA, encerre o aplicativo e inicie o modo equipe com o primeiro convite de administrador. No PowerShell, na pasta do executável, ajuste o nome do arquivo ao que você baixou e troque o e-mail fictício pelo seu.
+
+```powershell
+.\tars.exe -equipe -criar-admin "admin@exemplo.test"
+```
+
+Abra o link impresso no terminal e defina a senha do TARS. Nas próximas execuções, use `-equipe`. Para usar outra pasta de dados, informe `-dados` no primeiro início e nas execuções seguintes.
+
+## Publicar na rede de trabalho
+
 O TARS continua escutando no próprio computador. Para os demais acessarem pela rede de trabalho, publique um endereço HTTPS interno que encaminhe ao TARS em `127.0.0.1:7878`. Use um nome resolvido na rede e um certificado já confiável pelos computadores da equipe. O proxy precisa preservar o cabeçalho `Host` da requisição. [Configuração de proxy reverso do Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
 Exemplo de Caddyfile ao usar certificado interno fornecido pelo órgão.
@@ -17,7 +29,7 @@ Na primeira execução, informe o e-mail do administrador. Substitua o endereço
 ./dist/tars -equipe -origem https://tars.exemplo.test -criar-admin admin@exemplo.test
 ```
 
-No Windows, use `tars.exe` com os mesmos argumentos. Abra o link impresso no terminal e defina sua senha. Nas próximas execuções, use `-equipe` e a mesma `-origem`. Para experimentar o modo equipe no próprio computador antes de configurar a rede, use `-equipe` sem `-origem` e uma pasta separada em `-dados`.
+No Windows, use `tars.exe` com os mesmos argumentos. Abra o link impresso no terminal e defina sua senha. Nas próximas execuções, use `-equipe` e a mesma `-origem`.
 
 ## Contas e chefia
 
@@ -39,7 +51,7 @@ As consultas pessoais e as análises de foco e de e-mail usam a configuração d
 
 ## Chat e reuniões
 
-A busca, a preparação de prioridades e a revisão de reuniões funcionam pelo próprio TARS. Para respostas geradas, abra **Contas → Consumo de IA**. O TARS usa o **Auto Router** (`openrouter/auto`) com uma chave de inferência dedicada à instalação. [Auto Router](https://openrouter.ai/openrouter/auto)
+A busca, a preparação de prioridades e a revisão de reuniões funcionam pelo próprio TARS. Para respostas geradas, entre como administrador e abra **Contas → Consumo de IA → OpenRouter**. Crie uma chave dedicada à instalação e cole-a em **Chave de inferência**. O TARS usa o **Auto Router** (`openrouter/auto`). [Chaves no OpenRouter](https://openrouter.ai/settings/keys) · [Auto Router](https://openrouter.ai/openrouter/auto)
 
 Nas configurações do OpenRouter, exija **ZDR em todos os grupos**, escolha **ZDR only** e exclua **Safety Retention** onde a opção for oferecida. Desative os logs de entrada e saída, o cache de respostas e os plugins padrão do workspace. Cadastre a chave no TARS e confirme essas opções para habilitar chamadas. O TARS valida a chave, guarda-a no cofre, exige `provider.zdr: true` e `data_collection: deny` em cada chamada e desativa o cache de respostas. A política de Safety Retention e os logs da conta são administrados no OpenRouter. [ZDR](https://openrouter.ai/docs/guides/features/zdr) · [Logs de conteúdo](https://openrouter.ai/docs/guides/features/input-output-logging)
 

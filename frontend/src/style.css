@@ -131,8 +131,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 }
 .lateral :focus-visible { outline-color: #c7b6ff; }
 .lateral .nav-rodape { margin-top: auto; }
-.estado-local { display: flex; align-items: center; gap: 9px; margin-top: 14px; border-top: 1px solid #433953; padding: 15px 9px 2px; font-size: 12.5px; }
-.estado-local i, .atualizacao > span { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: #6cbb9e; }
+.atualizacao > span { width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: #6cbb9e; }
 
 .miolo { margin-left: var(--largura-menu); }
 .topo {
@@ -146,8 +145,14 @@ svg { flex-shrink: 0; vertical-align: middle; }
   background: var(--papel);
 }
 .localizacao, .topo-acoes { display: flex; align-items: center; gap: 10px; }
-.localizacao { font-size: 14px; color: var(--suave); white-space: nowrap; }
-.localizacao strong { color: var(--texto); font-weight: 700; }
+.localizacao { flex: 1; min-width: 0; font-size: 14px; color: var(--suave); white-space: nowrap; }
+.localizacao strong { color: var(--texto); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.sessao-topo { display: flex; align-items: center; min-width: 0; max-width: 235px; gap: 8px; }
+.sessao-topo > svg { color: var(--roxo); }
+.sessao-identidade { display: grid; min-width: 0; line-height: 1.25; }
+.sessao-identidade strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.sessao-identidade small { color: var(--suave); font-size: 12px; overflow-wrap: anywhere; }
+.sessao-topo .icone-btn { flex: none; }
 .topo-acoes { flex-wrap: wrap; justify-content: end; }
 .demo { font-size: 12px; font-weight: 650; color: var(--suave); margin-right: 3px; }
 .botao, .icone-btn {
@@ -367,8 +372,9 @@ dialog .erro { margin: 10px 19px 0; }
   :root { --largura-menu: 64px; }
   .lateral { padding: 18px 9px 15px; }
   .marca { margin: 0 auto 28px; }
-  .marca span, .lateral nav a span, .lateral nav a small, .estado-local span, .estado-local i { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
-  .lateral nav a, .estado-local { justify-content: center; padding-inline: 0; }
+  .marca span, .lateral nav a span, .lateral nav a small { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
+  .lateral nav a { justify-content: center; padding-inline: 0; }
+  .localizacao > span, .localizacao > svg { display: none; }
 }
 @media (max-width: 650px) {
   .miolo { margin: 0; }
@@ -380,9 +386,10 @@ dialog .erro { margin: 10px 19px 0; }
   .lateral nav a svg { width: 15px; height: 15px; }
   .lateral nav a span { position: static; clip-path: none; inline-size: auto; block-size: auto; max-width: 100%; overflow-wrap: anywhere; }
   .lateral .nav-rodape { margin-top: 0; }
-  .estado-local, .localizacao { display: none; }
-  .topo { justify-content: flex-end; gap: 10px; min-height: 54px; padding: 6px 12px; }
-  .topo-acoes { gap: 6px; }
+  .localizacao { display: none; }
+  .topo { flex-wrap: wrap; gap: 8px 12px; min-height: 54px; padding: 6px 12px; }
+  .sessao-topo { max-width: 100%; }
+  .topo-acoes { gap: 6px; margin-inline-start: auto; }
   .topo-acoes .botao { font-size: 12.5px; min-height: 33px; padding-inline: 8px; }
   .demo { font-size: 11px; }
   .conteudo { padding: 19px 12px 32px; }
@@ -413,12 +420,6 @@ dialog .erro { margin: 10px 19px 0; }
 .acesso-form p:not(.erro) { color: var(--suave); font-size: 14px; }
 .acesso-form .erro { margin: 0; }
 .acesso-form button { justify-self: start; }
-.sair-equipe {
-  border: 0; background: transparent; color: inherit; display: grid; place-items: center;
-  width: 30px; min-height: 30px; padding: 3px; margin-left: auto; flex-shrink: 0;
-}
-.sair-equipe:hover { color: white; }
-.estado-local > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .equipe-grade { display: grid; grid-template-columns: minmax(240px, .9fr) minmax(0, 1.2fr); align-items: start; gap: 18px; max-width: 1040px; }
 .equipe-form { display: grid; gap: 11px; border-top: 1px solid var(--linha); padding: 15px 17px 17px; }
 .conta-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 17px; min-width: 0; overflow-wrap: anywhere; }
@@ -478,9 +479,6 @@ dialog .erro { margin: 10px 19px 0; }
   .lateral { gap: 6px; }
   .lateral nav { min-width: 0; }
   .lateral nav a { min-width: 0; padding-inline: 1px; }
-  .lateral .estado-local:has(.sair-equipe) { display: flex; flex-shrink: 0; margin: 0; border: 0; padding: 0; }
-  .lateral .estado-local:has(.sair-equipe) > svg { display: none; }
-  .sair-equipe { width: 21px; }
   .placar-equipe { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .placar-equipe li { padding: 7px 9px; }
   .selecao-equipe { grid-template-columns: minmax(0, 1fr); }
