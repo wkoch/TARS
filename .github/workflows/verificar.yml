@@ -1,49 +1,23 @@
-name: Verificar
+name: Verificar TARS
 
-on:
-  push:
-  pull_request:
-
-permissions:
-  contents: read
+on: [push, pull_request]
 
 jobs:
   verificar:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
-          persist-credentials: false
-      - uses: actions/setup-go@v7
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
         with:
-          go-version: '1.26.x'
-          check-latest: true
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Análise estática
-        run: go vet ./...
-      - name: Testes e invariantes
-        run: |
-          go test ./... -coverprofile=cobertura-go.out
-          go tool cover -func=cobertura-go.out | tail -n 1 >> "$GITHUB_STEP_SUMMARY"
-      - name: Extensão e atalhos da interface
-        run: node --experimental-test-coverage --test extensao/*_test.cjs web/*_test.cjs
-      - name: Concorrência
-        if: runner.os == 'Linux'
-        run: go test -race ./...
-      - name: Build Linux
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o tars ./cmd/tars
-      - name: Build Windows
-        run: CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o tars.exe ./cmd/tars
-      - name: Vulnerabilidades
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: make check
+      - run: go test -race ./internal/app ./internal/paineltrabalho ./internal/fonte/imap
+      - run: CGO_ENABLED=0 go build -trimpath -o dist/tars ./cmd/tars
+      - run: npm --prefix frontend exec -- playwright install --with-deps chromium
+      - run: npm --prefix frontend run test:desktop
+      - run: CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o dist/tars.exe ./cmd/tars

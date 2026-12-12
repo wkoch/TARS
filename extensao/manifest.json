@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TARS leitor",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Lê as listas do eProtocolo e do Workflow que você abre e manda para o TARS no seu PC.",
   "permissions": ["storage", "alarms"],
   "host_permissions": [
@@ -9,6 +9,7 @@
     "https://expresso.pr.gov.br/*",
     "http://127.0.0.1:7878/*"
   ],
+  "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "servico.js" },
   "content_scripts": [{
     "matches": ["https://www.eprotocolo.pr.gov.br/spiweb/*", "https://expresso.pr.gov.br/*"],

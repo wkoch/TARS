@@ -10,7 +10,7 @@ import (
 
 func TestInstalaEAtualizaExtensaoNaMesmaPasta(t *testing.T) {
 	base := t.TempDir()
-	pasta, err := instalarNaBase(base)
+	pasta, err := InstalarNaBase(base)
 	if err != nil || pasta != filepath.Join(base, "Extensão") {
 		t.Fatalf("instalação em %q: %v", pasta, err)
 	}
@@ -40,7 +40,7 @@ func TestInstalaEAtualizaExtensaoNaMesmaPasta(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if _, err := instalarNaBase(base); err != nil {
+		if _, err := InstalarNaBase(base); err != nil {
 			t.Fatal(err)
 		}
 		for _, e := range esperados {
@@ -65,11 +65,11 @@ func TestExtensaoRecusaPastaOuArquivoIncompativel(t *testing.T) {
 	if err := os.WriteFile(pasta, []byte("preservar"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := instalarNaBase(base); err == nil {
+	if _, err := InstalarNaBase(base); err == nil {
 		t.Fatal("aceitou caminho da extensão ocupado por arquivo")
 	}
 	base = t.TempDir()
-	pasta, err := instalarNaBase(base)
+	pasta, err := InstalarNaBase(base)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestExtensaoRecusaPastaOuArquivoIncompativel(t *testing.T) {
 	if err := os.Mkdir(manifesto, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := instalarNaBase(base); err == nil {
+	if _, err := InstalarNaBase(base); err == nil {
 		t.Fatal("aceitou pasta no lugar do manifesto")
 	}
 	if b, err := os.ReadFile(js); err != nil || string(b) != "versao anterior" {
@@ -97,7 +97,7 @@ func TestExtensaoRecusaLinkParaOutraPasta(t *testing.T) {
 	if err := os.Symlink(fora, filepath.Join(base, nomePasta)); err != nil {
 		t.Skipf("o sistema não permite criar o link do teste: %v", err)
 	}
-	if _, err := instalarNaBase(base); err == nil {
+	if _, err := InstalarNaBase(base); err == nil {
 		t.Fatal("aceitou instalar em pasta redirecionada")
 	}
 	if entradas, err := os.ReadDir(fora); err != nil || len(entradas) != 0 {
