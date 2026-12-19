@@ -19,12 +19,6 @@ func Travar(dir, nome string) (*os.File, error) {
 	return abrirTrava(filepath.Join(dir, nome), os.O_CREATE|os.O_RDWR)
 }
 
-// TravarExistente permite recolher um temporário abandonado sem recriar
-// arquivos que outro processo já terminou de remover.
-func TravarExistente(caminho string) (*os.File, error) {
-	return abrirTrava(caminho, os.O_RDWR)
-}
-
 func abrirTrava(caminho string, flags int) (*os.File, error) {
 	f, err := os.OpenFile(caminho, flags, 0600)
 	if err != nil {

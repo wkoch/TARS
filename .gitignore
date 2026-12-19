@@ -34,3 +34,7 @@ testdata/local/
 
 # dados do make run
 /.dados-teste/
+
+/frontend/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep

@@ -12,9 +12,9 @@ const REJEICOES = {
 // enviarAoTars e buscarDetalheChamado.
 const obter = globalThis.fetch.bind(globalThis);
 
-async function lerToken() {
-  const cfg = await chrome.storage.local.get(["token"]);
-  return cfg.token || "";
+async function lerPareamento() {
+  const cfg = await chrome.storage.local.get(["token", "servidor", "pareamento"]);
+  return { token: cfg.token || "", servidor: cfg.servidor || BASE_TARS, id: cfg.pareamento || "" };
 }
 
 async function lerFila() {
@@ -29,15 +29,15 @@ function serializarFila(operacao) {
   filaOperacoes = resultado.catch(function () {});
   return resultado;
 }
-async function guardarNaFila(corpo) {
+async function guardarNaFila(corpo, pareamento) {
   const fila = await lerFila();
   if (fila.length >= FILA_MAX) throw new Error("fila cheia");
-  fila.push({ id: crypto.randomUUID(), corpo: corpo, em: new Date().toISOString() });
+  fila.push({ id: crypto.randomUUID(), pareamento: pareamento ?? (await lerPareamento()).id, corpo: corpo, em: new Date().toISOString() });
   await chrome.storage.local.set({ fila: fila, filaN: fila.length });
   return fila[fila.length - 1].id;
 }
-function enfileirar(corpo) {
-  return serializarFila(function () { return guardarNaFila(corpo); });
+function enfileirar(corpo, pareamento) {
+  return serializarFila(function () { return guardarNaFila(corpo, pareamento); });
 }
 
 async function guardarUltimos(capturas) {
@@ -81,8 +81,9 @@ async function diagnosticoEnvio(corpo, estado, http) {
   });
 }
 
-async function transmitirAoTars(corpo) {
-  const token = await lerToken();
+async function transmitirAoTars(corpo, pareamento) {
+  const { token, servidor, id } = await lerPareamento();
+  if ((pareamento || "") !== id) return { ok: false, permanente: true, erro: "Captura de outro pareamento; recarregue a página de origem." };
   if (!token) {
     await chrome.storage.local.set({ detalheStatus: "configure o token na página de opções" });
     await diagnosticoEnvio(corpo, "configure o token", 0);
@@ -91,7 +92,8 @@ async function transmitirAoTars(corpo) {
   const controle = new AbortController();
   const limite = setTimeout(function () { controle.abort(); }, 30000);
   try {
-    const resp = await fetch("http://127.0.0.1:7878/captura", {
+    const resp = await fetch(servidor + "/captura", {
+      redirect: "error",
       method: "POST",
       headers: { "Content-Type": "application/json", "X-TARS-Token": token },
       body: JSON.stringify(corpo), signal: controle.signal
@@ -119,15 +121,16 @@ async function transmitirAoTars(corpo) {
   } finally { clearTimeout(limite); }
 }
 // Persiste antes de enviar; uma interrupção deixa a captura disponível para nova tentativa.
-async function enviarAoTars(corpo) {
+async function enviarAoTars(corpo, pareamento) {
+  pareamento ??= (await lerPareamento()).id;
   let id;
   try {
-    id = await enfileirar(corpo);
+    id = await enfileirar(corpo, pareamento);
   } catch (_) {
     // Uma fila no limite pode voltar a aceitar capturas depois de um envio.
     await descarregarFila();
     try {
-      id = await enfileirar(corpo);
+      id = await enfileirar(corpo, pareamento);
     } catch (_) {
       const erro = "Não foi possível guardar a captura. Confira a fila nas opções do TARS leitor.";
       await diagnosticoEnvio(corpo, erro, 0).catch(function () {});
@@ -144,7 +147,7 @@ async function acompanharCaptura(id, forcar = false) {
   return separada ? { ok: false, erro: separada.motivo } : resultado;
 }
 
-async function buscarDetalheChamado(iid) {
+async function buscarDetalheChamado(iid, pareamento) {
   const url = "https://expresso.pr.gov.br/index.php?menuaction=workflow.run_activity.go&iid=" +
     encodeURIComponent(String(iid)) + "&activity_id=984";
   if (!URL_DETALHE.test(url)) {
@@ -167,7 +170,7 @@ async function buscarDetalheChamado(iid) {
     capturado_em: new Date().toISOString(),
     partes: { detalhe: texto },
     formulario: {}
-  });
+  }, pareamento);
 }
 
 function proximaRetentativa(item, anterior, resultado) {
@@ -204,7 +207,7 @@ async function drenarFila(forcar) {
     if (!forcar && anterior && anterior.id === item.id && anterior.em <= agora && anterior.ate > agora) {
       return { ok: false, erro: anterior.erro };
     }
-    resultado = await transmitirAoTars(item.corpo);
+    resultado = await transmitirAoTars(item.corpo, item.pareamento);
     if (!resultado.ok && !resultado.permanente) {
       await chrome.storage.local.set({ filaRetentativa: proximaRetentativa(item, anterior, resultado) });
       return resultado;
@@ -249,13 +252,14 @@ async function resolverQuarentena(acao, id) {
 
 async function rotinaDetalhe() {
   await descarregarFila();
-  const token = await lerToken();
+  const { token, servidor, id } = await lerPareamento();
   if (!token) {
     return;
   }
   let iids = [];
   try {
-    const resp = await obter(BASE_TARS + "/captura/pendentes", {
+    const resp = await obter(servidor + "/captura/pendentes", {
+      redirect: "error",
       method: "GET",
       headers: { "X-TARS-Token": token }
     });
@@ -273,7 +277,8 @@ async function rotinaDetalhe() {
         setTimeout(acorda, 3000);
       });
     }
-    const resultado = await buscarDetalheChamado(iids[i]);
+    if ((await lerPareamento()).id !== id) return;
+    const resultado = await buscarDetalheChamado(iids[i], id);
     if (resultado && resultado.sessaoExpirada) {
       return;
     }

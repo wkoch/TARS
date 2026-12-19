@@ -1,9 +1,0 @@
-ok  	tars/internal/web	83.473s
-ok  	tars/internal/acesso	3.980s
-ok  	tars/internal/itens	(cached)
-ok  	tars/internal/dados	(cached)
-ok  	tars/internal/ia	(cached)
-ok  	tars/internal/biblioteca	(cached)
-ok  	tars/internal/foco	(cached)
-ok  	tars/internal/memoria	(cached)
-ok  	tars/internal/transferencia	(cached)

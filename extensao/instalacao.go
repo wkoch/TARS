@@ -2,6 +2,7 @@
 package extensao
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/rand"
 	"embed"
@@ -20,21 +21,8 @@ var arquivos embed.FS
 
 const nomePasta = "Extensão"
 
-// Instalar prepara a pasta que o usuário carrega no navegador. O caminho continua
-// disponível na Configuração mesmo se a pasta da instalação estiver sem escrita.
-func Instalar() (string, error) {
-	exe, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
-	exe, err = filepath.EvalSymlinks(exe)
-	if err != nil {
-		return "", err
-	}
-	return instalarNaBase(filepath.Dir(exe))
-}
-
-func instalarNaBase(base string) (string, error) {
+// InstalarNaBase publica o leitor embutido em uma pasta da instalação.
+func InstalarNaBase(base string) (string, error) {
 	pasta := filepath.Join(base, nomePasta)
 	raiz, err := os.OpenRoot(base)
 	if err != nil {
@@ -157,4 +145,14 @@ func arquivosDiferentes(destino *os.Root) ([]string, error) {
 		mudancas = append(mudancas, nome)
 	}
 	return mudancas, nil
+}
+
+// Compactar distribui os mesmos arquivos embutidos aos navegadores da equipe.
+func Compactar(w io.Writer) error {
+	z := zip.NewWriter(w)
+	if err := z.AddFS(arquivos); err != nil {
+		_ = z.Close()
+		return err
+	}
+	return z.Close()
 }

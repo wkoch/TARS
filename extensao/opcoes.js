@@ -45,9 +45,10 @@
   }
 
   async function carregar(inicial = false) {
-    const cfg = await chrome.storage.local.get(["token", "ultimos", "detalheStatus", "filaN", "filaRetentativa", "quarentena"]);
-    if (inicial && cfg.token) {
-      document.getElementById("token").value = cfg.token;
+    const cfg = await chrome.storage.local.get(["token", "servidor", "ultimos", "detalheStatus", "filaN", "filaRetentativa", "quarentena"]);
+    if (inicial) {
+      document.getElementById("servidor").value = cfg.servidor || BASE;
+      document.getElementById("token").value = cfg.token || "";
     }
     mostrarUltimos(cfg.ultimos || {});
     const partes = [];
@@ -105,28 +106,44 @@
     atualizarFila(ev.currentTarget, { tipo: "reenviarFila" });
   });
 
-  document.getElementById("salvar").addEventListener("click", async function () {
+  function endereco() {
+    const bruto = document.getElementById("servidor").value.trim();
+    const u = new URL(bruto);
+    if (u.username || u.password || u.pathname !== "/" || u.search || u.hash ||
+        (u.origin !== BASE && u.protocol !== "https:")) throw new Error("Informe o endereço HTTPS do TARS ou mantenha o endereço local.");
+    return u.origin;
+  }
+
+  async function salvar() {
+    const servidor = endereco();
     const token = document.getElementById("token").value.trim();
-    await chrome.storage.local.set({ token: token });
-    tom("ok", "Token guardado neste navegador.");
+    if (!token) throw new Error("Cole o token exibido no TARS.");
+    if (servidor !== BASE && !await chrome.permissions.request({ origins: [servidor + "/*"] })) {
+      throw new Error("Autorize o acesso ao endereço do TARS.");
+    }
+    const atual = await chrome.storage.local.get(["servidor", "token", "pareamento"]);
+    const mudou = (atual.servidor || BASE) !== servidor || atual.token !== token;
+    await chrome.storage.local.set({ token, servidor, pareamento: mudou ? crypto.randomUUID() : (atual.pareamento || "") });
+    return { token, servidor };
+  }
+
+  document.getElementById("salvar").addEventListener("click", async function () {
+    try {
+      await salvar();
+      tom("ok", "Pareamento salvo neste navegador.");
+    } catch (e) { tom("erro", e.message); }
   });
 
   document.getElementById("testar").addEventListener("click", async function () {
-    const token = document.getElementById("token").value.trim();
     tom("", "Testando…");
     try {
-      const resp = await fetch(BASE + "/captura/pendentes", {
-        method: "GET",
-        headers: { "X-TARS-Token": token }
+      const { token, servidor } = await salvar();
+      const resp = await fetch(servidor + "/captura/pendentes", {
+        method: "GET", redirect: "error", headers: { "X-TARS-Token": token }
       });
-      if (resp.ok) {
-        tom("ok", "ok: o TARS respondeu com esse token.");
-      } else {
-        tom("erro", "erro " + resp.status + ": confira o token.");
-      }
-    } catch (e) {
-      tom("erro", "erro: o TARS não respondeu em " + BASE + ".");
-    }
+      if (resp.ok) tom("ok", "O TARS respondeu com esse token.");
+      else tom("erro", "O TARS respondeu " + resp.status + ". Confira o token.");
+    } catch (e) { tom("erro", e.message || "O TARS não respondeu."); }
   });
 
   async function diagnostico() {

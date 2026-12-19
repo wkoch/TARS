@@ -81,7 +81,9 @@ td[colspan] { color: var(--tinta-2); padding: 1rem .6rem; }
 
 <section aria-labelledby="tituloConexao">
 <h2 id="tituloConexao">Conexão</h2>
-<p>Endereço do TARS: <code>http://127.0.0.1:7878</code>. O token fica só neste navegador.</p>
+<p>Use o endereço indicado nas Integrações do TARS. O token fica neste navegador.</p>
+<label for="servidor">Endereço do TARS</label>
+<input id="servidor" type="url" value="http://127.0.0.1:7878" autocomplete="off">
 <label for="token">Token</label>
 <input id="token" type="password" autocomplete="off">
 <div class="botoes">

@@ -1,8 +1,3 @@
-// Ponte entre internal/captura e o leitor real do eProtocolo
-// (internal/fonte/eprotocolo, criado em paralelo pelo outro agente).
-// Se aquele pacote ainda não existir quando este arquivo for compilado,
-// o build quebra aqui — e só aqui — de propósito: é o único ponto de
-// ligação. Os testes deste pacote usam stubs locais e passam sem ele.
 package captura
 
 import (

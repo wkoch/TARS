@@ -1,24 +1,36 @@
-# Atalhos para testar o TARS localmente.
-# Porta padrão (7878; painel em 7879) e pasta de dados própria, separada da do uso real.
+NPM ?= npm
+GO ?= go
+VERSAO_GO = -trimpath -ldflags='-s -w'
 
-DADOS ?= .dados-teste
+.PHONY: frontend build windows check cobertura test-desktop run demo
 
-.PHONY: run build vet test check limpar-dados
+frontend:
+	$(NPM) --prefix frontend ci --no-audit --no-fund
+	$(NPM) --prefix frontend run build
 
-run: ## compila e sobe o TARS em 127.0.0.1:7878 com dados de teste, abrindo o navegador
-	CGO_ENABLED=0 go run ./cmd/tars -dados $(DADOS) -abrir
+build: frontend
+	CGO_ENABLED=0 $(GO) build $(VERSAO_GO) -o dist/tars ./cmd/tars
 
-build: ## gera ./tars e ./tars.exe
-	CGO_ENABLED=0 go build -o tars ./cmd/tars
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o tars.exe ./cmd/tars
+windows: frontend
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build $(VERSAO_GO) -o dist/tars.exe ./cmd/tars
 
-vet:
-	go vet ./...
+check: frontend
+	$(NPM) --prefix frontend run check
+	$(GO) vet ./...
+	$(MAKE) cobertura
+	git diff --check
 
-test:
-	go test ./...
+cobertura:
+	mkdir -p dist
+	$(GO) test -coverpkg=./... -coverprofile=dist/cobertura-go.out ./...
+	awk -v minimo=85 -f scripts/validar-cobertura.awk dist/cobertura-go.out
+	node --test --experimental-test-coverage --test-coverage-include='**/extensao/*.js' --test-coverage-lines=85 --test-coverage-branches=85 --test-coverage-functions=85 extensao/*.cjs
 
-check: vet test build ## os quatro passos que deixam uma etapa pronta
+test-desktop: build
+	$(NPM) --prefix frontend run test:desktop
 
-limpar-dados: ## apaga a pasta de dados de teste (DADOS=$(DADOS))
-	rm -rf $(DADOS)
+run: build
+	./dist/tars
+
+demo: build
+	./dist/tars -demo
